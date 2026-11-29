@@ -2435,12 +2435,58 @@
       withStage(`<div style="display: flex; justify-content: center"><div><pxl-stage ratio="4 / 1" alwaysrender>${SZ_LAYER}</pxl-stage></div></div>`, (stage, box) => {
         stage.resize(); // the first resize() found width 0 and set the fallback state; this one sizes the canvases
         const canvas = stage.querySelector('pxl-layer')._canvas;
-        const expected = Math.floor(300 * stage._dpr);
+        const expected = Math.round(300 * devicePixelRatio);
         if (!stage.matches(':state(fallback)') || stage.clientWidth !== 300 || canvas.width !== expected) {
           throw new Error(`fallback state ${stage.matches(':state(fallback)')}, stage ${stage.clientWidth} px, canvas ${canvas.width} px (expected 300 / ${expected})`);
         }
         box.remove();
         if (stage.matches(':state(fallback)')) throw new Error('the fallback state is kept after the stage was removed');
+      }));
+
+    // What the stage's ResizeObserver reports: its content box in CSS pixels and, where the browser has
+    // device-pixel-content-box, the device pixels that box covers (null: Safari, which has none)
+    const szEntry = (cssWidth, cssHeight, device) => ({
+      contentRect: { width: cssWidth, height: cssHeight },
+      devicePixelContentBoxSize: device === null ? undefined : [{ inlineSize: device[0], blockSize: device[1] }]
+    });
+
+    test('stage sizing: the canvases get the device pixels the observer reports, the unit the fractional width', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender>${SZ_LAYER}</pxl-stage></div>`, (stage) => {
+        // 499.6 × 281 CSS pixels on 625 × 352 device pixels: DPR 1.25 at a fractional position, where
+        // floor(clientWidth × 1.25) would give 625 × 351 and the browser would stretch the canvas
+        stage.resize(szEntry(499.6, 281, [625, 352]));
+        stage.insertAdjacentHTML('beforeend', '<pxl-layer></pxl-layer>');
+        const [first, added] = stage.querySelectorAll('pxl-layer');
+        const state = {
+          first: [first._canvas.width, first._canvas.height], added: [added._canvas.width, added._canvas.height],
+          unit: stage.unit, dpr: first.dpr
+        };
+        if (state.first.join() !== '625,352' || state.added.join() !== '625,352' || state.unit !== 499.6 / 1000 ||
+            state.dpr !== 625 / 499.6) {
+          throw new Error(JSON.stringify(state));
+        }
+      }));
+
+    test('stage sizing: without device pixels from the observer (Safari) the canvas is the CSS size × DPR, rounded', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender>${SZ_LAYER}</pxl-stage></div>`, (stage) => {
+        stage.resize(szEntry(499.6, 281, null));
+        const canvas = stage.querySelector('pxl-layer')._canvas;
+        const expected = [Math.round(499.6 * devicePixelRatio), Math.round(281 * devicePixelRatio)];
+        if (canvas.width !== expected[0] || canvas.height !== expected[1] || stage.unit !== 499.6 / 1000) {
+          throw new Error(`canvas ${canvas.width} × ${canvas.height}, expected ${expected.join(' × ')}, unit ${stage.unit}`);
+        }
+      }));
+
+    test('stage sizing: a stage with padding keeps the size of its padding box, which the layers fill', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender style="padding: 10px">${SZ_LAYER}</pxl-stage></div>`, (stage) => {
+        // The observer reports the content box, 20 pixels narrower than the box the layer canvases cover
+        const css = getComputedStyle(stage);
+        stage.resize(szEntry(parseFloat(css.width), parseFloat(css.height), [500, 280]));
+        const canvas = stage.querySelector('pxl-layer')._canvas;
+        const expected = Math.round(stage.clientWidth * devicePixelRatio);
+        if (stage.unit !== stage.clientWidth / 1000 || canvas.width !== expected) {
+          throw new Error(`unit ${stage.unit} (client width ${stage.clientWidth}), canvas ${canvas.width}, expected ${expected}`);
+        }
       }));
 
     test('stage sizing: a stage with a width of its own gets no fallback, so a narrow grid of cards still shrinks', () =>

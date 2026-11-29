@@ -2084,6 +2084,9 @@ pxl.Stage = class Stage extends HTMLElement {
     this._isSizePending = true;
     this._isVisible = true;
     this.unit = 0;
+    // The layer canvases' size in device pixels, and device pixels per CSS pixel (set by resize())
+    this._deviceWidth = 0;
+    this._deviceHeight = 0;
     this._dpr = 1;
     this._resizeObserver = null;
     this._intersectionObserver = null;
@@ -2182,7 +2185,7 @@ pxl.Stage = class Stage extends HTMLElement {
     if (root instanceof ShadowRoot) pxl.addDefaultStyles(root);
     this.style.aspectRatio = this._parsedRatio;
 
-    this._resizeObserver = new ResizeObserver(() => this.resize());
+    this._resizeObserver = new ResizeObserver((entries) => this.resize(entries[entries.length - 1]));
     try {
       this._resizeObserver.observe(this, { box: 'device-pixel-content-box' });
     } catch (e) {
@@ -2261,7 +2264,7 @@ pxl.Stage = class Stage extends HTMLElement {
     this.layers.push(layer);
     this._isOrderDirty = true;
     if (this._isSizePending) return;
-    layer.resize(this.clientWidth, this.clientHeight, this._dpr);
+    layer.resize(this._deviceWidth, this._deviceHeight, this._dpr);
     this.requestRender();
   }
 
@@ -2281,9 +2284,20 @@ pxl.Stage = class Stage extends HTMLElement {
     pxl.removeFromArray(this._variables, variable);
   }
 
-  resize() {
-    const w = this.clientWidth;
-    const h = this.clientHeight;
+  // The layer canvases get exactly the device pixels the stage covers, as its ResizeObserver reports them
+  // (device-pixel-content-box): clientWidth is rounded, and a canvas a pixel off its box is stretched by the browser,
+  // which blurs thin lines. Called with the observer's entry, or without one (tests in a hidden tab, where the
+  // observer doesn't run): then, like Safari (no device pixel box) and a stage with padding (the layers fill its
+  // padding box, the observer reports the content box), from the CSS size × devicePixelRatio, rounded.
+  resize(entry = null) {
+    let w = this.clientWidth;
+    let h = this.clientHeight;
+    let device = null;
+    if (entry !== null && Math.abs(entry.contentRect.width - w) < 1) {
+      w = entry.contentRect.width;
+      h = entry.contentRect.height;
+      device = entry.devicePixelContentBoxSize?.[0] ?? null;
+    }
     if (w === 0) {
       this.markFallbackWidth();
       return;
@@ -2293,11 +2307,13 @@ pxl.Stage = class Stage extends HTMLElement {
     this.values.height = 1000 / this._parsedRatio;
     pxl.markChanged(this);
 
-    this._dpr = window.devicePixelRatio;
+    this._deviceWidth = device !== null ? device.inlineSize : Math.round(w * window.devicePixelRatio);
+    this._deviceHeight = device !== null ? device.blockSize : Math.round(h * window.devicePixelRatio);
+    this._dpr = this._deviceWidth / w;
     this._isSizePending = false;
 
     for (let i = 0; i < this.layers.length; i++) {
-      this.layers[i].resize(w, h, this._dpr);
+      this.layers[i].resize(this._deviceWidth, this._deviceHeight, this._dpr);
     }
     this.render(performance.now() / 1000);
   }
@@ -2939,12 +2955,14 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._canvas.style.cursor = cursor;
   }
 
-  // Called by the stage on every resize (also when the window moves to a screen with another pixel ratio).
-  // Setting the canvas size resets the context, so the DPR scale is applied again.
-  resize(w, h, dpr) {
+  // Called by the stage on every resize (also when the window moves to a screen with another pixel ratio), with the
+  // canvas size in device pixels and the device pixels per CSS pixel. One scale for both axes: the height may then
+  // differ from the box by less than a device pixel at the bottom, which only moves drawing, never stretches the canvas.
+  // Setting the canvas size resets the context, so the scale is applied again.
+  resize(deviceWidth, deviceHeight, dpr) {
     this.dpr = dpr;
-    this._canvas.width = Math.floor(w * dpr);
-    this._canvas.height = Math.floor(h * dpr);
+    this._canvas.width = deviceWidth;
+    this._canvas.height = deviceHeight;
     this._ctx.scale(dpr, dpr);
     this.invalidate();
   }

@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~75KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~76KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `.agents/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -36,7 +36,7 @@ Kilopixel is a declarative, reactive animation engine for HTML5 Canvas built on 
 
 ## 2. Units and Coordinates
 
-- **Logical width 1000** on every stage. The unit `u = clientWidth / 1000`; lengths (`x`, `y`, `dx`, `dy`, radii, `w`, `h`, `strokewidth`, `dashoffset`, `linedash`, shadow and filter sizes, `size`, …) are multiplied by `u` when drawing. Height: `1000 / ratio` (`ref.<stage>.height`). `x="500"` is always the horizontal center, at any stage size.
+- **Logical width 1000** on every stage. The unit `u` = the stage's CSS width / 1000 (with fractions); lengths (`x`, `y`, `dx`, `dy`, radii, `w`, `h`, `strokewidth`, `dashoffset`, `linedash`, shadow and filter sizes, `size`, …) are multiplied by `u` when drawing. Height: `1000 / ratio` (`ref.<stage>.height`). `x="500"` is always the horizontal center, at any stage size.
 - Write fixed positions as numbers (`x="500"`), not `x="ref.main.width / 2"`: a number is parsed once; the expression is evaluated again whenever the stage changes.
 - Each layer canvas has `devicePixelRatio` pixels per CSS pixel.
 - **Center and offset**, the same for layers, groups and shapes: `x`, `y` is the center, the point that rotation, scaling and skew turn around. `dx`, `dy` is an offset applied after them: it moves the drawing, not the center. So a rotating element with an offset orbits its center:

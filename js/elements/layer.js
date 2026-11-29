@@ -109,12 +109,14 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._canvas.style.cursor = cursor;
   }
 
-  // Called by the stage on every resize (also when the window moves to a screen with another pixel ratio).
-  // Setting the canvas size resets the context, so the DPR scale is applied again.
-  resize(w, h, dpr) {
+  // Called by the stage on every resize (also when the window moves to a screen with another pixel ratio), with the
+  // canvas size in device pixels and the device pixels per CSS pixel. One scale for both axes: the height may then
+  // differ from the box by less than a device pixel at the bottom, which only moves drawing, never stretches the canvas.
+  // Setting the canvas size resets the context, so the scale is applied again.
+  resize(deviceWidth, deviceHeight, dpr) {
     this.dpr = dpr;
-    this._canvas.width = Math.floor(w * dpr);
-    this._canvas.height = Math.floor(h * dpr);
+    this._canvas.width = deviceWidth;
+    this._canvas.height = deviceHeight;
     this._ctx.scale(dpr, dpr);
     this.invalidate();
   }
