@@ -14,6 +14,8 @@
 //                 {id}label text={label} (data bound as a property)
 //     {id}dash    line x1=80 y1=470 x2=920 y2=470 linedash={dash}
 //     {id}chart   polyline points={data} (pairs), stroke, fill none
+//     {id}static  text x=500 y=40, a static text="A\nB ${1 + 1}" in the framework's syntax (React: the string JSX
+//                 compiles it to, with the backslash)
 //   an element with data-state="{JSON}" of { sunClicks, lastTarget, stopClicks, buttonClicks, buttonHovered, cardClicks }
 // Initial state: r 60, hue 200, label 'alert(1)', dash [20, 10],
 // data [[100, 400], [300, 250], [500, 330], [700, 180], [900, 280]], showMoon true.
@@ -88,6 +90,13 @@ window.registerSceneChecks = function() {
   });
   test('text "alert(1)" is shown as text, not run', () =>
     expect(label().values.text === 'alert(1)', JSON.stringify(label().values.text)));
+  test('a static text="A\\nB ${1 + 1}" is set as the property: shown as written, on one line', () => {
+    const text = el(`${a().id}static`);
+    stage().querySelector('pxl-layer').invalidate();
+    stage().render(performance.now() / 1000);
+    expect(!text.hasAttribute('text') && text.values.text === 'A\\nB ${1 + 1}' && text._lines.length === 1,
+      `attribute ${text.getAttribute('text')}, text ${JSON.stringify(text.values.text)}, lines ${JSON.stringify(text._lines)}`);
+  });
   test('expression strings animate (moon x, y)', () => expect(el(`${a().id}moon`)?.isAnimated === true, 'not animated'));
   test('points as pairs from state', () => {
     const points = el(`${a().id}chart`).points.join(',');

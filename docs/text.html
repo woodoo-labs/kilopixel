@@ -31,18 +31,18 @@
     <main class="docs-content">
       <div class="docs-inner">
         <h1>Text</h1>
-        <p class="lead">The text shape renders labels, titles, and paragraphs directly in canvas. It supports custom fonts, weights, automatic word-wrapping, and typewriter reveal effects.</p>
+        <p class="lead">The text shape draws labels, titles, and paragraphs on the canvas. It supports web fonts and font weights, word wrapping, and a typewriter reveal.</p>
 
         <div class="callout-info">
           <p class="callout-title">Text Is Text, ${…} Is Code</p>
-          <p class="callout-body">The <code>text</code> attribute shows what you write, no quotes needed: <code>text="Level 2-3"</code>, <code>text="(0, 0)"</code> and <code>text="It's done"</code> appear exactly like that. A value goes in with <code>${…}</code>, which holds an expression like any other attribute: <code>text="Width: ${ref.box.width}"</code> updates when the box changes. <code>\${</code> writes a literal <code>${</code>.</p>
+          <p class="callout-body">The <code>text</code> attribute shows what you write, no quotes needed: <code>text="Level 2-3"</code>, <code>text="(0, 0)"</code> and <code>text="It's done"</code> appear exactly like that. It reads like a JavaScript template literal without the backticks: a value goes in with <code>${…}</code>, which holds an expression like any other attribute: <code>text="Width: ${ref.box.w}"</code> updates when the box changes. <code>\n</code> breaks the line (see Line Breaks), and <code>\${</code> writes a literal <code>${</code>.</p>
         </div>
 
         <!-- ================================================================= -->
         <!-- SECTION 1: TYPOGRAPHY -->
         <!-- ================================================================= -->
         <h2>1. Typography</h2>
-        <p>The <code>size</code>, <code>weight</code>, <code>fontstyle</code>, and <code>font</code> attributes configure typographic styling. Kilopixel maps numeric weights directly to loaded web fonts and native system fonts.</p>
+        <p>The <code>size</code>, <code>weight</code>, <code>fontstyle</code>, and <code>font</code> attributes set the typography. The fonts and weights are the browser's: system fonts, and web fonts the page loads.</p>
 
         <div class="callout-info">
           <p class="callout-title">System Fonts vs. Web Fonts</p>
@@ -214,7 +214,7 @@
         <!-- SECTION 3: LINE BREAKS -->
         <!-- ================================================================= -->
         <h2>3. Line Breaks</h2>
-        <p>A written <code>\n</code> in <code>text</code> breaks the line, as in a JavaScript template literal; no width is needed. To show the two characters, write <code>\\n</code>. Set as a JavaScript property, the text is shown as it is: only newline characters break it (<code>el.text = 'Line 1\nLine 2'</code>).</p>
+        <p>A written <code>\n</code> in <code>text</code> breaks the line, as in a JavaScript template literal; no width is needed. To show the two characters, write <code>\\n</code>. With values, put the <code>\n</code> between the parts: <code>text="${ref.a.value}\n${ref.b.value}"</code>; inside <code>${…}</code>, <code>'\n'</code> is a JavaScript string with a line break. For text set from a framework or JavaScript, see <a href="frameworks.html">Frameworks</a>.</p>
         <p>The <code>lineheight</code> attribute controls proportional vertical line spacing, while <code>align</code> formats individual lines relative to the shape&rsquo;s center.</p>
 
         <!-- Declarative HTML markup above stage -->
@@ -300,7 +300,7 @@
         <!-- SECTION 4: WORD WRAP -->
         <!-- ================================================================= -->
         <h2>4. Word Wrap</h2>
-        <p>Setting the <code>width</code> attribute transforms single-line text into a self-wrapping paragraph box. Kilopixel automatically reflows words at space boundaries to fit inside the column width.</p>
+        <p>Setting the <code>width</code> attribute wraps the text into a paragraph: words that don't fit on a line move to the next one. Lines break only at spaces, so a word longer than the width stays on its line, and text without spaces (such as Chinese or Japanese) doesn't wrap.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
@@ -409,7 +409,7 @@
         <!-- SECTION 5: MAX WIDTH -->
         <!-- ================================================================= -->
         <h2>5. Max Width</h2>
-        <p>The <code>maxwidth</code> attribute enforces a strict horizontal boundary by compressing and condensing glyphs rather than wrapping words into multiple lines. This keeps labels such as badges and table headers inside a fixed width.</p>
+        <p>The <code>maxwidth</code> attribute keeps a line within a width by condensing its glyphs instead of wrapping it. This keeps labels such as badges and table headers inside a fixed width.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
@@ -489,7 +489,7 @@
         <!-- SECTION 6: REVEAL -->
         <!-- ================================================================= -->
         <h2>6. Reveal</h2>
-        <p>The <code>reveal</code> attribute controls progressive character display using a normalized percentage from <code>0.0</code> (completely hidden) to <code>1.0</code> (fully displayed). Animating it gives a typewriter effect.</p>
+        <p>The <code>reveal</code> attribute shows the text character by character, with a value from <code>0</code> (nothing shown) to <code>1</code> (all of it). Animating it gives a typewriter effect.</p>
 
         <div class="callout-info">
           <p class="callout-title">Animated Reveal</p>
@@ -622,7 +622,7 @@
         <!-- SECTION 7: OUTLINE -->
         <!-- ================================================================= -->
         <h2>7. Outline</h2>
-        <p>Text shapes are drawn as hollow outlines with <code>fill="none"</code> and a <code>stroke</code> and <code>strokewidth</code>. Outlines can use solid colors, dash patterns (<code>linedash</code>) and gradients, which span the text&rsquo;s bounding box.</p>
+        <p>Text is drawn as a hollow outline with <code>fill="none"</code> and a <code>stroke</code> and <code>strokewidth</code>. Outlines can use solid colors, dash patterns (<code>linedash</code>) and gradients, which span the text&rsquo;s bounding box.</p>
 
         <div class="callout-info">
           <p class="callout-title">Static Fonts for Hollow Outlines</p>
@@ -638,22 +638,21 @@
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Bottom Left: Solid, plain outline --&gt;
-    &lt;pxl-text x="240" y="420" font="sans-serif" stroke="#f97316"
-      linejoin="round" text="SOLID"
+    &lt;pxl-text x="240" y="420" font="sans-serif" stroke="#f97316" linejoin="round"
+      text="SOLID"
       size="<mark id="sec7Text1SizeCode">80</mark>" weight="<mark id="sec7Text1WeightCode">800</mark>" strokewidth="<mark id="sec7Text1StrokewidthCode">4</mark>"
       fill="<mark id="sec7Text1FillCode">none</mark>"&gt;
     &lt;/pxl-text&gt;
 
     &lt;!-- Top: Dashed, dashed outline --&gt;
-    &lt;pxl-text x="500" y="160" font="sans-serif" fill="none" stroke="#3b82f6"
-       linejoin="round"
+    &lt;pxl-text x="500" y="160" font="sans-serif" fill="none" stroke="#3b82f6" linejoin="round"
       text="DASHED"
       size="<mark id="sec7Text2SizeCode">80</mark>" weight="<mark id="sec7Text2WeightCode">800</mark>" strokewidth="<mark id="sec7Text2StrokewidthCode">2</mark>" linedash="[<mark id="sec7Text2LinedashCode">10</mark>, 6]"&gt;
     &lt;/pxl-text&gt;
 
     &lt;!-- Bottom Right: Gradient, gradient outline --&gt;
-    &lt;pxl-text x="760" y="420" font="sans-serif" fill="none"
-      linejoin="round" text="GRADIENT"
+    &lt;pxl-text x="760" y="420" font="sans-serif" fill="none" linejoin="round"
+      text="GRADIENT"
       size="<mark id="sec7Text3SizeCode">80</mark>" weight="<mark id="sec7Text3WeightCode">800</mark>"
       strokewidth="<mark id="sec7Text3StrokewidthCode">4</mark>" stroke="linear(<mark id="sec7AngleCode">90</mark>, ['#f97316', '#ec4899', '#3b82f6'])"&gt;
     &lt;/pxl-text&gt;
@@ -815,7 +814,7 @@
         <!-- SECTION 8: DIRECTION                                              -->
         <!-- ================================================================= -->
         <h2>8. Direction</h2>
-        <p>The <code>direction</code> attribute specifies the base text reading direction (<code>ltr</code>, <code>rtl</code>, or <code>inherit</code>). In addition to flowing right-to-left text like Arabic and Hebrew correctly, <code>direction</code> determines the logical orientation of <code>align="start"</code> and <code>align="end"</code>.</p>
+        <p>The <code>direction</code> attribute specifies the base text reading direction (<code>ltr</code>, <code>rtl</code>, or <code>inherit</code>). Arabic and Hebrew draw in their own order with either direction; <code>direction</code> sets where punctuation and numbers go in text that mixes directions, and the side that <code>align="start"</code> and <code>align="end"</code> anchor to.</p>
 
         <div class="callout-info">
           <p class="callout-title">Logical Alignment Reversal</p>
@@ -1125,7 +1124,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  The text, read like the inside of a JavaScript template literal: quotes, operators and backticks are text. Only <code>${…}</code> is code, an expression like in any other attribute: <code>text="Score: ${ref.score.value} / 3"</code> updates when the score changes. While a part is <code>undefined</code> (a <code>ref</code> not connected yet), the text is not drawn. <code>\n</code> breaks the line, <code>\\</code> writes a backslash and <code>\${</code> a literal <code>${</code>; any other backslash stays as written. Set as a JavaScript property (<code>el.text = data</code>, framework bindings), the string is always literal, also with <code>${</code> and backslashes.
+                  The text, read like the inside of a JavaScript template literal: quotes, operators and backticks are text. Only <code>${…}</code> is code, an expression like in any other attribute: <code>text="Score: ${ref.score.value} / 3"</code> updates when the score changes. While a part is <code>undefined</code> (a <code>ref</code> not connected yet), the text is not drawn. <code>\n</code> breaks the line, <code>\\</code> writes a backslash and <code>\${</code> a literal <code>${</code>; any other backslash stays as written. Set from a framework or JavaScript, the string is shown as it is (see <a href="frameworks.html">Frameworks</a>).
                 </div>
               </div>
 
@@ -1217,7 +1216,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Base text reading direction. Setting <code>'rtl'</code> activates bidirectional text layout, correctly connecting Arabic and Hebrew scripts and reversing the logical anchor orientation of <code>align="start"</code> and <code>align="end"</code>.
+                  Base reading direction. Arabic and Hebrew draw in their own order with either direction; <code>'rtl'</code> sets where punctuation and numbers go in text that mixes directions, and flips the side that <code>align="start"</code> and <code>align="end"</code> anchor to.
                 </div>
               </div>
 
@@ -1231,7 +1230,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Width for automatic word wrapping. Words that don't fit on a line move to the next line. Set to <code>0</code> to disable wrapping.
+                  Width for word wrapping. Words that don't fit on a line move to the next line; lines break only at spaces. Set to <code>0</code> to disable wrapping.
                 </div>
               </div>
 
@@ -1244,7 +1243,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Maximum width passed directly to the native <code>ctx.fillText()</code> call. If rendered text exceeds this boundary, the browser horizontally compresses and squashes glyphs to fit.
+                  Maximum line width. A wider line is condensed horizontally to fit; it doesn't wrap (for wrapping, use <code>width</code>). Set to <code>0</code> for no limit.
                 </div>
               </div>
 
@@ -1257,7 +1256,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Vertical line spacing multiplier for multi-line text (both explicit <code>\n</code> newlines and auto-wrapped lines). Multiplied by <code>size</code> to compute line spacing advance.
+                  Line spacing of text with several lines (line breaks from <code>\n</code> and wrapped lines), as a multiple of <code>size</code>.
                 </div>
               </div>
 

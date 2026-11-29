@@ -41,7 +41,7 @@
         <li><strong>Vue 3:</strong> tell the template compiler that tags starting with <code>pxl-</code> are custom elements. Without it, Vue still renders them but warns about unknown components.</li>
         <li><strong>Angular:</strong> add <code>CUSTOM_ELEMENTS_SCHEMA</code> to the <code>schemas</code> of each component that uses Kilopixel's elements.</li>
         <li><strong>Svelte, Solid, Lit, Alpine, htmx:</strong> nothing to set up.</li>
-        <li><strong>Tailwind CSS:</strong> nothing to set up; utilities work on stages, layers, groups and shapes (section 6).</li>
+        <li><strong>Tailwind CSS:</strong> nothing to set up; utilities work on stages, layers, groups and shapes (section 7).</li>
       </ul>
       <pre><code class="language-javascript">// Vue 3, with the in-browser build
 const app = createApp(App);
@@ -103,7 +103,7 @@ const radius: number = circle.r;</code></pre>
       <ul>
         <li><strong>Numbers, Arrays, Objects:</strong> stored as they are, without parsing: <code>r={value}</code>, <code>linedash={[20, 10]}</code>, <code>points={[[0, 0], [100, 50]]}</code> (flat <code>[x0, y0, x1, y1]</code> works too). To change an array, pass a new one: a change made to the same array in place isn't seen.</li>
         <li><strong>Strings:</strong> read like attribute text, so <code>x="300 + sin(t) * 100"</code> animates and <code>fill="hsl(200, 50%, 40%)"</code> is a color.</li>
-        <li><strong>Text:</strong> a string set as <code>text</code> is shown exactly as written, also with <code>${</code> and backslashes. A line break is a newline character from JavaScript: <code>text={"Line 1\nLine 2"}</code> (a plain <code>text="Line 1\nLine 2"</code> shows the backslash, as on any element). In plain markup, the <code>text</code> attribute inserts values with <code>${…}</code> (<code>text="Score: ${ref.score.value}"</code>).</li>
+        <li><strong>Text:</strong> shown as written, also with <code>${</code> and backslashes (section 3).</li>
         <li><strong>Removing a Value:</strong> <code>undefined</code> or <code>null</code> sets the default, like a removed attribute.</li>
         <li><strong>Last Change Wins:</strong> setting a property doesn't change the attribute in the markup. Set each value one way, not both.</li>
         <li><strong>Reading Back:</strong> <code>el.x</code> returns the current value, also of an animated expression.</li>
@@ -118,7 +118,24 @@ const radius: number = circle.r;</code></pre>
         <p class="callout-body">Except for <code>text</code>, a string value is read as an expression, as in an attribute. Never pass untrusted text, such as user input, to these values. Colors from data are safe when they are <code>#hex</code>, <code>rgb()</code>, or <code>hsl()</code> with percentages: they are not compiled.</p>
       </div>
 
-      <h2>3. Events</h2>
+      <h2>3. Text</h2>
+      <p>The <code>text</code> attribute is a template: in markup, <code>${…}</code> inserts a value and a written <code>\n</code> breaks the line (<a href="text.html">Text</a>). From JavaScript, the property and the attribute read a string differently:</p>
+      <pre><code class="language-javascript">const label = document.querySelector('pxl-text');
+
+// The property shows a string as it is: for data
+label.text = 'Saved to C:\\notes\\new.txt';   // Saved to C:\notes\new.txt
+label.text = 'Line 1\nLine 2';                // two lines: a JavaScript newline
+
+// setAttribute() writes the attribute, read like markup: for templates
+label.setAttribute('text', 'Score: ${ref.score.value}');   // follows the score
+label.setAttribute('text', 'C:\\notes');                   // C: / otes: the template reads \n</code></pre>
+      <ul>
+        <li><strong>Framework Bindings:</strong> React, Vue, Svelte <code>text={…}</code>, Angular <code>[text]</code>, Lit <code>.text</code> and Solid <code>prop:text</code> set the property; React and Vue do so even for a static <code>text="…"</code>. A line break is a newline in a JavaScript string: <code>text={"Line 1\nLine 2"}</code>, <code>:text="'Line 1\nLine 2'"</code>. A static <code>text="Line 1\nLine 2"</code> shows the backslash, and <code>${…}</code> in it stays text. Build values into the string in your code: <code>text={`Score: ${score}`}</code>.</li>
+        <li><strong>Data:</strong> user input, file paths and text from a server go through the property. Through <code>setAttribute()</code>, a <code>${…}</code> in them runs as code and a <code>\n</code> breaks the line.</li>
+        <li><strong>Backslashes in Source Code:</strong> JavaScript reads a string's backslashes first, then the template reads what is left. One backslash through <code>setAttribute()</code> takes four in source code: <code>'C:\\\\notes'</code>, or <code>String.raw`C:\\notes`</code>.</li>
+      </ul>
+
+      <h2>4. Events</h2>
       <p>Shapes and groups get DOM events, like elements on the page: the shape under the pointer is the event's <code>target</code>, and the event bubbles through its groups, its layer and the stage to the page. A framework's own event syntax works on them, for direct listeners (Vue, Angular, Lit, Svelte) and for listeners at the root (React).</p>
       <pre><code class="language-jsx">{/* Right: Button, a group with a rect and a label */}
 &lt;pxl-group x={700} y={300} style={{ cursor: 'pointer' }} onClick={() =&gt; setCount((c) =&gt; c + 1)}
@@ -144,7 +161,7 @@ const radius: number = circle.r;</code></pre>
         <li><strong>Declarative Handlers:</strong> <code>pxl-on-click</code> and the other <code>pxl-on-*</code> attributes are listeners for the same events, so they can be mixed with a framework's listeners.</li>
       </ul>
 
-      <h2>4. Cursor and Pointer</h2>
+      <h2>5. Cursor and Pointer</h2>
       <ul>
         <li><strong>Cursor:</strong> comes from CSS, as for elements. Set <code>cursor</code> on a shape, a group or a layer (<code>style={{ cursor: 'pointer' }}</code>, Tailwind <code>cursor-pointer</code>); the shapes inside a group inherit it. A shape with a <code>pxl-on-click</code>, <code>pxl-on-down</code> or <code>pxl-on-up</code> handler shows the hand by default. A framework listener doesn't add one, like a <code>&lt;div&gt;</code> with a click listener.</li>
         <li><strong>Decorations:</strong> every visible shape catches the pointer. A shape drawn on top of a button that shouldn't take its clicks gets <code>pointer-events: none</code>; <code>pointer-events: auto</code> on a shape inside brings that shape back.</li>
@@ -152,7 +169,7 @@ const radius: number = circle.r;</code></pre>
         <li><strong>Dragging:</strong> drag code that calls <code>event.target.setPointerCapture()</code> works on shapes. On touch screens, set <code>touch-action: none</code> on the stage, or the browser scrolls instead.</li>
       </ul>
 
-      <h2>5. Components</h2>
+      <h2>6. Components</h2>
       <ul>
         <li><strong>Unique IDs:</strong> ids are global for the whole page (<code>ref.&lt;id&gt;</code>), so every instance of a component needs its own. Generated ids need cleaning: <code>ref</code> reads a hyphen as a minus sign.</li>
         <li><strong>Hover Styling:</strong> CSS <code>:hover</code> never matches a shape. Use <code>isHovered</code> in an expression, or state from <code>pointerenter</code> and <code>pointerleave</code>.</li>
@@ -168,7 +185,7 @@ const radius: number = circle.r;</code></pre>
   );
 }</code></pre>
 
-      <h2>6. Tailwind and CSS</h2>
+      <h2>7. Tailwind and CSS</h2>
       <ul>
         <li><strong>Utilities Win:</strong> Kilopixel's default styles have the lowest priority, so a class like <code>w-1/2</code> sizes a stage; the stage keeps its aspect ratio.</li>
         <li><strong>Pointer and Cursor Classes:</strong> <code>cursor-pointer</code>, <code>cursor-default</code>, <code>pointer-events-none</code> and <code>pointer-events-auto</code> work on stages, layers, groups and shapes. <code>hidden</code> and <code>invisible</code> on a layer hide it and take it out of hit testing.</li>
@@ -176,22 +193,22 @@ const radius: number = circle.r;</code></pre>
         <li><strong>The Stage's Style:</strong> the stage keeps its aspect ratio in its inline style. Setting single style properties is fine (React <code>style</code>, Vue <code>:style</code>); replacing the whole <code>style</code> attribute removes the ratio, so use classes for the stage instead.</li>
       </ul>
 
-      <h2>7. Server Rendering</h2>
+      <h2>8. Server Rendering</h2>
       <p>Server-rendered markup hydrates without warnings: the browser adds no nodes inside Kilopixel's elements (each layer keeps its canvas in a shadow root), and the stage measures itself once it is in the page. Loading Kilopixel during server rendering does nothing, and loading it twice keeps the first copy. Kilopixel isn't tested with Next.js or Nuxt yet.</p>
 
-      <h2>8. Known Limits</h2>
+      <h2>9. Known Limits</h2>
       <ul>
         <li><strong>Hover in CSS:</strong> <code>:hover</code> and Tailwind <code>hover:</code> never match a shape.</li>
         <li><strong>Positions on the Page:</strong> <code>getBoundingClientRect()</code> of a shape is empty, so a tooltip at a shape needs its position computed from the stage.</li>
         <li><strong>Keyboard:</strong> shapes can't take keyboard focus yet.</li>
-        <li><strong>Global IDs:</strong> every instance of a component needs its own ids (section 5).</li>
+        <li><strong>Global IDs:</strong> every instance of a component needs its own ids (section 6).</li>
         <li><strong>Stages Out of View:</strong> a stage scrolled out of view runs no frames, so values derived inside it, read in JavaScript, update when it runs again. <code>alwaysrender</code> keeps it running.</li>
         <li><strong>Capture Listeners:</strong> a capture listener above the stage (React <code>onClickCapture</code>) sees the browser's click, with the layer as <code>target</code>, before the shape's click.</li>
         <li><strong>Angular with zone.js:</strong> every frame of an animated stage triggers change detection. Create animated stages outside Angular's zone (<code>NgZone.runOutsideAngular()</code>), or use zoneless change detection.</li>
         <li><strong>Packages:</strong> no npm package yet; the type definitions are downloads (section 1).</li>
       </ul>
 
-      <h2>9. Live Events Playground</h2>
+      <h2>10. Live Events Playground</h2>
       <p>The stage below listens with plain <code>addEventListener()</code>, the way every framework does underneath, and logs each event as it arrives. Hover and click the circle and the button, and compare with the controls. The circle's radius is set as a property, as frameworks set it.</p>
       <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
@@ -200,7 +217,7 @@ const radius: number = circle.r;</code></pre>
     &lt;/pxl-circle&gt;
 
     &lt;!-- Right: Button, a group with a rect and a label --&gt;
-    &lt;pxl-group id="button" x="700" y="300" style="cursor: <mark id="sec9ButtonCursorCode">pointer</mark>"&gt;
+    &lt;pxl-group id="button" x="700" y="300" style="cursor: <mark id="sec10ButtonCursorCode">pointer</mark>"&gt;
       &lt;pxl-rect w="300" h="120" r="16" stroke="#3b82f6" strokewidth="4"
         fill="ref.button.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;&lt;/pxl-rect&gt;
       &lt;pxl-text size="27" fill="#3b82f6" text="Button"&gt;&lt;/pxl-text&gt;
@@ -210,8 +227,8 @@ const radius: number = circle.r;</code></pre>
 
 &lt;script&gt;
   const circle = document.getElementById('circle');
-  circle.r = <mark id="sec9CircleRCode">100</mark>;
-  circle.addEventListener('click', (event) =&gt; { <mark id="sec9CircleStopCode">/* the click bubbles on */</mark> });
+  circle.r = <mark id="sec10CircleRCode">100</mark>;
+  circle.addEventListener('click', (event) =&gt; { <mark id="sec10CircleStopCode">/* the click bubbles on */</mark> });
   // Circle and button log click, pointerenter, pointerleave; the stage logs clicks
 &lt;/script&gt;</code></pre>
       <div class="demo-container">
@@ -219,53 +236,53 @@ const radius: number = circle.r;</code></pre>
           <div class="demo-controls-header">
             <h3 class="demo-controls-title">Controls</h3>
             <div class="demo-tabs">
-              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec9CircleTab')">Circle</button>
-              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec9ButtonTab')">Button</button>
+              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec10CircleTab')">Circle</button>
+              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10ButtonTab')">Button</button>
             </div>
           </div>
-          <div class="tab-content active" id="sec9CircleTab">
+          <div class="tab-content active" id="sec10CircleTab">
             <div class="playground-sliders">
               <div class="control-group">
-                <label>Radius (Property) <span id="sec9CircleRVal">100</span></label>
+                <label>Radius (Property) <span id="sec10CircleRVal">100</span></label>
                 <input type="range" min="20" max="200" step="5" value="100" autocomplete="off"
-                  oninput="document.getElementById('sec9Circle').r = Number(this.value); document.getElementById('sec9CircleRVal').innerText = this.value; document.getElementById('sec9CircleRCode').innerText = this.value;">
+                  oninput="document.getElementById('sec10Circle').r = Number(this.value); document.getElementById('sec10CircleRVal').innerText = this.value; document.getElementById('sec10CircleRCode').innerText = this.value;">
               </div>
               <div class="control-group">
                 <label>Click on the Circle</label>
                 <div class="toggle-group">
-                  <button class="toggle-btn active" onclick="sec9SetStop(false); pxlDocs.updateToggle(this, null, 'sec9CircleStopCode', '/* the click bubbles on */');">bubbles</button>
-                  <button class="toggle-btn" onclick="sec9SetStop(true); pxlDocs.updateToggle(this, null, 'sec9CircleStopCode', 'event.stopPropagation();');">stopPropagation()</button>
+                  <button class="toggle-btn active" onclick="sec10SetStop(false); pxlDocs.updateToggle(this, null, 'sec10CircleStopCode', '/* the click bubbles on */');">bubbles</button>
+                  <button class="toggle-btn" onclick="sec10SetStop(true); pxlDocs.updateToggle(this, null, 'sec10CircleStopCode', 'event.stopPropagation();');">stopPropagation()</button>
                 </div>
               </div>
             </div>
           </div>
-          <div class="tab-content" id="sec9ButtonTab">
+          <div class="tab-content" id="sec10ButtonTab">
             <div class="playground-sliders">
               <div class="control-group">
                 <label>Cursor</label>
                 <div class="toggle-group">
-                  <button class="toggle-btn active" onclick="document.getElementById('sec9Button').style.cursor = 'pointer'; pxlDocs.updateToggle(this, null, 'sec9ButtonCursorCode', 'pointer');">pointer</button>
-                  <button class="toggle-btn" onclick="document.getElementById('sec9Button').style.cursor = 'default'; pxlDocs.updateToggle(this, null, 'sec9ButtonCursorCode', 'default');">default</button>
+                  <button class="toggle-btn active" onclick="document.getElementById('sec10Button').style.cursor = 'pointer'; pxlDocs.updateToggle(this, null, 'sec10ButtonCursorCode', 'pointer');">pointer</button>
+                  <button class="toggle-btn" onclick="document.getElementById('sec10Button').style.cursor = 'default'; pxlDocs.updateToggle(this, null, 'sec10ButtonCursorCode', 'default');">default</button>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <pxl-stage id="sec9Stage" ratio="5 / 3" class="demo-stage">
+        <pxl-stage id="sec10Stage" ratio="5 / 3" class="demo-stage">
           <pxl-layer>
             <pxl-grid stroke="#f1f5f9" major="4"></pxl-grid>
 
-            <pxl-circle id="sec9Circle" x="250" y="300" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+            <pxl-circle id="sec10Circle" x="250" y="300" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
 
-            <pxl-group id="sec9Button" x="700" y="300" style="cursor: pointer">
+            <pxl-group id="sec10Button" x="700" y="300" style="cursor: pointer">
               <pxl-rect w="300" h="120" r="16" stroke="#3b82f6" strokewidth="4"
-                fill="ref.sec9Button.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
+                fill="ref.sec10Button.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
               <pxl-text size="27" fill="#3b82f6" text="Button"></pxl-text>
             </pxl-group>
           </pxl-layer>
         </pxl-stage>
       </div>
-      <pre><code id="sec9Log" class="language-none">Hover or click a shape: the events appear here.</code></pre>
+      <pre><code id="sec10Log" class="language-none">Hover or click a shape: the events appear here.</code></pre>
 
       </div>
     </main>
@@ -277,36 +294,36 @@ const radius: number = circle.r;</code></pre>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-jsx.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
 
-  <!-- Section 9: the event log (Tier 3: state across controls) -->
+  <!-- Section 10: the event log (Tier 3: state across controls) -->
   <script>
-    const sec9Lines = [];
-    let sec9Stop = false;
+    const sec10Lines = [];
+    let sec10Stop = false;
 
-    function sec9SetStop(stop) {
-      sec9Stop = stop;
+    function sec10SetStop(stop) {
+      sec10Stop = stop;
     }
 
     // One line per event: who logs it, the type, the target and, for hover events, where the pointer came from or went
-    function sec9Log(who, event) {
-      const name = (node) => (node ? (node.id || node.localName).replace('sec9', '').toLowerCase() : '—');
+    function sec10Log(who, event) {
+      const name = (node) => (node ? (node.id || node.localName).replace('sec10', '').toLowerCase() : '—');
       let line = `${who.padEnd(7)}${event.type.padEnd(14)}target: ${name(event.target)}`;
       if (event.type === 'pointerenter' || event.type === 'pointerleave') line += `, relatedTarget: ${name(event.relatedTarget)}`;
-      sec9Lines.unshift(line);
-      sec9Lines.length = Math.min(sec9Lines.length, 10);
-      document.getElementById('sec9Log').textContent = sec9Lines.join('\n');
+      sec10Lines.unshift(line);
+      sec10Lines.length = Math.min(sec10Lines.length, 10);
+      document.getElementById('sec10Log').textContent = sec10Lines.join('\n');
     }
 
-    const sec9Circle = document.getElementById('sec9Circle');
-    sec9Circle.r = 100; // a property, as frameworks set it
-    for (const [who, element] of [['circle', sec9Circle], ['button', document.getElementById('sec9Button')]]) {
+    const sec10Circle = document.getElementById('sec10Circle');
+    sec10Circle.r = 100; // a property, as frameworks set it
+    for (const [who, element] of [['circle', sec10Circle], ['button', document.getElementById('sec10Button')]]) {
       for (const type of ['pointerenter', 'pointerleave', 'click']) {
         element.addEventListener(type, (event) => {
-          sec9Log(who, event);
-          if (who === 'circle' && type === 'click' && sec9Stop) event.stopPropagation();
+          sec10Log(who, event);
+          if (who === 'circle' && type === 'click' && sec10Stop) event.stopPropagation();
         });
       }
     }
-    document.getElementById('sec9Stage').addEventListener('click', (event) => sec9Log('stage', event));
+    document.getElementById('sec10Stage').addEventListener('click', (event) => sec10Log('stage', event));
   </script>
 </body>
 </html>

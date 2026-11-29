@@ -76,6 +76,7 @@
               </pxl-group>
               <pxl-line :id="id + 'dash'" :x1="80" :y1="470" :x2="920" :y2="470" stroke="#0f172a" :strokewidth="3" :linedash="dash"></pxl-line>
               <pxl-polyline :id="id + 'chart'" :points="data" stroke="#16a34a" :strokewidth="4" fill="none"></pxl-polyline>
+              <pxl-text :id="id + 'static'" x="500" y="40" size="16" fill="#0f172a" text="A\\nB \${1 + 1}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
           <div class="row" @click.stop>
