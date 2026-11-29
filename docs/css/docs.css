@@ -130,6 +130,7 @@ docs-sidebar {
   font-family: var(--font-mono);
   font-size: 0.95em;
   color: var(--accent);
+  overflow-wrap: break-word; /* a long code breaks on a phone instead of widening the page (Safari breaks only at spaces) */
 }
 
 .docs-content a:not([class*="btn"]) {
