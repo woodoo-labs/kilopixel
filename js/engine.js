@@ -116,7 +116,7 @@ pxl.storeValue = function(element, name, value) {
 // sources, which holds elements that others read, toLocal() readers and the containers above them (UpdateScheduler.buildOrder())
 pxl.expressionsChanged = function(element) {
   if (element.isConnected) element.collectSources();
-  if (element.isOrderNode || element.hasToLocal || element.childList !== null || pxl.isRead(element)) {
+  if (element.orderStage !== null || element.hasToLocal || element.childList !== null || pxl.isRead(element)) {
     pxl._orderVersion++;
   }
 };

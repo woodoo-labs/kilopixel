@@ -123,7 +123,7 @@ pxl.storeValue = function(element, name, value) {
 // sources, which holds elements that others read, toLocal() readers and the containers above them (UpdateScheduler.buildOrder())
 pxl.expressionsChanged = function(element) {
   if (element.isConnected) element.collectSources();
-  if (element.isOrderNode || element.hasToLocal || element.childList !== null || pxl.isRead(element)) {
+  if (element.orderStage !== null || element.hasToLocal || element.childList !== null || pxl.isRead(element)) {
     pxl._orderVersion++;
   }
 };
@@ -308,7 +308,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
 
   // The stage left the page, and its elements with it: a stage inserted again builds its order anew
   reset() {
-    for (let i = 0; i < this._order.length; i++) this._order[i].isOrderNode = false;
+    this.leaveOrder();
     this._order.length = 0;
     this._cycleStart = 0;
     this._builtOrderVersion = -1;
@@ -345,7 +345,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
         continue;
       }
       readers[n++] = reader;
-      if (!reader.isOrderNode && reader.isOutOfDate()) reader.updateReactive();
+      if (reader.orderStage !== this.stage && reader.isOutOfDate()) reader.updateReactive();
     }
     readers.length = n;
     this._checkedCounter = pxl._changeCounter;
@@ -360,7 +360,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
   buildOrder() {
     this._builtOrderVersion = pxl._orderVersion;
     const nodes = this._order;
-    for (let i = 0; i < nodes.length; i++) nodes[i].isOrderNode = false;
+    this.leaveOrder();
     nodes.length = 0;
 
     for (const id of pxl._readIds) {
@@ -388,7 +388,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
       for (const source of sources.get(node)) {
         // Left out: self-references (an element sees its own new values through updateReactive()), sources without
         // expressions, and sources in another stage's order, which are read as they are
-        if (source === node || !source.isOrderNode || source.stage !== this.stage) continue;
+        if (source === node || source.orderStage !== this.stage) continue;
         inDegree.set(node, inDegree.get(node) + 1);
         readersOf.get(source).push(node);
       }
@@ -411,10 +411,19 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // Only elements of this stage with expressions: a source in another stage, or a stage itself (its pointer and
   // size), is read as it is
   addOrderNode(element) {
-    if (element.isOrderNode || element.stage !== this.stage) return;
+    if (element.orderStage === this.stage || element.stage !== this.stage) return;
     if (element.animatedAttributeKeys.length + element.reactiveAttributeKeys.length === 0) return;
-    element.isOrderNode = true;
+    element.orderStage = this.stage;
     this._order.push(element);
+  }
+
+  // The elements of the old order leave it. One that moved to another stage may be in that stage's order by now: it
+  // stays there.
+  leaveOrder() {
+    const nodes = this._order;
+    for (let i = 0; i < nodes.length; i++) {
+      if (nodes[i].orderStage === this.stage) nodes[i].orderStage = null;
+    }
   }
 
   // The elements that a node's expressions read; for toLocal() also the containers above both elements, whose
@@ -2432,10 +2441,11 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // The element's stage, set on connect and cleared on disconnect (null outside a stage): its update phase evaluates
     // the element, its interaction engine holds hover and press, and custom shapes read this.stage.unit. Written by the
     // stage's scheduler: the stage whose reader list holds the element (it drops removed readers in its next pass), and
-    // whether the element is a source in the stage's order (UpdateScheduler.buildOrder())
+    // the stage whose order holds it as a source (UpdateScheduler.buildOrder()). A stage, not a flag: an element
+    // moved to another stage is still in the old stage's order until that stage draws again, maybe never (out of view).
     this.stage = null;
     this.listedIn = null;
-    this.isOrderNode = false;
+    this.orderStage = null;
 
     // The children of a layer or group (set there); null for shapes and variables. A field on every node, so the hit
     // walk and the matrix walk read an own property instead of searching HTMLElement's prototype chain for it.
@@ -2568,7 +2578,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     const id = this.registeredId;
     if (id !== null && pxl.nodes[id] === this.values) pxl.unregisterNode(id);
     this.registeredId = null;
-    if (this.isOrderNode) pxl._orderVersion++;
+    if (this.orderStage !== null) pxl._orderVersion++;
     this.parentContainer?.unregisterChild(this);
     // Hover and press inside the element pass to its nearest group still in the page, without events (the DOM sends
     // none to removed elements); nothing for a variable, and a layer's shapes find nothing left to release

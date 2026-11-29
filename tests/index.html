@@ -2044,6 +2044,26 @@
         if (el('eoXsReader').values.x !== 50) throw new Error(`reader ${el('eoXsReader').values.x}, expected 50`);
       }));
 
+    test('evaluation order: a source moved to another stage keeps updating while its old stage draws no frames', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer>
+          <pxl-rect id="eoMvSrc" x="ref.eoMvCtl.value" w="10" h="10"></pxl-rect><pxl-rect id="eoMvReader" y="ref.eoMvSrc.x" w="10" h="10"></pxl-rect>
+        </pxl-layer></pxl-stage>
+        <pxl-stage alwaysrender><pxl-var id="eoMvCtl" value="10"></pxl-var><pxl-layer></pxl-layer></pxl-stage></div>`, (first, box) => {
+        const second = box.querySelectorAll('pxl-stage')[1];
+        second.resize();
+        first.render(1);
+        second.render(1);
+        // The first stage draws no frame now (out of view, hidden); the source moves to the second
+        second.querySelector('pxl-layer').append(el('eoMvSrc'));
+        second.render(2);
+        el('eoMvCtl').setAttribute('value', '50');
+        second.render(3);
+        if (el('eoMvSrc').values.x !== 50) throw new Error(`moved source x ${el('eoMvSrc').values.x}, expected 50`);
+        // The first stage draws again and rebuilds its order: the source stays in the second stage's order
+        first.render(4);
+        if (!second.scheduler._order.includes(el('eoMvSrc'))) throw new Error('the old stage took the source out of the new stage\'s order');
+      }));
+
     test('evaluation order: a value derived from a change is new in the next frame, not right after setAttribute()', () => {
       srClear();
       srAdd('srLayerA', `<pxl-var id="eoSet" value="1"></pxl-var>

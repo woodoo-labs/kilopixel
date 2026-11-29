@@ -45,10 +45,11 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // The element's stage, set on connect and cleared on disconnect (null outside a stage): its update phase evaluates
     // the element, its interaction engine holds hover and press, and custom shapes read this.stage.unit. Written by the
     // stage's scheduler: the stage whose reader list holds the element (it drops removed readers in its next pass), and
-    // whether the element is a source in the stage's order (UpdateScheduler.buildOrder())
+    // the stage whose order holds it as a source (UpdateScheduler.buildOrder()). A stage, not a flag: an element
+    // moved to another stage is still in the old stage's order until that stage draws again, maybe never (out of view).
     this.stage = null;
     this.listedIn = null;
-    this.isOrderNode = false;
+    this.orderStage = null;
 
     // The children of a layer or group (set there); null for shapes and variables. A field on every node, so the hit
     // walk and the matrix walk read an own property instead of searching HTMLElement's prototype chain for it.
@@ -181,7 +182,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     const id = this.registeredId;
     if (id !== null && pxl.nodes[id] === this.values) pxl.unregisterNode(id);
     this.registeredId = null;
-    if (this.isOrderNode) pxl._orderVersion++;
+    if (this.orderStage !== null) pxl._orderVersion++;
     this.parentContainer?.unregisterChild(this);
     // Hover and press inside the element pass to its nearest group still in the page, without events (the DOM sends
     // none to removed elements); nothing for a variable, and a layer's shapes find nothing left to release
