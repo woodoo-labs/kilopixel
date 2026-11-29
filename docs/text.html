@@ -214,7 +214,7 @@
         <!-- SECTION 3: LINE BREAKS -->
         <!-- ================================================================= -->
         <h2>3. Line Breaks</h2>
-        <p>Kilopixel natively parses newline characters (<code>\n</code>) directly inside text strings, breaking text across multiple lines without requiring a width constraint.</p>
+        <p>A written <code>\n</code> in <code>text</code> breaks the line, as in a JavaScript template literal; no width is needed. To show the two characters, write <code>\\n</code>. Set as a JavaScript property, the text is shown as it is: only newline characters break it (<code>el.text = 'Line 1\nLine 2'</code>).</p>
         <p>The <code>lineheight</code> attribute controls proportional vertical line spacing, while <code>align</code> formats individual lines relative to the shape&rsquo;s center.</p>
 
         <!-- Declarative HTML markup above stage -->
@@ -1125,7 +1125,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  The text, as written: quotes, operators and backslashes are text. Only <code>${…}</code> is code, an expression like in any other attribute: <code>text="Score: ${ref.score.value} / 3"</code> updates when the score changes. While a part is <code>undefined</code> (a <code>ref</code> not connected yet), the text is not drawn. <code>\${</code> writes a literal <code>${</code>, and <code>\n</code> breaks the line. Set as a JavaScript property (<code>el.text = data</code>, framework bindings), the string is always literal, also with <code>${</code>.
+                  The text, read like the inside of a JavaScript template literal: quotes, operators and backticks are text. Only <code>${…}</code> is code, an expression like in any other attribute: <code>text="Score: ${ref.score.value} / 3"</code> updates when the score changes. While a part is <code>undefined</code> (a <code>ref</code> not connected yet), the text is not drawn. <code>\n</code> breaks the line, <code>\\</code> writes a backslash and <code>\${</code> a literal <code>${</code>; any other backslash stays as written. Set as a JavaScript property (<code>el.text = data</code>, framework bindings), the string is always literal, also with <code>${</code> and backslashes.
                 </div>
               </div>
 

@@ -273,16 +273,18 @@
     // ===================================================================
     section('Templates');
 
-    table('parseTemplate: text without ${…} stays as written; \\${ is a literal ${', [
+    table('parseTemplate: text without ${…} stays as written, except the escapes of template literals: \\n, \\\\ and \\${', [
       ['Level 2-3', 'Level 2-3'], ["'Add'", "'Add'"], ['C:\\temp \\u x', 'C:\\temp \\u x'], ['Use `npm ci`', 'Use `npm ci`'],
-      ['Line 1\\nLine 2', 'Line 1\\nLine 2'], ['Price: \\${price}', 'Price: ${price}'], ['$ {x} {y} $x', '$ {x} {y} $x'],
-      ['return t ref.a.b 50%', 'return t ref.a.b 50%']
+      ['Line 1\\nLine 2', 'Line 1\nLine 2'], ['Price: \\${price}', 'Price: ${price}'], ['$ {x} {y} $x', '$ {x} {y} $x'],
+      ['return t ref.a.b 50%', 'return t ref.a.b 50%'], ['C:\\\\new', 'C:\\new'], ['\\\\n is a newline', '\\n is a newline'],
+      ['ends with \\', 'ends with \\'], ['real\nnewline', 'real\nnewline']
     ], ([input, expected]) => [pxl.parseTemplate(input), expected]);
 
     table('parseTemplate: static parts are evaluated once; an undefined, null or NaN part gives null', [
       ['${1 + 1}', '2'], ["${'a' + 'b'}", 'ab'], ['a${2}b${3}c', 'a2b3c'], ["${ 'x' }", 'x'], ["${'}'}", '}'],
       ["${true ? '}' : `x${1}`}", '}'], ['${false} ${0}', 'false 0'], ['${undefined}', null], ['${null}', null],
-      ['${0 / 0}', null], ['ref.a.b "t" 50%, return \\ ${1}', 'ref.a.b "t" 50%, return \\ 1']
+      ['${0 / 0}', null], ['ref.a.b "t" 50%, return \\ ${1}', 'ref.a.b "t" 50%, return \\ 1'],
+      ['${1}\\n${2}', '1\n2'], ['a\\\\${1}', 'a\\1'], ["${'x\\\\n'}", 'x\\n']
     ], ([input, expected]) => [pxl.parseTemplate(input), expected]);
 
     test('parseTemplate: parts with t or ref make an animated or reactive function; the text between them is never code', () =>

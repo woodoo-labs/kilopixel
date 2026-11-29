@@ -82,7 +82,8 @@ pxl.Text = class Text extends pxl.Shape {
     if (tier1Dirty || this._lastText !== text || this._lastWidth !== width) {
       tier2Dirty = true;
 
-      const textStr = String(text).replace(/\\n/g, '\n');
+      // Only real newline characters break lines: the template turned a written \n into one, and a property is literal
+      const textStr = String(text);
       this._lines = [];
 
       if (width > 0) {
@@ -215,7 +216,7 @@ pxl.Text = class Text extends pxl.Shape {
   drawsMoreThanOnce() {
     const { text, width } = this.values;
     return (this.hasFill() && this.isStroked()) || width > 0 ||
-           (typeof text === 'string' && (text.includes('\n') || text.includes('\\n')));
+           (typeof text === 'string' && text.includes('\n'));
   }
 
   getBoundingBox() {

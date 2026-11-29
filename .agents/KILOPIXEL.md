@@ -55,14 +55,14 @@ Kilopixel is a declarative, reactive animation engine for HTML5 Canvas built on 
 
 ### 3.1 How an Attribute Value Is Read
 
-**Templates first:** `<pxl-text>` `text` (and attributes a custom shape lists in `static templateAttributes`, §12) is never guessed at. Everything is text, as written (quotes, operators, backslashes, backticks); only `${…}` is code, an expression as in any attribute; `\${` writes a literal `${`; a written `\n` breaks the line. `text="Score: ${ref.score.value} / 3"` is reactive, `text="${floor(t)} s"` animated, a value without `${` is never compiled. While a part is `undefined`, `null` or `NaN` (a `ref` not connected yet), the text draws nothing and isn't hit. An unclosed `${`, an empty `${}` or a part that doesn't compile warns, and the value is shown as written. `text="ref.score.value"` shows those words: write `text="${ref.score.value}"`.
+**Templates first:** `<pxl-text>` `text` (and attributes a custom shape lists in `static templateAttributes`, §12) is never guessed at: it reads like the inside of a JavaScript template literal. Everything is text (quotes, operators, backticks); only `${…}` is code, an expression as in any attribute. The text has the template literal's escapes `\n` (a line break), `\\` (a backslash, so `\\n` shows `\n`) and `\${` (a literal `${`); any other backslash stays as written (`C:\data`). `text="Score: ${ref.score.value} / 3"` is reactive, `text="${floor(t)} s"` animated, a value without `${` is never compiled. While a part is `undefined`, `null` or `NaN` (a `ref` not connected yet), the text draws nothing and isn't hit. An unclosed `${`, an empty `${}` or a part that doesn't compile warns, and the value is shown as written. `text="ref.score.value"` shows those words: write `text="${ref.score.value}"`.
 
 Every other attribute, in this order; most values never reach the compiler:
 
 1. `#ff0000`, `#fff`: a hex color, kept as text.
 2. `` `…` ``: a template literal, always compiled.
 3. Words (letters and spaces only): text (`red`, `none`, `Hello World`), except `t` (time), `true` / `false` (booleans) and Math constant names (`PI`: the number). Static CSS colors are text too, never compiled: `rgb()` / `rgba()` with numbers only, `hsl()` / `hsla()` with `%` on saturation and lightness (also the space syntax), and `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()` without nested parentheses. Kilopixel's own `hsl(200, 50, 40)` (no `%`) is compiled. (Compiling a color costs about 90 µs and a cache slot, which a color changed in every frame would pay each time.)
-4. One quoted string (`'Hello World'`): the text between the quotes. Escapes aren't read (`'It\'s'` stays raw: write `It's` without quotes, or backticks); a written `\n` reaches a text shape, which breaks the line there.
+4. One quoted string (`'Hello World'`): the text between the quotes. Escapes aren't read (`'It\'s'` stays raw: write `It's` without quotes, or backticks); a written `\n` stays two characters. Backticks are read by JavaScript: `` `Line 1\nLine 2` `` holds a line break.
 5. A number (`100`, `-50`, `0.25`, `.5`).
 6. Anything that looks like code: `t`, `ref.`, `toLocal(`, parentheses, brackets, operators next to numbers, `+` next to a quote. Compiled.
 7. Anything else: text.
@@ -143,7 +143,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 
 - The getter returns the evaluated value (same as `ref.<id>.<name>`).
 - No reflection: a property doesn't write the attribute. The last change wins; setting an attribute to the text it already has is no change.
-- **`text` is literal** as a property (so is every template attribute, §3.1): shown as it is, also with `${`, never compiled, because frameworks bind data to it (compiling would run `alert(1)` or fail on `Q1 - 2024`). Every other string property is code like an attribute value: never pass untrusted strings to them (colors from data: `#hex`, `rgb()` and the CSS color functions stay text).
+- **`text` is literal** as a property (so is every template attribute, §3.1): shown as it is, also with `${` and backslashes (`C:\notes` stays one line; a line break is a newline character, `el.text = 'a\nb'` in JavaScript), never compiled, because frameworks bind data to it (compiling would run `alert(1)` or fail on `Q1 - 2024`). Every other string property is code like an attribute value: never pass untrusted strings to them (colors from data: `#hex`, `rgb()` and the CSS color functions stay text).
 - Values set before the element upgraded (a script loaded late) are applied on connect, after the attributes, so a framework value wins over server HTML.
 - Special: `<pxl-polyline>` `points` (§11.5); `<pxl-var>` `value` also asks for a frame; `<pxl-stage>` `ratio` and `alwaysrender` write the attribute (`false`, `null`, `undefined` remove it); `id` and `hidden` are the native ones (`hidden` reflects).
 - Cost: a number property about 0.5 µs per set, `setAttribute()` about 4–5 µs, a new CSS color string about 1 µs. Nothing per frame.
@@ -386,7 +386,7 @@ Bounding box `{ left: -w·ax, right: w·(1 − ax), top: -h·ay, bottom: h·(1 �
 
 | Attribute | Default | Meaning |
 |---|---|---|
-| `text` | `''` | a template (§3.1): text as written, `${…}` inserts a value, `\n` breaks lines. As a property: literal (§3.7) |
+| `text` | `''` | a template (§3.1), like the inside of a template literal: `${…}` inserts a value, `\n` breaks lines, `\\` and `\${` escape. As a property: literal (§3.7), only newline characters break lines |
 | `size` | `16` | font size, logical units |
 | `font` | `'sans-serif'` | font family |
 | `weight` | `'normal'` | `normal`, `bold`, `100`–`900` |

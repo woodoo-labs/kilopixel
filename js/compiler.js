@@ -311,9 +311,10 @@ pxl.rejectExpression = function(str, error) {
 // =========================================================================
 // Template Attributes: Text Where Only ${…} Is Code
 // =========================================================================
-// A template attribute (static templateAttributes: Text's text) is never guessed at like other values: everything is
-// text, ${…} is code, and \${ writes a literal ${. The engine splits the value itself instead of wrapping it in
-// JavaScript backticks, so backslashes and backticks in the text stay as written.
+// A template attribute (static templateAttributes: Text's text) is never guessed at like other values: it reads like
+// the inside of a JavaScript template literal. Everything is text and ${…} is code; the text has the template literal's
+// familiar escapes \n (a line break), \\ (a backslash) and \${ (a literal ${). The engine splits the value itself
+// instead of wrapping it in backticks: any other backslash (C:\data) and backticks stay as written.
 // Design: design/done/2026-11-27_text_template_plan.md
 
 // Index of the } that closes the code part starting at `from`, or -1. Quoted strings (with their escapes) and nested
@@ -352,7 +353,10 @@ pxl.parseTemplate = function(str) {
   let text = '';
   let i = 0;
   while (i < str.length) {
-    if (str[i] === '\\' && str[i + 1] === '$' && str[i + 2] === '{') {
+    if (str[i] === '\\' && (str[i + 1] === 'n' || str[i + 1] === '\\')) {
+      text += str[i + 1] === 'n' ? '\n' : '\\';
+      i += 2;
+    } else if (str[i] === '\\' && str[i + 1] === '$' && str[i + 2] === '{') {
       text += '${';
       i += 3;
     } else if (str[i] === '$' && str[i + 1] === '{') {

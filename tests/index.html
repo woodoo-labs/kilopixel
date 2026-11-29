@@ -3329,6 +3329,22 @@
         }
       }));
 
+    test('text template: a written \\n breaks the line in the attribute; the property draws backslashes as they are', () =>
+      withStage(ixStage('<pxl-text id="ttLines" fill="#000" text="one\\ntwo"></pxl-text>'), (stage) => {
+        const text = el('ttLines'), lines = () => { stage.render(1); return text._lines.slice(); };
+        const state = { attribute: lines() };
+        text.setAttribute('text', 'shows \\\\n');
+        state.escaped = lines();
+        text.text = 'Saved to C:\\notes\\new.txt';
+        state.property = lines();
+        text.text = 'real\nnewline';
+        state.newline = lines();
+        const expected = { attribute: ['one', 'two'], escaped: ['shows \\n'], property: ['Saved to C:\\notes\\new.txt'], newline: ['real', 'newline'] };
+        if (JSON.stringify(state) !== JSON.stringify(expected)) {
+          throw new Error(JSON.stringify(state));
+        }
+      }));
+
     runTests();
   </script>
 </body>

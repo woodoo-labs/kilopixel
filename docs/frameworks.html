@@ -103,7 +103,7 @@ const radius: number = circle.r;</code></pre>
       <ul>
         <li><strong>Numbers, Arrays, Objects:</strong> stored as they are, without parsing: <code>r={value}</code>, <code>linedash={[20, 10]}</code>, <code>points={[[0, 0], [100, 50]]}</code> (flat <code>[x0, y0, x1, y1]</code> works too). To change an array, pass a new one: a change made to the same array in place isn't seen.</li>
         <li><strong>Strings:</strong> read like attribute text, so <code>x="300 + sin(t) * 100"</code> animates and <code>fill="hsl(200, 50%, 40%)"</code> is a color.</li>
-        <li><strong>Text:</strong> a string set as <code>text</code> is shown exactly as written, also with <code>${</code>. In plain markup, the <code>text</code> attribute inserts values with <code>${…}</code> (<code>text="Score: ${ref.score.value}"</code>).</li>
+        <li><strong>Text:</strong> a string set as <code>text</code> is shown exactly as written, also with <code>${</code> and backslashes. A line break is a newline character from JavaScript: <code>text={"Line 1\nLine 2"}</code> (a plain <code>text="Line 1\nLine 2"</code> shows the backslash, as on any element). In plain markup, the <code>text</code> attribute inserts values with <code>${…}</code> (<code>text="Score: ${ref.score.value}"</code>).</li>
         <li><strong>Removing a Value:</strong> <code>undefined</code> or <code>null</code> sets the default, like a removed attribute.</li>
         <li><strong>Last Change Wins:</strong> setting a property doesn't change the attribute in the markup. Set each value one way, not both.</li>
         <li><strong>Reading Back:</strong> <code>el.x</code> returns the current value, also of an animated expression.</li>
