@@ -56,7 +56,8 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Open**: a "Rules & Edge Cases" section (small heads, open paths only, no `stroke` means no heads, short paths: the negative sweep plan), dashed and animated arrows.
 - **Parked**: rounded corners for filled heads (`arrowjoin`), `design/ideas/2026-10-15_arrowcap_arrowjoin_plan.md`.
 
-## Grid Density Guard
+## Grid Density and Labels
 - **Status**: 💬 **Discussion** (no plan yet; decide with the Grid docs page, release plan C3)
-- `<pxl-grid>` guards only `step <= 0`. Measured on an 800 px stage: lines are one path (20,000 in 3 ms), labels one `fillText()` each (about 6 µs), growing with the square of the density: `step="1" major="5" labels` 67 ms per frame, `zoom="0.01"` with labels 530 ms; an animated `zoom` near 0 can draw millions of lines in one frame.
-- **Options**: A leave out what can't be seen (lines closer than 1 device pixel; labels that overlap or are under about 6 px on screen); B fixed limits (5,000 lines per direction, 1,000 labels).
+- Only `step <= 0` is guarded. Measured (800 px stage): lines are one path (20,000 in 3 ms), labels one `fillText()` each (about 6 µs), growing with the square of the density: `step="1" major="5" labels` 67 ms per frame, zoomed out to 0.01 530 ms; an animated `zoom` near 0 can draw millions of lines.
+- **Options**: A leave out what can't be seen (lines under 1 device pixel apart; labels that overlap or are under about 6 px); B fixed limits (5,000 lines per direction, 1,000 labels).
+- **Labels** add up `x += step`: `step="0.1" major="3"` shows `0.30000000000000004`; compute each from its index and round.
