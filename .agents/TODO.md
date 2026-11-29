@@ -7,15 +7,15 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Release 0.1: Scope
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-27_release_0_1_plan.md`
-- What 0.1 needs: A decisions that would break pages later (text as a template and centered text: built, `design/done/2026-11-27_text_template_plan.md`; negative sweep, shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
+- What 0.1 needs: A decisions that would break pages later (text as a template and centered text: built, `design/done/2026-11-27_text_template_plan.md`; negative sweep, shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
 - **Decided**: R1–R5 (plan §6). **Next**: the plan for the animation item; decisions on negative sweep (D1–D5) and shape filters in Safari.
 
-## One-Shot Animation, Easing, Springs (`tween`, `ease`, `spring`)
+## One-Shot Animation, Easing, Springs (`tween`, `ease`, `spring`, `follow`)
 - **Status**: 🟡 **Proposed** (`tween`; easing, springs and angle helpers are 💬)
 - **Plan**: `design/2026-10-01_tween_animation_plan.md`
 - `tween(duration, ease, delay)` runs 0 → 1 once; Penner easings (`ease('back', p)`); springs that smooth reactive changes (`ref.btn.isHovered ? 1.2 : 1`) with state per attribute; `deg()` / `rad()` helpers (attributes use degrees, Math uses radians).
 - **Decided** (release plan R2, `design/2026-11-27_release_0_1_plan.md` §5): reactive values first (`spring()`, `ease()` toward a target that changes, e.g. after a click), `tween()` from load second.
-- **Next**: rewrite the plan around that.
+- **Next**: rewrite the plan around that, with `follow(target, seconds)` and real time between frames (plan §10).
 
 ## Negative Sweep and Shrinking Arrowheads
 - **Status**: 🟡 **Proposed**
@@ -38,6 +38,18 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 💬 **Discussion** (no plan yet)
 - PNG, JPEG, WebP and complex SVGs through `ctx.drawImage()`, with `contain` / `cover` fitting and anchors.
 - **Notes**: images that arrive late (what to draw before loading, the box before the size is known, one image per `src`, failed loads): `design/done/2026-11-06_text_box_accuracy_plan.md` §7.
+
+## Layer Throttling (`maxfps`) and Per-Layer Metrics
+- **Status**: 🟢 **Decided**
+- **Plan**: `design/2026-11-12_layer_throttling_plan.md`
+- Two goals: not every layer needs 60 FPS (`maxfps` on `<pxl-layer>`: at most N updates and redraws per second, for heavy layers that change in every frame), and a monitor that shows frame rate and time per frame for the stage and per layer (`fps`, `renderAvg`, `renderMax`, `load`: the same on both).
+- **Decided**: D1–D9 as recommended (plan §6). **Next**: build A with C2, D3, D8 and D9; docs on the Stage and Layer pages.
+
+## Play, Pause and Stepping
+- **Status**: 💬 **Discussion** (no plan yet)
+- Control the stage's clock `t` like a `<video>`: `paused` on `<pxl-stage>` (attribute and property, so `pxl-on-click="ref.main.paused = !ref.main.paused"` works), a settable time for seeking and stepping forward and backward, maybe a playback rate; pausing for `prefers-reduced-motion`.
+- **Open**: stepping backward only works for values that are functions of `t`, not for state carried between frames (self-references with `t`, `follow()`, `spring()`, `random()`, `time()`): decide with the tween plan. Hover and handlers keep working while paused.
+- **Next**: a plan.
 
 ## AI Discoverability (`llms.txt`)
 - **Status**: 🟢 **Decided** (one source, no plan yet; build it with the first release)

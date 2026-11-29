@@ -39,6 +39,8 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 | B1 | animation started by events (`design/2026-10-01_tween_animation_plan.md`) | nothing can be animated once after a click today | **decided 2026-11-27** (R2): reactive values first, §5; the tween plan is rewritten before building |
 | B2 | `<pxl-path>` (`design/2026-09-30_path_element_plan.md`) | icons and SVG paths are the first thing many users try | plan exists; its code predates the custom-shape form (`static defaults`, `draw(ctx)` without `u`) |
 | B3 | `<pxl-image>` (TODO item, no plan) | images are a basic need | no plan yet; late loading is analysed in `design/done/2026-11-06_text_box_accuracy_plan.md` §7 |
+| B4 | `maxfps` and per-layer metrics (`design/2026-11-12_layer_throttling_plan.md`) | a heavy background layer needn't redraw 60 times per second; the monitor shows the effect per layer | added 2026-11-29; 🟢, D1–D9 decided 2026-11-29 |
+| B5 | play, pause, stepping (TODO item, no plan) | pausing demos, debugging an animation frame by frame, reduced motion | added 2026-11-29; 💬; stepping backward decided with B1 (state carried between frames) |
 
 ### C. The Release Itself
 
@@ -52,7 +54,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 
 ### D. After 0.1
 
-Parked in `design/ideas/` on 2026-11-28, their TODO items removed: plot (`design/ideas/2026-09-07_plot_element_plan.md`), `maxfps` (`design/ideas/2026-11-12_layer_throttling_plan.md`), polygon (`design/ideas/2026-10-19_polygon_star_shape_plan.md`), `space` (`design/ideas/2026-10-30_space_attribute_plan.md`), `smoothstyle` (`design/ideas/2026-11-11_polyline_smoothstyle_plan.md`), `paintorder` and accessibility (focus, roles, `getBoundingClientRect()`: `design/ideas/2026-11-28_small_ideas_note.md`), and the other parked ideas there. Independent of the release: sorting the example pages (an overview page, `scratch/examples_overview/index.html` (not kept), was built on 2026-11-27).
+Parked in `design/ideas/` on 2026-11-28, their TODO items removed: plot (`design/ideas/2026-09-07_plot_element_plan.md`), polygon (`design/ideas/2026-10-19_polygon_star_shape_plan.md`), `space` (`design/ideas/2026-10-30_space_attribute_plan.md`), `smoothstyle` (`design/ideas/2026-11-11_polyline_smoothstyle_plan.md`), `paintorder` and accessibility (focus, roles, `getBoundingClientRect()`: `design/ideas/2026-11-28_small_ideas_note.md`), and the other parked ideas there. Independent of the release: sorting the example pages (an overview page, `scratch/examples_overview/index.html` (not kept), was built on 2026-11-27).
 
 ## 3. Order
 
@@ -157,6 +159,7 @@ The handler only changes a variable (assignment works since 2026-11-27); every h
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-11-29: B4 (`maxfps`, taken back from group D) and B5 (play, pause, stepping) added to group B.
 - 2026-11-28: group D parked in `design/ideas/`, its TODO items removed (§7, §8, §14, §23, §28, §38, §45).
 - 2026-11-27: A1 and A2 built (`design/done/2026-11-27_text_template_plan.md`).
 - 2026-11-27: 🟢 Decided: R1 (template, draw nothing), R2 (reactive values first), R3 (with A1, `center` / `middle`), R4 (9 pages), R5 (as listed). the TODO items on default alignment and on quoted text in the docs merged into one item, built the same day.

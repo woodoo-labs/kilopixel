@@ -1,6 +1,6 @@
 # Tween Animation Plan (Unified Specification)
 
-- **Status**: 🟡 **Proposed** (2026-11-12, the design predates today's engine: update it before building)
+- **Status**: 🟡 **Proposed** (2026-11-29, the design predates today's engine: rewrite it around R2 before building; inputs in §10)
 - **Date**: 2026-10-01
 - **Related**: `design/done/2026-11-12_two_phase_frame_plan.md` (💬; with a two-phase frame the stage decides from the update phase whether to keep running, and change-based dirty flags stop redrawing a finished tween: §7 here would be rewritten on that model; see its §3.2, §3.3, §6)
 - **Files affected**: `js/compiler.js`, `js/elements/node.js`, `js/elements/layer.js`, `js/elements/stage.js`, `.agents/KILOPIXEL.md`
@@ -392,10 +392,19 @@ The stage and layer automatically awaken on:
 4. **Reactive Wake-Up**:
    Mutate `ref.test.val` on a sleeping stage. Verify the stage wakes up, animates to the new state, and returns to sleep.
 
+## 10. Inputs for the Rewrite
+
+Collected 2026-11-29, to go into the rewrite around R2 (`design/2026-11-27_release_0_1_plan.md` §5):
+
+- **`follow(target, seconds)`**, a candidate and the simplest of the family: moves toward a target that may change and arrives in about `seconds` (exponential smoothing, `v += (target − v) · (1 − e^(−dt / τ))`), snaps to the target when close and then stops asking for frames. `x="follow(ref.main.mouseX, 0.3)"` trails the pointer. It replaces the self-reference pattern `x="ref.me.x + (100 - ref.me.x) * 0.1 + t * 0"`, which needs the `t * 0` hack, moves per frame instead of per second and keeps the frame loop running forever. The family: `follow()` smoothing, `spring()` the same with overshoot, `ease(target, duration, curve)` a transition with a fixed duration.
+- **Real time between frames:** every function with state (`follow()`, `spring()`, `ease()`) advances by the time since its last evaluation (`dt` from consecutive `t`), never by a step per frame, so it behaves the same at 60, 120 and 144 Hz. A long `dt` (a stage out of view, a background tab) must not make a spring unstable: clamp it or split it into steps.
+- **Stepping backward** (TODO "Play, Pause and Stepping"): state carried between frames can't run backward; decide with that plan what these functions do when `t` goes back.
+
 ## Log
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-11-29: §10 inputs for the rewrite: `follow()`, real time between frames, stepping backward.
 - 2026-11-27: `design/2026-11-27_release_0_1_plan.md` R2 decided: reactive values first (`spring()` / `ease()` toward a target that changes, §5 there), `tween()` from load second; this plan is rewritten around that before building.
 - 2026-11-27: evaluation model option B built (`design/done/2026-11-20_evaluation_model_plan.md` §11): no broadcasts or subscriptions; a change raises a version and the next update phase evaluates sources in their order, then their readers. A spring would be a source in that order; §6 and §7 describe the old code.
 - 2026-11-26: step 2 of `design/done/2026-11-20_evaluation_model_plan.md` built (its §9): the layer heartbeat is gone, a layer is dirty only when a value in it changed, the stage keeps the frame loop running: a finished tween stops redrawing by itself; §7 and the heartbeat row in §8 describe the old code.
