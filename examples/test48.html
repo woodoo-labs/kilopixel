@@ -344,7 +344,7 @@
         <pxl-text x="220" y="96" text="hsl(${round(((-t * 6) % 360 + 360) % 360)}°, 100, 50)  ↔  hsl(${round(((-t * 6 + 180) % 360 + 360) % 360)}°, 100, 50)" font="monospace" size="14" fill="#f43f5e" align="start" baseline="alphabetic"></pxl-text>
 
         <!-- Performance Telemetry -->
-        <pxl-text x="968" y="42" text="${ref.stage.fps} FPS | ${ref.stage.renderAvg}ms" font="monospace" size="13" align="right" fill="#10b981" baseline="alphabetic"></pxl-text>
+        <pxl-text x="968" y="42" text="${ref.stage.fps} FPS | ${ref.stage.renderAvg.toFixed(1)}ms" font="monospace" size="13" align="right" fill="#10b981" baseline="alphabetic"></pxl-text>
 
         <!-- Bottom Analytical Labels -->
         <pxl-text x="32" y="968" text="BAUHAUS WEIMAR • COLOR CONTRAST & HARMONIC CHORD THEORY • PURE GEOMETRIC FILLS" font="monospace" size="11" fill="#475569" align="start" baseline="alphabetic"></pxl-text>

@@ -371,7 +371,7 @@
 
     <!-- [98] FPS counter — reactive to stage telemetry -->
     <pxl-text x="20" y="555"
-      text="${ref.s.fps} FPS  |  ${ref.s.renderAvg}ms"
+      text="${ref.s.fps} FPS  |  ${ref.s.renderAvg.toFixed(1)}ms"
       size="10" font="monospace" fill="#00e5ff" alpha="0.5"
       baseline="bottom" align="start"></pxl-text>
 

@@ -2,7 +2,8 @@
 // Performance Monitor
 // =========================================================================
 
-// The timer that publishes fps, renderAvg and renderMax of every stage once per second (Stage.publishMetrics()).
+// The timer that publishes fps, renderAvg, renderMax and load of every stage and its layers once per second
+// (Stage.publishMetrics()).
 // Its own timer, not the frame loop: an idle page publishes 0 instead of keeping the last values. Runs while any stage
 // is connected (pxl.stages, stage.js).
 pxl.perf = {

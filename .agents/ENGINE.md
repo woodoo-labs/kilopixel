@@ -58,7 +58,7 @@ Base of layers, groups, shapes and variables.
 
 - `attributeChangedCallback()`: `id` → registry (§4.1); `pxl-on-*` → `setHandler()` (§8.7); everything else → `setValue(name, value)`.
 - `setValue(name, value)`, the one path for attributes and properties: unchanged value → nothing; a function → warn once (`pxl.warnFunctionValue`); a string or `null` → `pxl.compileAttribute()`; anything else → `pxl.storeValue()`. Then `valueChanged(name)`: `isAnimated`, local matrix dirty for transform keys (`pxl.isSpatialKey`), `pxl.markChanged()`, and `parentLayer.invalidate()` for a key where `affectsPixels()` is true, otherwise `compositingChanged()` (only a layer does something there, §5.3) and, for an animated element, `parentLayer.wake()` (§5.2).
-- `affectsPixels(key)`: whether a changed value changes the layer's pixels. Default: `true`, except while the element is hidden (only `hidden` itself counts then; a hidden element is still evaluated). A layer: not for `alpha`, `blend`, `filter` (CSS on its canvas). A variable: never (its readers redraw their own layers).
+- `affectsPixels(key)`: whether a changed value changes the layer's pixels. Default: `true`, except while the element is hidden (only `hidden` itself counts then; a hidden element is still evaluated). A layer: not for `alpha`, `blend`, `filter` (CSS on its canvas) and `maxfps` (when it draws, not what). A variable: never (its readers redraw their own layers).
 - `connectedCallback()`: `stage`, properties set before the upgrade (`_pendingProperties`, §4.5), `parentLayer` / `parentContainer`, `registerChild()` on the container (once per connect, no `includes()` check: that made inserting n children quadratic), `_lastParentMatrixVersion = -1` (a new parent may have the old one's version), reactive attributes evaluated (`evaluateReactive()`: their refs and `toLocal()` need the element in the DOM), `collectSources()`, a new order for a `toLocal()` reader, `pxl.registerNode()` for an `id`, `_isRegistered = true`.
 - `disconnectedCallback()`: registry entry removed (only if it points to this element), `registeredId` cleared, a new order if it was a node, `unregisterChild()`, `stage.interaction.releaseElement()` (§8.5), and `stage` cleared last (the scheduler drops the element in its next pass). A layer unregisters from the stage, a stage-level variable from the stage's list, before calling it; a layer registers after the base class's connect.
 - `evaluateAnimations(t)`: while animated, first `parentLayer.markAnimated()` (the keep-alive, §5.2; before evaluating, so an element whose evaluation fails keeps the frames coming and an error that depends on `t` recovers). Returns at once if it already ran in this frame (`_evaluatedFrame`: a source evaluated in part 1, §4.3). Then evaluates the animated keys, stores changed values, marks the local matrix dirty for transform keys, `pxl.markChanged()` if a value changed, and calls `parentLayer.invalidate()` only if a changed value `affectsPixels()`, otherwise `compositingChanged()` if any value changed.
@@ -149,14 +149,16 @@ Language §3.7 is the contract. Mechanics (design: `design/done/2026-10-30_frame
 
 ### 5.1 Requests
 
-`Stage.requestRender()` schedules one `requestAnimationFrame` (no frame while invisible, before the first size, already pending, or while `render()` runs: a change during a frame, such as a pointer reader or a handler at its start, is drawn in that frame, and `render()` decides about the next one, §5.2). Callers: `pxl.wakeReaders()` (§4.3), `Layer.invalidate()` (sets `isDirty`; a hidden layer whose canvas is already empty returns early), `Layer.wake()`, the keep-alive at the end of `render()`, `Variable.valueChanged()`, pointer events, `compositingChanged()`, resize, font arrival (`invalidateLayers()`).
+`Stage.requestRender()` schedules one `requestAnimationFrame` (no frame while invisible, before the first size, already pending, or while `render()` runs: a change during a frame, such as a pointer reader or a handler at its start, is drawn in that frame, and `render()` decides about the next one, §5.2). Callers: `pxl.wakeReaders()` (§4.3), `Layer.invalidate()` (sets `isDirty`; a hidden layer whose canvas is already empty returns early), `Layer.wake()`, the keep-alive at the end of `render()` and its sleep timer (§5.6), `Variable.valueChanged()`, pointer events, `compositingChanged()`, resize, font arrival (`invalidateLayers()`).
 
 `isDirty` means only "pixels out of date": a layer redraws in a frame only when something in it changed. A `floor(t)` clock redraws once per second, a finished `clamp(t * 100, 0, 300)` stops redrawing; values that are new objects every frame (an animated gradient descriptor, an array) count as changed. Frames still run while anything is animated, so the clock notices the next second. Design: `design/done/2026-11-20_evaluation_model_plan.md` (step 2).
 
 ### 5.2 `Stage.render(t)` (`t` in seconds)
 
 ```
-pxl._frame++; _isRendering = true             per-frame state is stored as the frame it belongs to (no resets)
+pxl._frame++                                  per-frame state is stored as the frame it belongs to (no resets)
+first frame after a publish: layer.beginFrameAfterPublish() on every layer (§10)
+_isRendering = true
 runFrame(t), in try / finally (_isRendering = false whatever happens):
   interaction.process()                       pointer first: mark the stage's pointer values changed, hit test against
                                               the last update (the picture on screen), hover states and events;
@@ -164,8 +166,8 @@ runFrame(t), in try / finally (_isRendering = false whatever happens):
   sort layers and stage-level variables by DOM position (if _isOrderDirty)
   UPDATE PHASE (§4.3)
   1 scheduler.evaluateSources(t): buildOrder() if pxl._orderVersion changed; the sources in their order, then cycle rounds
-  2 stage-level <pxl-var>: update(t); layers with isDirty || hasAnimatedContent:
-    layer.update(t)
+  2 stage-level <pxl-var>: update(t); layers with isDirty || hasAnimatedContent, if isInWindow(t) (maxfps, §5.6):
+    layer.update(t)                           timed while the layer is read (§10)
       sort children (if dirty)
       evaluateAnimations(t)                   marks the layer if animated; error → _failedFrame, reportError
       unless failed or hidden: child.update(t)   group: sort, evaluate (error: skip subtree), unless hidden its
@@ -175,17 +177,19 @@ runFrame(t), in try / finally (_isRendering = false whatever happens):
                                               in part 1 are skipped (_evaluatedFrame)
       hasAnimatedContent = marked in this frame
   3 scheduler.updateReaders(): readers nobody reads, if out of date (skipped when no read element changed)
-  DRAW PHASE, layers where needsRender():     isDirty || _isCompositingDirty (isDirty also catches a reader
-    layer.render(u)                           of part 3 evaluated after this layer's update)
+  DRAW PHASE, layers where needsRender(t):    (isDirty || _isCompositingDirty) && isInWindow(t) (isDirty also
+    layer.render(u)                           catches a reader of part 3 evaluated after this layer's update);
+                                              returns whether the draw counts for fps, timed while read (§10)
       failed this frame → return (keeps its pixels and stays dirty)
-      write CSS opacity / mix-blend-mode / filter if changed; _isCompositingDirty = false
+      drawCanvas(u): write CSS opacity / mix-blend-mode / filter if changed; _isCompositingDirty = false
       not dirty → return: the CSS-only path (§5.3)
       isDirty = false; clearRect
       hidden → canvas empty, return
       save; scale(u, u); applyTransformState if hasTransform(); children render(ctx, u); restore
-needsNextFrame()                              the keep-alive: an animated stage-level variable, or a layer with
-  → requestRender()                           hasAnimatedContent or still dirty (a failed update keeps its request)
-perf counters (hit testing included)
+nextFrameTime(t)                              the keep-alive: t for an animated stage-level variable or a layer with
+  → requestRender(), or the sleep timer       hasAnimatedContent or still dirty (a failed update keeps its request);
+                                              a throttled layer's next window (§5.6); Infinity: no frame
+perf counters (hit testing included); _perfDrawnFrames if a layer's draw counted
 ```
 
 - **`hasAnimatedContent`** is recomputed in every update of the layer, never counted: elements come and go and switch between static and animated, and each such change already invalidates the layer (or calls `wake()`), so the next walk finds it. `wake()` is for an animated value that changes no pixels: a hidden shape or a variable made animated with `setAttribute()`.
@@ -207,6 +211,15 @@ Nothing that throws breaks the frame (design: `design/done/2026-11-07_safe_shape
 - **Group, layer, variable:** a failed evaluation skips the element with its children in both phases; a layer keeps its pixels and its request, a variable its value.
 - **Readers** catch their own errors in `updateReactive()` (§4.3); a source that fails in part 1 is skipped in both phases (`_failedFrame`).
 - Not covered: an expression that fails at once in `setAttribute()` surfaces as an uncaught error of the custom element reaction (the old value stays). Handler errors: §8.7.
+
+### 5.6 Throttled Layers (`maxfps`)
+
+Design: `design/done/2026-11-12_layer_throttling_plan.md` §3.
+
+- **The gate**, `Layer.isInWindow(t)`: decided once per layer and frame (`_windowFrame`, `_isWindowOpen`). The stage asks it in part 2 for the layers the walk visits and through `needsRender(t)`: a layer that a part-3 reader makes dirty after part 2 skipped it gets the same answer. It is asked only for a layer with work, so the window advances only in frames in which the layer works. `pxl.isFrameLimit()` tells whether a value limits (`0`, negative, `NaN`, `Infinity` and text don't); without a limit the gate returns `true` at once.
+- **Timing:** the next window is `_lastWindow + 1 / maxfps`, open from `pxl.WINDOW_TOLERANCE` (2 ms) before it (rAF jitter: without it, 30 on a 60 Hz screen drops to 20). An open window moves `_lastWindow` on by one interval, not to `t` (30 on 60 Hz stays 30), or to `t` when `t` is more than one interval past the window (after a pause, so the next frame isn't open at once again). The interval comes from the current value, so a changed or animated `maxfps` acts in the next frame and still throttles. `_lastWindow` is clamped to `t` when frames go back in time (rendered by hand). `_isWindowForced` opens the next window whatever the time; set on connect and in `resize()` (the canvas is empty).
+- **Outside its window** the layer skips its update and its draw and keeps `isDirty`, `_isCompositingDirty` and `hasAnimatedContent`. Sources in the order (part 1) and readers in part 3 are evaluated anyway, as in a hidden layer (§5.4). `maxfps` doesn't `affectsPixels()`: setting it takes the CSS-only path (§5.3).
+- **Sleeping:** `Layer.nextFrameTime(t)` returns `Infinity` without work, `t` unless throttled (or forced), otherwise its next window; `Stage.nextFrameTime(t)` the earliest of its layers (`t` for an animated stage-level variable). `render()` asks for the rAF when the wait is at most two frames (`pxl.SLEEP_MARGIN`, 1/60 s), otherwise sets `_sleepTimer` to one margin before the window; `_wakeCallback` calls `requestRender()`, so a stage out of view stays paused. Every `render()` clears the timer before deciding, `disconnectedCallback()` clears it; pointer events and changes still ask for frames meanwhile, and a late timer costs one frame.
 
 ## 6. Drawing
 
@@ -345,7 +358,7 @@ None in the walk, box check, boundary walk and queue; one event object per dispa
 ## 9. Stage and Layer Internals
 
 - **Default styles** (`pxl.defaultStyles()`, `stage.js`): `@layer pxl { … }` with the stage's display / position / width, `pxl-stage:state(fallback)` (`contain: inline-size; contain-intrinsic-inline-size: 300px; min-width: 0`), `display: none` for `pxl-var`, `pxl-group` and every tag `pxl.defineShape()` defined (`pxl._shapeTags`), `pxl-grid { pointer-events: none }`, the handler cursor rule. `pxl.addDefaultStyles(root)` prepends one `<style data-pxl>` to `<head>` at load and to a shadow root when a stage connects inside one, and keeps it in `pxl._styleElements`; `pxl.hideShapeTag(tag)` adds a tag and rewrites them all, so a shape defined later (a custom shape's script) is hidden in existing roots too. Content inside a shape tag shows until its script has defined the tag. The first declared cascade layer ranks lowest, so any page rule wins, also in the page's own layers (Tailwind v4); `adoptedStyleSheets` and `:where()` would beat layered rules.
-- **Layer canvas:** in an open shadow root with `pxl.Layer.STYLES` (`:host` absolute, `inset: 0`; the canvas fills it) and a `<slot>` for light-DOM children; `innerHTML` and frameworks can't remove it. Engine and tests reach it as `layer._canvas`. Because a layer's content shows through that slot, a nested layer's canvas lies above the outer canvas: `connectedCallback()` warns once per element (`pxl._nestedLayerWarnings`) when the layer's parent is inside another layer. `resize(deviceWidth, deviceHeight, dpr)` sets the canvas size in device pixels (which resets the context) and scales by `dpr` again, one scale for both axes (the height may differ from the box by less than a device pixel at the bottom: drawing moves, the canvas isn't stretched).
+- **Layer canvas:** in an open shadow root with `pxl.Layer.STYLES` (`:host` absolute, `inset: 0`; the canvas fills it) and a `<slot>` for light-DOM children; `innerHTML` and frameworks can't remove it. Engine and tests reach it as `layer._canvas`. Because a layer's content shows through that slot, a nested layer's canvas lies above the outer canvas: `connectedCallback()` warns once per element (`pxl._nestedLayerWarnings`) when the layer's parent is inside another layer. `resize(deviceWidth, deviceHeight, dpr)` sets the canvas size in device pixels (which resets the context) and scales by `dpr` again, one scale for both axes (the height may differ from the box by less than a device pixel at the bottom: drawing moves, the canvas isn't stretched), and draws in the next frame whatever its `maxfps` (§5.6).
 - **Sizing:** a `ResizeObserver` with `device-pixel-content-box` (fallback `content-box`, Safari) → `resize(entry)`: `unit` from the entry's fractional CSS width, the canvases exactly the device pixels the entry reports (`_deviceWidth`, `_deviceHeight`; `_dpr` = device ÷ CSS width), so the browser never stretches a canvas (`floor(clientWidth × devicePixelRatio)` was a pixel off for about two thirds of the stages at fractional widths or positions). Without an entry (tests in a hidden tab), without device pixels (Safari) or with padding (the layers fill the padding box, the entry reports the content box): `clientWidth` and the CSS size × `devicePixelRatio`, rounded. Then height (`pxl.markChanged()`), every layer resized, an immediate render. Width 0 → `markFallbackWidth()` (the custom state through `attachInternals()`, field `_internals`; skipped without a box; older browsers without custom states stay 0). Also checked once in the frame after connect (an observer needn't report a box that stays 0); `disconnectedCallback()` removes the state. Design: `design/done/2026-11-04_stage_sizing_plan.md`.
 - **Visibility:** an `IntersectionObserver` pauses rendering out of view unless `isAlwaysRender()`.
 - **Lists:** `layers` and `_variables` (stage-level `<pxl-var>`, registered when a variable has no `parentLayer`), sorted by DOM position when `_isOrderDirty` (`pxl.sortByDOMPosition`). Layers and groups keep `childList` sorted the same way, in their update.
@@ -353,7 +366,11 @@ None in the walk, box check, boundary walk and queue; one event object per dispa
 
 ## 10. Performance Monitor (`js/monitor.js`)
 
-`pxl.stages` (`stage.js`) lists every connected stage: a stage joins on connect (never twice) and leaves on disconnect. `pxl.wakeReaders()`, `pxl.fontsArrived()` and the monitor read it. `pxl.perf` is only the timer: `start()` on every stage connect (a 1-second `setInterval`, `_timer`, started once), `stop()` after the last stage left, and `publish()` on each tick, which measures the seconds since the last tick (timers fire late in background tabs) and calls `publishMetrics(seconds)` on every stage. The stage owns its counters: each `Stage.render()` adds to `_perfFrames`, `_perfAccumulated`, `_perfMax`; `publishMetrics()` writes `fps = round(frames / seconds)`, `renderAvg` and `renderMax` into the stage's `values`, calls `pxl.markChanged()` on the stage (a frame only for stages that read it) and resets the counters. Not from `render()`: an idle page would freeze at its last values. Frame counting (only frames that drew) and per-layer metrics: `design/2026-11-12_layer_throttling_plan.md` §4.
+`pxl.stages` (`stage.js`) lists every connected stage: a stage joins on connect (never twice) and leaves on disconnect. `pxl.wakeReaders()`, `pxl.fontsArrived()` and the monitor read it. `pxl.perf` is only the timer: `start()` on every stage connect (a 1-second `setInterval`, `_timer`, started once), `stop()` after the last stage left, and `publish()` on each tick, which measures the seconds since the last tick (timers fire late in background tabs) and calls `publishMetrics(seconds)` on every stage. Not from `render()`: an idle page would freeze at its last values. Design: `design/done/2026-11-12_layer_throttling_plan.md` §4.
+
+- **The stage's counters:** each `Stage.render()` adds its time to `_perfFrames`, `_perfAccumulated`, `_perfMax`, and counts `_perfDrawnFrames` when a layer's `render()` returned `true` (a draw that counts, below). `publishMetrics(seconds)` writes `fps = round(drawn frames / seconds)`, `renderAvg` (ms per frame that ran), `renderMax`, `load = round(ms / (seconds × 10))` (% of the elapsed time) as numbers into `values`, calls `pxl.markChanged()` on the stage (a frame only for stages that read it), resets the counters, calls `publishMetrics(seconds)` on every layer and sets `_isFirstAfterPublish`.
+- **A layer's counters** (`layer.js`, values `fps`, `renderAvg`, `renderMax`, `load` set in its constructor): `render()` counts `_perfDraws` (also a CSS-only draw). `update()` and `render()` are timed only while `pxl.isRead(layer)`: `addWork(start)` adds the time to `_perfWork`, counts a frame once in `_perfWorkFrames` (`_workFrame`) and keeps the longest per-frame sum (`_frameWork`) in `_perfWorkMax`. Sources (part 1) and readers (part 3) aren't in it. `Layer.publishMetrics()` writes the values and marks the layer changed only while it is read; the counters start anew either way.
+- **The monitor's own redraws:** in the first frame after a publish, the stage calls `beginFrameAfterPublish()` on every layer before anything runs: a layer that is neither animated nor dirty can draw in that frame only because of the published values, so its draw doesn't count (`_uncountedFrame`), for the layer's `fps` and the stage's. A hover change in exactly that frame is miscounted, at most once per second.
 
 ## 11. Build (`build.js`)
 

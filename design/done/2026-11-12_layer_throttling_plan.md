@@ -1,12 +1,12 @@
 # Layer Throttling (`maxfps`) and Per-Layer Metrics
 
-- **Status**: 🟢 **Decided** (2026-11-29, D1–D9 as recommended, docs on the Stage and Layer pages; in release 0.1, B4)
+- **Status**: ✅ **Implemented** (2026-11-29, D1–D9 as recommended; docs on the Stage and Layer pages are left, release 0.1 C3)
 - **Date**: 2026-11-12
 - **Supersedes**: `design/archive/2026-09-14_stage_variables_and_layer_throttling_plan.md`, `design/archive/2026-09-14_layer_throttling_plan.md`
 - **Related**: `design/done/2026-11-20_evaluation_model_plan.md` (the two-phase frame this plan is written for), `design/done/2026-11-28_engine_restructure_plan.md` (`Stage.publishMetrics()`)
 - **Target Implementation**: `js/elements/layer.js`, `js/elements/stage.js`, `tests/index.html`, `.agents/KILOPIXEL.md`, `.agents/ENGINE.md`
 
-Two goals: not every layer needs 60 FPS (`maxfps` on `<pxl-layer>`: at most N updates and redraws per second), and a monitor that shows frame rate, time per frame and load, the same values for the stage and per layer. Stage-level `<pxl-var>` (Part B) and the monitor's timer (C1) are built. About 77 lines, +1.8 KB minified, nothing allocated per frame (§5). Decided: D1–D9 as recommended (§6). Next: build A with C2, D3, D8 and D9.
+Two goals: not every layer needs 60 FPS (`maxfps` on `<pxl-layer>`: at most N updates and redraws per second), and a monitor that shows frame rate, time per frame and load, the same values for the stage and per layer. Built with D1–D9 as recommended (§6); deviations and measurements in "Built". Left: the docs on the Stage and Layer pages (D5).
 
 ---
 
@@ -140,6 +140,14 @@ All decided 2026-11-29 as recommended.
 
 A manual page with layers at full rate, 30, 8 and 1 and the monitor goes into the plan's prototypes folder when A is built.
 
+## Built (2026-11-29)
+
+- **As planned:** A (`maxfps`, the gate, sleeping), C2 (per-layer metrics), D3, D8, D9; the tests of §7 in `tests/index.html` (section "Layer throttling (maxfps)"), Rule A in `tests/unit.html`; the example pages show `toFixed(1)`, `examples/benchmark.html` reads numbers (its workloads animate in every frame, so D3 leaves its `fps` and score as they were). Manual page: `design/prototypes/2026-11-12_layer_throttling/maxfps_monitor.html` (layers at full rate, 30, 8 and 1 measured 59, 29, 8 and 1 FPS).
+- **The window is kept as the last one, not the next one:** the next window is computed from the current `maxfps` each time, which is the clamp of §3 without code of its own, and from 1 to 60 acts in the next frame (the clamp would have taken two).
+- **Sleeping only when the wait is longer than two frames:** shorter waits (`maxfps` above about 30) keep their rAF frames, where a timer that fires late would drop 30 to 20. Headless, in real time, a stage whose only animation is a layer at 1 runs 3 frames per second instead of 60: the window, the frame the monitor's publish asks for, and the timer's frame one frame before the window. `Stage.needsNextFrame()` became `nextFrameTime(t)`, which says when.
+- **D9 applies to `fps` only:** the display's own redraw still counts for time and `load`, like every frame that ran.
+- **Size:** +2.7 KB minified, +0.65 KB gzipped (estimated 1.8 and 0.55 in §5; comments and the four values on the layer).
+
 ## Already Built (2026-11-13)
 
 - **Part B, stage-level `<pxl-var>`:** a variable in a stage and outside every layer is evaluated by the stage before the layers (ENGINE.md §5.2, §9). Tests: "stage variables: …".
@@ -147,6 +155,7 @@ A manual page with layers at full rate, 30, 8 and 1 and the monitor goes into th
 
 ## Log
 
+- 2026-11-29: ✅ Implemented, moved to `design/done/`.
 - 2026-11-29: 🟢 Decided: D1–D9 as recommended; D5 the Stage and Layer pages.
 - 2026-11-29: rewritten for the two-phase frame, picked up for release 0.1 (B4 of `design/2026-11-27_release_0_1_plan.md`) and moved to `design/`. Then in discussion: the two goals and the shared frame, changes from JavaScript (D7), when to use `maxfps`, no default limit, the four metrics on stages and layers (D6, D8); reviewed for the hot loop: the gate decided once per frame, the clamp, sleeping until the window, `load` measured directly, timing only when read, D9, §5 Cost.
 - 2026-11-28: parked in `design/ideas/` until after release 0.1 (group D of `design/2026-11-27_release_0_1_plan.md`).

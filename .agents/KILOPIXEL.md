@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~76KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~78KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `.agents/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -197,14 +197,21 @@ Every `px` value in the final string is multiplied by `u`, also in backticks (``
 | `ratio` | `16 / 9` | CSS `aspect-ratio`; an expression (`10 / 3`); bare or removed: `16 / 9` |
 | `alwaysrender` | `false` | `true` or bare: keep rendering when scrolled out of view (normally an `IntersectionObserver` pauses it, also inside scroll containers) |
 
-Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units, default `500`), `isHovered`, `width` (always 1000), `height` (`1000 / ratio`), `fps` (frames in the last second, `0` on an idle page), `renderAvg`, `renderMax` (ms per frame, strings with 2 decimals, published once per second). `toLocal(ref.<stage>, …)` returns `0` (no frame of its own).
+Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units, default `500`), `isHovered`, `width` (always 1000), `height` (`1000 / ratio`), and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13). `toLocal(ref.<stage>, …)` returns `0` (no frame of its own).
 
 - Default styles: `display: block`, `position: relative`, `width: 100%`; any page CSS wins. Only `aspect-ratio` is written inline.
 - A parent that sizes itself to its content (centered flex item, `inline-block`, absolute card) would give the stage 0 width: it then reports 300 px like `<canvas>` (custom state `:state(fallback)`, shrinkable as a flex or grid item).
 
 ### 6.2 `<pxl-layer>`
 
-The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `filter` (`'none'`), `hidden` (`false`). Its canvas fills the stage (`position: absolute; inset: 0`). Compositing values are CSS (§4). A layer redraws only in frames where something in it changed (a `floor(t)` clock: once per second; a finished `clamp(t * 100, 0, 300)`: never again), and a static layer costs nothing per frame. One change redraws the whole layer, so put shapes that change into their own layer. Layers don't nest: a layer inside another warns once, because its canvas covers the outer one; place layers side by side (they stack in DOM order).
+The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `filter` (`'none'`), `hidden` (`false`), `maxfps` (`0`, below). Its canvas fills the stage (`position: absolute; inset: 0`). Compositing values are CSS (§4). A layer redraws only in frames where something in it changed (a `floor(t)` clock: once per second; a finished `clamp(t * 100, 0, 300)`: never again), and a static layer costs nothing per frame. One change redraws the whole layer, so put shapes that change into their own layer. Layers don't nest: a layer inside another warns once, because its canvas covers the outer one; place layers side by side (they stack in DOM order). Readable as `ref.<layer>.*`: its attributes and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13).
+
+**`maxfps`:** at most this many updates and redraws per second (`maxfps="12"`); `0`, bare, removed, negative, `NaN`, `Infinity`: no limit. A ceiling, not a rate: a machine that manages 20 shows 20. `t` is wall-clock time, so motion keeps its speed at any rate.
+
+- **For layers that change in every frame with `t`** (a slowly shifting background, drifting particles) next to a layer that needs every frame. A layer that only reacts (refs, properties, `setAttribute()`) already redraws only on a change, so there `maxfps` only adds delay: a change after an idle period longer than one interval draws in the next frame, one that follows another within one interval waits for the window, up to `1 / maxfps`. One reactive use: a heavy layer redrawn on every slider move, where `maxfps="10"` combines the moves. Rule of thumb: 10 or more on a layer that reacts to the user; no `maxfps` on a layer with clickable shapes that move.
+- **Outside its window** the layer is neither evaluated nor drawn, also its CSS (`alpha`, `blend`, `filter`) and changes from JavaScript (`el.x = 200` stores the value at once; the layer draws it at its next window, a full-rate reader of it in the next frame). Values in it that others read (`ref.*`, `toLocal()`) and values that follow other refs stay current in every frame; values that follow `t` and nobody reads step at the layer's rate. Hit testing uses the current values, so a shape may be hit up to one interval before it is drawn there.
+- Not throttled: the first draw and the draw after a resize; interaction (handlers fire at once); other layers. Setting `maxfps` redraws nothing and takes effect at once (the next window is one new interval after the last); it may be an expression. A stage whose only work is throttled layers waiting for their window sleeps until shortly before it (no empty frames).
+- **The average, not the peak:** all layers of a page draw in the same frame, so one draw longer than a frame still makes the others stutter, once per draw (`renderMax`, §13).
 
 ### 6.3 `<pxl-group>`
 
@@ -467,10 +474,22 @@ Everything else on `pxl.Shape` (names with `_`, `update()`, `render()`, matrices
 
 ## 13. Performance Monitor
 
-`ref.<stage>.fps`, `renderAvg`, `renderMax` (§6.1), published once per second. An FPS display is itself a reader: on an otherwise idle page it alternates between 0 and 1. Every frame counts, also frames that redrew nothing: while anything is animated, frames keep running even when no value changed.
+The same four values on a stage and on every layer with an `id` (`ref.<stage>.*`, `ref.<layer>.*`), averages over the last second, published once per second:
+
+| Value | Stage | Layer |
+|---|---|---|
+| `fps` | frames in which a layer drew: how often the picture changed (an idle stage shows `0` while the browser keeps running) | how often the layer drew |
+| `renderAvg` | ms per frame that ran | ms per frame in which the layer worked: its update and draw |
+| `renderMax` | the longest frame; above one screen frame (16.7 ms at 60 Hz) a frame was dropped | the layer's longest |
+| `load` | % of the second spent in the stage's frames; near 100 frames drop | % of the second the layer takes |
+
+- **Numbers:** `renderAvg` and `renderMax` in ms, unrounded (show them with `toFixed(1)`; compare them in expressions: `ref.bg.renderMax > 16.7`), `fps` and `load` whole numbers. Browsers round time to about 0.1 ms: a cheap layer's `renderMax` is `0` or one step.
+- Every frame that ran counts for time and `load`, also frames in which nothing drew (pointer moves, a `floor(t)` clock between seconds); `fps` counts only frames that drew. A display of these values is a reader too: its redraw caused by a publish isn't counted, so an idle display settles on `0`.
+- A layer's `fps` is never more than its stage's (all layers draw in one frame). Its time covers only its own update and draw; values others read and readers nobody reads count for the stage. A layer is measured only while an expression reads it: a display added later shows `0` for its first second.
+- Stages share the page's thread: two stages at 60 % each drop frames. Only Kilopixel's JavaScript is measured, not the browser's compositing and GPU work (large canvases at a high pixel ratio, a layer's CSS `filter`, many `blend` layers): when `fps` drops while `load` stays low, the browser's performance panel shows where the time goes.
 
 ```html
-<pxl-text x="20" y="30" text="${ref.main.fps} FPS | ${ref.main.renderAvg}ms" font="monospace" size="14" fill="#0f0"></pxl-text>
+<pxl-text x="20" y="30" text="${ref.main.fps} FPS | ${ref.main.load} % | max ${ref.main.renderMax.toFixed(1)} ms" font="monospace" size="14" fill="#0f0"></pxl-text>
 ```
 
 ## 14. Pitfalls

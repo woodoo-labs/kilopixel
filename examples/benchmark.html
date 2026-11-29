@@ -722,7 +722,7 @@
     }
 
     // FPS and render times of the active workload's stage, published once per second by the engine's
-    // performance monitor (the same values as ref.<stageId>.fps / .renderAvg / .renderMax)
+    // performance monitor (the same values as ref.<stageId>.fps / .renderAvg / .renderMax; times are numbers in ms)
     function stageMetrics() {
       const stage = document.querySelector('#stage-container pxl-stage');
       return stage ? stage.values : null;
@@ -733,11 +733,11 @@
       const metrics = stageMetrics();
       if (metrics) {
         document.getElementById('telemetry-fps').innerHTML = `${metrics.fps}<span class="unit">FPS</span>`;
-        document.getElementById('telemetry-avg').innerHTML = `${metrics.renderAvg}<span class="unit">ms</span>`;
-        document.getElementById('telemetry-max').innerHTML = `${metrics.renderMax}<span class="unit">ms</span>`;
+        document.getElementById('telemetry-avg').innerHTML = `${metrics.renderAvg.toFixed(2)}<span class="unit">ms</span>`;
+        document.getElementById('telemetry-max').innerHTML = `${metrics.renderMax.toFixed(2)}<span class="unit">ms</span>`;
 
         // Push current average render time to history buffer
-        const currentMs = parseFloat(metrics.renderAvg) || 0;
+        const currentMs = metrics.renderAvg;
         renderTimeHistory[historyIndex] = currentMs;
         historyIndex = (historyIndex + 1) % historyLength;
       }
@@ -1005,8 +1005,8 @@
         if (metrics) {
           samples.push({
             fps: metrics.fps,
-            avg: parseFloat(metrics.renderAvg) || 0,
-            max: parseFloat(metrics.renderMax) || 0,
+            avg: metrics.renderAvg,
+            max: metrics.renderMax,
             memory: performance.memory ? performance.memory.usedJSHeapSize : 0
           });
         }

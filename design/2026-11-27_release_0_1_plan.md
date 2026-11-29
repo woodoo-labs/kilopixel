@@ -39,7 +39,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 | B1 | animation started by events (`design/2026-10-01_tween_animation_plan.md`) | nothing can be animated once after a click today | **decided 2026-11-27** (R2): reactive values first, §5; the tween plan is rewritten before building |
 | B2 | `<pxl-path>` (`design/2026-09-30_path_element_plan.md`) | icons and SVG paths are the first thing many users try | plan exists; its code predates the custom-shape form (`static defaults`, `draw(ctx)` without `u`) |
 | B3 | `<pxl-image>` (TODO item, no plan) | images are a basic need | no plan yet; late loading is analysed in `design/done/2026-11-06_text_box_accuracy_plan.md` §7 |
-| B4 | `maxfps` and per-layer metrics (`design/2026-11-12_layer_throttling_plan.md`) | a heavy background layer needn't redraw 60 times per second; the monitor shows the effect per layer | added 2026-11-29; 🟢, D1–D9 decided 2026-11-29 |
+| B4 | `maxfps` and per-layer metrics (`design/done/2026-11-12_layer_throttling_plan.md`) | a heavy background layer needn't redraw 60 times per second; the monitor shows the effect per layer | added 2026-11-29; ✅ built 2026-11-29; its docs come with the Stage and Layer pages (C3) |
 | B5 | play, pause, stepping (TODO item, no plan) | pausing demos, debugging an animation frame by frame, reduced motion | added 2026-11-29; 💬; stepping backward decided with B1 (state carried between frames) |
 
 ### C. The Release Itself

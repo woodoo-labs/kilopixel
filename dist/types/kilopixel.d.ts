@@ -138,6 +138,7 @@ declare global {
     alpha?: PxlNumber | null;
     blend?: GlobalCompositeOperation | PxlExpression | null;
     filter?: string | readonly string[] | null;
+    maxfps?: PxlNumber | null;
   }
   /** <pxl-layer>: every attribute is also a property; reading returns the evaluated value */
   interface PxlLayerElement extends PxlElement {
@@ -167,6 +168,8 @@ declare global {
     set blend(value: GlobalCompositeOperation | PxlExpression | null | undefined);
     get filter(): string | string[];
     set filter(value: string | readonly string[] | null | undefined);
+    get maxfps(): number;
+    set maxfps(value: PxlNumber | null | undefined);
   }
   /** Props of <pxl-group> in JSX and templates (null or undefined: the default) */
   interface PxlGroupAttributes {

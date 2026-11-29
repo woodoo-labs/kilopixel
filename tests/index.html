@@ -509,10 +509,10 @@
       if ('p0' in poly.values) throw new Error('p0 is still set');
     });
 
-    test('stage: renderAvg / renderMax are strings from the start; toLocal(stage) is 0', () => {
+    test('stage: the monitor values are numbers from the start; toLocal(stage) is 0', () => {
       const stage = document.createElement('pxl-stage');
-      const { renderAvg, renderMax } = stage.values;
-      if (renderAvg !== '0.00' || renderMax !== '0.00') throw new Error(`renderAvg ${JSON.stringify(renderAvg)}, renderMax ${JSON.stringify(renderMax)}`);
+      const { fps, renderAvg, renderMax, load } = stage.values;
+      if (fps !== 0 || renderAvg !== 0 || renderMax !== 0 || load !== 0) throw new Error(`fps ${fps}, renderAvg ${JSON.stringify(renderAvg)}, renderMax ${JSON.stringify(renderMax)}, load ${load}`);
       const result = pxl.toLocal(el('ecTarget'), pxl.nodes.ecStage, 'x');
       if (result !== 0) throw new Error(`toLocal(stage) is ${result}`);
     });
@@ -938,7 +938,7 @@
       srClear();
       srAdd('srLayerA', `<pxl-circle id="srLate" x="t < 2 ? missingFunction() : 300" y="300" r="20" fill="#0000ff"></pxl-circle>`);
       captureWarnings(() => srRender(1));
-      if (!el('srLayerA').hasAnimatedContent || !el('srStage').needsNextFrame()) throw new Error('the layer stopped asking for frames');
+      if (!el('srLayerA').hasAnimatedContent || !(el('srStage').nextFrameTime(0) < Infinity)) throw new Error('the layer stopped asking for frames');
       srRender(3);
       if (el('srLate').values.x !== 300) throw new Error(`x is ${el('srLate').values.x}`);
       const p = pixelAt('srLayerA', 300, 300);
@@ -1853,7 +1853,7 @@
       if (warnings.length !== 1 || !warnings[0].includes('never settles') || !/id="rc[AB]"/.test(warnings[0])) {
         throw new Error(`warnings: ${JSON.stringify(warnings)}`);
       }
-      if (el('srStage').needsNextFrame()) throw new Error('the cycle keeps the stage running');
+      if (el('srStage').nextFrameTime(0) < Infinity) throw new Error('the cycle keeps the stage running');
       srClear();
     });
 
@@ -2007,7 +2007,7 @@
       srRender(2);
       const { x, y } = el('eoRotReader').values;
       if (Math.round(x) !== 500 || Math.round(y) !== 350) throw new Error(`reader at (${x}, ${y}), expected (500, 350)`);
-      if (el('srStage').needsNextFrame()) throw new Error('the stage keeps running');
+      if (el('srStage').nextFrameTime(0) < Infinity) throw new Error('the stage keeps running');
       srClear();
     });
 
@@ -2094,7 +2094,7 @@
         }
       }));
 
-    // --- Stage-level variables (design/2026-11-12_layer_throttling_plan.md Part B) ---
+    // --- Stage-level variables (design/done/2026-11-12_layer_throttling_plan.md Part B) ---
     section('Stage-level variables');
 
     test('stage variables: an animated <pxl-var> outside every layer is evaluated, and readers in all layers see this frame\'s value', () => {
@@ -2162,31 +2162,35 @@
       srClear();
     });
 
-    // --- Performance monitor (design/2026-11-12_layer_throttling_plan.md Part C1) ---
+    // --- Performance monitor (design/done/2026-11-12_layer_throttling_plan.md Part C1) ---
     section('Performance monitor');
 
-    test('monitor: fps is frames per second of the real interval, not frames since the last publish', () => {
+    test('monitor: fps and load are per second of the real interval, not since the last publish', () => {
       const stage = el('srStage');
       stage._perfFrames = 30;
+      stage._perfDrawnFrames = 30;
       stage._perfAccumulated = 60;
       stage._perfMax = 4;
       pxl.perf._lastPublish = performance.now() - 2000; // a timer that fired a second late
       pxl.perf.publish();
-      const { fps, renderAvg, renderMax } = stage.values;
-      if (fps !== 15 || renderAvg !== '2.00' || renderMax !== '4.00') throw new Error(`fps ${fps}, renderAvg ${renderAvg}, renderMax ${renderMax}`);
+      const { fps, renderAvg, renderMax, load } = stage.values;
+      if (fps !== 15 || renderAvg !== 2 || renderMax !== 4 || load !== 3) {
+        throw new Error(`fps ${fps}, renderAvg ${renderAvg}, renderMax ${renderMax}, load ${load}`);
+      }
     });
 
     // design/done/2026-11-28_engine_restructure_plan.md phase 1: the stage owns its counters, the timer only calls it
     test('monitor: publishMetrics() publishes the stage\'s own counters and starts counting anew', () => {
       const stage = el('srStage');
       stage._perfFrames = 12;
+      stage._perfDrawnFrames = 10;
       stage._perfAccumulated = 18;
       stage._perfMax = 3;
       stage.publishMetrics(1);
-      const { fps, renderAvg, renderMax } = stage.values;
-      const left = [stage._perfFrames, stage._perfAccumulated, stage._perfMax];
-      if (fps !== 12 || renderAvg !== '1.50' || renderMax !== '3.00' || left.join() !== '0,0,0') {
-        throw new Error(`fps ${fps}, renderAvg ${renderAvg}, renderMax ${renderMax}; counters left ${left}`);
+      const { fps, renderAvg, renderMax, load } = stage.values;
+      const left = [stage._perfFrames, stage._perfDrawnFrames, stage._perfAccumulated, stage._perfMax];
+      if (fps !== 10 || renderAvg !== 1.5 || renderMax !== 3 || load !== 2 || left.join() !== '0,0,0,0') {
+        throw new Error(`fps ${fps}, renderAvg ${renderAvg}, renderMax ${renderMax}, load ${load}; counters left ${left}`);
       }
     });
 
@@ -2209,16 +2213,254 @@
         await wait(1100);
         const values = pxl.nodes.tlStage2;
         values.fps = 26;
-        values.renderAvg = '3.00';
-        values.renderMax = '5.00';
+        values.renderAvg = 3;
+        values.renderMax = 5;
+        values.load = 20;
         await wait(1200);
-        if (values.fps !== 0 || values.renderAvg !== '0.00' || values.renderMax !== '0.00') {
+        if (values.fps !== 0 || values.renderAvg !== 0 || values.renderMax !== 0 || values.load !== 0) {
           throw new Error(`fps ${values.fps}, renderAvg ${values.renderAvg}, renderMax ${values.renderMax}`);
         }
       } finally {
         delete stage.render;
         stage.requestRender(); // draws what a skipped frame left
       }
+    });
+
+    // --- Layer throttling and per-layer metrics (design/done/2026-11-12_layer_throttling_plan.md §7) ---
+    section('Layer throttling (maxfps)');
+
+    // Adds a layer to the test stage (srClear() removes it again)
+    const thAddLayer = (html) => el('srStage').insertAdjacentHTML('beforeend', html);
+    // How often each listed layer drew (cleared its canvas) while fn ran
+    function thDraws(ids, fn) {
+      const draws = {}, original = CanvasRenderingContext2D.prototype.clearRect;
+      for (const id of ids) {
+        draws[id] = 0;
+        el(id)._ctx.clearRect = function(...args) { draws[id]++; return original.apply(this, args); };
+      }
+      try { fn(); } finally { for (const id of ids) delete el(id)._ctx.clearRect; }
+      return draws;
+    }
+    // The test stage's frames from t0 on, 60 per second, as the browser would run them; returns the draws of the layers
+    function thFrames(t0, count, ids = []) {
+      const stage = el('srStage');
+      if (stage.unit === 0) stage.resize();
+      return thDraws(ids, () => { for (let i = 0; i < count; i++) stage.render(t0 + i / 60); });
+    }
+    const TH_MOVING = '<pxl-circle x="t * 100" y="100" r="10" fill="#000"></pxl-circle>';
+
+    test('maxfps: a layer at 4 draws 4 times per second while its sibling draws every frame, and keeps asking for frames', () => {
+      srClear();
+      srAdd('srLayerA', TH_MOVING);
+      thAddLayer(`<pxl-layer id="thSlow" maxfps="4">${TH_MOVING}</pxl-layer>`);
+      thFrames(10, 1);
+      const draws = thFrames(10 + 1 / 60, 60, ['thSlow', 'srLayerA']);
+      thFrames(11 + 1 / 60, 1); // a skipped frame
+      const slow = el('thSlow'), next = slow.nextFrameTime(11 + 1 / 60);
+      srClear();
+      if (draws.thSlow !== 4 || draws.srLayerA !== 60 || !slow.hasAnimatedContent || Math.abs(next - 11.25) > 1e-9) {
+        throw new Error(`draws: throttled ${draws.thSlow}, sibling ${draws.srLayerA}; animated ${slow.hasAnimatedContent}, next frame ${next}`);
+      }
+    });
+
+    test('maxfps: one decision per frame, a reader evaluated after the walk doesn\'t make a skipped layer draw', () => {
+      srClear();
+      srAdd('srLayerA', '<pxl-var id="thSource" value="t * 10"></pxl-var>');
+      thAddLayer(`<pxl-layer id="thGate" maxfps="4">${TH_MOVING}
+        <pxl-circle id="thLate" x="ref.thSource.value" y="200" r="10" fill="#000"></pxl-circle></pxl-layer>`);
+      thFrames(50, 1);
+      const draws = thFrames(50 + 1 / 60, 60, ['thGate']).thGate;
+      const x = el('thLate').values.x, value = el('thSource').values.value;
+      srClear();
+      if (draws !== 4 || x !== value) throw new Error(`${draws} draws in one second; reader x ${x}, source ${value}`);
+    });
+
+    test('maxfps: a change after an idle period draws in the next frame, one within the interval waits; a resize draws at once', () => {
+      srClear();
+      thAddLayer('<pxl-layer id="thIdle" maxfps="4"><pxl-circle id="thIdleDot" x="100" y="100" r="10" fill="#000"></pxl-circle></pxl-layer>');
+      thFrames(20, 1);
+      const idle = thFrames(20 + 1 / 60, 30, ['thIdle']).thIdle;
+      el('thIdleDot').x = 300;
+      const afterIdle = thFrames(20.6, 1, ['thIdle']).thIdle;
+      el('thIdleDot').x = 400;
+      const waiting = thFrames(20.6 + 1 / 60, 13, ['thIdle']).thIdle; // up to 20.817, the window is at 20.85
+      const atWindow = thFrames(20.85, 1, ['thIdle']).thIdle;
+      el('thIdleDot').x = 500;
+      const closed = thFrames(20.85 + 1 / 60, 1, ['thIdle']).thIdle;
+      const resized = thDraws(['thIdle'], () => el('srStage').resize()).thIdle;
+      srClear();
+      if (idle !== 0 || afterIdle !== 1 || waiting !== 0 || atWindow !== 1 || closed !== 0 || resized !== 1) {
+        throw new Error(`draws: idle ${idle}, after idle ${afterIdle}, within the interval ${waiting}, at the window ${atWindow}, ` +
+          `closed ${closed}, resize ${resized}`);
+      }
+    });
+
+    test('maxfps: from 1 to 60 takes effect in the next frame, an animated maxfps throttles, setting it redraws nothing', () => {
+      srClear();
+      thAddLayer(`<pxl-layer id="thRate" maxfps="1">${TH_MOVING}</pxl-layer>`);
+      thAddLayer('<pxl-layer id="thStill" maxfps="1"><pxl-circle x="100" y="100" r="10" fill="#000"></pxl-circle></pxl-layer>');
+      thFrames(30, 1);
+      const slow = thFrames(30 + 1 / 60, 5, ['thRate']).thRate;
+      el('thRate').maxfps = 60;
+      const fast = thFrames(30 + 6 / 60, 5, ['thRate']).thRate;
+      el('thRate').setAttribute('maxfps', '4 + t * 0');
+      thFrames(31, 1);
+      const animated = thFrames(31 + 1 / 60, 60, ['thRate']).thRate;
+      el('thStill').maxfps = 30;
+      const dirty = el('thStill').isDirty;
+      const still = thFrames(33, 3, ['thStill']).thStill;
+      srClear();
+      if (slow !== 0 || fast !== 5 || animated !== 4 || dirty || still !== 0) {
+        throw new Error(`draws: at 1 ${slow}, at 60 ${fast} of 5, animated 4 ${animated}; set on a static layer: dirty ${dirty}, ${still} draws`);
+      }
+    });
+
+    test('maxfps: 0, bare, removed, negative, NaN and Infinity don\'t limit; an expression does', () => {
+      srClear();
+      thAddLayer(`<pxl-layer id="thNone">${TH_MOVING}</pxl-layer><pxl-var id="thLimit" value="4"></pxl-var>`);
+      const layer = el('thNone'), wrong = [];
+      if (layer.values.maxfps !== 0) wrong.push(`default ${layer.values.maxfps}`);
+      for (const value of ['0', '', '-5', 'NaN', 'Infinity', null]) {
+        if (value === null) layer.removeAttribute('maxfps');
+        else layer.setAttribute('maxfps', value);
+        const draws = thFrames(40, 10, ['thNone']).thNone;
+        if (draws !== 10) wrong.push(`${JSON.stringify(value)}: ${draws} of 10 frames`);
+      }
+      if (layer.values.maxfps !== 0) wrong.push(`removed ${layer.values.maxfps}`);
+      layer.setAttribute('maxfps', 'ref.thLimit.value');
+      thFrames(41, 1);
+      const limited = thFrames(41 + 1 / 60, 60, ['thNone']).thNone;
+      if (limited !== 4) wrong.push(`ref.thLimit.value (4): ${limited} draws in one second`);
+      srClear();
+      if (wrong.length) throw new Error(wrong.join('; '));
+    });
+
+    test('maxfps: a property set in a throttled layer reads new at once, draws at the window, and a full-rate reader draws it next frame', () => {
+      srClear();
+      thAddLayer(`<pxl-layer id="thProp" maxfps="4">${TH_MOVING}
+        <pxl-rect id="thBox" x="100" y="200" w="20" h="20" fill="#000"></pxl-rect></pxl-layer>`);
+      srAdd('srLayerA', '<pxl-circle id="thFollower" x="ref.thBox.x" y="300" r="10" fill="#000"></pxl-circle>');
+      thFrames(60, 2);
+      el('thBox').x = 300;
+      const value = el('thBox').values.x;
+      const next = thFrames(60 + 2 / 60, 1, ['thProp', 'srLayerA']);
+      const follower = el('thFollower').values.x;
+      const waiting = thFrames(60 + 3 / 60, 11, ['thProp']).thProp; // up to 60.217, the window is at 60.25
+      const atWindow = thFrames(60.25, 1, ['thProp']).thProp;
+      srClear();
+      if (value !== 300 || next.thProp !== 0 || next.srLayerA !== 1 || follower !== 300 || waiting !== 0 || atWindow !== 1) {
+        throw new Error(`value ${value}; next frame: throttled ${next.thProp}, reader's layer ${next.srLayerA}, reader x ${follower}; ` +
+          `throttled draws before the window ${waiting}, at it ${atWindow}`);
+      }
+    });
+
+    test('maxfps: a variable in a throttled layer that others read changes every frame, one nobody reads steps', () => {
+      srClear();
+      thAddLayer(`<pxl-layer maxfps="4">${TH_MOVING}<pxl-var id="thRead" value="t * 10"></pxl-var>
+        <pxl-var id="thUnread" value="t * 10"></pxl-var></pxl-layer>`);
+      srAdd('srLayerA', '<pxl-circle x="ref.thRead.value" y="100" r="10" fill="#000"></pxl-circle>');
+      thFrames(70, 1);
+      thFrames(70 + 1 / 60, 5);
+      const read = el('thRead').values.value, unread = el('thUnread').values.value;
+      srClear();
+      if (read !== (70 + 1 / 60 + 4 / 60) * 10 || unread !== 700) throw new Error(`read ${read}, unread ${unread}`);
+    });
+
+    test('maxfps: a stage whose only animation is a layer at 1 sleeps until its window; disconnecting clears the timer', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer maxfps="1">${TH_MOVING}</pxl-layer></pxl-stage></div>`,
+        async (stage, box) => {
+          let requests = 0;
+          stage.requestRender = () => { if (!stage._isRendering) requests++; }; // the keep-alive, not changes in the frame
+          stage.resize = () => {}; // its ResizeObserver would render at the real time
+          stage.render(100);
+          const asleep = stage._sleepTimer !== 0, early = requests;
+          await wait(1100); // the timer: one frame before the window, 1 s after t = 100
+          const woken = requests, cleared = stage._sleepTimer === 0;
+          stage.render(101);
+          box.remove();
+          if (!asleep || early !== 0 || woken !== 1 || !cleared || stage._sleepTimer !== 0) {
+            throw new Error(`asleep ${asleep}, requests ${early} before and ${woken} after the timer, timer left after ` +
+              `waking ${!cleared}, after disconnect ${stage._sleepTimer !== 0}`);
+          }
+        }));
+
+    test('monitor: frames in which no layer drew (pointer moves over a static stage) count for time, not for fps', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender>${SZ_LAYER}</pxl-stage></div>`, (stage) => {
+        stage.render(1);
+        stage.publishMetrics(1);
+        for (let i = 0; i < 10; i++) {
+          stage.dispatchEvent(new PointerEvent('pointermove', { clientX: 10 + i, clientY: 10 }));
+          stage.render(2 + i / 60);
+        }
+        const frames = stage._perfFrames;
+        stage.publishMetrics(1);
+        const { fps, renderAvg, renderMax, load } = stage.values;
+        if (frames !== 10 || fps !== 0 || typeof renderAvg !== 'number' || typeof renderMax !== 'number' || !Number.isInteger(load)) {
+          throw new Error(`frames ${frames}, fps ${fps}, renderAvg ${renderAvg}, renderMax ${renderMax}, load ${load}`);
+        }
+      }));
+
+    test('monitor: a layer\'s fps follows its maxfps, the stage\'s counts frames that drew; the values are numbers', () => {
+      srClear();
+      srAdd('srLayerA', `${TH_MOVING}<pxl-text x="10" y="20" text="\${ref.thMon.fps} \${ref.thMon.renderMax}" fill="#000"></pxl-text>`);
+      thAddLayer(`<pxl-layer id="thMon" maxfps="4">${TH_MOVING}</pxl-layer>`);
+      const stage = el('srStage');
+      thFrames(80, 1);
+      stage.publishMetrics(1);
+      thFrames(80 + 1 / 60, 60);
+      stage.publishMetrics(1);
+      const layer = pxl.nodes.thMon, values = stage.values;
+      srClear();
+      const numbers = [layer.renderAvg, layer.renderMax, values.renderAvg, values.renderMax].every((v) => typeof v === 'number');
+      if (layer.fps !== 4 || values.fps !== 60 || !numbers || layer.renderMax < layer.renderAvg || !Number.isInteger(layer.load)) {
+        throw new Error(`layer fps ${layer.fps}, stage fps ${values.fps}; numbers ${numbers}, layer avg ${layer.renderAvg}, ` +
+          `max ${layer.renderMax}, load ${layer.load}`);
+      }
+    });
+
+    test('monitor: a floor(t) clock layer has fps 1, and its time and load come from its 60 updates', () => {
+      srClear();
+      srAdd('srLayerB', '<pxl-text x="10" y="20" text="${ref.thClock.fps} ${ref.thClock.load}" fill="#000"></pxl-text>');
+      thAddLayer('<pxl-layer id="thClock"><pxl-text x="10" y="50" text="${floor(t)}" fill="#000"></pxl-text></pxl-layer>');
+      const stage = el('srStage'), layer = el('thClock');
+      thFrames(90.5, 1);
+      stage.publishMetrics(1);
+      thFrames(90.5 + 1 / 60, 60); // across t = 91
+      const frames = layer._perfWorkFrames, draws = layer._perfDraws, work = layer._perfWork;
+      stage.publishMetrics(1);
+      const { fps, renderAvg, load } = layer.values;
+      srClear();
+      if (frames !== 60 || draws !== 1 || fps !== 1 || renderAvg !== work / 60 || load !== Math.round(work / 10)) {
+        throw new Error(`frames worked ${frames}, drawn ${draws}; fps ${fps}, renderAvg ${renderAvg} (${work} ms in all), load ${load}`);
+      }
+    });
+
+    test('monitor: a layer nobody reads isn\'t timed', () => {
+      srClear();
+      thAddLayer(`<pxl-layer id="thUntimed">${TH_MOVING}</pxl-layer>`);
+      const layer = el('thUntimed');
+      el('srStage').publishMetrics(1);
+      thFrames(95, 10);
+      const timed = [layer._perfWorkFrames, layer._perfWork], draws = layer._perfDraws;
+      srClear();
+      if (timed.join() !== '0,0' || draws !== 10) throw new Error(`timed frames and ms ${timed}, draws ${draws}`);
+    });
+
+    test('monitor: a display of its own idle layer\'s fps settles on 0', () => {
+      srClear();
+      thAddLayer('<pxl-layer id="thHud"><pxl-text x="10" y="20" text="${ref.thHud.fps} ${ref.srStage.fps}" fill="#000"></pxl-text></pxl-layer>');
+      const stage = el('srStage');
+      stage.publishMetrics(1); // counts from here: the layer's first draw
+      thFrames(100, 1);
+      const layerFps = [], stageFps = [];
+      for (let i = 0; i < 4; i++) {
+        stage.publishMetrics(1);
+        layerFps.push(pxl.nodes.thHud.fps);
+        stageFps.push(stage.values.fps);
+        thFrames(101 + i, 1); // the frame the published values ask for
+      }
+      srClear();
+      if (layerFps.join() !== '1,0,0,0' || stageFps.join() !== '1,0,0,0') throw new Error(`layer ${layerFps}, stage ${stageFps}`);
     });
 
     // --- Two-phase frame, step 1 (design/done/2026-11-12_two_phase_frame_plan.md §7.2) ---
@@ -2342,7 +2584,7 @@
       const moving = framesFrom(2, 30, 'srLayerA');
       framesFrom(3.5, 1, 'srLayerA'); // reaches the end, 300
       const finished = framesFrom(3.6, 30, 'srLayerA');
-      if (moving !== 30 || finished !== 0 || el('rdIntro').values.x !== 300 || !el('srStage').needsNextFrame()) {
+      if (moving !== 30 || finished !== 0 || el('rdIntro').values.x !== 300 || !(el('srStage').nextFrameTime(0) < Infinity)) {
         throw new Error(`redraws while moving ${moving}, after the end ${finished}, x ${el('rdIntro').values.x}`);
       }
       srClear();

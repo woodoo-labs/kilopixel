@@ -2,6 +2,10 @@
 // the frame it belongs to, so it never needs a reset
 pxl._frame = 0;
 
+// About one frame (s): a stage whose throttled layers wait longer than two of them for their window sleeps in a timer
+// and wakes this much before the window (Stage.render())
+pxl.SLEEP_MARGIN = 1 / 60;
+
 // Every connected stage, in no particular order: a stage joins on connect and leaves on disconnect. Read by
 // pxl.wakeReaders(), pxl.fontsArrived() and pxl.perf's timer.
 pxl.stages = [];
@@ -87,10 +91,10 @@ pxl.Stage = class Stage extends HTMLElement {
     // The update phase: the order of sources and the readers (pxl.UpdateScheduler, reactivity.js)
     this.scheduler = new pxl.UpdateScheduler(this);
 
-    // Published as ref.<id>.* once per second (publishMetrics()); renderAvg / renderMax are strings with 2 decimals
+    // Published as ref.<id>.*; the monitor's fps, renderAvg, renderMax and load once per second (publishMetrics())
     this.values = {
       mouseX: 500, mouseY: 500, isHovered: false, width: 1000, height: 1000 / this._parsedRatio,
-      fps: 0, renderAvg: '0.00', renderMax: '0.00'
+      fps: 0, renderAvg: 0, renderMax: 0, load: 0
     };
     Object.defineProperty(this.values, '$node', { value: this, enumerable: false, writable: false });
     this.assigningRef = null; // what ref.<id> returns in handlers (pxl.handlerRef), created on first use
@@ -98,14 +102,22 @@ pxl.Stage = class Stage extends HTMLElement {
     // Properties set before the upgrade, applied in connectedCallback: [name, value, …] or null
     this._pendingProperties = ownKeys.length === 0 ? null : pxl.takeOwnProperties(this, ownKeys);
 
-    // Frames, their total and longest time (ms) since the last publishMetrics()
+    // Since the last publishMetrics(): frames, their total and longest time (ms), and the frames in which a layer drew
     this._perfFrames = 0;
     this._perfAccumulated = 0;
     this._perfMax = 0;
+    this._perfDrawnFrames = 0;
+    this._isFirstAfterPublish = false;
 
     this._frameCallback = (t) => {
       this._isUpdatePending = false;
       this.render(t / 1000);
+    };
+    // Sleeping until a throttled layer's window (render()): the timer, 0 when none
+    this._sleepTimer = 0;
+    this._wakeCallback = () => {
+      this._sleepTimer = 0;
+      this.requestRender();
     };
 
     this.interaction = new pxl.InteractionEngine(this);
@@ -203,6 +215,8 @@ pxl.Stage = class Stage extends HTMLElement {
     this._resizeObserver.disconnect();
     this._resizeObserver = null;
     this._isUpdatePending = false;
+    clearTimeout(this._sleepTimer);
+    this._sleepTimer = 0;
     this.interaction.reset(); // before the layers are dropped: it removes the cursor from their canvases
     this.layers = [];
     this._variables = [];
@@ -323,32 +337,51 @@ pxl.Stage = class Stage extends HTMLElement {
   render(t) {
     const start = performance.now();
     pxl._frame++;
+    if (this._isFirstAfterPublish) {
+      this._isFirstAfterPublish = false;
+      for (let i = 0; i < this.layers.length; i++) this.layers[i].beginFrameAfterPublish();
+    }
     this._isRendering = true;
+    let drew = false;
     try {
-      this.runFrame(t);
+      drew = this.runFrame(t);
     } finally {
       this._isRendering = false; // whatever happened, the stage must be able to ask for frames again
     }
-    if (this.needsNextFrame()) this.requestRender();
+
+    // The keep-alive. When only throttled layers wait for a window more than two frames away, a timer instead of empty
+    // frames (maxfps="1" would run 59 of them per second), waking about one frame before the window.
+    clearTimeout(this._sleepTimer);
+    this._sleepTimer = 0;
+    const wait = this.nextFrameTime(t) - t;
+    if (wait <= 2 * pxl.SLEEP_MARGIN) this.requestRender();
+    else if (wait < Infinity) this._sleepTimer = setTimeout(this._wakeCallback, (wait - pxl.SLEEP_MARGIN) * 1000);
 
     const ms = performance.now() - start;
     this._perfAccumulated += ms;
     if (ms > this._perfMax) this._perfMax = ms;
     this._perfFrames++;
+    if (drew) this._perfDrawnFrames++;
   }
 
-  // Called once per second by pxl.perf's timer: publishes fps, renderAvg and renderMax (ref.<id>.*) and starts counting
-  // anew. seconds is the real time since the last publish: timers in background tabs or after a long frame fire late.
+  // Called once per second by pxl.perf's timer: publishes fps, renderAvg, renderMax and load (ref.<id>.*) of the stage
+  // and its layers, and starts counting anew. seconds is the real time since the last publish: timers in background
+  // tabs or after a long frame fire late. fps counts the frames in which a layer drew (how often the picture changed);
+  // time and load count every frame that ran.
   publishMetrics(seconds) {
     const values = this.values;
     const frames = this._perfFrames;
-    values.fps = seconds > 0 ? Math.round(frames / seconds) : 0;
-    values.renderAvg = (frames > 0 ? this._perfAccumulated / frames : 0).toFixed(2);
-    values.renderMax = this._perfMax.toFixed(2);
+    values.fps = seconds > 0 ? Math.round(this._perfDrawnFrames / seconds) : 0;
+    values.renderAvg = frames > 0 ? this._perfAccumulated / frames : 0;
+    values.renderMax = this._perfMax;
+    values.load = seconds > 0 ? Math.round(this._perfAccumulated / (seconds * 10)) : 0; // % of the elapsed ms
     pxl.markChanged(this);
     this._perfFrames = 0;
     this._perfAccumulated = 0;
     this._perfMax = 0;
+    this._perfDrawnFrames = 0;
+    for (let i = 0; i < this.layers.length; i++) this.layers[i].publishMetrics(seconds);
+    this._isFirstAfterPublish = true;
   }
 
   runFrame(t) {
@@ -367,36 +400,41 @@ pxl.Stage = class Stage extends HTMLElement {
     this.scheduler.evaluateSources(t);
 
     // Part 2, the walk: every other expression with t. Stage-level variables, then the layers that changed or have
-    // animated content (the clock must notice the next second).
+    // animated content (the clock must notice the next second) and whose maxfps window is open.
     for (let i = 0; i < this._variables.length; i++) {
       this._variables[i].update(t);
     }
     for (let i = 0; i < this.layers.length; i++) {
       const layer = this.layers[i];
-      if (layer.isDirty || layer.hasAnimatedContent) layer.update(t);
+      if ((layer.isDirty || layer.hasAnimatedContent) && layer.isInWindow(t)) layer.update(t);
     }
 
     // Part 3: the reactive values that nobody reads, when a source changed
     this.scheduler.updateReaders();
 
-    // Draw phase: only layers whose pixels are out of date, or whose CSS changed
+    // Draw phase: only layers whose pixels are out of date, or whose CSS changed, in their window. Returns whether a
+    // layer drew (the monitor's fps).
+    let drew = false;
     for (let i = 0; i < this.layers.length; i++) {
       const layer = this.layers[i];
-      if (layer.needsRender()) layer.render(this.unit);
+      if (layer.needsRender(t) && layer.render(this.unit)) drew = true;
     }
+    return drew;
   }
 
-  // The keep-alive (design/done/2026-11-20_evaluation_model_plan.md, step 2): the next frame while anything is animated,
-  // or a layer is still dirty (one whose update failed keeps its request)
-  needsNextFrame() {
+  // The keep-alive (design/done/2026-11-20_evaluation_model_plan.md, step 2): when the next frame is needed. t while
+  // anything is animated or a layer is still dirty (one whose update failed keeps its request); a later time when only
+  // throttled layers wait for their window; Infinity when nothing does.
+  nextFrameTime(t) {
     for (let i = 0; i < this._variables.length; i++) {
-      if (this._variables[i].isAnimated) return true;
+      if (this._variables[i].isAnimated) return t;
     }
+    let next = Infinity;
     for (let i = 0; i < this.layers.length; i++) {
-      const layer = this.layers[i];
-      if (layer.hasAnimatedContent || layer.isDirty) return true;
+      const time = this.layers[i].nextFrameTime(t);
+      if (time < next) next = time;
     }
-    return false;
+    return next;
   }
 };
 

@@ -39,11 +39,10 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - PNG, JPEG, WebP and complex SVGs through `ctx.drawImage()`, with `contain` / `cover` fitting and anchors.
 - **Notes**: images that arrive late (what to draw before loading, the box before the size is known, one image per `src`, failed loads): `design/done/2026-11-06_text_box_accuracy_plan.md` §7.
 
-## Layer Throttling (`maxfps`) and Per-Layer Metrics
-- **Status**: 🟢 **Decided**
-- **Plan**: `design/2026-11-12_layer_throttling_plan.md`
-- Two goals: not every layer needs 60 FPS (`maxfps` on `<pxl-layer>`: at most N updates and redraws per second, for heavy layers that change in every frame), and a monitor that shows frame rate and time per frame for the stage and per layer (`fps`, `renderAvg`, `renderMax`, `load`: the same on both).
-- **Decided**: D1–D9 as recommended (plan §6). **Next**: build A with C2, D3, D8 and D9; docs on the Stage and Layer pages.
+## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
+- **Status**: 🟢 **Decided** (engine built; the docs are left, D5)
+- **Plan**: `design/done/2026-11-12_layer_throttling_plan.md`
+- **Next**: with the Stage and Layer pages (release plan C3): `maxfps` with "when to use it" (plan §2) and the layer's metrics on the Layer page; the stage's metrics, frame counting and what isn't measured on the Stage page (plan §4, D5).
 
 ## Play, Pause and Stepping
 - **Status**: 💬 **Discussion** (no plan yet)

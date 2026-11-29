@@ -79,7 +79,7 @@
 
            <!-- Fixed glitch text -->
            <pxl-text x="500" y="60" 
-                     text="LATENCY_MONITOR: ${ref.main.renderAvg}ms" 
+                     text="LATENCY_MONITOR: ${ref.main.renderAvg.toFixed(1)}ms" 
                      size="11" fill="#00f2ff"
                      dx="glitch(0.1)*4-2" baseline="alphabetic">
            </pxl-text>

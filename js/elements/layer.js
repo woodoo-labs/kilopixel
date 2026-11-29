@@ -1,8 +1,17 @@
 // Nested layers already warned about (Layer.connectedCallback())
 pxl._nestedLayerWarnings = new WeakSet();
 
+// maxfps: a window opens up to this early (s), which absorbs the jitter of rAF timestamps (without it, 30 on a 60 Hz
+// screen drops to 20). Design: design/done/2026-11-12_layer_throttling_plan.md §3.
+pxl.WINDOW_TOLERANCE = 0.002;
+
+// Whether a maxfps value limits the layer: 0, negative, NaN, Infinity and text don't
+pxl.isFrameLimit = function(maxfps) {
+  return maxfps > 0 && maxfps < Infinity;
+};
+
 pxl.Layer = class Layer extends pxl.PxlNode {
-  static defaults = { ...pxl.TRANSFORM_DEFAULTS, alpha: 1, blend: 'source-over', filter: 'none', hidden: false };
+  static defaults = { ...pxl.TRANSFORM_DEFAULTS, alpha: 1, blend: 'source-over', filter: 'none', hidden: false, maxfps: 0 };
 
   // :host styles have the lowest priority, so page CSS on pxl-layer wins
   static STYLES = ':host { display: block; position: absolute; inset: 0; } ' +
@@ -37,6 +46,28 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._lastBlend = null;
     this._lastAppliedFilter = 'none';
     this._isCompositingDirty = false; // alpha, blend or filter changed from outside: new CSS, same pixels
+
+    // maxfps (isInWindow()): the decision of the frame _windowFrame, the time (s) of the last window, and whether the
+    // next frame updates and draws whatever the window (after connect and resize)
+    this._windowFrame = -1;
+    this._isWindowOpen = true;
+    this._lastWindow = -Infinity;
+    this._isWindowForced = true;
+
+    // The monitor (publishMetrics()): values, but not attributes (ref.<id>.fps, renderAvg, renderMax, load)
+    this.values.fps = 0;
+    this.values.renderAvg = 0;
+    this.values.renderMax = 0;
+    this.values.load = 0;
+    // Since the last publish: frames in which the layer drew, and, timed only while its metrics are read, the frames in
+    // which it worked (update or draw), their total and longest time (ms). _frameWork: the time in _workFrame so far.
+    this._perfDraws = 0;
+    this._perfWorkFrames = 0;
+    this._perfWork = 0;
+    this._perfWorkMax = 0;
+    this._workFrame = -1;
+    this._frameWork = 0;
+    this._uncountedFrame = -1; // a draw in this frame doesn't count (beginFrameAfterPublish())
   }
 
   connectedCallback() {
@@ -49,6 +80,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
         'its canvas covers the outer one. Place it next to the other layer (layers stack in DOM order).');
     }
     super.connectedCallback(); // sets this.stage
+    this._isWindowForced = true; // the first draw isn't throttled
     this.stage?.registerLayer(this);
     this.invalidate();
   }
@@ -81,9 +113,10 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   }
 
   // alpha, blend and filter are CSS on the canvas: render() writes the new CSS and keeps the pixels (the CSS-only
-  // path), whether they are animated or set from outside (a property, setAttribute(), a ref)
+  // path), whether they are animated or set from outside (a property, setAttribute(), a ref). maxfps changes when the
+  // layer draws, not what.
   affectsPixels(key) {
-    return key !== 'alpha' && key !== 'blend' && key !== 'filter';
+    return key !== 'alpha' && key !== 'blend' && key !== 'filter' && key !== 'maxfps';
   }
 
   compositingChanged() {
@@ -118,12 +151,93 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._canvas.width = deviceWidth;
     this._canvas.height = deviceHeight;
     this._ctx.scale(dpr, dpr);
+    this._isWindowForced = true; // the canvas is empty now: drawn at once, also with maxfps
     this.invalidate();
+  }
+
+  // --- maxfps ---
+
+  // Whether the layer may update and draw in this frame. Decided once per frame: the stage asks in part 2 of the update
+  // phase (for the layers it visits) and in the draw phase (needsRender()), and a reader in part 3 that makes a skipped
+  // layer dirty must not make it draw outside its window. Asked only for a layer that has work, so the window advances
+  // only in frames in which the layer works. Design: design/done/2026-11-12_layer_throttling_plan.md §3.
+  isInWindow(t) {
+    if (this._windowFrame === pxl._frame) return this._isWindowOpen;
+    this._windowFrame = pxl._frame;
+    const maxfps = this.values.maxfps;
+    this._isWindowOpen = true;
+    if (!pxl.isFrameLimit(maxfps)) return true;
+
+    // The next window is one interval of the current maxfps after the last one, so a changed or animated maxfps takes
+    // effect at once (from 1 to 60: the next frame). Frames rendered by hand may go back in time.
+    const interval = 1 / maxfps;
+    if (this._lastWindow > t) this._lastWindow = t;
+    const next = this._lastWindow + interval;
+    if (!this._isWindowForced && t < next - pxl.WINDOW_TOLERANCE) {
+      this._isWindowOpen = false;
+      return false;
+    }
+    this._isWindowForced = false;
+    // From the last window, not from t: t comes in screen frames, so 30 on a 60 Hz screen stays 30. After a pause longer
+    // than one interval (an idle layer, a stage out of view), from t, so the next window isn't open at once again.
+    this._lastWindow = t - next > interval ? t : next;
+    return true;
+  }
+
+  // When this layer needs the next frame (Stage.nextFrameTime()): Infinity when it has nothing to do, its next window
+  // while it is throttled, otherwise t
+  nextFrameTime(t) {
+    if (!this.hasAnimatedContent && !this.isDirty && !this._isCompositingDirty) return Infinity;
+    const maxfps = this.values.maxfps;
+    if (this._isWindowForced || !pxl.isFrameLimit(maxfps)) return t;
+    return this._lastWindow + 1 / maxfps;
+  }
+
+  // --- Monitor ---
+
+  // Adds the time since start (a performance.now(); -1: not timed) to this frame's work
+  addWork(start) {
+    if (start < 0) return;
+    const ms = performance.now() - start;
+    if (this._workFrame !== pxl._frame) {
+      this._workFrame = pxl._frame;
+      this._frameWork = 0;
+      this._perfWorkFrames++;
+    }
+    this._frameWork += ms;
+    this._perfWork += ms;
+    if (this._frameWork > this._perfWorkMax) this._perfWorkMax = this._frameWork;
+  }
+
+  // Called by the stage at the start of its first frame after a publish: a layer that is neither animated nor dirty
+  // can draw in that frame only because of the published values (a monitor display in it). That draw doesn't count,
+  // or an idle display would count its own redraw and show 1, 1, 0 for ever.
+  beginFrameAfterPublish() {
+    if (!this.hasAnimatedContent && !this.isDirty) this._uncountedFrame = pxl._frame;
+  }
+
+  // Called once per second by Stage.publishMetrics(). Published only while someone reads the layer; the counters start
+  // anew either way, so a display added later shows 0 for its first second.
+  publishMetrics(seconds) {
+    if (pxl.isRead(this)) {
+      const values = this.values;
+      const frames = this._perfWorkFrames;
+      values.fps = seconds > 0 ? Math.round(this._perfDraws / seconds) : 0;
+      values.renderAvg = frames > 0 ? this._perfWork / frames : 0;
+      values.renderMax = this._perfWorkMax;
+      values.load = seconds > 0 ? Math.round(this._perfWork / (seconds * 10)) : 0; // % of the elapsed ms
+      pxl.markChanged(this);
+    }
+    this._perfDraws = 0;
+    this._perfWorkFrames = 0;
+    this._perfWork = 0;
+    this._perfWorkMax = 0;
   }
 
   // Update phase: evaluates the layer and its children. A value that changes the pixels makes the layer dirty
   // (evaluateAnimations()); every animated element marks it, so the stage keeps it in the next frame.
   update(t) {
+    const start = pxl.isRead(this) ? performance.now() : -1; // the monitor times a layer only while it is read
     if (this._isOrderDirty) {
       this.childList.sort(pxl.sortByDOMPosition);
       this._isOrderDirty = false;
@@ -145,17 +259,28 @@ pxl.Layer = class Layer extends pxl.PxlNode {
       }
     }
     this.hasAnimatedContent = this._animatedFrame === pxl._frame;
+    this.addWork(start);
   }
 
   // Draw in this frame: pixels out of date (also by a reader evaluated after this layer's update, in part 3 of the
-  // update phase: its values are already set), or new compositing CSS to write
-  needsRender() {
-    return this.isDirty || this._isCompositingDirty;
+  // update phase: its values are already set) or new compositing CSS to write, and the layer's window is open
+  needsRender(t) {
+    return (this.isDirty || this._isCompositingDirty) && this.isInWindow(t);
   }
 
-  // Draw phase
+  // Draw phase. Returns whether the draw counts for the monitor's fps.
   render(u) {
-    if (this._failedFrame === pxl._frame) return;
+    if (this._failedFrame === pxl._frame) return false;
+    const start = pxl.isRead(this) ? performance.now() : -1;
+    this.drawCanvas(u);
+    this.addWork(start);
+    if (this._uncountedFrame === pxl._frame) return false;
+    this._perfDraws++;
+    return true;
+  }
+
+  // The compositing CSS, then the pixels if they are out of date
+  drawCanvas(u) {
 
     const { alpha, blend, filter, hidden } = this.values;
 

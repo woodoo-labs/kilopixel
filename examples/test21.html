@@ -19,7 +19,7 @@
     <pxl-text text="Advanced pxl-circle" x="500" y="100" size="40" font="system-ui" weight="bold" fill="white" baseline="alphabetic"></pxl-text>
     
     <!-- FPS Monitor & Background Glow -->
-    <pxl-text x="980" y="30" text="${ref.main.fps} FPS | AVG: ${ref.main.renderAvg}ms" font="monospace" size="14" fill="#0f0" align="right" stroke="none" baseline="alphabetic"></pxl-text>
+    <pxl-text x="980" y="30" text="${ref.main.fps} FPS | AVG: ${ref.main.renderAvg.toFixed(1)}ms" font="monospace" size="14" fill="#0f0" align="right" stroke="none" baseline="alphabetic"></pxl-text>
     <pxl-circle x="500" y="400" r="400 + wave(5) * 50" fill="radial(['bottom-right'], ['rgba(0,242,254,0.05)', 'rgba(0,242,254,0)'])"></pxl-circle>
 
     <!-- 1. The Glowing Loading Ring -->

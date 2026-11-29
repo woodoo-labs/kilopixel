@@ -15,7 +15,7 @@
   <pxl-stage id="main" ratio="1 / 2.5">
     <pxl-layer>
       <!-- FPS Counter -->
-      <pxl-text x="980" y="30" text="${ref.main.fps} FPS | AVG: ${ref.main.renderAvg}ms" font="monospace" size="14" fill="#0f0" align="right" stroke="none" baseline="alphabetic"></pxl-text>
+      <pxl-text x="980" y="30" text="${ref.main.fps} FPS | AVG: ${ref.main.renderAvg.toFixed(1)}ms" font="monospace" size="14" fill="#0f0" align="right" stroke="none" baseline="alphabetic"></pxl-text>
 
       <!-- TITLE -->
       <pxl-text x="500" y="60" text="THE ARROW ENCYCLOPEDIA" size="40" font="system-ui" weight="900" fill="linear(t * 60, ['#00f2fe', '#4facfe'])" baseline="alphabetic"></pxl-text>
