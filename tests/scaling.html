@@ -25,7 +25,7 @@
       <p>Level 6 of <code>design/done/2026-11-15_testing_plan.md</code>: tests that time an operation at two sizes and compare the times. Ratios are the same on every machine, unlike absolute times. Each size is measured five times and the median counts.</p>
       <ul>
         <li><strong>Linear work</strong> (most tests): n against 2n. Linear work takes about twice as long (ratio 2), quadratic work about four times as long; a test fails above 3.5. n grows until the smaller time is at least 5 ms (shorter times are mostly noise). Over the limit, both sizes are measured again, then 2n against 4n: a step where the elements outgrow the CPU caches makes only one pair look quadratic.</li>
-        <li><strong>Work that must not depend on the scene&#39;s size</strong> (setting a property): the same work in a scene of n and of 4n elements; fails above ratio 2.</li>
+        <li><strong>Work that must not depend on the scene&#39;s size</strong> (setting a property): the same work in a scene of n and of 4n elements; constant work gives about 1, a scan of the scene about 4; fails above ratio 3.</li>
         <li><strong>Bounded memory:</strong> counts cache entries instead of timing.</li>
       </ul>
       <p>Slow, so <code>node tools/run_tests.js --tests</code> leaves this page out: run <code>node tools/run_tests.js</code> (or <code>--tests --slow</code>), or open it here via the dev server.</p>
@@ -96,8 +96,10 @@
 
     // For work that must not depend on the scene's size: measure(n) times the same fixed work in a scene of n
     // elements. Fails when time(4n) / time(n) is above CONSTANT_LIMIT: constant work gives about 1, work that scans
-    // something of size n about 4. Same retry as expectLinear().
-    const CONSTANT_LIMIT = 2;
+    // something of size n about 4. Same retry as expectLinear(). The timed work takes about 1 ms, so a busy machine or
+    // one garbage collection doubles one side: with a limit of 2 it failed in 2 of about 12 local runs right after a
+    // build (ratios 2.1 and 2.2 on both tries), never in CI or on a quiet machine (2026-11-29). 3 still catches a scan.
+    const CONSTANT_LIMIT = 3;
     function expectConstant(measure, n) {
       const small = median(measure, n), large = median(measure, 4 * n);
       let ratio = large / Math.max(small, 0.01);
