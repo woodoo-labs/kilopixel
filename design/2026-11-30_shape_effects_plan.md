@@ -1,12 +1,12 @@
 # Shape Shadows With Blend: the Element Model
 
-- **Status**: 🟡 **Proposed** (2026-11-30, re-scoped after the GPU measurements: the picture first; D1–D4 with recommendations)
+- **Status**: 🟢 **Decided** (2026-11-30, D1–D4 as recommended; next: build)
 - **Date**: 2026-11-30
 - **Related**: `design/done/2026-11-01_isolated_shape_compositing_plan.md` (the scratch canvas this plan reuses), `design/done/2026-11-12_layer_throttling_plan.md` (its monitor led here)
 - **Target Implementation**: `js/elements/shape.js` (`needsIsolation()`, `renderIsolated()`), `js/compositing.js` (`pxl.applyCompositingState()`), `tests/render.html`, `tests/index.html`, `.agents/KILOPIXEL.md` §4, `.agents/ENGINE.md` §6.1, §6.2
 - **Prototype**: `design/prototypes/2026-11-30_shape_effects/css_reference.html` (the same orb in CSS and in Kilopixel), `raw_canvas.html` with `run.js` (plain canvas: the ways to draw a shape with an effect, and their frame rate); `examples/test55.html` (eight orbs with a shadow and `blend="screen"`: today and the element model, switched by a button)
 
-A shape with a shadow and a blend mode is drawn in the canvas model: the shadow and the shape are blended separately, so under `screen` the shadow shines through its own shape. CSS, SVG and design tools flatten the shape with its shadow and blend the result once (the element model), and that is what authors expect. Fix: draw such a shape with its shadow on the scratch canvas of isolated shapes and copy the result with only `alpha` and the blend. With a GPU it costs about 0.1 ms per shape and changes no frame rate; without one (software drawing, headless runs) it also removes a slow path (9 against 60 FPS). Next: decide D1–D4.
+A shape with a shadow and a blend mode is drawn in the canvas model: the shadow and the shape are blended separately, so under `screen` the shadow shines through its own shape. CSS, SVG and design tools flatten the shape with its shadow and blend the result once (the element model), and that is what authors expect. Fix: draw such a shape with its shadow on the scratch canvas of isolated shapes and copy the result with only `alpha` and the blend. With a GPU it costs about 0.1 ms per shape and changes no frame rate; without one (software drawing, headless runs) it also removes a slow path (9 against 60 FPS). Decided: D1–D4 as recommended. Next: build (§7).
 
 ---
 
@@ -56,7 +56,9 @@ fix:    scratch: shadow, draw                       → layer: drawImage with al
 
 ## 4. Decisions
 
-| # | Question | Options | Recommendation |
+All decided 2026-11-30 as recommended.
+
+| # | Question | Options | Decision |
 |---|---|---|---|
 | D1 | The picture of a shape with a shadow and a blend or mask | (a) element model: flattened, then blended once; (b) canvas model, as today | (a): what CSS, SVG and design tools draw, and Kilopixel's documented model for shapes |
 | D2 | Which shapes take the fixed path | (a) every shape with a shadow and a blend or mask; (b) only shapes that draw more than once (today's isolated shapes) | (a): the same picture whether a shape draws once or more; (b) would leave a fill-only circle in the canvas model |
@@ -82,9 +84,10 @@ fix:    scratch: shadow, draw                       → layer: drawImage with al
 
 ## 7. Steps
 
-1. Decide D1–D4. Safari (iPhone) is the browser not measured: `examples/test55.html` there shows whether it draws the canvas model too (expected: the spec's model).
-2. Build: `needsIsolation()`, the shadow step in `applyCompositingState()`, the box; the tests of §5; KILOPIXEL.md §4 (the element model for a shadow with a blend), ENGINE.md §6.1, §6.2; check `docs/shadow.html` and `docs/blend.html` for pictures that change; `examples/test55.html` then shows the same picture on both sides, its text changes with it.
+1. Build: `needsIsolation()`, the shadow step in `applyCompositingState()`, the box; the tests of §5; KILOPIXEL.md §4 (the element model for a shadow with a blend), ENGINE.md §6.1, §6.2; `examples/test55.html` then shows the same picture on both sides, its text changes with it. No docs page changes: none has a shape with a shadow and a blend or mask (checked 2026-11-30); `examples/test48.html` changes slightly (its five handles).
+2. Safari (iPhone), the browser not measured: `examples/test55.html` there, before and after the build (expected: the spec's canvas model before, like the others).
 
 ## Log
 
+- 2026-11-30: 🟢 Decided: D1–D4 as recommended.
 - 2026-11-30: re-scoped after measuring with a GPU: no frame rate difference there; the picture (D1) is the reason, the software slow path a side benefit; filters left out.

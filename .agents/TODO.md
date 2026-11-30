@@ -29,10 +29,10 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Next**: decide whether `blur()` and `dropShadow()` on shapes get a fallback in Safari (the canvas shadow, or the layer's filter). Background: `design/done/2026-11-20_custom_shapes_plan.md` §5.3.
 
 ## Shape Shadows With Blend: the Element Model
-- **Status**: 🟡 **Proposed**
+- **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-30_shape_effects_plan.md`
 - A shape with a shadow and a blend mode is drawn in the canvas model (the shadow shines through its own shape); CSS and SVG flatten shape and shadow, then blend once, and authors expect that. Fix: shape and shadow on the scratch canvas, copied with the blend. With a GPU no frame rate change; without one it also removes a slow path. Demo: `examples/test55.html`.
-- **Next**: decide D1–D4; look at test55 in Safari.
+- **Decided**: D1–D4 as recommended (plan §4). **Next**: build (plan §7).
 
 ## SVG Paths and Icons (`<pxl-path>`)
 - **Status**: 🟡 **Proposed**
