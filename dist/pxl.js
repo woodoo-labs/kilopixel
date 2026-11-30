@@ -1984,6 +1984,12 @@ pxl.InteractionEngine = class InteractionEngine {
 // (Stage.publishMetrics()).
 // Its own timer, not the frame loop: an idle page publishes 0 instead of keeping the last values. Runs while any stage
 // is connected (pxl.stages, stage.js).
+// renderAvg and renderMax are published in ms with at most 2 decimals: still numbers for expressions, short enough for
+// ${…} without toFixed(), and browsers measure time in steps of about 0.1 ms anyway
+pxl.roundMs = function(ms) {
+  return Math.round(ms * 100) / 100;
+};
+
 pxl.perf = {
   _timer: 0,
   _lastPublish: 0,
@@ -2385,8 +2391,8 @@ pxl.Stage = class Stage extends HTMLElement {
     const values = this.values;
     const frames = this._perfFrames;
     values.fps = seconds > 0 ? Math.round(this._perfDrawnFrames / seconds) : 0;
-    values.renderAvg = frames > 0 ? this._perfAccumulated / frames : 0;
-    values.renderMax = this._perfMax;
+    values.renderAvg = frames > 0 ? pxl.roundMs(this._perfAccumulated / frames) : 0;
+    values.renderMax = pxl.roundMs(this._perfMax);
     values.load = seconds > 0 ? Math.round(this._perfAccumulated / (seconds * 10)) : 0; // % of the elapsed ms
     pxl.markChanged(this);
     this._perfFrames = 0;
@@ -3108,8 +3114,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
       const values = this.values;
       const frames = this._perfWorkFrames;
       values.fps = seconds > 0 ? Math.round(this._perfDraws / seconds) : 0;
-      values.renderAvg = frames > 0 ? this._perfWork / frames : 0;
-      values.renderMax = this._perfWorkMax;
+      values.renderAvg = frames > 0 ? pxl.roundMs(this._perfWork / frames) : 0;
+      values.renderMax = pxl.roundMs(this._perfWorkMax);
       values.load = seconds > 0 ? Math.round(this._perfWork / (seconds * 10)) : 0; // % of the elapsed ms
       pxl.markChanged(this);
     }

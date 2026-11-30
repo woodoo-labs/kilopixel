@@ -372,8 +372,8 @@ pxl.Stage = class Stage extends HTMLElement {
     const values = this.values;
     const frames = this._perfFrames;
     values.fps = seconds > 0 ? Math.round(this._perfDrawnFrames / seconds) : 0;
-    values.renderAvg = frames > 0 ? this._perfAccumulated / frames : 0;
-    values.renderMax = this._perfMax;
+    values.renderAvg = frames > 0 ? pxl.roundMs(this._perfAccumulated / frames) : 0;
+    values.renderMax = pxl.roundMs(this._perfMax);
     values.load = seconds > 0 ? Math.round(this._perfAccumulated / (seconds * 10)) : 0; // % of the elapsed ms
     pxl.markChanged(this);
     this._perfFrames = 0;

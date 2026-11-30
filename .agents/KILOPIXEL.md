@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~78KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~79KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `.agents/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -483,13 +483,13 @@ The same four values on a stage and on every layer with an `id` (`ref.<stage>.*`
 | `renderMax` | the longest frame; above one screen frame (16.7 ms at 60 Hz) a frame was dropped | the layer's longest |
 | `load` | % of the second spent in the stage's frames; near 100 frames drop | % of the second the layer takes |
 
-- **Numbers:** `renderAvg` and `renderMax` in ms, unrounded (show them with `toFixed(1)`; compare them in expressions: `ref.bg.renderMax > 16.7`), `fps` and `load` whole numbers. Browsers round time to about 0.1 ms: a cheap layer's `renderMax` is `0` or one step.
+- **Numbers:** `renderAvg` and `renderMax` in ms with at most 2 decimals (`${ref.bg.renderAvg} ms` shows `4.21 ms`; compare them in expressions: `ref.bg.renderMax > 16.7`), `fps` and `load` whole numbers. Trailing zeros fall away (`4.2`, `0`): a display with a fixed width, such as a right-aligned table, uses `toFixed(2)`. Browsers round time to about 0.1 ms: a cheap layer's `renderMax` is `0` or one step.
 - Every frame that ran counts for time and `load`, also frames in which nothing drew (pointer moves, a `floor(t)` clock between seconds); `fps` counts only frames that drew. A display of these values is a reader too: its redraw caused by a publish isn't counted, so an idle display settles on `0`.
 - A layer's `fps` is never more than its stage's (all layers draw in one frame). Its time covers only its own update and draw; values others read and readers nobody reads count for the stage. A layer is measured only while an expression reads it: a display added later shows `0` for its first second.
 - Stages share the page's thread: two stages at 60 % each drop frames. Only Kilopixel's JavaScript is measured, not the browser's compositing and GPU work (large canvases at a high pixel ratio, a layer's CSS `filter`, many `blend` layers): when `fps` drops while `load` stays low, the browser's performance panel shows where the time goes.
 
 ```html
-<pxl-text x="20" y="30" text="${ref.main.fps} FPS | ${ref.main.load} % | max ${ref.main.renderMax.toFixed(1)} ms" font="monospace" size="14" fill="#0f0"></pxl-text>
+<pxl-text x="20" y="30" text="${ref.main.fps} FPS | ${ref.main.load} % | max ${ref.main.renderMax} ms" font="monospace" size="14" fill="#0f0"></pxl-text>
 ```
 
 ## 14. Pitfalls

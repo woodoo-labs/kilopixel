@@ -2430,9 +2430,26 @@
       stage.publishMetrics(1);
       const { fps, renderAvg, load } = layer.values;
       srClear();
-      if (frames !== 60 || draws !== 1 || fps !== 1 || renderAvg !== work / 60 || load !== Math.round(work / 10)) {
+      if (frames !== 60 || draws !== 1 || fps !== 1 || renderAvg !== Math.round(work / 60 * 100) / 100 || load !== Math.round(work / 10)) {
         throw new Error(`frames worked ${frames}, drawn ${draws}; fps ${fps}, renderAvg ${renderAvg} (${work} ms in all), load ${load}`);
       }
+    });
+
+    test('monitor: renderAvg and renderMax are numbers with at most 2 decimals, on the stage and on a layer', () => {
+      srClear();
+      srAdd('srLayerA', '<pxl-text x="10" y="20" text="${ref.thRound.renderAvg}" fill="#000"></pxl-text>');
+      thAddLayer('<pxl-layer id="thRound"></pxl-layer>');
+      const stage = el('srStage'), layer = el('thRound');
+      stage._perfFrames = 3;
+      stage._perfAccumulated = 10;
+      stage._perfMax = 4.56789;
+      layer._perfWorkFrames = 3;
+      layer._perfWork = 0.1;
+      layer._perfWorkMax = 0.04567;
+      stage.publishMetrics(1);
+      const got = [stage.values.renderAvg, stage.values.renderMax, layer.values.renderAvg, layer.values.renderMax];
+      srClear();
+      if (got.join() !== '3.33,4.57,0.03,0.05') throw new Error(`stage avg, max; layer avg, max: ${got}`);
     });
 
     test('monitor: a layer nobody reads isn\'t timed', () => {

@@ -223,8 +223,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
       const values = this.values;
       const frames = this._perfWorkFrames;
       values.fps = seconds > 0 ? Math.round(this._perfDraws / seconds) : 0;
-      values.renderAvg = frames > 0 ? this._perfWork / frames : 0;
-      values.renderMax = this._perfWorkMax;
+      values.renderAvg = frames > 0 ? pxl.roundMs(this._perfWork / frames) : 0;
+      values.renderMax = pxl.roundMs(this._perfWorkMax);
       values.load = seconds > 0 ? Math.round(this._perfWork / (seconds * 10)) : 0; // % of the elapsed ms
       pxl.markChanged(this);
     }
