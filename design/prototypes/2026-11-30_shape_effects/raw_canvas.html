@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shadow and blend on a plain canvas | Kilopixel prototype</title>
+  <style>
+    body { margin: 0; background: #0f172a; color: #e2e8f0; font: 14px system-ui, sans-serif; }
+    p { margin: 12px 16px; }
+    canvas { display: block; width: 800px; height: 800px; }
+  </style>
+</head>
+<body>
+  <!-- design/2026-11-30_shape_effects_plan.md §2: five circles with a blurred shadow, drawn with the plain canvas API (no
+       Kilopixel), 1600 × 1600 device pixels (test48 at a pixel ratio of 2). Query string:
+         op=source-over | screen | lighter | …   the composite operation of the circles
+         blur=40                                  shadowBlur in device pixels (0: no shadow)
+         filter=4                                 a ctx.filter blur in device pixels instead of the shadow
+         mode=direct | copy | iso                 direct: the circle drawn on the canvas with shadow and op (a shape
+                                                  drawn once, today); copy: the circle drawn plainly on a small scratch
+                                                  canvas, which is drawn with shadow (or filter) and op (an isolated
+                                                  shape, today); iso: circle and shadow drawn source-over on the scratch
+                                                  canvas, which is then drawn with op and nothing else (the fix)
+       The frame rate is the measurement: the browser's own drawing happens after the JavaScript and isn't in "JS". -->
+  <p id="out">measuring…</p>
+  <canvas id="c" width="1600" height="1600"></canvas>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const op = q.get('op') || 'screen', blur = Number(q.get('blur') ?? 40), filter = Number(q.get('filter') || 0);
+    const mode = q.get('mode') || 'direct';
+    const ctx = document.getElementById('c').getContext('2d');
+    const R = 36, BOX = 2 * (R + Math.ceil(1.5 * blur) + 2);
+    const scratch = document.createElement('canvas').getContext('2d');
+    scratch.canvas.width = scratch.canvas.height = BOX;
+
+    function circle(c, x, y, color) {
+      c.shadowColor = blur > 0 ? color : 'transparent';
+      c.shadowBlur = blur;
+      if (filter > 0) c.filter = `blur(${filter}px)`;
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(x, y, R, 0, 2 * Math.PI);
+      c.fill();
+    }
+
+    let frames = 0, js = 0, start = 0;
+    function frame(now) {
+      const s = performance.now();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 1600, 1600);
+      for (let i = 0; i < 5; i++) {
+        const a = now / 1000 + i * 1.256, x = 800 + Math.cos(a) * 580, y = 800 + Math.sin(a) * 580;
+        const color = `hsl(${i * 72}, 100%, 50%)`;
+        if (mode === 'iso' || mode === 'copy') {
+          scratch.save();
+          scratch.clearRect(0, 0, BOX, BOX);
+          if (mode === 'iso') circle(scratch, BOX / 2, BOX / 2, color);
+          else { scratch.fillStyle = color; scratch.beginPath(); scratch.arc(BOX / 2, BOX / 2, R, 0, 2 * Math.PI); scratch.fill(); }
+          scratch.restore();
+          ctx.save();
+          ctx.globalCompositeOperation = op;
+          if (mode === 'copy') {
+            ctx.shadowColor = blur > 0 ? color : 'transparent';
+            ctx.shadowBlur = blur;
+            if (filter > 0) ctx.filter = `blur(${filter}px)`;
+          }
+          ctx.drawImage(scratch.canvas, Math.round(x - BOX / 2), Math.round(y - BOX / 2));
+          ctx.restore();
+        } else {
+          ctx.save();
+          ctx.globalCompositeOperation = op;
+          circle(ctx, x, y, color);
+          ctx.restore();
+        }
+      }
+      js += performance.now() - s;
+      frames++;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    setTimeout(() => { frames = 0; js = 0; start = performance.now(); }, 1500);
+    setInterval(() => {
+      if (!start) return;
+      const seconds = (performance.now() - start) / 1000;
+      if (seconds >= 4) window.result = { fps: frames / seconds, jsPerFrame: js / frames };
+      document.getElementById('out').textContent =
+        `${location.search || '(defaults)'}: ${(frames / seconds).toFixed(1)} FPS, ${(js / frames).toFixed(2)} ms JS per frame`;
+    }, 500);
+  </script>
+</body>
+</html>
