@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>Shadow with blend: CSS against Kilopixel | Kilopixel prototype</title>
+<!-- design/2026-11-30_shape_effects_plan.md §1: the same orb with a shadow and blend mode screen, four times: CSS box-shadow,
+     CSS filter: drop-shadow(), Kilopixel today (blend on the shape: canvas model), the element model (shape and shadow
+     drawn normally, the layer blended). Both CSS versions look like the element model. -->
+<script src="/dist/pxl.min.js"></script>
+<style>
+  body { margin: 0; background: #020617; color: #e2e8f0; font: 13px system-ui, sans-serif; }
+  #row { display: flex; gap: 16px; padding: 16px; }
+  figure { margin: 0; width: 300px; }
+  figcaption { margin-top: 6px; }
+  /* The same background as the canvas versions: a gradient and two stripes */
+  .bg { position: relative; width: 300px; height: 300px; overflow: hidden;
+        background: linear-gradient(transparent 120px, #0f766e 120px, #0f766e 150px, transparent 150px, transparent 200px, #a16207 200px, #a16207 230px, transparent 230px),
+                    linear-gradient(90deg, #1e3a8a, #581c87, #7c2d12); }
+  .orb { position: absolute; left: 105px; top: 105px; width: 90px; height: 90px; border-radius: 50%; background: hsl(200 70% 30%); mix-blend-mode: screen; }
+  .box-shadow { box-shadow: 0 0 30px hsl(200 100% 60%); }
+  .drop-shadow { filter: drop-shadow(0 0 15px hsl(200 100% 60%)); }
+  pxl-stage { width: 300px; }
+</style>
+</head>
+<body>
+<div id="row">
+  <figure><div class="bg"><div class="orb box-shadow"></div></div><figcaption>CSS: box-shadow + mix-blend-mode: screen</figcaption></figure>
+  <figure><div class="bg"><div class="orb drop-shadow"></div></div><figcaption>CSS: filter: drop-shadow() + mix-blend-mode: screen</figcaption></figure>
+  <figure>
+    <pxl-stage ratio="1" alwaysrender><pxl-layer>
+      <pxl-rect anchor="top-left" w="1000" h="1000" fill="linear(0, ['#1e3a8a', '#581c87', '#7c2d12'])"></pxl-rect>
+      <pxl-rect anchor="top-left" y="400" w="1000" h="100" fill="#0f766e"></pxl-rect>
+      <pxl-rect anchor="top-left" y="667" w="1000" h="100" fill="#a16207"></pxl-rect>
+      <pxl-circle x="500" y="500" r="150" fill="hsl(200, 70, 30)" blend="screen" shadowcolor="hsl(200, 100, 60)" shadowblur="100"></pxl-circle>
+    </pxl-layer></pxl-stage>
+    <figcaption>Kilopixel today: blend="screen" on the shape (test55 BEFORE)</figcaption>
+  </figure>
+  <figure>
+    <pxl-stage ratio="1" alwaysrender><pxl-layer>
+      <pxl-rect anchor="top-left" w="1000" h="1000" fill="linear(0, ['#1e3a8a', '#581c87', '#7c2d12'])"></pxl-rect>
+      <pxl-rect anchor="top-left" y="400" w="1000" h="100" fill="#0f766e"></pxl-rect>
+      <pxl-rect anchor="top-left" y="667" w="1000" h="100" fill="#a16207"></pxl-rect>
+    </pxl-layer><pxl-layer blend="screen">
+      <pxl-circle x="500" y="500" r="150" fill="hsl(200, 70, 30)" shadowcolor="hsl(200, 100, 60)" shadowblur="100"></pxl-circle>
+    </pxl-layer></pxl-stage>
+    <figcaption>Element model: shape and shadow flattened, then screen (test55 AFTER)</figcaption>
+  </figure>
+</div>
+</body></html>

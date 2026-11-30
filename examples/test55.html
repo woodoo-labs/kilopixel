@@ -14,11 +14,11 @@
   <!-- Eight orbs with a colored shadow and blend="screen" over a colored background
        (design/2026-11-30_shape_effects_plan.md). Click the button to switch:
        BEFORE: the shapes themselves have blend="screen": today's engine. The canvas blends the shadow and the shape
-               separately (the shadow shows through the orb), and a shadow together with a blend mode makes the
-               browser composite over the whole canvas for every shape: few FPS, at a low load.
+               separately, so the shadow shows through the orb. Where a browser draws canvases without a GPU
+               (headless runs, software drawing), this is also slow: few FPS at a low load. With a GPU it runs at 60.
        AFTER:  the orbs with their shadows are drawn normally in their own layer, and the layer has blend="screen"
-               (CSS on its canvas): shape and shadow are flattened first, then blended once. This is the picture and
-               about the cost the plan's fix gives the shapes of BEFORE. -->
+               (CSS on its canvas): shape and shadow are flattened first, then blended once, as CSS draws an element
+               with box-shadow and mix-blend-mode. This is the picture the plan's fix gives the shapes of BEFORE. -->
   <pxl-stage id="main" ratio="16 / 9">
     <pxl-var id="mode" value="0"></pxl-var>
 
