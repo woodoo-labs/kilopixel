@@ -201,6 +201,7 @@ Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units, default
 
 - Default styles: `display: block`, `position: relative`, `width: 100%`; any page CSS wins. Only `aspect-ratio` is written inline.
 - A parent that sizes itself to its content (centered flex item, `inline-block`, absolute card) would give the stage 0 width: it then reports 300 px like `<canvas>` (custom state `:state(fallback)`, shrinkable as a flex or grid item).
+- **Accessibility:** a canvas is invisible to screen readers. A stage is an element: `role="img"` and `aria-label="…"` describe a picture, and `aria-hidden="true"` hides a decorative one. A chart's data goes into HTML placed in a layer (§1), for example a table, visually hidden or shown below the chart.
 
 ### 6.2 `<pxl-layer>`
 
