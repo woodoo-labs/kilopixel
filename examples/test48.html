@@ -97,7 +97,7 @@
       <!-- ================================================================= -->
       <!-- LAYER 1: STATIC POLAR COORDINATE COMPASS & AMBIENT SPOTLIGHT       -->
       <!-- ================================================================= -->
-      <pxl-layer>
+      <pxl-layer id="compass">
         <!-- Atmospheric Center Spotlight -->
         <pxl-circle x="500" y="500" r="490" fill="radial([490], ['rgba(30, 58, 138, 0.35)', 'rgba(15, 23, 42, 0.2)', 'transparent'])"></pxl-circle>
 
@@ -185,7 +185,7 @@
       <!-- ================================================================= -->
       <!-- LAYER 2: THE 12-TONE ITTEN CHROMATIC WHEEL (PURE GEOMETRIC FILLS) -->
       <!-- ================================================================= -->
-      <pxl-layer>
+      <pxl-layer id="wheel">
         <pxl-group x="500" y="500">
           
           <pxl-group>
@@ -263,7 +263,7 @@
       <!-- ================================================================= -->
       <!-- LAYER 3: KINETIC GEOMETRIC HARMONIC ARMATURES                     -->
       <!-- ================================================================= -->
-      <pxl-layer>
+      <pxl-layer id="armatures">
         <pxl-group x="500" y="500">
 
           <!-- ------------------------------------------------------------- -->
@@ -329,9 +329,13 @@
           <pxl-circle r="5" fill="#ffffff"></pxl-circle>
         </pxl-group>
 
-        <!-- =============================================================== -->
-        <!-- LAYER 4: REAL-TIME BAUHAUS ANALYTICAL TELEMETRY HUD             -->
-        <!-- =============================================================== -->
+      </pxl-layer>
+
+      <!-- ================================================================= -->
+      <!-- LAYER 4: REAL-TIME BAUHAUS ANALYTICAL TELEMETRY HUD               -->
+      <!-- Its own layer: it redraws only when one of its texts changes.     -->
+      <!-- ================================================================= -->
+      <pxl-layer id="hud">
         <!-- Header Telemetry -->
         <pxl-text x="32" y="42" text="JOHANNES ITTEN • 12-TONE CHROMATIC HARMONOGRAPH" font="monospace" size="13" weight="700" fill="#94a3b8" align="start" baseline="alphabetic"></pxl-text>
         
@@ -343,8 +347,38 @@
         <pxl-text x="32" y="96" text="COMPLEMENT (180°):   " font="monospace" size="14" weight="600" fill="#f8fafc" align="start" baseline="alphabetic"></pxl-text>
         <pxl-text x="220" y="96" text="hsl(${round(((-t * 6) % 360 + 360) % 360)}°, 100, 50)  ↔  hsl(${round(((-t * 6 + 180) % 360 + 360) % 360)}°, 100, 50)" font="monospace" size="14" fill="#f43f5e" align="start" baseline="alphabetic"></pxl-text>
 
-        <!-- Performance Telemetry -->
-        <pxl-text x="968" y="42" text="${ref.stage.fps} FPS | ${ref.stage.renderAvg.toFixed(1)}ms" font="monospace" size="13" align="right" fill="#10b981" baseline="alphabetic"></pxl-text>
+        <!-- Performance Monitor: the stage and every layer, published once per second. FPS: draws per second;
+             LOAD: % of the second spent; AVG / MAX: ms per frame (ref.<id>.fps, load, renderAvg, renderMax) -->
+        <pxl-text x="762" y="868" text="MONITOR" font="monospace" size="10" weight="700" fill="#64748b" align="start" baseline="alphabetic"></pxl-text>
+        <pxl-text x="842" y="868" text="FPS" font="monospace" size="10" weight="700" fill="#64748b" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="884" y="868" text="LOAD" font="monospace" size="10" weight="700" fill="#64748b" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="928" y="868" text="AVG" font="monospace" size="10" weight="700" fill="#64748b" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="968" y="868" text="MAX" font="monospace" size="10" weight="700" fill="#64748b" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="762" y="884" text="STAGE" font="monospace" size="11" fill="#10b981" align="start" baseline="alphabetic"></pxl-text>
+        <pxl-text x="842" y="884" text="${ref.stage.fps}" font="monospace" size="11" fill="#10b981" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="884" y="884" text="${ref.stage.load} %" font="monospace" size="11" fill="#10b981" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="928" y="884" text="${ref.stage.renderAvg.toFixed(2)}" font="monospace" size="11" fill="#10b981" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="968" y="884" text="${ref.stage.renderMax.toFixed(1)}" font="monospace" size="11" fill="#10b981" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="762" y="900" text="COMPASS" font="monospace" size="11" fill="#94a3b8" align="start" baseline="alphabetic"></pxl-text>
+        <pxl-text x="842" y="900" text="${ref.compass.fps}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="884" y="900" text="${ref.compass.load} %" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="928" y="900" text="${ref.compass.renderAvg.toFixed(2)}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="968" y="900" text="${ref.compass.renderMax.toFixed(1)}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="762" y="916" text="WHEEL" font="monospace" size="11" fill="#94a3b8" align="start" baseline="alphabetic"></pxl-text>
+        <pxl-text x="842" y="916" text="${ref.wheel.fps}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="884" y="916" text="${ref.wheel.load} %" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="928" y="916" text="${ref.wheel.renderAvg.toFixed(2)}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="968" y="916" text="${ref.wheel.renderMax.toFixed(1)}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="762" y="932" text="ARMATURES" font="monospace" size="11" fill="#94a3b8" align="start" baseline="alphabetic"></pxl-text>
+        <pxl-text x="842" y="932" text="${ref.armatures.fps}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="884" y="932" text="${ref.armatures.load} %" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="928" y="932" text="${ref.armatures.renderAvg.toFixed(2)}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="968" y="932" text="${ref.armatures.renderMax.toFixed(1)}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="762" y="948" text="HUD" font="monospace" size="11" fill="#94a3b8" align="start" baseline="alphabetic"></pxl-text>
+        <pxl-text x="842" y="948" text="${ref.hud.fps}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="884" y="948" text="${ref.hud.load} %" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="928" y="948" text="${ref.hud.renderAvg.toFixed(2)}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
+        <pxl-text x="968" y="948" text="${ref.hud.renderMax.toFixed(1)}" font="monospace" size="11" fill="#94a3b8" align="right" baseline="alphabetic"></pxl-text>
 
         <!-- Bottom Analytical Labels -->
         <pxl-text x="32" y="968" text="BAUHAUS WEIMAR • COLOR CONTRAST & HARMONIC CHORD THEORY • PURE GEOMETRIC FILLS" font="monospace" size="11" fill="#475569" align="start" baseline="alphabetic"></pxl-text>
