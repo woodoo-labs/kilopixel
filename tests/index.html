@@ -2645,6 +2645,59 @@
       srClear();
     });
 
+    // examples/test55.html: the group reads a variable and nobody reads the group, so it is evaluated after the walk
+    // (part 3), which skipped its layer (nothing animated while the group was hidden)
+    test('redraws: a hidden group shown again by a reader nobody reads draws its animated shapes current and keeps them moving', () => {
+      srClear();
+      el('srStage').insertAdjacentHTML('beforeend', '<pxl-var id="rdShow" value="1"></pxl-var>');
+      srAdd('srLayerB', '<pxl-group hidden="ref.rdShow.value === 0"><pxl-circle id="rdShown" x="t * 100" y="100" r="10" fill="#000"></pxl-circle></pxl-group>');
+      framesFrom(1, 2, 'srLayerB');
+      el('rdShow').value = 0;
+      framesFrom(2, 3, 'srLayerB'); // hidden: the layer has nothing animated and isn't walked
+      const idle = el('srLayerB').hasAnimatedContent;
+      el('rdShow').value = 1;
+      const shownClears = framesFrom(3, 1, 'srLayerB');
+      const shownX = el('rdShown').values.x;
+      const laterClears = framesFrom(4, 5, 'srLayerB');
+      const laterX = el('rdShown').values.x, animated = el('srLayerB').hasAnimatedContent;
+      srClear();
+      if (idle || shownClears !== 1 || shownX !== 300 || laterClears !== 5 || laterX !== (4 + 4 / 60) * 100 || !animated) {
+        throw new Error(`while hidden animated ${idle}; shown: ${shownClears} draws, x ${shownX}; later: ${laterClears} draws, ` +
+          `x ${laterX}, animated ${animated}`);
+      }
+    });
+
+    test('redraws: a layer is updated at most once per frame; one changed only after the walk is updated before it draws', () => {
+      srClear();
+      el('srStage').insertAdjacentHTML('beforeend', '<pxl-var id="rdOnce" value="t * 10"></pxl-var>');
+      // A: animated (walked) and changed after the walk; B: static, changed only after the walk; C: throttled at 4
+      srAdd('srLayerA', '<pxl-circle x="t * 100" y="50" r="5"></pxl-circle><pxl-circle x="ref.rdOnce.value" y="100" r="5"></pxl-circle>');
+      srAdd('srLayerB', '<pxl-circle x="ref.rdOnce.value" y="100" r="5"></pxl-circle>');
+      el('srStage').insertAdjacentHTML('beforeend', '<pxl-layer id="rdThrottled" maxfps="4"><pxl-circle x="ref.rdOnce.value" y="100" r="5"></pxl-circle></pxl-layer>');
+      const ids = ['srLayerA', 'srLayerB', 'rdThrottled'], updates = {}, draws = {};
+      framesFrom(1, 2, 'srLayerA');
+      for (const id of ids) {
+        const layer = el(id);
+        updates[id] = 0;
+        draws[id] = 0;
+        layer.update = function(t) { updates[id]++; return pxl.Layer.prototype.update.call(this, t); };
+        layer.render = function(u, t) { const drew = pxl.Layer.prototype.render.call(this, u, t); if (this.isDirty === false) draws[id]++; return drew; };
+      }
+      let twice = 0;
+      const stage = el('srStage'), before = {};
+      for (let i = 0; i < 60; i++) {
+        for (const id of ids) before[id] = updates[id];
+        stage.render(2 + i / 60);
+        for (const id of ids) if (updates[id] - before[id] > 1) twice++;
+      }
+      for (const id of ids) { delete el(id).update; delete el(id).render; }
+      srClear();
+      const got = ids.map((id) => `${id} ${updates[id]} updates, ${draws[id]} draws`).join('; ');
+      if (twice || updates.srLayerA !== 60 || updates.srLayerB !== 60 || updates.rdThrottled !== 4 || draws.rdThrottled !== 4) {
+        throw new Error(`frames with two updates of a layer: ${twice}; ${got}`);
+      }
+    });
+
     // --- Stage sizing and layer canvas (design/done/2026-11-04_stage_sizing_plan.md) ---
     section('Stage sizing and layer canvas');
 

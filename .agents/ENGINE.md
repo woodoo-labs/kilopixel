@@ -178,8 +178,10 @@ runFrame(t), in try / finally (_isRendering = false whatever happens):
       hasAnimatedContent = marked in this frame
   3 scheduler.updateReaders(): readers nobody reads, if out of date (skipped when no read element changed)
   DRAW PHASE, layers where needsRender(t):    (isDirty || _isCompositingDirty) && isInWindow(t) (isDirty also
-    layer.render(u)                           catches a reader of part 3 evaluated after this layer's update);
+    layer.render(u, t)                        catches a reader of part 3 evaluated after this layer's update);
                                               returns whether the draw counts for fps, timed while read (§10)
+      dirty, not updated in this frame → update(t) first: a part-3 reader changed a layer the walk didn't visit
+                                              (_updatedFrame), maybe showing a hidden group with values that follow t
       failed this frame → return (keeps its pixels and stays dirty)
       drawCanvas(u): write CSS opacity / mix-blend-mode / filter if changed; _isCompositingDirty = false
       not dirty → return: the CSS-only path (§5.3)
@@ -201,7 +203,7 @@ A layer's `alpha`, `blend` and `filter` don't `affectsPixels()`: when only they 
 
 ### 5.4 Hidden Subtrees
 
-A hidden shape is evaluated and not drawn, and its changes don't redraw its layer (`affectsPixels()`; only `hidden` itself does). A hidden group or layer doesn't update its children in the walk: values that follow `t` freeze (also in a `<pxl-var>` inside) unless others read them, since sources in the order are evaluated also when hidden (§4.3, part 1); values that follow refs keep updating (part 3). Stage-level variables aren't affected. Design: `design/done/2026-11-07_safe_shape_render_plan.md` §5.1.
+A hidden shape is evaluated and not drawn, and its changes don't redraw its layer (`affectsPixels()`; only `hidden` itself does). A hidden group or layer doesn't update its children in the walk: values that follow `t` freeze (also in a `<pxl-var>` inside) unless others read them, since sources in the order are evaluated also when hidden (§4.3, part 1); values that follow refs keep updating (part 3). Shown again, they are evaluated in the same frame: by the walk, or, when a reader in part 3 shows them after the walk skipped their layer (nothing animated while hidden), by the update `Layer.render()` runs first for a dirty layer not updated in this frame; values others read are current already, so evaluating late changes nothing another element sees. Stage-level variables aren't affected. Design: `design/done/2026-11-07_safe_shape_render_plan.md` §5.1.
 
 ### 5.5 Errors
 

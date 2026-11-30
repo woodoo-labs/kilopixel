@@ -2436,7 +2436,7 @@ pxl.Stage = class Stage extends HTMLElement {
     let drew = false;
     for (let i = 0; i < this.layers.length; i++) {
       const layer = this.layers[i];
-      if (layer.needsRender(t) && layer.render(this.unit)) drew = true;
+      if (layer.needsRender(t) && layer.render(this.unit, t)) drew = true;
     }
     return drew;
   }
@@ -2921,6 +2921,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     // and keeps its frame loop running. Recomputed in every update, never counted (elements come and go).
     this._animatedFrame = -1;
     this.hasAnimatedContent = false;
+    this._updatedFrame = -1; // the frame of the last update() (render() catches up on a missed one)
     this.dpr = 1; // set by the stage; isolated shapes read it (Shape.renderIsolated())
 
     // The canvas lives in the layer's shadow root: replacing the layer's children (innerHTML, htmx, frameworks)
@@ -3129,6 +3130,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   // (evaluateAnimations()); every animated element marks it, so the stage keeps it in the next frame.
   update(t) {
     const start = pxl.isRead(this) ? performance.now() : -1; // the monitor times a layer only while it is read
+    this._updatedFrame = pxl._frame;
     if (this._isOrderDirty) {
       this.childList.sort(pxl.sortByDOMPosition);
       this._isOrderDirty = false;
@@ -3160,7 +3162,12 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   }
 
   // Draw phase. Returns whether the draw counts for the monitor's fps.
-  render(u) {
+  render(u, t) {
+    // Dirty without an update in this frame: a reader evaluated after the walk (part 3) changed the layer, which the
+    // walk didn't visit because nothing in it was animated. If that change showed a hidden group (or the layer), its
+    // values with t were never evaluated: the update runs now, so they draw current and keep the frames coming.
+    // Values others read are current already (part 1), so evaluating late changes nothing another element sees.
+    if (this.isDirty && this._updatedFrame !== pxl._frame && this._failedFrame !== pxl._frame) this.update(t);
     if (this._failedFrame === pxl._frame) return false;
     const start = pxl.isRead(this) ? performance.now() : -1;
     this.drawCanvas(u);

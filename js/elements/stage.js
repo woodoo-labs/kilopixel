@@ -417,7 +417,7 @@ pxl.Stage = class Stage extends HTMLElement {
     let drew = false;
     for (let i = 0; i < this.layers.length; i++) {
       const layer = this.layers[i];
-      if (layer.needsRender(t) && layer.render(this.unit)) drew = true;
+      if (layer.needsRender(t) && layer.render(this.unit, t)) drew = true;
     }
     return drew;
   }
