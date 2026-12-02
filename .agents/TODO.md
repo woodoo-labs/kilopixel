@@ -28,12 +28,6 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - Safari has `ctx.filter` only behind its "Canvas Filters" feature flag, off by default, so `filter` on a shape draws nothing extra for its visitors; filters on layers are CSS and work. With the flag on, `tests/render.html` passes 56/56 on an iPhone (2026-11-22). `docs/filter.html` says so and points to layer filters; the engine warns once per page when a shape's filter meets a canvas without filters.
 - **Next**: decide whether `blur()` and `dropShadow()` on shapes get a fallback in Safari (the canvas shadow, or the layer's filter). Background: `design/done/2026-11-20_custom_shapes_plan.md` §5.3.
 
-## Shape Shadows With Blend: the Element Model
-- **Status**: 🟢 **Decided**
-- **Plan**: `design/2026-11-30_shape_effects_plan.md`
-- A shape with a shadow and a blend mode is drawn in the canvas model (the shadow shines through its own shape); CSS and SVG flatten shape and shadow, then blend once, and authors expect that. Fix: shape and shadow on the scratch canvas, copied with the blend. With a GPU no frame rate change; without one it also removes a slow path. Demo: `examples/test55.html`.
-- **Decided**: D1–D4 as recommended (plan §4). **Next**: build (plan §7).
-
 ## SVG Paths and Icons (`<pxl-path>`)
 - **Status**: 🟡 **Proposed**
 - **Plan**: `design/2026-09-30_path_element_plan.md`

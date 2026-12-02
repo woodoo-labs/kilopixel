@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Many shapes with a shadow and a blend: direct and scratch paths | Kilopixel prototype</title>
+  <style>
+    body { margin: 0; background: #0f172a; color: #e2e8f0; font: 13px ui-monospace, monospace; }
+    pre { margin: 8px 12px; }
+    canvas { display: block; width: 600px; height: 600px; }
+  </style>
+</head>
+<body>
+  <!-- design/archive/2026-11-30_shape_effects_plan.md §4: plain canvas, no Kilopixel. N small glowing particles (r 8, shadow blur 12, lighter), 1600 × 1600 device pixels.
+       Paths:
+         direct  draw on the layer with shadow and op (Kilopixel: a shape that draws once)
+         copy    plain on scratch, copied with shadow and op (Kilopixel: an isolated shape)
+         iso1    shadow on scratch, copied with op (element model; right only for shapes that draw once)
+         cfast   shadow alone on scratch (source-over), copied with op, then the shape directly with op (canvas model)
+         iso2    plain on scratch A, A → B with shadow, B → layer with op (element model for fill + stroke)
+       Each config runs 4 s after 1 s warm-up. Result in the page and window.result. Query string: op=lighter | screen | …,
+       configs=fill:direct:200,ring:copy:200,… (shape:path:count). Headless: run_many.js. -->
+  <pre id="out">running…</pre>
+  <canvas id="c" width="1600" height="1600"></canvas>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const CONFIGS = (q.get('configs') ||
+      'fill:direct:50,fill:iso1:50,fill:direct:200,fill:iso1:200,fill:direct:600,fill:iso1:600,' +
+      'ring:copy:50,ring:iso2:50,ring:copy:200,ring:iso2:200,ring:copy:600,ring:iso2:600').split(',');
+    const OP = q.get('op') || 'lighter', BLUR = 12, R = 8, LW = 3;
+    const ctx = document.getElementById('c').getContext('2d');
+    const A = document.createElement('canvas').getContext('2d');
+    const B = document.createElement('canvas').getContext('2d');
+    A.canvas.width = A.canvas.height = B.canvas.width = B.canvas.height = 1600; // layer-sized, as in the engine
+    const BOX = 2 * (R + LW + Math.ceil(1.5 * BLUR) + 2), H = BOX / 2;
+
+    function shape(c, x, y, color, kind) {
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(x, y, R, 0, 2 * Math.PI);
+      c.fill();
+      if (kind === 'ring') { c.strokeStyle = '#fff'; c.lineWidth = LW; c.stroke(); }
+    }
+    function setShadow(c, color) { c.shadowColor = color; c.shadowBlur = BLUR; }
+
+    function drawFrame(now, kind, mode, n) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, 0, 1600, 1600);
+      for (let i = 0; i < n; i++) {
+        const a = now / 2000 + i * 2.399, d = 60 + (i * 37) % 700;
+        const x = 800 + Math.cos(a) * d, y = 800 + Math.sin(a * 1.3) * d;
+        const color = `hsl(${(i * 47) % 360}, 90%, 55%)`;
+        if (mode === 'direct') {
+          ctx.save(); ctx.globalCompositeOperation = OP; setShadow(ctx, color); shape(ctx, x, y, color, kind); ctx.restore();
+        } else if (mode === 'copy') {
+          A.clearRect(0, 0, BOX, BOX); shape(A, H, H, color, kind);
+          ctx.save(); ctx.globalCompositeOperation = OP; setShadow(ctx, color);
+          ctx.drawImage(A.canvas, 0, 0, BOX, BOX, x - H, y - H, BOX, BOX); ctx.restore();
+        } else if (mode === 'iso1') {
+          A.save(); A.clearRect(0, 0, BOX, BOX); setShadow(A, color); shape(A, H, H, color, kind); A.restore();
+          ctx.save(); ctx.globalCompositeOperation = OP;
+          ctx.drawImage(A.canvas, 0, 0, BOX, BOX, x - H, y - H, BOX, BOX); ctx.restore();
+        } else if (mode === 'cfast') {
+          // Canvas model, fast: the shadow alone on the scratch (shape far away, offset back) with source-over,
+          // copied with op; then the shape directly with op and no shadow. Same picture as direct.
+          A.save(); A.clearRect(0, 0, BOX, BOX); setShadow(A, color); A.shadowOffsetX = 4000;
+          shape(A, H - 4000, H, color, kind); A.restore();
+          ctx.save(); ctx.globalCompositeOperation = OP;
+          ctx.drawImage(A.canvas, 0, 0, BOX, BOX, x - H, y - H, BOX, BOX);
+          shape(ctx, x, y, color, kind); ctx.restore();
+        } else if (mode === 'iso2') {
+          A.clearRect(0, 0, BOX, BOX); shape(A, H, H, color, kind);
+          B.save(); B.clearRect(0, 0, BOX, BOX); setShadow(B, color); B.drawImage(A.canvas, 0, 0, BOX, BOX, 0, 0, BOX, BOX); B.restore();
+          ctx.save(); ctx.globalCompositeOperation = OP;
+          ctx.drawImage(B.canvas, 0, 0, BOX, BOX, x - H, y - H, BOX, BOX); ctx.restore();
+        }
+      }
+    }
+
+    const results = [];
+    let ci = 0, phaseStart = 0, frames = 0, js = 0, measuring = false;
+    function frame(now) {
+      if (ci >= CONFIGS.length) {
+        window.result = results;
+        return;
+      }
+      const [kind, mode, n] = CONFIGS[ci].split(':');
+      if (!phaseStart) phaseStart = now;
+      const s = performance.now();
+      drawFrame(now, kind, mode, Number(n));
+      const dt = performance.now() - s;
+      if (!measuring && now - phaseStart > 1000) { measuring = true; frames = 0; js = 0; phaseStart = now; }
+      else if (measuring) {
+        frames++; js += dt;
+        if (now - phaseStart > 4000) {
+          results.push({ config: CONFIGS[ci], fps: frames / ((now - phaseStart) / 1000), js: js / frames });
+          document.getElementById('out').textContent = results.map(r =>
+            `${r.config.padEnd(16)} ${r.fps.toFixed(1).padStart(5)} FPS  ${r.js.toFixed(2).padStart(6)} ms JS`).join('\n');
+          ci++; phaseStart = 0; measuring = false;
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
