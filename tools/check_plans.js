@@ -104,7 +104,7 @@ for (const [file, state] of Object.entries(planStatus)) {
 
 // Closed plans (design/done/, design/archive/) are history: frozen, not checked. Their links may point to where a
 // file was when they were written; file names are unique and dated, so a moved plan is still found by its name.
-// js/ and docs/ paths aren't checked: plans name files that don't exist yet.
+// src/ and docs/ paths aren't checked: plans name files that don't exist yet.
 const livePlans = planFiles.filter(f => !CLOSED_FOLDERS.includes(folderOf(f)));
 const documents = [TODO, '.agents/KILOPIXEL.md', '.agents/ENGINE.md', '.claude/CLAUDE.md', 'docs/DOCS_STANDARDS.md',
   'design/README.md', ...livePlans];
@@ -150,7 +150,7 @@ const walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true
   if (e.isDirectory()) return e.name === 'node_modules' ? [] : walk(p);
   return /\.(js|html)$/.test(e.name) ? [p] : [];
 });
-const code = ['js', 'tools', 'tests'].flatMap(walk).map(read).join('\n') + read('build.js');
+const code = ['src', 'tools', 'tests'].flatMap(walk).map(read).join('\n') + read('build.js');
 const inCode = (name) => new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\b`).test(code);
 
 for (const REFERENCE of REFERENCES) read(REFERENCE).split('\n').forEach((text, i) => {
@@ -163,7 +163,7 @@ for (const REFERENCE of REFERENCES) read(REFERENCE).split('\n').forEach((text, i
     if (m[1].includes('/')) continue; // a file path
     for (const n of m[1].matchAll(/\bpxl\.(_?[A-Za-z]\w*)|(?<![\w.])(_[A-Za-z]\w*)|\b([A-Za-z]\w*)\(\)/g)) {
       const name = n[1] || n[2] || n[3];
-      if (name.length > 3 && !inCode(name)) report(REFERENCE, i + 1, `\`${name}\` doesn't exist in js/, tools/ or tests/`);
+      if (name.length > 3 && !inCode(name)) report(REFERENCE, i + 1, `\`${name}\` doesn't exist in src/, tools/ or tests/`);
     }
   }
 });

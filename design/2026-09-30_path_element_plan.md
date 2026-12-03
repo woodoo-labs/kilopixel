@@ -2,7 +2,7 @@
 
 - **Status**: 🟡 **Proposed** (2026-11-12, the code sketches predate today's engine: update them before building)
 - **Date**: 2026-09-30
-- **Files affected**: `js/elements/shapes/path.js` (new), `js/elements/shape.js`, `js/interaction.js`, `build.js`
+- **Files affected**: `src/elements/shapes/path.js` (new), `src/elements/shape.js`, `src/interaction.js`, `build.js`
 
 ---
 
@@ -46,7 +46,7 @@ Implementing `<pxl-path>` unlocks:
 
 ### 3.1 Inherited Attributes (from `Shape`)
 
-`<pxl-path>` inherits all standard `Shape` (`js/elements/shape.js`) attributes:
+`<pxl-path>` inherits all standard `Shape` (`src/elements/shape.js`) attributes:
 * **Spatial Transforms**: `x`, `y`, `dx`, `dy`, `rotate`, `zoom`, `scalex`, `scaley`, `skewx`, `skewy`
 * **Styling**: `fill`, `stroke`, `strokewidth`, `linecap`, `linejoin`, `miterlimit`, `linedash`, `dashoffset`
 * **Compositing & Effects**: `alpha`, `blend`, `mask`, `filter`, `shadowcolor`, `shadowblur`, `shadowx`, `shadowy`, `hidden`
@@ -247,7 +247,7 @@ getBoundingBox() {
 
 ## 6. Core Engine Modifications
 
-### 6.1 `Shape.applyStyle` Update (`js/elements/shape.js`)
+### 6.1 `Shape.applyStyle` Update (`src/elements/shape.js`)
 
 Update `applyStyle` to accept optional `path2d`, `fillrule`, and `scaleMultiplier` without breaking any existing shape:
 
@@ -282,7 +282,7 @@ applyStyle(ctx, u, path2d = null, fillrule = 'nonzero', scaleMultiplier = 1) {
 }
 ```
 
-### 6.2 `InteractionEngine` Dummy Context Interception (`js/interaction.js`)
+### 6.2 `InteractionEngine` Dummy Context Interception (`src/interaction.js`)
 
 Forward `Path2D` instances in the dummy hit-test context:
 
@@ -314,15 +314,15 @@ pxl.dummyCtx.stroke = function(path) {
 
 ### 6.3 Build System Integration (`build.js`)
 
-Add `js/elements/shapes/path.js` to the `files` array immediately following `grid.js`:
+Add `src/elements/shapes/path.js` to the `files` array immediately following `grid.js`:
 
 ```javascript
 const files = [
   // ...
-  'js/elements/shapes/text.js',
-  'js/elements/shapes/grid.js',
-  'js/elements/shapes/path.js',  // <-- NEW
-  'js/elements/variable.js'
+  'src/elements/shapes/text.js',
+  'src/elements/shapes/grid.js',
+  'src/elements/shapes/path.js',  // <-- NEW
+  'src/elements/variable.js'
 ];
 ```
 

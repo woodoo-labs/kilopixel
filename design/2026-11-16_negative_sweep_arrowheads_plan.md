@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-16, direction and head behavior chosen with the prototype; D1–D5 open)
 - **Date**: 2026-11-16
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (its D9, "insets longer than the path", is replaced by §3.2), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero, `sweep="sin(t) * 90"`), `design/ideas/2026-10-15_arrowcap_arrowjoin_plan.md` (arrowhead look), `design/done/2026-11-15_testing_plan.md` §15 (where this was found), TODO "Arrowheads Docs Page" (`docs/arrows.html`, "Rules & Edge Cases")
-- **Target Implementation**: `js/graphics.js` (`pxl.arcEndRadians`), `js/elements/shapes/circle.js`, `js/elements/shapes/ellipse.js`, `js/elements/shape.js` (`resolveArrow`), `js/elements/shapes/line.js`, `js/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `.agents/KILOPIXEL.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
+- **Target Implementation**: `src/graphics.js` (`pxl.arcEndRadians`), `src/elements/shapes/circle.js`, `src/elements/shapes/ellipse.js`, `src/elements/shape.js` (`resolveArrow`), `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `.agents/KILOPIXEL.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
 - **Prototype**: `design/prototypes/2026-11-16_negative_sweep_arrowheads/index.html` (real `<pxl-circle>` / `<pxl-ellipse>` arcs: today's behavior B and the variants A1 / A2 side by side, animated through zero and at fixed sweeps; `?endOnly` for a single arrowhead; A2 for ellipses by arc length and by `r × |sweep|`). It loads `/dist/pxl.min.js`: column B shows today's behavior only until this plan is built; the engine it was made with is commit `7d12daf` (`git show 7d12daf:dist/pxl.js`)
 
 ---
@@ -116,10 +116,10 @@ Pages that rely on a negative sweep drawing the long way: none known (to check i
 
 ## Log
 
-- 2026-11-28: circle and ellipse now share `pxl.ArcShape` (`js/elements/shapes/arc.js`): `drawArc()`, `aimArcArrow()` and `parameterOffset()` live there; this plan's references to `circle.js` / `ellipse.js` describe the old split.
+- 2026-11-28: circle and ellipse now share `pxl.ArcShape` (`src/elements/shapes/arc.js`): `drawArc()`, `aimArcArrow()` and `parameterOffset()` live there; this plan's references to `circle.js` / `ellipse.js` describe the old split.
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
-- 2026-11-28: `js/graphics.js` is gone (`design/done/2026-11-28_engine_restructure_plan.md` phase 3): transform, compositing and isolation helpers are in `js/compositing.js`, arc angles in `js/elements/shapes/arc.js`, arrow and line dash helpers in `js/elements/shape.js`, the points parser in `js/elements/shapes/polyline.js`; names stay. References to `graphics.js` here describe the old layout.
+- 2026-11-28: `src/graphics.js` is gone (`design/done/2026-11-28_engine_restructure_plan.md` phase 3): transform, compositing and isolation helpers are in `src/compositing.js`, arc angles in `src/elements/shapes/arc.js`, arrow and line dash helpers in `src/elements/shape.js`, the points parser in `src/elements/shapes/polyline.js`; names stay. References to `graphics.js` here describe the old layout.
 - 2026-11-22: `design/done/2026-11-20_custom_shapes_plan.md` phase 2 built: the layer scales by the unit once, and the shapes and their helpers (`applyStyle(ctx)`, `applyStrokeState(ctx)`, `createGradient(ctx, value, slot)`, `resolveArrow(rec, value)`, `drawArrows(ctx, a, b)`, `applyTransformState(ctx, values)`) take no `u`; code here with `u` is the old form.
 - 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (2026-11-16, direction and head behavior chosen with the prototype: the sign of `sweep` is the direction, heads shrink while the path is shorter than them, ellipses measure the arc length; D1–D5 open)

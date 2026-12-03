@@ -10,23 +10,23 @@ Build order (`files` in `build.js`):
 
 | # | File | Contents |
 |---|---|---|
-| 1 | `js/engine.js` | `pxl` namespace, `pxl.scope` (empty; filled by compiler.js, gradient.js and compositing.js), the anchor tables, generic helpers (`pxl.describe()` names an element in warnings; `pxl.TRANSFORM_DEFAULTS`, spread into the defaults of layers, groups and shapes), attribute compilation bridge, property accessors |
-| 2 | `js/reactivity.js` | registry and versions (`pxl.nodes`, `pxl.markChanged`, `pxl.wakeReaders`, …), `pxl.UpdateScheduler`: the update phase of one stage (`stage.scheduler`) |
-| 3 | `js/matrix.js` | `pxl.Matrix` (Float64Array affine matrices, written in place), `pxl.toLocal` |
-| 4 | `js/compiler.js` | Math, color and utility scope entries, `pxl.scopeKeys()`, time drivers, `parseAttributeValue`, `compileExpression`, templates |
-| 5 | `js/gradient.js` | `pxl.parseStops`, the scope entries `linear()`, `radial()`, `conic()`, `pxl.resolveRadius`, `pxl.GradientSlot` (the CanvasGradient of a shape's fill or stroke) |
-| 6 | `js/compositing.js` | canvas state: `pxl.hasTransform`, `pxl.applyTransformState`, `pxl.applyContextState`, `pxl.applyCompositingState`, `pxl.scaleResponsiveFilter`, `pxl.checkCanvasFilter`, the isolation canvas; the filter scope entries |
-| 7 | `js/handlers.js` | `pxl-on-*` handlers: `pxl.HANDLER_EVENTS`, `pxl.createHandlers`, `pxl.handlerRef` and its assignment rules, `pxl.compileHandler` |
-| 8 | `js/interaction.js` | `pxl.InteractionEngine`: hit testing, states, DOM events, cursor |
-| 9 | `js/monitor.js` | `pxl.perf`: the 1-second timer that calls `Stage.publishMetrics()`; `pxl.roundMs()` |
-| 10 | `js/elements/stage.js` | `pxl._frame`, `pxl.stages` (every connected stage), default styles, `pxl.Stage` |
-| 11 | `js/elements/node.js` | `pxl.PxlNode` |
-| 12 | `js/elements/layer.js` | `pxl.Layer` |
-| 13 | `js/elements/group.js` | `pxl.Group` |
-| 14 | `js/elements/shape.js` | arrowhead constants and helpers, line dash helper; `pxl.Shape`: style, gradients (two `pxl.GradientSlot`s), isolation, hit box, arrowheads; `pxl.defineShape()` |
-| 15 | `js/elements/shapes/arc.js` | `pxl.arcEndRadians`, `pxl.isFullTurn`; `pxl.ArcShape`: the shared base of circle and ellipse, no tag |
-| 16–22 | `js/elements/shapes/*.js` | circle, ellipse, rect, line, polyline (with `pxl.parsePointsIntoArray`), text, grid |
-| 23 | `js/elements/variable.js` | `pxl.Variable` |
+| 1 | `src/engine.js` | `pxl` namespace, `pxl.scope` (empty; filled by compiler.js, gradient.js and compositing.js), the anchor tables, generic helpers (`pxl.describe()` names an element in warnings; `pxl.TRANSFORM_DEFAULTS`, spread into the defaults of layers, groups and shapes), attribute compilation bridge, property accessors |
+| 2 | `src/reactivity.js` | registry and versions (`pxl.nodes`, `pxl.markChanged`, `pxl.wakeReaders`, …), `pxl.UpdateScheduler`: the update phase of one stage (`stage.scheduler`) |
+| 3 | `src/matrix.js` | `pxl.Matrix` (Float64Array affine matrices, written in place), `pxl.toLocal` |
+| 4 | `src/compiler.js` | Math, color and utility scope entries, `pxl.scopeKeys()`, time drivers, `parseAttributeValue`, `compileExpression`, templates |
+| 5 | `src/gradient.js` | `pxl.parseStops`, the scope entries `linear()`, `radial()`, `conic()`, `pxl.resolveRadius`, `pxl.GradientSlot` (the CanvasGradient of a shape's fill or stroke) |
+| 6 | `src/compositing.js` | canvas state: `pxl.hasTransform`, `pxl.applyTransformState`, `pxl.applyContextState`, `pxl.applyCompositingState`, `pxl.scaleResponsiveFilter`, `pxl.checkCanvasFilter`, the isolation canvas; the filter scope entries |
+| 7 | `src/handlers.js` | `pxl-on-*` handlers: `pxl.HANDLER_EVENTS`, `pxl.createHandlers`, `pxl.handlerRef` and its assignment rules, `pxl.compileHandler` |
+| 8 | `src/interaction.js` | `pxl.InteractionEngine`: hit testing, states, DOM events, cursor |
+| 9 | `src/monitor.js` | `pxl.perf`: the 1-second timer that calls `Stage.publishMetrics()`; `pxl.roundMs()` |
+| 10 | `src/elements/stage.js` | `pxl._frame`, `pxl.stages` (every connected stage), default styles, `pxl.Stage` |
+| 11 | `src/elements/node.js` | `pxl.PxlNode` |
+| 12 | `src/elements/layer.js` | `pxl.Layer` |
+| 13 | `src/elements/group.js` | `pxl.Group` |
+| 14 | `src/elements/shape.js` | arrowhead constants and helpers, line dash helper; `pxl.Shape`: style, gradients (two `pxl.GradientSlot`s), isolation, hit box, arrowheads; `pxl.defineShape()` |
+| 15 | `src/elements/shapes/arc.js` | `pxl.arcEndRadians`, `pxl.isFullTurn`; `pxl.ArcShape`: the shared base of circle and ellipse, no tag |
+| 16–22 | `src/elements/shapes/*.js` | circle, ellipse, rect, line, polyline (with `pxl.parsePointsIntoArray`), text, grid |
+| 23 | `src/elements/variable.js` | `pxl.Variable` |
 
 ```
 HTMLElement
@@ -40,7 +40,7 @@ HTMLElement
 
 **Namespace:** classes are expressions on `pxl` (`pxl.Line = class Line extends pxl.Shape`): `class pxl.Line` isn't valid JavaScript, and a declaration would be a page global (a user script with the same name fails; a global `Text` would hide the DOM's `Text`). The class keeps its readable name (`pxl.Line.name === 'Line'`). Custom shapes extend `pxl.Shape` like the built-in ones. Design: `design/done/2026-10-17_bundle_scope_plan.md`.
 
-## 2. `PxlNode` (`js/elements/node.js`)
+## 2. `PxlNode` (`src/elements/node.js`)
 
 Base of layers, groups, shapes and variables.
 
@@ -65,7 +65,7 @@ Base of layers, groups, shapes and variables.
 - `collectSources()`, `isOutOfDate()`, `evaluateReactive()` (returns whether a value changed), `updateReactive()` (catches errors), `updateAsSource(t)`: §4.2, §4.3.
 - `reportError(error)`: warns once per distinct message, at most 3 times per element (the third says more are hidden; browser messages may contain changing values). The same error object again returns at once (a cached gradient error allocates nothing).
 
-## 3. Compiler (`js/compiler.js`)
+## 3. Compiler (`src/compiler.js`)
 
 `pxl.compileAttribute()` sends a name in the class's `static templateAttributes` (`[]` on `pxl.PxlNode`, `['text']` on `pxl.Text`) to `pxl.parseTemplate()` (below), every other value to `pxl.parseAttributeValue()`, which implements the rest of language §3.1 (`pxl.CSS_HSL_REGEX`, `pxl.CSS_COLOR_FUNCTION_REGEX` for the CSS colors kept as text). Code goes to `pxl.compileExpression(str)`:
 
@@ -95,7 +95,7 @@ Fields of the function: `isTimeDependent`, `sourceIds` (empty without refs), `us
 
 **Templates** (`pxl.parseTemplate(str)`): the value is scanned by the engine, not wrapped in backticks, so the text gets only three of JavaScript's escapes: `\n` becomes a newline character, `\\` a backslash and `\${` a literal `${`; any other backslash and backticks stay as written; a code part runs from `${` to its matching `}` (`pxl.findTemplateEnd()` skips quoted strings with their escapes and nested template literals). Without a code part the result is the text itself. Otherwise one source is generated and compiled with `pxl.compileExpression()`, so caching, rewrites, flags and warnings are those of any expression: `const _p0 = (code); if (_p0 === undefined || _p0 === null || _p0 !== _p0) return null;` per part, then `return "text" + _p0 + "text" …;` with the text as JSON string literals, which `pxl.splitStringLiterals()` skips as quoted text. A static template is evaluated once; `null` makes `Text.layout()` draw nothing. An unclosed or empty `${` warns and keeps the value as written; a part that doesn't compile does the same (`compileExpression()` warns and returns the source, which `parseTemplate()` recognizes). Design: `design/done/2026-11-27_text_template_plan.md`.
 
-## 4. Reactivity (`js/reactivity.js`)
+## 4. Reactivity (`src/reactivity.js`)
 
 ### 4.1 Registry
 
@@ -247,7 +247,7 @@ Design: `design/done/2026-11-01_isolated_shape_compositing_plan.md`.
 
 ### 6.3 Gradients
 
-`Shape.createGradient(ctx, value, slot)` returns values that aren't descriptors (`isGradient: true`) unchanged, `null` included; that test comes first, since almost every fill and stroke is a color. A descriptor goes to the shape's `pxl.GradientSlot` (`js/gradient.js`; `_gradients[0]` fill, `[1]` stroke, created in the constructor): `resolve(ctx, descriptor, box, strokewidth)` reuses the `CanvasGradient` while the descriptor object, the four box values and `strokewidth` match its last build. A build that throws (a typo in a stop color, a `NaN` box) is kept as the error and thrown again (about 1 µs instead of a new exception, about 6 µs). `build()` sizes the stroke slot's area to at least `strokewidth` per side (design: `design/done/2026-10-11_stroke_gradient_zero_dimension_hardening_plan.md`), places linear / radial / conic in the box, `pxl.resolveRadius()` for keyword radii, and clamps stop offsets (`addColorStop` throws outside 0–1). An animated descriptor is a new object every frame, so it builds every frame. A custom shape without its own `getBoundingBox()` gets the base method's zero box, so its gradients collapse to a point (`pxl.defineShape()` warns once, §6.1).
+`Shape.createGradient(ctx, value, slot)` returns values that aren't descriptors (`isGradient: true`) unchanged, `null` included; that test comes first, since almost every fill and stroke is a color. A descriptor goes to the shape's `pxl.GradientSlot` (`src/gradient.js`; `_gradients[0]` fill, `[1]` stroke, created in the constructor): `resolve(ctx, descriptor, box, strokewidth)` reuses the `CanvasGradient` while the descriptor object, the four box values and `strokewidth` match its last build. A build that throws (a typo in a stop color, a `NaN` box) is kept as the error and thrown again (about 1 µs instead of a new exception, about 6 µs). `build()` sizes the stroke slot's area to at least `strokewidth` per side (design: `design/done/2026-10-11_stroke_gradient_zero_dimension_hardening_plan.md`), places linear / radial / conic in the box, `pxl.resolveRadius()` for keyword radii, and clamps stop offsets (`addColorStop` throws outside 0–1). An animated descriptor is a new object every frame, so it builds every frame. A custom shape without its own `getBoundingBox()` gets the base method's zero box, so its gradients collapse to a point (`pxl.defineShape()` warns once, §6.1).
 
 ### 6.4 Arrowheads
 
@@ -274,7 +274,7 @@ Design (derivations): `design/done/2026-10-14_unified_arrowhead_geometry_plan.md
 - **Text:** `layout(ctx)` sets the context's text state and keeps three caches, each rebuilt only when its inputs change, and returns false for an empty text; `draw()` calls it first, an isolated text also in `prepare()`, so its box is current before the engine reads it: (1) the font string and letter spacing (size, font, weight, style, letter spacing, `pxl._fontGeneration`; a resize measures nothing again); (2) the lines (`_lines`, `_totalChars`; word wrap with `measureText()` when `width > 0`; a newline character starts a line: the template turned a written `\n` into one (§3), a property stays literal); (3) the box and first baseline (`_startY`; align, baseline, line height, direction, `maxwidth`): `measureText()` ignores `maxWidth`, so a line wider than `maxwidth` has both box sides scaled by `maxwidth / width`. An animated `maxwidth` measures every line every frame (accepted). Context state (font, letter spacing, align, baseline, direction) is set on every draw. `_hasInk` is true only when something was painted; `hitTest(ctx)` adds the box (padded by half the stroke) and calls the intercepted `fill()`. **Late web fonts:** `pxl.fontsArrived()` raises `pxl._fontGeneration` and calls `invalidateLayers()` on every stage in `pxl.stages`. It runs when `ready` resolves: once at start (fonts that began loading before the engine), and after every `loading` event of `document.fonts`, whose handler reads the new batch's `ready`. The listener sits on a kept reference, `pxl._fonts` (Safari drops the listeners of an unreferenced `document.fonts`, and sends no `loadingdone`). Usually twice per batch, and once after parsing on every page. Design: `design/done/2026-11-06_text_box_accuracy_plan.md`, `design/done/2026-11-22_late_web_fonts_plan.md`.
 - **Grid:** the four stage corners mapped through the inverse of its global matrix give the visible area, which becomes its bounding box; snapped to `step` with one extra step per side; minor lines in one path and `applyStyle()`, major lines in a second path at 2 × width (only when stroked), labels with `fillText`. `step <= 0` returns at once (the loops would never end).
 
-## 7. Matrices and `toLocal` (`js/matrix.js`)
+## 7. Matrices and `toLocal` (`src/matrix.js`)
 
 ### 7.1 `pxl.Matrix`
 
@@ -301,7 +301,7 @@ The compiler rewrites `toLocal(` to `pxl.toLocal(this, `. Delta = inverse(caller
 
 Rotate, scalex, scaley and skewx decompose any 2×2 matrix in Kilopixel's order with `skewy = 0` (mirrors included). Names not in `pxl.toLocalProperties` return `0`. Design: `design/done/2026-10-29_tolocal_decomposition_plan.md`.
 
-## 8. Interaction (`js/interaction.js`)
+## 8. Interaction (`src/interaction.js`)
 
 Design: `design/done/2026-10-30_framework_compatibility_plan.md` §22–§23.
 
@@ -351,7 +351,7 @@ Design: `design/done/2026-11-17_pointer_frame_order_plan.md`. A static page asks
 
 None in the walk, box check, boundary walk and queue; one event object per dispatched event.
 
-### 8.7 Handlers (`js/handlers.js`)
+### 8.7 Handlers (`src/handlers.js`)
 
 `pxl.HANDLER_EVENTS` maps `pxl-on-*` to event types; `pxl.createHandlers()` makes the per-element record (`handlers.click`, …). `setHandler(name, source)` removes the old listener (a removed or empty handler leaves `handlers.<type>` `null`) and adds `pxl.compileHandler()`'s: the source through `pxl.rewriteExpression(source, true)` (no `?.`, so `ref.a.b` can be assigned), compiled with the scope and `pxl.handlerRef` as `ref`, wrapped in a listener that calls it with `this` = the element and logs a throw with `console.error`. Design: `design/archive/2026-11-15_handler_errors_plan.md`.
 
@@ -366,7 +366,7 @@ None in the walk, box check, boundary walk and queue; one event object per dispa
 - **Lists:** `layers` and `_variables` (stage-level `<pxl-var>`, registered when a variable has no `parentLayer`), sorted by DOM position when `_isOrderDirty` (`pxl.sortByDOMPosition`). Layers and groups keep `childList` sorted the same way, in their update.
 - `values` is created in the constructor and kept on reconnect (pointer and stats survive a move). `id` is observed like on nodes.
 
-## 10. Performance Monitor (`js/monitor.js`)
+## 10. Performance Monitor (`src/monitor.js`)
 
 `pxl.stages` (`stage.js`) lists every connected stage: a stage joins on connect (never twice) and leaves on disconnect. `pxl.wakeReaders()`, `pxl.fontsArrived()` and the monitor read it. `pxl.perf` is only the timer: `start()` on every stage connect (a 1-second `setInterval`, `_timer`, started once), `stop()` after the last stage left, and `publish()` on each tick, which measures the seconds since the last tick (timers fire late in background tabs) and calls `publishMetrics(seconds)` on every stage. Not from `render()`: an idle page would freeze at its last values. Design: `design/done/2026-11-12_layer_throttling_plan.md` §4.
 

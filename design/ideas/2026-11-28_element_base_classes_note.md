@@ -9,8 +9,8 @@
 
 ## 1. The Ideas
 
-1. **`pxl.BaseElement`** (`js/elements/base.js`), the base of `Stage` and `PxlNode`: `values` with the hidden `$node`, `assigningRef`, the id registry (`registeredId`, `_isRegistered`, `pxl.renameNode()` from `attributeChangedCallback()`), properties set before the upgrade (`_pendingProperties`), and `attributeChangedCallback()` for unchanged values and `id`.
-2. **`pxl.Container`** (`js/elements/container.js`), the base of `Layer` and `Group`: `childList`, the DOM sort, `registerChild()` / `unregisterChild()`, the child update and draw loops.
+1. **`pxl.BaseElement`** (`src/elements/base.js`), the base of `Stage` and `PxlNode`: `values` with the hidden `$node`, `assigningRef`, the id registry (`registeredId`, `_isRegistered`, `pxl.renameNode()` from `attributeChangedCallback()`), properties set before the upgrade (`_pendingProperties`), and `attributeChangedCallback()` for unchanged values and `id`.
+2. **`pxl.Container`** (`src/elements/container.js`), the base of `Layer` and `Group`: `childList`, the DOM sort, `registerChild()` / `unregisterChild()`, the child update and draw loops.
 3. **Hit testing in a file of its own** (D8 of the restructure plan): `pxl.dummyCtx` and the walk (`findShapeAt()`, `findShapeIn()`, `hitsShape()`) out of `interaction.js`.
 
 ## 2. Why Parked (Measured 2026-11-28, After Restructure Phase 5)
@@ -29,7 +29,7 @@ When the element lifecycle changes anyway: `space` gives elements a second paren
 
 ## 4. Also Open: Parents Kept After Removal
 
-Since phase 7 of the restructure plan (`design/done/2026-11-28_engine_restructure_plan.md` §14), every node clears `stage` on disconnect. `parentLayer` and `parentContainer` are set on connect (`js/elements/node.js`) and never cleared, so a removed shape or group still points at its former layer and container:
+Since phase 7 of the restructure plan (`design/done/2026-11-28_engine_restructure_plan.md` §14), every node clears `stage` on disconnect. `parentLayer` and `parentContainer` are set on connect (`src/elements/node.js`) and never cleared, so a removed shape or group still points at its former layer and container:
 
 - **Memory:** an element that the page or a framework keeps after removing it (a detached list item, a cached component) keeps its former layer alive, and with it the layer's canvas (1000 × 600 CSS px at a pixel ratio of 2: about 9.6 MB). Unmeasured how often that happens in practice.
 - **Wasted frames:** `valueChanged()`, `evaluateReactive()` and `evaluateAnimations()` call `parentLayer?.invalidate()`, so setting an attribute on a removed shape marks its former layer dirty and asks that layer's stage for a frame that changes nothing.
@@ -40,8 +40,8 @@ Clearing both on disconnect would need a check of what reads them while an eleme
 
 From §8 of `design/done/2026-11-28_engine_restructure_plan.md`, which closed with them open (its fourth follow-up, the one transform path, waits with `space`):
 
-- **What shapes and groups still share:** both add the `pxl-on-*` attributes to `observedAttributes`, set `values.isHovered` and `values.isPressed` in their constructors and create the `handlers` record (`js/elements/shape.js`, `js/elements/group.js`, about 6 lines each). The plan left the decision to after phase 7; with `stage` and `releaseElement()` in `PxlNode` since then, this is what is left of "interactive node". Small; decide with §1.
-- **`Polyline.setPoints()` re-implements `valueChanged()`** (`js/elements/shapes/polyline.js`): it sets `isAnimated`, calls `pxl.markChanged()` and `parentLayer?.invalidate()` itself, and skips `affectsPixels()`, so points changed on a hidden polyline redraw its layer although nothing is drawn. A wasted frame, no wrong pixels.
+- **What shapes and groups still share:** both add the `pxl-on-*` attributes to `observedAttributes`, set `values.isHovered` and `values.isPressed` in their constructors and create the `handlers` record (`src/elements/shape.js`, `src/elements/group.js`, about 6 lines each). The plan left the decision to after phase 7; with `stage` and `releaseElement()` in `PxlNode` since then, this is what is left of "interactive node". Small; decide with §1.
+- **`Polyline.setPoints()` re-implements `valueChanged()`** (`src/elements/shapes/polyline.js`): it sets `isAnimated`, calls `pxl.markChanged()` and `parentLayer?.invalidate()` itself, and skips `affectsPixels()`, so points changed on a hidden polyline redraw its layer although nothing is drawn. A wasted frame, no wrong pixels.
 - **Animated gradients allocate per frame:** `linear(t * 30, ['red', 'blue'])` creates the colors array, the stops array, a stop object per color, the descriptor and a new `CanvasGradient`, per shape and frame (ENGINE.md accepts it, about 0.8 µs). The largest known garbage source in an animated scene. Not a structure topic: kept here so it isn't lost; a plan of its own if a measurement shows it matters (the benchmark of the restructure, `design/prototypes/2026-11-28_engine_restructure/gradient_bench.html`, could not resolve small differences in the browser pane).
 
 ## Log

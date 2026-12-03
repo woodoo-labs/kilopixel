@@ -35,7 +35,7 @@ follow another shape. One `<script>`, no dependencies, no build step.
 
 | Path | What |
 |---|---|
-| `js/` | Engine source; `node build.js` builds `dist/` and the copies in `docs/` |
+| `src/` | Engine source; `node build.js` builds `dist/` and the copies in `docs/` |
 | `docs/` | The documentation site (GitHub Pages) |
 | `examples/` | Demo and manual test pages |
 | `tests/` | Automated tests |

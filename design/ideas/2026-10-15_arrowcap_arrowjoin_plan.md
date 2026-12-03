@@ -3,7 +3,7 @@
 - **Status**: 💬 **Discussion** (2026-10-15, direction agreed, open decisions in §6)
 - **Date**: 2026-10-15
 - **Builds on**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (geometry, insets, zero-GC records)
-- **Target Implementation**: `js/elements/shape.js`, `js/elements/shapes/line.js`, `polyline.js`, `circle.js`, `ellipse.js`
+- **Target Implementation**: `src/elements/shape.js`, `src/elements/shapes/line.js`, `polyline.js`, `circle.js`, `ellipse.js`
 - **Docs Impact**: `docs/arrows.html` (sections 2–4), `.agents/KILOPIXEL.md`
 - **Context**: Kilopixel is pre-release, so backwards compatibility is not required.
 
@@ -115,7 +115,7 @@ Case 3 is the critical one: it needs `arrowjoin="miter"` for a sharp tip on a ro
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
-- 2026-11-28: circle and ellipse now share `pxl.ArcShape` (`js/elements/shapes/arc.js`): their arrowheads are drawn once there (`drawArc()`, `aimArcArrow()`); this plan's targets `circle.js` / `ellipse.js` describe the old split.
+- 2026-11-28: circle and ellipse now share `pxl.ArcShape` (`src/elements/shapes/arc.js`): their arrowheads are drawn once there (`drawArc()`, `aimArcArrow()`); this plan's targets `circle.js` / `ellipse.js` describe the old split.
 - 2026-11-21: `observedAttributes` is derived from `static defaults` and presence attributes come from boolean defaults (`design/done/2026-11-20_custom_shapes_plan.md` step 2): `arrowcap` and `arrowjoin` only go into `defaults`.
 - 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 💬 **Discussion** (direction agreed, open decisions listed in §6)

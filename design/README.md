@@ -55,7 +55,7 @@ Sized before starting, and named when the change is described for approval:
 4. **Replaced or dropped:** ⚪, the plan moves to `design/archive/`, its TODO item is removed.
 
 When a plan moves, the links to it are fixed in the live files: `.agents/`, `.claude/CLAUDE.md`, open and parked
-plans, comments in `js/` and `tests/`. Other plans aren't updated when one changes: an open plan is checked against the
+plans, comments in `src/` and `tests/`. Other plans aren't updated when one changes: an open plan is checked against the
 code when it is picked up, and its date says how old it is.
 
 ## TODO List

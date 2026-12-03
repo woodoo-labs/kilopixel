@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-19, the real bugs are fixed, §1 "Priorities"; what is left gains little)
 - **Date**: 2026-10-18
 - **Related**: `design/archive/performance-analysis.md` (Issue #6, point key lookup), `design/archive/2026-10-17_shape_authoring_plan.md` (Polyline `points: ''`, class fields, `draw(ctx, u)`), `design/done/2026-10-17_attribute_defaults_and_state_isolation_plan.md` (Rule A), `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (arrow trimming), `design/done/2026-10-11_stroke_gradient_zero_dimension_hardening_plan.md` (stroke gradients on flat shapes, implemented), `design/done/2026-10-23_smooth_polyline_spline_plan.md` (spline quality)
-- **Target Implementation**: `js/graphics.js` (parser), `js/elements/shapes/polyline.js`, `.agents/KILOPIXEL.md`
+- **Target Implementation**: `src/graphics.js` (parser), `src/elements/shapes/polyline.js`, `.agents/KILOPIXEL.md`
 - **Test Scripts**: `design/prototypes/2026-10-18_polyline_optimization/points_parser_cases.js` (today's parser), `design/prototypes/2026-10-18_polyline_optimization/points_parser_sketch.js` (§3.3 sketch)
 
 ---
@@ -385,8 +385,8 @@ Build the path once per (`u`, points, `smooth`, `closed`, arrows) and reuse it. 
 
 ## 9. Implementation Steps
 
-1. **Phase 1**: `js/graphics.js` — new `parsePointsIntoArray` (returns clean / not clean). `polyline.js` — warn once per change. Test cases 1–2. `node build.js`.
-2. **Phase 2**: `js/elements/shapes/polyline.js` — fields (§4.1), `setPoints`, `attributeChangedCallback` (points, `isAnimated` re-apply), `evaluateAnimations`, `variableChangedCallback`, `evaluatePointsForVariable`, `connectedCallback`, `updateGeometry` (passes A / B), `getBoundingBox` from the cache, finite guard, `smooth="0"` as straight, degenerate end segments for arrows. Remove `clearPoints` and `pointKeys`. `node build.js`.
+1. **Phase 1**: `src/graphics.js` — new `parsePointsIntoArray` (returns clean / not clean). `polyline.js` — warn once per change. Test cases 1–2. `node build.js`.
+2. **Phase 2**: `src/elements/shapes/polyline.js` — fields (§4.1), `setPoints`, `attributeChangedCallback` (points, `isAnimated` re-apply), `evaluateAnimations`, `variableChangedCallback`, `evaluatePointsForVariable`, `connectedCallback`, `updateGeometry` (passes A / B), `getBoundingBox` from the cache, finite guard, `smooth="0"` as straight, degenerate end segments for arrows. Remove `clearPoints` and `pointKeys`. `node build.js`.
 3. Tests 3–15. Record performance numbers in §7.
 4. `.agents/KILOPIXEL.md` — Polyline section (points syntax rules, no `p0…pN`, geometry cache, edge cases), parser line (parentheses-aware, warns on malformed points), Shape defaults list. `design/archive/performance-analysis.md` — mark Issue #6 resolved.
 5. Later: the polyline docs page documents the points syntax (expressions, ternaries, `;` and `,`), `closed` without repeating the first point, and duplicate points with `smooth`.
@@ -396,7 +396,7 @@ Build the path once per (`u`, points, `smooth`, `closed`, arrows) and reuse it. 
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
-- 2026-11-28: `js/graphics.js` is gone (`design/done/2026-11-28_engine_restructure_plan.md` phase 3): transform, compositing and isolation helpers are in `js/compositing.js`, arc angles in `js/elements/shapes/arc.js`, arrow and line dash helpers in `js/elements/shape.js`, the points parser in `js/elements/shapes/polyline.js`; names stay. References to `graphics.js` here describe the old layout.
+- 2026-11-28: `src/graphics.js` is gone (`design/done/2026-11-28_engine_restructure_plan.md` phase 3): transform, compositing and isolation helpers are in `src/compositing.js`, arc angles in `src/elements/shapes/arc.js`, arrow and line dash helpers in `src/elements/shape.js`, the points parser in `src/elements/shapes/polyline.js`; names stay. References to `graphics.js` here describe the old layout.
 - 2026-11-27: the handlers are `pxl-on-click` … `pxl-on-move` since 2026-11-18 (`design/done/2026-10-30_framework_compatibility_plan.md` §23); §7 (test 12) uses the old name `onclick`.
 - 2026-11-27: evaluation model option B built (`design/done/2026-11-20_evaluation_model_plan.md` §11): §4's table of subscription code (`subscribeToVariable`, `variableChangedCallback`, `broadcast`) describes the old code; point changes call `pxl.markChanged()`.
 - 2026-11-26: step 2 of `design/done/2026-11-20_evaluation_model_plan.md` built (its §9): the layer heartbeat is gone, a layer is dirty only when a value in it changed, the stage keeps the frame loop running; the "Layer heartbeat" row describes the old code.

@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-25, parked: little need found, and it would constrain D1 and D8 of the evaluation model; see Log)
 - **Date**: 2026-08-02 (revised 2026-10-17: based on `PxlNode`, Rule A, write-on-change, stage pause / `alwaysrender`, accessibility)
 - **Related**: `design/done/2026-10-17_attribute_defaults_and_state_isolation_plan.md` (Rule A, `static defaults`), `design/archive/2026-10-17_shape_authoring_plan.md` (derived `observedAttributes`)
-- **Target Implementation**: new `js/elements/out.js` (after `variable.js` in `build.js`)
+- **Target Implementation**: new `src/elements/out.js` (after `variable.js` in `build.js`)
 
 ---
 
@@ -54,7 +54,7 @@ The first draft extended `HTMLElement` and re-implemented compiling, subscribing
 ### 3.2 Implementation
 
 ```javascript
-// js/elements/out.js — shows the value of an expression as HTML text (outside stages)
+// src/elements/out.js — shows the value of an expression as HTML text (outside stages)
 class Output extends PxlNode {
   static get observedAttributes() { return ['value']; } // derived from defaults once the shape authoring plan lands
   static defaults = { value: '' };
@@ -149,7 +149,7 @@ The text is real DOM text, so screen readers can read it. `<pxl-out>` does **not
 
 ## 6. Implementation Steps
 
-1. `js/elements/out.js` (§3.2); add it to the file list in `build.js` after `variable.js`.
+1. `src/elements/out.js` (§3.2); add it to the file list in `build.js` after `variable.js`.
 2. `node build.js`.
 3. `.agents/KILOPIXEL.md` — new element reference "Output", note in the Stage reference (`alwaysrender` keeps `<pxl-out>` values updating while the stage is off screen), AI code generation guide entry.
 4. Docs page (later): usage, formatting with expressions, the paused-stage callout (§3.4), accessibility note (§3.6).

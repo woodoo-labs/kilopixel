@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-29, the design predates today's engine: rewrite it around R2 before building; inputs in §10)
 - **Date**: 2026-10-01
 - **Related**: `design/done/2026-11-12_two_phase_frame_plan.md` (💬; with a two-phase frame the stage decides from the update phase whether to keep running, and change-based dirty flags stop redrawing a finished tween: §7 here would be rewritten on that model; see its §3.2, §3.3, §6)
-- **Files affected**: `js/compiler.js`, `js/elements/node.js`, `js/elements/layer.js`, `js/elements/stage.js`, `.agents/KILOPIXEL.md`
+- **Files affected**: `src/compiler.js`, `src/elements/node.js`, `src/elements/layer.js`, `src/elements/stage.js`, `.agents/KILOPIXEL.md`
 
 ---
 
@@ -28,7 +28,7 @@ tween(from, to, duration, [ease = 'ease'], [delay = 0])
 ```
 
 ### Overload 1: Normalized Ratio Form (`0 -> 1`)
-Consistent with all other Kilopixel time drivers (`loop()`, `wave()`, `yoyo()` in `js/compiler.js`), this form produces a normalized progress value that clamps at `1.0` upon completion:
+Consistent with all other Kilopixel time drivers (`loop()`, `wave()`, `yoyo()` in `src/compiler.js`), this form produces a normalized progress value that clamps at `1.0` upon completion:
 ```html
 <!-- Opacity fade-in over 0.8s -->
 <pxl-circle alpha="tween(0.8)" r="40" fill="coral"></pxl-circle>
@@ -76,7 +76,7 @@ Tween drivers compose cleanly with continuous time drivers (`wave`, `loop`, `pul
 ## 4. Solving the Multi-Element Cache Problem
 
 ### 4.1 The Challenge
-In Kilopixel, `pxl.compileExpression` (`js/compiler.js`) caches compiled evaluation functions in `pxl.animationCache`:
+In Kilopixel, `pxl.compileExpression` (`src/compiler.js`) caches compiled evaluation functions in `pxl.animationCache`:
 ```javascript
 if (this.animationCache.has(str)) return this.animationCache.get(str);
 ```
@@ -109,7 +109,7 @@ This guarantees:
 
 ## 5. Easing Catalog (`pxl.easings`)
 
-A zero-allocation easing table defined in `js/compiler.js`:
+A zero-allocation easing table defined in `src/compiler.js`:
 
 | Name | Formula / Behavior | Common Use Cases |
 | :--- | :--- | :--- |
@@ -231,7 +231,7 @@ pxl._evalTween = function(node, attrName, slotIndex, t, a, b, c, d, e) {
 
 ### 6.2 Expression Compiler Transformation
 
-In `pxl.compileExpression` (`js/compiler.js`):
+In `pxl.compileExpression` (`src/compiler.js`):
 
 1. **Detection & Classification**:
    ```javascript
@@ -296,7 +296,7 @@ In `pxl.compileExpression` (`js/compiler.js`):
 
 ### 7.1 Node-Level Activity Check
 
-At the end of `PxlNode.prototype.evaluateAnimations` (`js/elements/node.js`):
+At the end of `PxlNode.prototype.evaluateAnimations` (`src/elements/node.js`):
 
 ```javascript
 // Determine if node still demands render frames
@@ -334,7 +334,7 @@ if (this.isAnimated) this.parentLayer?.invalidate();
 
 ### 7.2 Layer Heartbeat & Stage Sleep
 
-In `Layer.prototype.render` (`js/elements/layer.js`):
+In `Layer.prototype.render` (`src/elements/layer.js`):
 ```javascript
 // Check if layer itself or any child is still actively animating
 let layerNeedsAnimation = this.isAnimated;
@@ -363,9 +363,9 @@ When all elements settle:
 ### 7.3 Automatic Wake-Up Triggers
 
 The stage and layer automatically awaken on:
-1. **DOM Attribute Changes**: `attributeChangedCallback` (`js/elements/node.js`) sets `this.isAnimated = true` and invalidates the layer.
-2. **Reactive Variable Changes**: `variableChangedCallback` (`js/elements/node.js`) resets the attribute's tween slots (`t0 = null`, `done = false`), sets `this.isAnimated = true`, and requests a render.
-3. **Pointer / Touch Interaction**: `InteractionEngine` (`js/interaction.js`) calls `stage.requestRender()` on mouse move, enter, leave, and click.
+1. **DOM Attribute Changes**: `attributeChangedCallback` (`src/elements/node.js`) sets `this.isAnimated = true` and invalidates the layer.
+2. **Reactive Variable Changes**: `variableChangedCallback` (`src/elements/node.js`) resets the attribute's tween slots (`t0 = null`, `done = false`), sets `this.isAnimated = true`, and requests a render.
+3. **Pointer / Touch Interaction**: `InteractionEngine` (`src/interaction.js`) calls `stage.requestRender()` on mouse move, enter, leave, and click.
 
 ---
 
@@ -373,10 +373,10 @@ The stage and layer automatically awaken on:
 
 | File | Changes |
 | :--- | :--- |
-| `js/compiler.js` | Add `pxl.easings` table, `pxl._evalTween` runtime helper, regex classification (`hasInfiniteDriver`, `hasTweens`), rewrite call sites. |
-| `js/engine.js` | Ensure `_attrKey` context is passed during attribute compilation and reactive evaluation. |
-| `js/elements/node.js` | Pre-allocate `this._twSlots = {}`, reset slots on variable changes, add dynamic `isAnimated` calculation at end of `evaluateAnimations()`. |
-| `js/elements/layer.js` | Guard layer heartbeat in `render()` so it only calls `requestRender()` if `this.isAnimated` or any child `child.isAnimated` is true. |
+| `src/compiler.js` | Add `pxl.easings` table, `pxl._evalTween` runtime helper, regex classification (`hasInfiniteDriver`, `hasTweens`), rewrite call sites. |
+| `src/engine.js` | Ensure `_attrKey` context is passed during attribute compilation and reactive evaluation. |
+| `src/elements/node.js` | Pre-allocate `this._twSlots = {}`, reset slots on variable changes, add dynamic `isAnimated` calculation at end of `evaluateAnimations()`. |
+| `src/elements/layer.js` | Guard layer heartbeat in `render()` so it only calls `requestRender()` if `this.isAnimated` or any child `child.isAnimated` is true. |
 | `.agents/KILOPIXEL.md` | Full API reference, syntax examples, and easing table documentation. |
 
 ---

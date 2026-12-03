@@ -64,10 +64,10 @@ check('the engine sources pass the checks', () => {
 
 // --- Build output up to date ---
 
-check('dist/pxl.js matches the sources in js/ (run node build.js after changing js/)', () => {
+check('dist/pxl.js matches the sources in src/ (run node build.js after changing src/)', () => {
   const expected = bundleSource(readSources());
   for (const file of ['dist/pxl.js', `dist/kilopixel-v${VERSION}.js`]) {
-    if (read(file) !== expected) throw new Error(`${file} is not the current build of js/`);
+    if (read(file) !== expected) throw new Error(`${file} is not the current build of src/`);
   }
 });
 

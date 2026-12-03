@@ -3,8 +3,8 @@
 - **Status**: 🟡 **Proposed** (2026-11-28, parked until after release 0.1; notes on sampling and smoothing in §10)
 - **Date**: 2026-09-07
 - **Target Files**:
-  - `js/compiler.js` (Expression compiler parameter injection & static-path guard)
-  - `js/elements/shapes/plot.js` (New Custom Element implementation)
+  - `src/compiler.js` (Expression compiler parameter injection & static-path guard)
+  - `src/elements/shapes/plot.js` (New Custom Element implementation)
   - `build.js` (Bundler file order registration)
   - `.agents/KILOPIXEL.md` (Framework reference documentation)
 
@@ -36,7 +36,7 @@ HTMLElement
 
 - **Tag**: `<pxl-plot></pxl-plot>`
 - **Class**: `pxl.Plot = class Plot extends pxl.Shape`
-- **Source File**: `js/elements/shapes/plot.js`
+- **Source File**: `src/elements/shapes/plot.js`
 
 ---
 
@@ -115,12 +115,12 @@ Changing `domain="[0, 2*PI]"` to `domain="[0, PI]"` draws exactly half of the ci
 
 ---
 
-## 6. Core Compiler Modifications (`js/compiler.js`)
+## 6. Core Compiler Modifications (`src/compiler.js`)
 
 ### 1. The Parameter Detection & "Static Path" Guard
 In current Kilopixel, expressions without time drivers (`t`) or `ref.*` references enter the **Static Path**, executing immediately once:
 ```javascript
-// Current js/compiler.js:
+// Current src/compiler.js:
 const isAnimated = this.timeDriverRegex.test(sanitizedStr);
 const hasVars = deps.length > 0;
 ```
@@ -229,7 +229,7 @@ Object.defineProperty(this.attributeValues, 'getY', {
 ## 9. Verification & Build Plan
 
 ### Automated Build Verification
-1. Run `node build.js` to ensure the new `js/elements/shapes/plot.js` passes through the Terser bundling pipeline with zero errors and optimal minified byte count.
+1. Run `node build.js` to ensure the new `src/elements/shapes/plot.js` passes through the Terser bundling pipeline with zero errors and optimal minified byte count.
 
 ### Interactive Functional Verification
 1. **Normal Functions**: Test polynomials ($x^2$), trigonometric waves ($\sin(x), \cos(x)$), and rational functions.

@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-09-29)
 - **Date**: 2026-09-29
 - **Related**: `design/done/2026-11-12_two_phase_frame_plan.md` (💬; with a two-phase frame the clip's children are evaluated in the update phase, not in `applyClip()` (§6.1 here), and the layer heartbeat (§9 here) goes away; see its §3.3, §6)
-- **Files affected**: `js/elements/clip.js` (new), `js/elements/node.js`, `js/elements/layer.js`, `js/elements/group.js`, `js/elements/shape.js`, all 7 shape classes, `build.js`
+- **Files affected**: `src/elements/clip.js` (new), `src/elements/node.js`, `src/elements/layer.js`, `src/elements/group.js`, `src/elements/shape.js`, all 7 shape classes, `build.js`
 
 ---
 
@@ -341,19 +341,19 @@ No special dirty logic is needed. The clip redraws every frame along with its pa
 
 | File | Change Type | Description |
 |---|---|---|
-| `js/elements/clip.js` | **New** | `PxlClip` class: `applyClip(ctx, u, t)`, `buildPathFromGroup()` helper, child management, transform attributes |
-| `js/elements/node.js` | Fix | `parentContainer` selector extended from `'pxl-group, pxl-layer'` to `'pxl-group, pxl-layer, pxl-clip'` |
-| `js/elements/shape.js` | Refactor | Extract `buildPath(ctx, u)` from `draw()`; `draw()` calls `beginPath + buildPath + applyStyle` |
-| `js/elements/shapes/circle.js` | Refactor | Implement `buildPath()` |
-| `js/elements/shapes/ellipse.js` | Refactor | Implement `buildPath()` |
-| `js/elements/shapes/rect.js` | Refactor | Implement `buildPath()` |
-| `js/elements/shapes/line.js` | Refactor | Implement `buildPath()` |
-| `js/elements/shapes/polyline.js` | Refactor | Implement `buildPath()` |
-| `js/elements/shapes/text.js` | Refactor | `buildPath()` = no-op |
-| `js/elements/shapes/grid.js` | Refactor | `buildPath()` = no-op |
-| `js/elements/layer.js` | Fix | `save`/`restore` sandbox becomes unconditional when any child is `PxlClip` |
-| `js/elements/group.js` | Fix | Same fix as layer |
-| `build.js` | Update | Add `js/elements/clip.js` to build order (after `group.js`, before shape files) |
+| `src/elements/clip.js` | **New** | `PxlClip` class: `applyClip(ctx, u, t)`, `buildPathFromGroup()` helper, child management, transform attributes |
+| `src/elements/node.js` | Fix | `parentContainer` selector extended from `'pxl-group, pxl-layer'` to `'pxl-group, pxl-layer, pxl-clip'` |
+| `src/elements/shape.js` | Refactor | Extract `buildPath(ctx, u)` from `draw()`; `draw()` calls `beginPath + buildPath + applyStyle` |
+| `src/elements/shapes/circle.js` | Refactor | Implement `buildPath()` |
+| `src/elements/shapes/ellipse.js` | Refactor | Implement `buildPath()` |
+| `src/elements/shapes/rect.js` | Refactor | Implement `buildPath()` |
+| `src/elements/shapes/line.js` | Refactor | Implement `buildPath()` |
+| `src/elements/shapes/polyline.js` | Refactor | Implement `buildPath()` |
+| `src/elements/shapes/text.js` | Refactor | `buildPath()` = no-op |
+| `src/elements/shapes/grid.js` | Refactor | `buildPath()` = no-op |
+| `src/elements/layer.js` | Fix | `save`/`restore` sandbox becomes unconditional when any child is `PxlClip` |
+| `src/elements/group.js` | Fix | Same fix as layer |
+| `build.js` | Update | Add `src/elements/clip.js` to build order (after `group.js`, before shape files) |
 
 ---
 
@@ -375,7 +375,7 @@ No special dirty logic is needed. The clip redraws every frame along with its pa
 
 ## Log
 
-- 2026-11-28: circle and ellipse now share `pxl.ArcShape` (`js/elements/shapes/arc.js`); a path method for them would go there once, not into both files.
+- 2026-11-28: circle and ellipse now share `pxl.ArcShape` (`src/elements/shapes/arc.js`); a path method for them would go there once, not into both files.
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
 - 2026-11-27: `text` is a template and centered by default (`design/done/2026-11-27_text_template_plan.md`); its examples quote labels and rely on the old `start` / `alphabetic` default.

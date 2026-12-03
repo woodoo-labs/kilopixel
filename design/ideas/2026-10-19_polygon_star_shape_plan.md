@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-28, parked until after release 0.1; open decisions in §7)
 - **Date**: 2026-10-19
 - **Related**: `design/archive/2026-10-17_shape_authoring_plan.md` (custom shape template, the Star example), `design/ideas/2026-10-18_polyline_optimization_plan.md` (closed polylines)
-- **Target Implementation**: `js/elements/shapes/polygon.js` (new), `build.js`, `docs/polygon.html` (new), `docs/js/layout.js`, `.agents/KILOPIXEL.md`
+- **Target Implementation**: `src/elements/shapes/polygon.js` (new), `build.js`, `docs/polygon.html` (new), `docs/js/layout.js`, `.agents/KILOPIXEL.md`
 - **Prototypes**: `design/prototypes/2026-10-19_polygon_star_shape/test.html` (absolute `ir`), `design/prototypes/2026-10-19_polygon_star_shape/relative.html` (relative star amount, §3)
 
 ---
@@ -202,7 +202,7 @@ Sidebar: "Polygon" link back under Shapes & Paths, after "Polyline".
 ## 9. Implementation Steps
 
 1. Decide the open points in §7.
-2. `js/elements/shapes/polygon.js` (§5); `build.js`: add it after `polyline.js`. `node build.js`.
+2. `src/elements/shapes/polygon.js` (§5); `build.js`: add it after `polyline.js`. `node build.js`.
 3. Tests (§10).
 4. `.agents/KILOPIXEL.md`: element reference (attributes, geometry rules, edge cases), hierarchy diagram, source file table, code generation guide.
 5. `docs/polygon.html` (§8), `docs/js/layout.js` sidebar link.
