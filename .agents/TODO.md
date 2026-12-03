@@ -10,6 +10,12 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - What 0.1 needs: A decisions that would break pages later (text as a template and centered text: built, `design/done/2026-11-27_text_template_plan.md`; negative sweep, shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
 - **Decided**: R1–R5 (plan §6). **Next**: the plan for the animation item; decisions on negative sweep (D1–D5) and shape filters in Safari.
 
+## Repository Layout (README, LICENSE, `src/`, `reference/`)
+- **Status**: 🟢 **Decided**
+- **Plan**: `design/2026-12-03_repository_layout_plan.md`
+- Add `README.md` and `LICENSE` (a notice in the build too), rename `js/` to `src/`, move KILOPIXEL.md and ENGINE.md from `.agents/` to `reference/` and TODO.md to `design/`. No engine behavior changes.
+- **Decided**: D1–D4 (plan §3): MIT (copyright `woodoo-labs`), the notice in the build, `src/`, `reference/` with the names kept. **Next**: the three commits (plan §4).
+
 ## One-Shot Animation, Easing, Springs (`tween`, `ease`, `spring`, `follow`)
 - **Status**: 🟡 **Proposed** (`tween`; easing, springs and angle helpers are 💬)
 - **Plan**: `design/2026-10-01_tween_animation_plan.md`
