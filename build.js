@@ -95,9 +95,12 @@ if (customElements.get('pxl-stage')) {
 `;
 const BUNDLE_END = '})();\n';
 
+// The license notice: the MIT license asks that it goes with every copy, and Terser keeps /*! comments in pxl.min.js
+const NOTICE = `/*! Kilopixel v${VERSION} | MIT License | https://github.com/woodoo-labs/kilopixel */\n`;
+
 function bundleSource(sources) {
   const code = files.map(f => sources[f] + '\n').join('');
-  return `/** Kilopixel Framework v${VERSION} */\n` + BUNDLE_START +
+  return NOTICE + BUNDLE_START +
     code.replace('window.pxl = {};', `window.pxl = { version: '${VERSION}' };`) + BUNDLE_END;
 }
 

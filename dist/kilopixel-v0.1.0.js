@@ -1,4 +1,4 @@
-/** Kilopixel Framework v0.1.0 */
+/*! Kilopixel v0.1.0 | MIT License | https://github.com/woodoo-labs/kilopixel */
 (function() {
 if (typeof window === 'undefined' || typeof customElements === 'undefined') return;
 if (customElements.get('pxl-stage')) {

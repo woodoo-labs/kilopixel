@@ -129,7 +129,7 @@ check('the starter kit zip contains the current pxl.min.js and index.html', () =
 // build.js generates them from the bundle; they must match the current engine in dist/types/ and in the download
 check('the TypeScript definitions in dist/types/ and docs/download/types/ match the engine', () => {
   const bundle = read('dist/pxl.js');
-  const version = (bundle.match(/Kilopixel Framework v([\d.]+)/) || [])[1];
+  const version = (bundle.match(/Kilopixel v([\d.]+)/) || [])[1];
   const expected = require('./build_types.js').buildTypes(bundle, version);
   const wrong = [];
   for (const dir of ['dist/types', 'docs/download/types']) {
