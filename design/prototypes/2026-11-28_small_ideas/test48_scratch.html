@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>test48: shadowed isolated shapes and the scratch canvas size | Kilopixel prototype</title>
+  <style>
+    body { margin: 0; background: #0b0d12; color: #e2e8f0; font: 13px ui-monospace, monospace; }
+    #out { padding: 6px 10px; }
+    iframe { width: 880px; height: 940px; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <!-- design/ideas/2026-11-28_small_ideas_note.md §3. examples/test48.html in an iframe, with one variant applied from
+       outside, then measured: frames per second (requestAnimationFrame in the page) and Kilopixel's own render time
+       (the stage's renderAvg) for 5 s after 2 s; result in window.result. Query v=
+         asis        the page as it is
+         noshadow    the five markers without shadowcolor
+         nostroke    the five markers without stroke (drawn once, so not isolated; shadow and blend stay)
+         small96, small256
+                     isolated shapes with a shadow get a scratch canvas of that size instead of the engine's
+                     layer-sized one (the markers' device box is about 40 px at DPR 1, about 70 at DPR 2: nothing is
+                     cut); other isolated shapes keep the engine's
+       Headless or in a Firefox window: run.js next to this file. -->
+  <div id="out">loading…</div>
+  <iframe id="frame" src="/examples/test48.html"></iframe>
+  <script>
+    const v = new URLSearchParams(location.search).get('v') || 'asis';
+    const frame = document.getElementById('frame');
+    frame.addEventListener('load', () => {
+      const win = frame.contentWindow, doc = frame.contentDocument, pxl = win.pxl;
+      const markers = [...doc.querySelectorAll('#armatures [shadowcolor]')];
+      if (v === 'noshadow') markers.forEach((el) => el.removeAttribute('shadowcolor'));
+      if (v === 'nostroke') markers.forEach((el) => el.removeAttribute('stroke'));
+      const small = /^small(\d+)$/.exec(v);
+      if (small) {
+        const size = Number(small[1]);
+        const smallCtx = doc.createElement('canvas').getContext('2d');
+        smallCtx.canvas.width = smallCtx.canvas.height = size;
+        const getOriginal = pxl.getIsolationContext, renderOriginal = pxl.Shape.prototype.renderIsolated;
+        let pick = false;
+        pxl.getIsolationContext = (w, h) => pick ? smallCtx : getOriginal(w, h);
+        pxl.Shape.prototype.renderIsolated = function(ctx, u) {
+          const c = this.values.shadowcolor;
+          pick = !!c && c !== 'none' && c !== 'transparent';
+          renderOriginal.call(this, ctx, u);
+          pick = false;
+        };
+      }
+      const stage = doc.getElementById('stage');
+      let frames = 0, start = 0, renderSum = 0, samples = 0;
+      const tick = () => { if (start) frames++; win.requestAnimationFrame(tick); };
+      win.requestAnimationFrame(tick);
+      setTimeout(() => { start = performance.now(); frames = 0; }, 2000);
+      const poll = setInterval(() => {
+        if (!start) return;
+        renderSum += stage.values.renderAvg; samples++;
+        const s = (performance.now() - start) / 1000;
+        if (s < 5) return;
+        clearInterval(poll);
+        window.result = { v, fps: frames / s, renderAvg: renderSum / samples, load: stage.values.load,
+                          dpr: win.devicePixelRatio, canvas: doc.getElementById('armatures')._canvas.width };
+        document.getElementById('out').textContent =
+          `${v}: ${window.result.fps.toFixed(1)} fps, render ${window.result.renderAvg.toFixed(2)} ms, load ${window.result.load} %`;
+      }, 1000);
+    });
+  </script>
+</body>
+</html>

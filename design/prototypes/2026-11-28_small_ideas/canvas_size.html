@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shadow on drawImage and the source canvas size | Kilopixel prototype</title>
+  <style>body { margin: 0; background: #111; } canvas { width: 800px; height: 800px; display: block; }</style>
+</head>
+<body>
+  <!-- design/ideas/2026-11-28_small_ideas_note.md §3. Plain canvas, no Kilopixel: five ringed circles with a shadow,
+       like test48's markers, on a 1200 × 1200 canvas. Each is drawn into a 96 × 96 box of a scratch canvas, and the box
+       is copied with drawImage(), its shadow and screen. Query v=
+         <size>       the scratch canvas is size × size (96, 256, 1200, …): only the box is ever copied
+         big, small   1200 or 96
+         bignoshadow, smallnoshadow   the copy without the shadow
+         direct       fill only, drawn on the canvas with shadow and screen (no scratch canvas)
+       Frames per second in window.result; the JS time is small, the cost is in the browser's own drawing. -->
+  <canvas id="c" width="1200" height="1200"></canvas>
+  <script>
+    const m = new URLSearchParams(location.search).get('v') || 'big';
+    const ctx = document.getElementById('c').getContext('2d');
+    const S = /^\d+$/.test(m) ? Number(m) : m.startsWith('big') ? 1200 : 96;
+    const scratch = document.createElement('canvas').getContext('2d');
+    scratch.canvas.width = scratch.canvas.height = S;
+    const BOX = 96, H = 48, shadow = !m.endsWith('noshadow');
+    let frames = 0, js = 0, start = 0;
+    function frame(now) {
+      const s = performance.now();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 1200, 1200);
+      for (let i = 0; i < 5; i++) {
+        const a = now / 1000 + i * 1.256, x = 600 + Math.cos(a) * 400, y = 600 + Math.sin(a) * 400;
+        const color = `hsl(${i * 72 + now / 50}, 100%, 50%)`;
+        if (m === 'direct') {
+          ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.shadowColor = color; ctx.shadowBlur = 30;
+          ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, 27, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+          continue;
+        }
+        scratch.clearRect(0, 0, BOX, BOX);
+        scratch.fillStyle = color; scratch.strokeStyle = '#fff'; scratch.lineWidth = 4;
+        scratch.beginPath(); scratch.arc(H, H, 27, 0, 2 * Math.PI); scratch.fill(); scratch.stroke();
+        ctx.save(); ctx.globalCompositeOperation = 'screen';
+        if (shadow) { ctx.shadowColor = color; ctx.shadowBlur = 30; }
+        ctx.drawImage(scratch.canvas, 0, 0, BOX, BOX, x - H, y - H, BOX, BOX); ctx.restore();
+      }
+      if (start) { js += performance.now() - s; frames++; }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    setTimeout(() => { start = performance.now(); frames = 0; js = 0; }, 2000);
+    setTimeout(() => {
+      const sec = (performance.now() - start) / 1000;
+      window.result = { v: m, fps: frames / sec, renderAvg: js / frames, load: 0, canvas: S };
+    }, 7000);
+  </script>
+</body>
+</html>
