@@ -1,4 +1,4 @@
-// Checks that the plans in design/ and .agents/TODO.md follow the rules in design/README.md, and that KILOPIXEL.md and
+// Checks that the plans in design/ and design/TODO.md follow the rules in design/README.md, and that KILOPIXEL.md and
 // ENGINE.md name only what exists (no dependencies). Usage: node tools/check_plans.js → lists problems and exits with
 // 1 if there are any.
 const fs = require('fs');
@@ -26,7 +26,7 @@ const TODO_ITEM_MAX = 800; // characters per TODO item, heading included
 const FOLDERS = ['design', 'design/ideas', 'design/done', 'design/archive'];
 const CLOSED_FOLDERS = ['design/done', 'design/archive'];
 const planFiles = FOLDERS.flatMap(dir => fs.readdirSync(path.join(root, dir))
-  .filter(f => f.endsWith('.md') && f !== 'README.md').map(f => `${dir}/${f}`));
+  .filter(f => f.endsWith('.md') && f !== 'README.md' && f !== 'TODO.md').map(f => `${dir}/${f}`));
 const folderOf = (file) => path.dirname(file);
 
 const planStatus = {}; // file → 'open' | 'closed'
@@ -71,7 +71,7 @@ for (const file of planFiles) {
 // TODO.md: items (one "## Title" each), statuses, open plans
 // =========================================================================
 
-const TODO = '.agents/TODO.md';
+const TODO = 'design/TODO.md';
 const todo = read(TODO);
 const items = {}; // title → text of the item
 let current = null;
@@ -106,9 +106,9 @@ for (const [file, state] of Object.entries(planStatus)) {
 // file was when they were written; file names are unique and dated, so a moved plan is still found by its name.
 // src/ and docs/ paths aren't checked: plans name files that don't exist yet.
 const livePlans = planFiles.filter(f => !CLOSED_FOLDERS.includes(folderOf(f)));
-const documents = [TODO, '.agents/KILOPIXEL.md', '.agents/ENGINE.md', '.claude/CLAUDE.md', 'docs/DOCS_STANDARDS.md',
-  'design/README.md', ...livePlans];
-const LIVE_PATH = /(?:^|[\s`(\[])((?:design|\.agents|\.claude|tools)\/[A-Za-z0-9_.\/-]+)/g;
+const documents = [TODO, 'reference/KILOPIXEL.md', 'reference/ENGINE.md', '.claude/CLAUDE.md', 'docs/DOCS_STANDARDS.md',
+  'design/README.md', 'README.md', ...livePlans];
+const LIVE_PATH = /(?:^|[\s`(\[])((?:design|reference|\.claude|tools)\/[A-Za-z0-9_.\/-]+)/g;
 // Folders that exist only on some laptops (not in git): documents may name them, but they needn't exist here
 const PER_MACHINE = ['.claude/worktrees'];
 
@@ -144,7 +144,7 @@ for (const file of documents) {
 // KILOPIXEL.md and ENGINE.md describe the current engine: no dates, no names the code doesn't have
 // =========================================================================
 
-const REFERENCES = ['.agents/KILOPIXEL.md', '.agents/ENGINE.md'];
+const REFERENCES = ['reference/KILOPIXEL.md', 'reference/ENGINE.md'];
 const walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap(e => {
   const p = `${dir}/${e.name}`;
   if (e.isDirectory()) return e.name === 'node_modules' ? [] : walk(p);

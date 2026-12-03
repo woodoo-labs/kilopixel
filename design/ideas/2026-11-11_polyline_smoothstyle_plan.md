@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-28, parked until after release 0.1; D1–D3 open)
 - **Date**: 2026-11-11
 - **Related**: `design/done/2026-10-23_smooth_polyline_spline_plan.md` (the centripetal spline, implemented 2026-10-24), `design/ideas/2026-09-07_plot_element_plan.md` §10 (`<pxl-plot>` needs the uniform spline and reuses this code, §6)
-- **Target Implementation**: `src/elements/shapes/polyline.js`, `tests/index.html`, `.agents/KILOPIXEL.md` (Smoothing), `docs/polyline.html` (new section 5), `docs/walkthrough.html` section 9 (D3)
+- **Target Implementation**: `src/elements/shapes/polyline.js`, `tests/index.html`, `reference/KILOPIXEL.md` (Smoothing), `docs/polyline.html` (new section 5), `docs/walkthrough.html` section 9 (D3)
 - **Prototypes**: `design/prototypes/2026-11-11_polyline_smoothstyle/smoothstyle_examples.html` (both splines on 6 candidate examples, plain canvas), `design/prototypes/2026-11-11_polyline_smoothstyle/spline_error.js`, `design/prototypes/2026-11-11_polyline_smoothstyle/spline_uniform_sec9.js`, `design/prototypes/2026-11-11_polyline_smoothstyle/smoothstyle_search.js` (error against the true curve)
 
 ---
@@ -96,7 +96,7 @@ The points of the figure eight are written as rounded numbers. Candidates that s
 
 ### 5.2 Other files
 
-- `.agents/KILOPIXEL.md` → Smoothing: both styles, the uniform handle formula, D2, the attribute tables.
+- `reference/KILOPIXEL.md` → Smoothing: both styles, the uniform handle formula, D2, the attribute tables.
 - `docs/walkthrough.html` section 9, **D3**, recommended: `smoothstyle="uniform"` with 60 points (worst 0.7 instead of 1.6 today, half the markup). The frequency sliders stay at 1–5: 60 is divisible by every frequency up to 5, so curves traced several times still hit the same points on every pass. A short sentence or comment can mention why the trace uses `uniform`.
 
 ## 6. Reuse in `<pxl-plot>`
@@ -139,5 +139,5 @@ Newest first, one line per change (CLAUDE.md "Plans and TODO").
 - 2026-11-28: parked in `design/ideas/` until after release 0.1 (group D of `design/2026-11-27_release_0_1_plan.md`); TODO item §38 removed.
 - 2026-11-21: `attributeValues` is now `values` and `attributeExpressions` `expressions` (`design/done/2026-11-20_custom_shapes_plan.md` step 4); the old names here are the old form.
 - 2026-11-21: `observedAttributes` is derived from `static defaults` and presence attributes come from boolean defaults (`design/done/2026-11-20_custom_shapes_plan.md` step 2): `smoothstyle` only goes into `defaults`.
-- 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
+- 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (2026-11-11, decisions D1–D3 open)

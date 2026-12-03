@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-19, the real bugs are fixed, §1 "Priorities"; what is left gains little)
 - **Date**: 2026-10-18
 - **Related**: `design/archive/performance-analysis.md` (Issue #6, point key lookup), `design/archive/2026-10-17_shape_authoring_plan.md` (Polyline `points: ''`, class fields, `draw(ctx, u)`), `design/done/2026-10-17_attribute_defaults_and_state_isolation_plan.md` (Rule A), `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (arrow trimming), `design/done/2026-10-11_stroke_gradient_zero_dimension_hardening_plan.md` (stroke gradients on flat shapes, implemented), `design/done/2026-10-23_smooth_polyline_spline_plan.md` (spline quality)
-- **Target Implementation**: `src/graphics.js` (parser), `src/elements/shapes/polyline.js`, `.agents/KILOPIXEL.md`
+- **Target Implementation**: `src/graphics.js` (parser), `src/elements/shapes/polyline.js`, `reference/KILOPIXEL.md`
 - **Test Scripts**: `design/prototypes/2026-10-18_polyline_optimization/points_parser_cases.js` (today's parser), `design/prototypes/2026-10-18_polyline_optimization/points_parser_sketch.js` (§3.3 sketch)
 
 ---
@@ -72,7 +72,7 @@ There are **no allocations per frame** today. The cost is the string-keyed prope
 
 1. **Dictionary mode — not relevant in practice (corrected 2026-10-19).** `delete` does switch an object to dictionary (hash table) mode, but V8 already does that for any `attributeValues` with **10 or more points** (too many added properties; checked with `%HasFastProperties`). `design/prototypes/2026-10-18_polyline_optimization/polyline_lookup_bench.js` shows no measurable difference between the two modes.
 2. **More hidden classes.** Polylines with different point counts get different `attributeValues` shapes. With several shape types on a page the shared property reads in `Shape` code are likely megamorphic anyway, so the effect is uncertain.
-3. **`ref.poly.pN` is readable.** Kept on purpose since 2026-10-19 and noted in `.agents/KILOPIXEL.md` (internal, not in the public docs, which recommend `<pxl-var>`). Any storage change must keep it.
+3. **`ref.poly.pN` is readable.** Kept on purpose since 2026-10-19 and noted in `reference/KILOPIXEL.md` (internal, not in the public docs, which recommend `<pxl-var>`). Any storage change must keep it.
 4. ~~A points change sends no `ref.<id>` broadcast.~~ **Fixed 2026-10-19**: `polyline.js` broadcasts after a points change, and `clearPoints(count)` only deletes keys beyond the new count, so readers never see `undefined` for a coordinate that still exists.
 
 **Measured cost of the per-frame lookups** (`design/prototypes/2026-10-18_polyline_optimization/polyline_lookup_bench.js`, JavaScript only, Node / V8): 100 points ≈ 1.3 µs, 500 points ≈ 8 µs, 2000 points ≈ 44 µs per frame, i.e. 0.01–0.3 % of the 16.7 ms frame budget. Phase 2 brings this to ≈ 0.1 / 0.7 / 2.7 µs. **Phase 2 is a micro-optimization** for typical point counts.
@@ -388,7 +388,7 @@ Build the path once per (`u`, points, `smooth`, `closed`, arrows) and reuse it. 
 1. **Phase 1**: `src/graphics.js` — new `parsePointsIntoArray` (returns clean / not clean). `polyline.js` — warn once per change. Test cases 1–2. `node build.js`.
 2. **Phase 2**: `src/elements/shapes/polyline.js` — fields (§4.1), `setPoints`, `attributeChangedCallback` (points, `isAnimated` re-apply), `evaluateAnimations`, `variableChangedCallback`, `evaluatePointsForVariable`, `connectedCallback`, `updateGeometry` (passes A / B), `getBoundingBox` from the cache, finite guard, `smooth="0"` as straight, degenerate end segments for arrows. Remove `clearPoints` and `pointKeys`. `node build.js`.
 3. Tests 3–15. Record performance numbers in §7.
-4. `.agents/KILOPIXEL.md` — Polyline section (points syntax rules, no `p0…pN`, geometry cache, edge cases), parser line (parentheses-aware, warns on malformed points), Shape defaults list. `design/archive/performance-analysis.md` — mark Issue #6 resolved.
+4. `reference/KILOPIXEL.md` — Polyline section (points syntax rules, no `p0…pN`, geometry cache, edge cases), parser line (parentheses-aware, warns on malformed points), Shape defaults list. `design/archive/performance-analysis.md` — mark Issue #6 resolved.
 5. Later: the polyline docs page documents the points syntax (expressions, ternaries, `;` and `,`), `closed` without repeating the first point, and duplicate points with `smooth`.
 6. Coordinate with the shape-authoring plan: `points: ''` is already in `defaults` here; constructor fields become class fields when that plan lands.
 
@@ -402,5 +402,5 @@ Newest first, one line per change (CLAUDE.md "Plans and TODO").
 - 2026-11-26: step 2 of `design/done/2026-11-20_evaluation_model_plan.md` built (its §9): the layer heartbeat is gone, a layer is dirty only when a value in it changed, the stage keeps the frame loop running; the "Layer heartbeat" row describes the old code.
 - 2026-11-21: `attributeValues` is now `values` and `attributeExpressions` `expressions` (`design/done/2026-11-20_custom_shapes_plan.md` step 4); the old names here are the old form.
 - 2026-11-21: `design/done/2026-11-20_custom_shapes_plan.md` step 3 built: shapes draw in logical units (the canvas scaled by the unit, `draw(ctx, 1)`) and `draw()` gets no `t`; `flatCache` holds the values × 1 (logical units), not × the stage unit.
-- 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
+- 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (low priority; 2026-11-19: a `setPoints()` exists now, built with the `points` property of `design/done/2026-10-30_framework_compatibility_plan.md` §24: arrays read in place, keys and buffer kept when the count stays, `resizePoints()` replaces `clearPoints()`; phase 2 below builds on it; 2026-10-19: measured gains are small, §2.3; the `ref.<id>.pN` fix is implemented, §2.3.4; priorities below)

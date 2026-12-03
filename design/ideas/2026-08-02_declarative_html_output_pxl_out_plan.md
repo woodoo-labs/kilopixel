@@ -151,7 +151,7 @@ The text is real DOM text, so screen readers can read it. `<pxl-out>` does **not
 
 1. `src/elements/out.js` (§3.2); add it to the file list in `build.js` after `variable.js`.
 2. `node build.js`.
-3. `.agents/KILOPIXEL.md` — new element reference "Output", note in the Stage reference (`alwaysrender` keeps `<pxl-out>` values updating while the stage is off screen), AI code generation guide entry.
+3. `reference/KILOPIXEL.md` — new element reference "Output", note in the Stage reference (`alwaysrender` keeps `<pxl-out>` values updating while the stage is off screen), AI code generation guide entry.
 4. Docs page (later): usage, formatting with expressions, the paused-stage callout (§3.4), accessibility note (§3.6).
 
 ---
@@ -184,5 +184,5 @@ Newest first, one line per change (CLAUDE.md "Plans and TODO").
 - 2026-11-21: `attributeValues` is now `values` and `attributeExpressions` `expressions` (`design/done/2026-11-20_custom_shapes_plan.md` step 4); the old names here are the old form.
 - 2026-11-21: `observedAttributes` is derived from `static defaults` and presence attributes come from boolean defaults (`design/done/2026-11-20_custom_shapes_plan.md` step 2): the hand-written `observedAttributes` in §3 is the old form.
 - 2026-11-20: the two-phase frame, reactive propagation and per-frame evaluation plans were merged into `design/done/2026-11-20_evaluation_model_plan.md`; its §6 says what changes for this plan.
-- 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
+- 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (2026-11-17, §3.3 pointer timing; revised 2026-10-17, first draft 2026-08-02)

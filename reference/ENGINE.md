@@ -1,6 +1,6 @@
 # Kilopixel — Engine Internals
 
-How the engine works: source files, classes, compiler, reactivity, the frame, drawing, matrices, hit testing and events, build. What the elements and attributes mean for authors: `.agents/KILOPIXEL.md` (section numbers "§N" there are "language §N" here). Code rules (namespace, `_` ownership, zero allocations per frame, no defensive fallbacks): `.claude/CLAUDE.md` "Engine Code Rules" and "Engine Code Style". Why something was decided, and the measurements: the plans, linked as "Design: …".
+How the engine works: source files, classes, compiler, reactivity, the frame, drawing, matrices, hit testing and events, build. What the elements and attributes mean for authors: `reference/KILOPIXEL.md` (section numbers "§N" there are "language §N" here). Code rules (namespace, `_` ownership, zero allocations per frame, no defensive fallbacks): `.claude/CLAUDE.md` "Engine Code Rules" and "Engine Code Style". Why something was decided, and the measurements: the plans, linked as "Design: …".
 
 ---
 
@@ -384,8 +384,8 @@ None in the walk, box check, boundary walk and queue; one event object per dispa
 
 ## 12. Adding an Attribute
 
-1. `static defaults` of the class, grouped like the tables in `.agents/KILOPIXEL.md`. Every attribute starts there (no defensive fallbacks), and every key is observed: `PxlNode`'s `observedAttributes` getter returns the keys plus `id`, `Shape` and `Group` add the `pxl-on-*` handlers, Polyline adds `points` (stored as `p0`, `p1`, …, so it has no default). Keys are lowercase (HTML lowercases attribute names). Runtime state that isn't an attribute (`isHovered`, `isPressed`) is set in the constructor instead.
+1. `static defaults` of the class, grouped like the tables in `reference/KILOPIXEL.md`. Every attribute starts there (no defensive fallbacks), and every key is observed: `PxlNode`'s `observedAttributes` getter returns the keys plus `id`, `Shape` and `Group` add the `pxl-on-*` handlers, Polyline adds `points` (stored as `p0`, `p1`, …, so it has no default). Keys are lowercase (HTML lowercases attribute names). Runtime state that isn't an attribute (`isHovered`, `isPressed`) is set in the constructor instead.
 2. Use it from `values` in `draw()` (and `getBoundingBox()` / `hitPadding()` / `drawsMoreThanOnce()` if it changes them). A `false` / `true` default makes a presence attribute (`pxl.resolveEmptyAttribute()`: bare = `true`); a transform key goes into `pxl.TRANSFORM_DEFAULTS` and `pxl.isSpatialKey` (a unit test checks that both list the same keys).
 3. `tools/build_types.js`: a table entry if the default doesn't tell the type (keywords, colors, arrays, `null`).
 4. Tests: default, empty value, removed value, main effect (Rule A, `tests/unit.html` and `tests/index.html`).
-5. `.agents/KILOPIXEL.md` table, the docs page and its API table, `node build.js`, sizes (CLAUDE.md "File size after a build").
+5. `reference/KILOPIXEL.md` table, the docs page and its API table, `node build.js`, sizes (CLAUDE.md "File size after a build").

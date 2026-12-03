@@ -2,7 +2,7 @@
 
 - **Status**: 🟢 **Decided** (2026-11-27, R1–R5 as recommended, text centered by default; next: plans for A1 and B1, §6)
 - **Date**: 2026-11-27
-- **Related**: `.agents/TODO.md` (every item below keeps its own entry), `.claude/CLAUDE.md` ("Pre-release", "Commits"), `design/done/2026-11-02_string_literals_in_expressions_plan.md` (today's rules for text in attributes), `design/2026-10-01_tween_animation_plan.md`
+- **Related**: `design/TODO.md` (every item below keeps its own entry), `.claude/CLAUDE.md` ("Pre-release", "Commits"), `design/done/2026-11-02_string_literals_in_expressions_plan.md` (today's rules for text in attributes), `design/2026-10-01_tween_animation_plan.md`
 - **Prototype**: `design/prototypes/2026-11-27_release_0_1/text_survey.js` (counts every `text="…"` value and every attribute value with backticks in `docs/`, `examples/`, `tests/`; §4.1)
 
 ---
@@ -46,7 +46,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 
 | # | Item | Note |
 |---|---|---|
-| C1 | `llms.txt` / `llms-full.txt` (TODO item, no plan) | generated from `.agents/KILOPIXEL.md` by `build.js`; decided |
+| C1 | `llms.txt` / `llms-full.txt` (TODO item, no plan) | generated from `reference/KILOPIXEL.md` by `build.js`; decided |
 | C2 | npm package (TODO "Distribution and More Framework Smoke Pages") | `exports`, `sideEffects`, typings; the smoke pages for Svelte and Lit with it |
 | C3 | Docs: the pages marked "soon" in the sidebar | Stage, Layer, Group; Transforms (one page for Center & Offset, Zoom & Scale, Rotate & Skew, R4; the sidebar gets one entry when it is written); Grid; Expressions, Referencing, Events, Animation: 9 pages, the largest part of 0.1. Events gets a section "Buttons": a label on top catches the clicks, the group with the handler as the fix (hover through `ref.<group>.isHovered`, the hand cursor for the whole group), `pointer-events: none` as the second way (KILOPIXEL.md §8.4, `examples/test55.html`); Group and Text link to it |
 | C4 | arrows page (TODO "Arrowheads Docs Page") | one section left ("Rules & Edge Cases"), after A3 |

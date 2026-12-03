@@ -1,12 +1,12 @@
 # Repository Layout: README, LICENSE, `src/`, `reference/`
 
-- **Status**: 🟢 **Decided** (2026-12-03, D1–D4 as recommended, copyright holder `woodoo-labs`; next: the three commits of §4)
+- **Status**: ✅ **Implemented** (2026-12-03, §6)
 - **Related**: `design/2026-11-27_release_0_1_plan.md` (group C: what the release needs), `design/README.md` (moving plans and fixing links), `.claude/CLAUDE.md` ("Where Things Are")
 
 The repository has no `README.md` and no `LICENSE`, the engine source sits in `js/` next to the docs site's own
 `docs/js/`, and the language and engine references live in the hidden folder `.agents/`. Proposed: add the two root
 files, rename `js/` to `src/`, move the references to `reference/` and the TODO list to `design/`. No engine behavior
-changes. Decided: D1–D4 as recommended (§3), copyright holder `woodoo-labs`. Next: three commits (§4).
+changes. Decided: D1–D4 as recommended (§3), copyright holder `woodoo-labs`. Built 2026-12-03 (§6).
 
 ---
 
@@ -94,7 +94,33 @@ Discoverability" (README with the npm package) and release plan C1 (`llms-full.t
 - **`examples/testNN.html`**: "test" next to `tests/` is confusing, but renaming 50 pages is worth it only together with
   sorting the examples (release plan group D).
 
+## 6. Built (2026-12-03)
+
+Three commits, as in §4:
+
+1. `8b46ffb docs(repo): README and MIT license`: `LICENSE` (MIT, `woodoo-labs`), `README.md`, and the notice
+   `/*! Kilopixel v0.1.0 | MIT License | https://github.com/woodoo-labs/kilopixel */` from `build.js`, which replaces
+   the old `/** Kilopixel Framework */` header. Terser keeps it as the first line of `pxl.min.js`; the sizes stayed
+   ~79KB and ~24KB gzipped. `tools/check_build.js` reads the version from the new notice.
+2. `580f23c refactor(engine): js/ renamed to src/`: 23 files moved, 125 lines in 20 files. A rebuild left `dist/` and the `docs/`
+   copies byte for byte the same; the starter-kit zip differed only in file times and was restored from git.
+3. The references moved (`reference/KILOPIXEL.md`, `reference/ENGINE.md`, `TODO.md` in `design/`), and `.agents/` is
+   gone; the paths changed in 21 files.
+
+Deviations and decisions during the build:
+
+- **Prototypes not changed** (§2.2 planned two comments): prototypes belong to their plans and are history, and one
+  of the two names `js/graphics.js`, a file that no longer exists.
+- **`tools/check_plans.js`** skips `TODO.md` when it lists the plans in `design/`, checks the paths in the root
+  `README.md` as well, and treats `reference/` paths as live paths (instead of `.agents/`).
+- The search and replace for `js/` also caught the starter kit's own `js/` folder in `build.js`
+  (`src="js/pxl.min.js"` in the zip); fixed before the commit. The docs site's `docs/js/` was never touched.
+
+Left: nothing for this plan. The npm README is the root `README.md`, extended with the package (TODO "Distribution
+and More Framework Smoke Pages").
+
 ## Log
 
+- 2026-12-03: ✅ Implemented (§6), moved to `design/done/`.
 - 2026-12-03: 🟢 Decided: D1 MIT (copyright holder `woodoo-labs`), D2 notice in the build, D3 `src/`, D4 A (`reference/`).
 - 2026-12-03: written.

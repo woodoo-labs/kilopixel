@@ -210,10 +210,10 @@ No change in the hot path for pages that don't use `space`.
 
 ## 8. Docs
 
-- `.agents/KILOPIXEL.md`: attribute tables for shapes and groups (`space`), Coordinate System (parent space can be another element's frame), Coordinate Mapping (`getParentMatrix`, clone rule vs. `space`), AI guide (when to use `space` vs. toLocal).
+- `reference/KILOPIXEL.md`: attribute tables for shapes and groups (`space`), Coordinate System (parent space can be another element's frame), Coordinate Mapping (`getParentMatrix`, clone rule vs. `space`), AI guide (when to use `space` vs. toLocal).
 - `design/done/2026-10-29_tolocal_decomposition_plan.md` §7: link to this plan.
 - `design/ideas/2026-10-25_refs_across_spaces_note.md`: §0 row, §4 pattern "draw in the target's space".
-- `.agents/TODO.md`: entry.
+- `design/TODO.md`: entry.
 - Public docs: the planned `mapping.html` (Coordinate Mapping) gets a section "Drawing in another element's space"; until then nothing.
 - `examples/test53.html`: corner helpers with `space`.
 
@@ -248,5 +248,5 @@ Newest first, one line per change (CLAUDE.md "Plans and TODO").
 - 2026-11-21: `attributeValues` is now `values` and `attributeExpressions` `expressions` (`design/done/2026-11-20_custom_shapes_plan.md` step 4); the old names here are the old form.
 - 2026-11-20: `design/done/2026-11-20_custom_shapes_plan.md` §6.6 (one transform path: every shape drawn with its global matrix) is meant to be built together with this plan; it turns §3.2's extra transform into a different parent matrix.
 - 2026-11-20: the two-phase frame, reactive propagation and per-frame evaluation plans were merged into `design/done/2026-11-20_evaluation_model_plan.md`; its §6 says what changes for this plan.
-- 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
+- 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (2026-11-13: the draw-order rule of §3.5 is gone with two-phase frame step 1; 2026-10-30, no code changes yet)

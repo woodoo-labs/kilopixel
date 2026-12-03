@@ -152,7 +152,7 @@ check('the sizes of pxl.min.js in installation.html and KILOPIXEL.md match the b
   const installation = read('docs/installation.html');
   if (!installation.includes(`(<code>pxl.min.js</code>, ~${kb}KB, ~${gzipKb}KB gzipped)`)) wrong.push(`installation.html section 1 text: ~${kb}KB, ~${gzipKb}KB gzipped`);
   if (!installation.includes(`Download pxl.min.js (~${kb}KB)`)) wrong.push(`installation.html download button: ~${kb}KB`);
-  if (!read('.agents/KILOPIXEL.md').includes(`**Total Source**: ~${kb}KB minified`)) wrong.push(`KILOPIXEL.md header: ~${kb}KB minified`);
+  if (!read('reference/KILOPIXEL.md').includes(`**Total Source**: ~${kb}KB minified`)) wrong.push(`KILOPIXEL.md header: ~${kb}KB minified`);
   if (wrong.length > 0) throw new Error(`expected ${wrong.join('; ')}`);
 });
 

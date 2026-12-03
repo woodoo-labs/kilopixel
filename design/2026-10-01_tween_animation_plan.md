@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-29, the design predates today's engine: rewrite it around R2 before building; inputs in §10)
 - **Date**: 2026-10-01
 - **Related**: `design/done/2026-11-12_two_phase_frame_plan.md` (💬; with a two-phase frame the stage decides from the update phase whether to keep running, and change-based dirty flags stop redrawing a finished tween: §7 here would be rewritten on that model; see its §3.2, §3.3, §6)
-- **Files affected**: `src/compiler.js`, `src/elements/node.js`, `src/elements/layer.js`, `src/elements/stage.js`, `.agents/KILOPIXEL.md`
+- **Files affected**: `src/compiler.js`, `src/elements/node.js`, `src/elements/layer.js`, `src/elements/stage.js`, `reference/KILOPIXEL.md`
 
 ---
 
@@ -377,7 +377,7 @@ The stage and layer automatically awaken on:
 | `src/engine.js` | Ensure `_attrKey` context is passed during attribute compilation and reactive evaluation. |
 | `src/elements/node.js` | Pre-allocate `this._twSlots = {}`, reset slots on variable changes, add dynamic `isAnimated` calculation at end of `evaluateAnimations()`. |
 | `src/elements/layer.js` | Guard layer heartbeat in `render()` so it only calls `requestRender()` if `this.isAnimated` or any child `child.isAnimated` is true. |
-| `.agents/KILOPIXEL.md` | Full API reference, syntax examples, and easing table documentation. |
+| `reference/KILOPIXEL.md` | Full API reference, syntax examples, and easing table documentation. |
 
 ---
 
@@ -410,5 +410,5 @@ Newest first, one line per change (CLAUDE.md "Plans and TODO").
 - 2026-11-26: step 2 of `design/done/2026-11-20_evaluation_model_plan.md` built (its §9): the layer heartbeat is gone, a layer is dirty only when a value in it changed, the stage keeps the frame loop running: a finished tween stops redrawing by itself; §7 and the heartbeat row in §8 describe the old code.
 - 2026-11-21: `attributeValues` is now `values` and `attributeExpressions` `expressions` (`design/done/2026-11-20_custom_shapes_plan.md` step 4); the old names here are the old form.
 - 2026-11-20: the two-phase frame, reactive propagation and per-frame evaluation plans were merged into `design/done/2026-11-20_evaluation_model_plan.md`; its §6 says what changes for this plan.
-- 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
+- 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (2026-11-12: idea still open, but the design predates today's engine: compiler changes, Rule A, the stage's own idle logic (`isAnimated`, `requestRender()`) that §7 must fit into; bring it up to date before implementing. First draft 2026-10-01)

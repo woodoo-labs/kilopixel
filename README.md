@@ -39,8 +39,8 @@ follow another shape. One `<script>`, no dependencies, no build step.
 | `docs/` | The documentation site (GitHub Pages) |
 | `examples/` | Demo and manual test pages |
 | `tests/` | Automated tests |
-| `design/` | Plans: why something is built the way it is (`design/README.md`) |
-| `.agents/` | The language reference (`KILOPIXEL.md`), the engine internals (`ENGINE.md`), the roadmap (`TODO.md`) |
+| `design/` | Plans: why something is built the way it is (rules: `design/README.md`), and the roadmap (`design/TODO.md`) |
+| `reference/` | The language reference (`KILOPIXEL.md`) and the engine internals (`ENGINE.md`) |
 
 ```
 node tools/serve.js          # dev server on http://localhost:8124

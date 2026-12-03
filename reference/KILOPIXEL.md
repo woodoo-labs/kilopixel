@@ -2,7 +2,7 @@
 
 > **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~79KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
-How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `.agents/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
+How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
 Kilopixel is a declarative, reactive animation engine for HTML5 Canvas built on Web Components. A page describes a scene with custom elements; attribute values are expressions that may depend on time (`t`) and on other elements (`ref.*`).
 
@@ -333,7 +333,7 @@ On `<pxl-line>`, `<pxl-polyline>`, `<pxl-circle>`, `<pxl-ellipse>`: `arrowstart`
 - The stroke under a head is shortened so it never shows beside or in front of it. Chevrons follow the shape's `linejoin` and stay sharp with a low `miterlimit`; they are always solid, also on dashed strokes. Heads use the stroke's color or gradient.
 - **Open, stroked paths only:** ignored with `pie`, `closed`, rings (`ir`, `irx` / `iry`), closed polylines, and without `stroke` (or `strokewidth="0"`). A full 360° sweep with arrows stays an open arc.
 - A path shorter than both shortenings shows only the heads. A 2-point polyline is straight even with `smooth`; polyline heads skip zero-length end segments (none if all points are equal).
-- Geometry and formulas: `.agents/ENGINE.md` "Arrowheads".
+- Geometry and formulas: `reference/ENGINE.md` "Arrowheads".
 
 ## 11. Shapes
 

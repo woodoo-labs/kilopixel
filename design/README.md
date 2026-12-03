@@ -1,8 +1,8 @@
 # Design Decisions
 
 The plans behind Kilopixel: why something is built the way it is, which options were weighed, what was measured. The
-language is described in `.agents/KILOPIXEL.md`, the engine in `.agents/ENGINE.md`, the open work in
-`.agents/TODO.md`. This page holds the rules for plans and the TODO list; `node tools/check_plans.js` checks them.
+language is described in `reference/KILOPIXEL.md`, the engine in `reference/ENGINE.md`, the open work in
+`design/TODO.md`. This page holds the rules for plans and the TODO list; `node tools/check_plans.js` checks them.
 
 | Folder | Holds |
 |---|---|
@@ -54,13 +54,13 @@ Sized before starting, and named when the change is described for approval:
    from the plan with the reason, what is left) is welcome, not required: the commit message holds the details.
 4. **Replaced or dropped:** ⚪, the plan moves to `design/archive/`, its TODO item is removed.
 
-When a plan moves, the links to it are fixed in the live files: `.agents/`, `.claude/CLAUDE.md`, open and parked
+When a plan moves, the links to it are fixed in the live files: `reference/`, `design/TODO.md`, `.claude/CLAUDE.md`, open and parked
 plans, comments in `src/` and `tests/`. Other plans aren't updated when one changes: an open plan is checked against the
 code when it is picked up, and its date says how old it is.
 
 ## TODO List
 
-`.agents/TODO.md` lists open work only, next first, one short item each: a `## Title`, the status, the plan, one or
+`design/TODO.md` lists open work only, next first, one short item each: a `## Title`, the status, the plan, one or
 two lines on what is next or open; at most 800 characters. The details belong in the plan. Items have no numbers:
 other files name the plan, or an item without a plan by its title (`TODO "Shape Filters in Safari"`).
 

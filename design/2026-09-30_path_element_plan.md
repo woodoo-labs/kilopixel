@@ -74,7 +74,7 @@ Implementing `<pxl-path>` unlocks:
 
 ### 4.1 Dual-Format ViewBox Parser (`parseViewBox`)
 
-Following Kilopixel's established precedent for `linedash="[20, 10]"` (`.agents/KILOPIXEL.md`), `viewbox` accepts both standard SVG strings and JavaScript Arrays:
+Following Kilopixel's established precedent for `linedash="[20, 10]"` (`reference/KILOPIXEL.md`), `viewbox` accepts both standard SVG strings and JavaScript Arrays:
 
 ```javascript
 parseViewBox(val) {
@@ -373,5 +373,5 @@ Newest first, one line per change (CLAUDE.md "Plans and TODO").
 - 2026-11-21: `design/done/2026-11-20_custom_shapes_plan.md` step 5 built: shapes are defined with `pxl.defineShape(tag, Class)` and write their box with `setBoundingBox(left, top, right, bottom)`; the four `boundingBox` assignments in §5.1 are the old form.
 - 2026-11-21: `attributeValues` is now `values` and `attributeExpressions` `expressions` (`design/done/2026-11-20_custom_shapes_plan.md` step 4); the old names here are the old form.
 - 2026-11-21: `design/done/2026-11-20_custom_shapes_plan.md` step 3 built: shapes draw in logical units (the canvas scaled by the unit, `draw(ctx, 1)`) and `draw()` gets no `t`; `Path.draw(ctx, u, t)` with its `* u` in §5.1 is the old form.
-- 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
+- 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (2026-11-12: idea still open, but the code sketches predate today's engine: zero allocations per frame, no defensive fallbacks, `hasFill()` / `isStroked()`, `applyLineDash()` as a method, safe render; bring them up to date before implementing. First draft 2026-09-30)

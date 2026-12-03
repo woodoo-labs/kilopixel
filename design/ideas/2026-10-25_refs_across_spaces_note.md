@@ -113,7 +113,7 @@ Collected in a discussion on 2026-10-26. Decision for now: **keep everything as 
 - Polyline points readable as `ref.zig.x3` / `ref.zig.y3` (point 3), counting from 1 like `<pxl-line>`'s `x1` / `y1` / `x2` / `y2`.
 - A 2-point polyline's `x1`…`y2` would then mean exactly what they mean on a line.
 - Same names mapped across spaces: `toLocal(ref.zig, 'x3')`, `toLocal(ref.arm, 'x2')` (line end). The same `toLocal` code path serves lines and polylines.
-- Cost: rename the internal point keys (`pN` → `xN` / `yN`) in `polyline.js` and a few internal places; update this note, `.agents/KILOPIXEL.md` and the docs. `pN` is internal and pre-release, so renaming costs nothing for users.
+- Cost: rename the internal point keys (`pN` → `xN` / `yN`) in `polyline.js` and a few internal places; update this note, `reference/KILOPIXEL.md` and the docs. `pN` is internal and pre-release, so renaming costs nothing for users.
 - Unknown names (`x99`) or shapes without points return `undefined`: the reader is not drawn (same rule as a removed point).
 
 ### 7.2 One Value Is Enough: `toLocal` Maps the Whole Point
@@ -137,7 +137,7 @@ Question: "Can `toLocal` map only `x3`?" Answer: it reads the partner itself.
   | `x2="ref.arm.x2"` | `x2="toLocal(ref.arm.x2)"` |
 
 - Only exactly `ref.<id>.<name>` works; anything else (`toLocal(ref.zig.x3 + 10)`, `toLocal(n)`) should produce a clear compile-time warning, not a silent 0.
-- Pre-release: document only the one-argument form; the two-argument call stays as what the rewrite produces. Walkthrough §8 and `.agents/KILOPIXEL.md` would switch.
+- Pre-release: document only the one-argument form; the two-argument call stays as what the rewrite produces. Walkthrough §8 and `reference/KILOPIXEL.md` would switch.
 - Preferred so far (easier to learn, reads as "the local version of `ref.zig.x3`").
 
 ### 7.4 Which Space a Result Is For (The Reader-Line Rule)
@@ -189,5 +189,5 @@ Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
 - 2026-11-27: evaluation model option B built (`design/done/2026-11-20_evaluation_model_plan.md` §11): `toLocal()` readers are evaluated in every frame that runs and read targets in their own stage only.
 - 2026-11-21: `attributeValues` is now `values` and `attributeExpressions` `expressions` (`design/done/2026-11-20_custom_shapes_plan.md` step 4); the old names here are the old form.
-- 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
+- 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 💬 **Discussion** (living note, no decisions yet; started 2026-10-25, ideas added 2026-10-26). This is the hub for refs, points and `toLocal`; start here.

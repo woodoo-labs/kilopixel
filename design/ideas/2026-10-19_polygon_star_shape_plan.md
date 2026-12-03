@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-28, parked until after release 0.1; open decisions in §7)
 - **Date**: 2026-10-19
 - **Related**: `design/archive/2026-10-17_shape_authoring_plan.md` (custom shape template, the Star example), `design/ideas/2026-10-18_polyline_optimization_plan.md` (closed polylines)
-- **Target Implementation**: `src/elements/shapes/polygon.js` (new), `build.js`, `docs/polygon.html` (new), `docs/js/layout.js`, `.agents/KILOPIXEL.md`
+- **Target Implementation**: `src/elements/shapes/polygon.js` (new), `build.js`, `docs/polygon.html` (new), `docs/js/layout.js`, `reference/KILOPIXEL.md`
 - **Prototypes**: `design/prototypes/2026-10-19_polygon_star_shape/test.html` (absolute `ir`), `design/prototypes/2026-10-19_polygon_star_shape/relative.html` (relative star amount, §3)
 
 ---
@@ -204,7 +204,7 @@ Sidebar: "Polygon" link back under Shapes & Paths, after "Polyline".
 1. Decide the open points in §7.
 2. `src/elements/shapes/polygon.js` (§5); `build.js`: add it after `polyline.js`. `node build.js`.
 3. Tests (§10).
-4. `.agents/KILOPIXEL.md`: element reference (attributes, geometry rules, edge cases), hierarchy diagram, source file table, code generation guide.
+4. `reference/KILOPIXEL.md`: element reference (attributes, geometry rules, edge cases), hierarchy diagram, source file table, code generation guide.
 5. `docs/polygon.html` (§8), `docs/js/layout.js` sidebar link.
 
 ---
@@ -239,5 +239,5 @@ Newest first, one line per change (CLAUDE.md "Plans and TODO").
 - 2026-11-21: `design/done/2026-11-20_custom_shapes_plan.md` D3 decided: shapes define their tag with `pxl.defineShape()`; the `customElements.define()` line in this plan's code is the old form.
 - 2026-11-20: `design/done/2026-11-20_custom_shapes_plan.md` dropped `path()`: this shape would be written with the one template, `draw(ctx)` in logical units.
 - 2026-11-20: the shape authoring plan was replaced by `design/done/2026-11-20_custom_shapes_plan.md`, where this shape is the first one written as a path shape (`path(ctx)` in logical units).
-- 2026-11-20: `.agents/KILOPIXEL.md` was split into `.agents/KILOPIXEL.md` (language) and `.agents/ENGINE.md` (engine); section names in this plan refer to the old single file.
+- 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (no code changes yet; open decisions in §7)
