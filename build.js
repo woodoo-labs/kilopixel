@@ -53,7 +53,7 @@ function checkSources(sources, fileList = files) {
   const leak = code.match(/^(?:async\s+)?(?:class|const|let|var|function\*?)\s+([A-Za-z_$][\w$]*)/m);
   if (leak) problems.push(`top-level declaration "${leak[1]}" would become a global name. Define it on pxl instead.`);
 
-  // Style checks (CLAUDE.md "Engine Code Style"); .editorconfig trims whitespace in most editors already
+  // Style checks (src/CLAUDE.md "Engine Code Style"); .editorconfig trims whitespace in most editors already
   for (const file of fileList) {
     const bad = sources[file].split('\n').findIndex(line => /[ \t]+$/.test(line));
     if (bad !== -1) problems.push(`trailing whitespace in ${file}:${bad + 1}`);
@@ -73,9 +73,9 @@ function checkSources(sources, fileList = files) {
     const otherFiles = fileList.filter(f => !owners.has(f) && use.test(sources[f]));
     const where = [...owners].map(f => path.basename(f)).join(', ');
     if (name.startsWith('_') && otherFiles.length > 0) {
-      problems.push(`field ${name} (${where}) is also used in ${otherFiles.map(f => path.basename(f)).join(', ')}: rename it without _ (CLAUDE.md "Engine Code Style")`);
+      problems.push(`field ${name} (${where}) is also used in ${otherFiles.map(f => path.basename(f)).join(', ')}: rename it without _ (src/CLAUDE.md "Engine Code Style")`);
     } else if (!name.startsWith('_') && otherFiles.length === 0) {
-      problems.push(`field ${name} (${where}) is used only there: rename it to _${name} (CLAUDE.md "Engine Code Style")`);
+      problems.push(`field ${name} (${where}) is used only there: rename it to _${name} (src/CLAUDE.md "Engine Code Style")`);
     }
   }
   return problems;

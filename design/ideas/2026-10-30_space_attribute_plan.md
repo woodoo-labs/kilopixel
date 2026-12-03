@@ -153,7 +153,7 @@ When `space` is evaluated:
 | `ref.stage` or `ref.var` (no frame) | `null` | warning once: "space: ref.x has no frame" |
 | a cycle (A's parent chain, space-aware, reaches B) | `null` | warning once: "space: ref.A is inside this element's space (cycle)" |
 
-**Cycle guard** (an invalid value would freeze: `getGlobalMatrix` would recurse forever, CLAUDE.md "Invalid user values"): before accepting A, walk from A up the space-aware parent chain (`spaceNode ?? parentContainer`) to the top; if B is met, reject. This covers A inside B (a child can't be B's space), `A space=B` + `B space=A`, and longer loops. Runs only when `space` is evaluated, not per frame. Whoever closes a cycle is the one rejected; the earlier links keep working.
+**Cycle guard** (an invalid value would freeze: `getGlobalMatrix` would recurse forever, src/CLAUDE.md "Invalid user values"): before accepting A, walk from A up the space-aware parent chain (`spaceNode ?? parentContainer`) to the top; if B is met, reject. This covers A inside B (a child can't be B's space), `A space=B` + `B space=A`, and longer loops. Runs only when `space` is evaluated, not per frame. Whoever closes a cycle is the one rejected; the earlier links keep working.
 
 **Scope:** shapes and groups. Not layers: a layer's transform is applied on its own canvas, and a layer in another layer's space has no use case yet. Not `pxl-var` (no frame).
 

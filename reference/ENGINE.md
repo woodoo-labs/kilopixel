@@ -1,6 +1,6 @@
 # Kilopixel — Engine Internals
 
-How the engine works: source files, classes, compiler, reactivity, the frame, drawing, matrices, hit testing and events, build. What the elements and attributes mean for authors: `reference/KILOPIXEL.md` (section numbers "§N" there are "language §N" here). Code rules (namespace, `_` ownership, zero allocations per frame, no defensive fallbacks): `.claude/CLAUDE.md` "Engine Code Rules" and "Engine Code Style". Why something was decided, and the measurements: the plans, linked as "Design: …".
+How the engine works: source files, classes, compiler, reactivity, the frame, drawing, matrices, hit testing and events, build. What the elements and attributes mean for authors: `reference/KILOPIXEL.md` (section numbers "§N" there are "language §N" here). Code rules (namespace, `_` ownership, zero allocations per frame, no defensive fallbacks): `src/CLAUDE.md`. Why something was decided, and the measurements: the plans, linked as "Design: …".
 
 ---
 

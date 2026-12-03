@@ -106,7 +106,7 @@ for (const [file, state] of Object.entries(planStatus)) {
 // file was when they were written; file names are unique and dated, so a moved plan is still found by its name.
 // src/ and docs/ paths aren't checked: plans name files that don't exist yet.
 const livePlans = planFiles.filter(f => !CLOSED_FOLDERS.includes(folderOf(f)));
-const documents = [TODO, 'reference/KILOPIXEL.md', 'reference/ENGINE.md', '.claude/CLAUDE.md', 'docs/DOCS_STANDARDS.md',
+const documents = [TODO, 'reference/KILOPIXEL.md', 'reference/ENGINE.md', '.claude/CLAUDE.md', 'src/CLAUDE.md', 'tests/CLAUDE.md', 'docs/DOCS_STANDARDS.md',
   'design/README.md', 'README.md', ...livePlans];
 const LIVE_PATH = /(?:^|[\s`(\[])((?:design|reference|\.claude|tools)\/[A-Za-z0-9_.\/-]+)/g;
 // Folders that exist only on some laptops (not in git): documents may name them, but they needn't exist here

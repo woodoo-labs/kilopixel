@@ -12,7 +12,7 @@ npm ci
 in this folder. It installs exactly the versions in `package-lock.json` (TypeScript, `@types/react`, Preact, Solid with
 `@solidjs/web`, Vue with `vue-tsc`, Svelte with `svelte-check`, about 70 MB) into `node_modules/`, which git ignores.
 Run it again when the lock file changed in a pull. Add or update a package only with the user's OK, and commit the
-lock file (CLAUDE.md "Build").
+lock file (`tests/CLAUDE.md` "The Test Projects").
 
 ## Running
 
