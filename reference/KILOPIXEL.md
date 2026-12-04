@@ -91,7 +91,9 @@ Text with digits next to operators, parentheses or brackets looks like code (`la
 
 ### 3.4 Time Drivers
 
-`t` is in **seconds**. Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale, add to offset (`r="30 + wave(2) * 70"`, `fill="hsl(loop(5) * 360, 80, 50)"`).
+`t` is the **stage's** time in **seconds**: 0 at the stage's first draw, then the real time between its frames. A stage plays while it is on screen, like an autoplaying video: a gap it didn't plan (out of view, a hidden tab, `display: none`, a long task) adds at most 0.25 s, so an intro (`w="clamp(t * 200, 0, 800)"`) plays when the stage is seen, also a stage below the fold or mounted later. Each stage has its own `t`. Below 4 fps animations run slower instead of jumping. `t` is for motion; clocks and countdowns that must keep real time use `time()` (a countdown `60 - t` stops while the stage is out of view). Design: `design/done/2026-12-04_stage_clock_plan.md`.
+
+Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale, add to offset (`r="30 + wave(2) * 70"`, `fill="hsl(loop(5) * 360, 80, 50)"`).
 
 | Driver | Formula | Shape |
 |---|---|---|
@@ -208,7 +210,7 @@ Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units, default
 
 The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `filter` (`'none'`), `hidden` (`false`), `maxfps` (`0`, below). Its canvas fills the stage (`position: absolute; inset: 0`). Compositing values are CSS (§4). A layer redraws only in frames where something in it changed (a `floor(t)` clock: once per second; a finished `clamp(t * 100, 0, 300)`: never again), and a static layer costs nothing per frame. One change redraws the whole layer, so put shapes that change into their own layer. Layers don't nest: a layer inside another warns once, because its canvas covers the outer one; place layers side by side (they stack in DOM order). Readable as `ref.<layer>.*`: its attributes and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13).
 
-**`maxfps`:** at most this many updates and redraws per second (`maxfps="12"`); `0`, bare, removed, negative, `NaN`, `Infinity`: no limit. A ceiling, not a rate: a machine that manages 20 shows 20. `t` is wall-clock time, so motion keeps its speed at any rate.
+**`maxfps`:** at most this many updates and redraws per second (`maxfps="12"`); `0`, bare, removed, negative, `NaN`, `Infinity`: no limit. A ceiling, not a rate: a machine that manages 20 shows 20. The sleep between windows counts in full in `t` (§3.4), so motion keeps its speed at any rate.
 
 - **For layers that change in every frame with `t`** (a slowly shifting background, drifting particles) next to a layer that needs every frame. A layer that only reacts (refs, properties, `setAttribute()`) already redraws only on a change, so there `maxfps` only adds delay: a change after an idle period longer than one interval draws in the next frame, one that follows another within one interval waits for the window, up to `1 / maxfps`. One reactive use: a heavy layer redrawn on every slider move, where `maxfps="10"` combines the moves. Rule of thumb: 10 or more on a layer that reacts to the user; no `maxfps` on a layer with clickable shapes that move.
 - **Outside its window** the layer is neither evaluated nor drawn, also its CSS (`alpha`, `blend`, `filter`) and changes from JavaScript (`el.x = 200` stores the value at once; the layer draws it at its next window, a full-rate reader of it in the next frame). Values in it that others read (`ref.*`, `toLocal()`) and values that follow other refs stay current in every frame; values that follow `t` and nobody reads step at the layer's rate. Hit testing uses the current values, so a shape may be hit up to one interval before it is drawn there.

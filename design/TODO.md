@@ -7,14 +7,8 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Release 0.1: Scope
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-27_release_0_1_plan.md`
-- What 0.1 needs: A decisions that would break pages later (text as a template and centered text: built, `design/done/2026-11-27_text_template_plan.md`; negative sweep, shape filters in Safari, release policy, stage clock), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
+- What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock: built; negative sweep, shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
 - **Decided**: R1–R5 (plan §6). **Next**: the plan for the animation item; decisions on negative sweep (D1–D5) and shape filters in Safari.
-
-## Stage Clock (`t` per Stage)
-- **Status**: 🟢 **Decided**
-- **Plan**: `design/2026-12-04_stage_clock_plan.md`
-- `t` counts from the stage's first draw, and a gap the stage didn't plan (out of view, hidden tab, `display: none`) adds at most 0.25 s, instead of counting from page load (a stage mounted 2 s after load starts at `t = 2.07`). Release plan A6; play / pause and `spring()` build on it.
-- **Decided**: D1–D4 as recommended (plan §3). **Next**: build.
 
 ## One-Shot Animation, Easing, Springs (`tween`, `ease`, `spring`, `follow`)
 - **Status**: 🟡 **Proposed** (`tween`; easing, springs and angle helpers are 💬)
@@ -52,7 +46,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 
 ## Play, Pause and Stepping
 - **Status**: 💬 **Discussion** (no plan yet)
-- Control the stage's clock `t` (`design/2026-12-04_stage_clock_plan.md`) like a `<video>`: `paused` on `<pxl-stage>` (attribute and property, so `pxl-on-click="ref.main.paused = !ref.main.paused"` works), a settable time for seeking and stepping forward and backward, maybe a playback rate; pausing for `prefers-reduced-motion`.
+- Control the stage's clock `t` (`design/done/2026-12-04_stage_clock_plan.md`) like a `<video>`: `paused` on `<pxl-stage>` (attribute and property, so `pxl-on-click="ref.main.paused = !ref.main.paused"` works), a settable time for seeking and stepping forward and backward, maybe a playback rate; pausing for `prefers-reduced-motion`.
 - **Open**: stepping backward only works for values that are functions of `t`, not for state carried between frames (self-references with `t`, `follow()`, `spring()`, `random()`, `time()`): decide with the tween plan. Hover and handlers keep working while paused.
 - **Next**: a plan.
 

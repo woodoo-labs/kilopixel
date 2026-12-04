@@ -1,6 +1,6 @@
 # Stage Clock (`t` per Stage)
 
-- **Status**: 🟢 **Decided** (2026-12-04, D1–D4 as recommended; a cap on unplanned gaps, prototype checked in Chrome and Firefox)
+- **Status**: ✅ **Implemented** (2026-12-04, D1–D4 as recommended; a cap on unplanned gaps)
 - **Date**: 2026-12-04
 - **Related**: `design/2026-11-27_release_0_1_plan.md` (A6; B1 and B5 build on it), `design/2026-10-01_tween_animation_plan.md` (§4.2 state per element, §10 real time between frames), TODO "Play, Pause and Stepping", `design/done/2026-11-12_layer_throttling_plan.md` (`maxfps` windows and the sleep timer)
 - **Prototype**: `design/prototypes/2026-12-04_stage_clock/index.html` (page time and the stage clock side by side: a stage mounted later, one below the fold, a background tab, `display: none`, a throttled layer; a readout of each clock's steps)
@@ -8,7 +8,7 @@
 
 ---
 
-`t` becomes the time of the stage, not of the page: 0 at the stage's first draw, advancing with the real time between its frames. A gap the stage didn't plan (out of view, a hidden tab, `display: none`, a long task) counts at most 0.25 s; the sleep of throttled layers counts in full. It changes what `t` means, so it is decided before 0.1 (release plan A6). D1–D4 are decided as recommended. Next: build (size: feature).
+`t` becomes the time of the stage, not of the page: 0 at the stage's first draw, advancing with the real time between its frames. A gap the stage didn't plan (out of view, a hidden tab, `display: none`, a long task) counts at most 0.25 s; the sleep of throttled layers counts in full. It changes what `t` means, so it is decided before 0.1 (release plan A6). D1–D4 are decided as recommended; built (§9).
 
 ## 1. Problem
 
@@ -102,7 +102,7 @@ To know, not to fix:
 - A gap of several seconds without a planned sleep adds 0.25 s; a planned sleep adds its real time; `dt` is never negative.
 - A resize and `render(t)` by hand don't advance the clock.
 - A stage moved to another parent keeps its clock.
-- **The test helpers:** `nextFrame()` and others render with `performance.now() / 1000` (page time), which would mix with the stage clock of resize draws and real frames. They render at the stage's clock instead (an internal field read by the tests), and the existing tests keep passing.
+- **The test helpers:** `nextFrame()` and others render with `performance.now() / 1000` (page time), which would mix with the stage clock of resize draws and real frames. They render at the stage's clock instead (`render()` without an argument), and the existing tests keep passing.
 
 ## 8. Changes Outside the Engine
 
@@ -110,3 +110,7 @@ To know, not to fix:
 - `reference/ENGINE.md`: the clock fields, which draws advance them, the cap.
 - **`t` is for motion, `time()` is for clocks:** the Animation page (release plan C3) and §3.4 of the reference say so, with an example: a countdown `60 - t` stops while the stage is out of view; one that must keep real time uses `time()`.
 - Docs: the Animation page (release plan C3) explains `t` this way; existing pages change at most by milliseconds (their stages mount at load), demos below the fold start when they come into view.
+
+## 9. Built (2026-12-04)
+
+As planned, in `src/elements/stage.js`: `render()` without an argument draws at the stage clock, so the frame, the resize draw and the test helpers need no time of their own. The constant is `pxl.MAX_CLOCK_GAP`. Tests: section "Stage clock" in `tests/index.html`. Left: the Animation page (release plan C3) explains `t` and the rule of §8.

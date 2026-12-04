@@ -291,7 +291,7 @@
       try {
         for (let i = 0; i < 3 && (i === 0 || requests); i++) {
           requests = 0;
-          stage.render(performance.now() / 1000);
+          stage.render();
         }
       } finally {
         delete stage.requestRender;
@@ -832,7 +832,7 @@
 
     // Renders every stage on the page once: readers of a changed value update in the next frame's update phase
     function nextFrame() {
-      document.querySelectorAll('pxl-stage').forEach((s) => { if (s.unit === 0) s.resize(); s.render(performance.now() / 1000); });
+      document.querySelectorAll('pxl-stage').forEach((s) => { if (s.unit === 0) s.resize(); s.render(); });
     }
 
     // Renders the test stage at time t; resize() first, so it also works in a background tab
@@ -3686,6 +3686,73 @@
         if (afterRemove !== 0 || afterInsert !== 1 || pxl.nodes.fxSub.x !== 21) {
           throw new Error(`listed after removal ${afterRemove}, reader listed ${afterInsert}×, reader x ${pxl.nodes.fxSub.x}`);
         }
+      }));
+
+    // ===================================================================
+    // Stage clock (design/done/2026-12-04_stage_clock_plan.md)
+    // ===================================================================
+    section('Stage clock');
+
+    // Frames are driven by hand: _frameCallback(timestamp) is what requestAnimationFrame calls. The circle's x is
+    // t * 100, so x reads the clock the stage drew at.
+    const SC_STAGE = ixStage('<pxl-circle id="scBall" x="t * 100" r="5"></pxl-circle>');
+    function scExpectX(expected, what) {
+      const x = pxl.nodes.scBall.x;
+      if (Math.abs(x - expected) > 1e-6) throw new Error(`${what}: x ${x}, expected ${expected}`);
+    }
+
+    test('stage clock: t is 0 at the first draw of a stage connected late (the resize draw), then advances by the real time between frames', () =>
+      withStage(SC_STAGE, (stage) => {
+        scExpectX(0, 'the resize draw'); // the page has run for seconds
+        const base = performance.now();
+        stage._frameCallback(base);
+        scExpectX(0, 'the first frame');
+        stage._frameCallback(base + 16);
+        stage._frameCallback(base + 50);
+        scExpectX(5, 'after 50 ms');
+      }));
+
+    test("stage clock: a gap the stage didn't plan adds at most 0.25 s; a timestamp earlier than the last adds nothing", () =>
+      withStage(SC_STAGE, (stage) => {
+        const base = performance.now();
+        stage._frameCallback(base);
+        stage._frameCallback(base + 10000); // out of view or a hidden tab for 10 s
+        scExpectX(25, 'after a gap of 10 s');
+        stage._frameCallback(base + 9000);
+        scExpectX(25, 'a timestamp back in time');
+        stage._frameCallback(base + 10100);
+        scExpectX(35, '100 ms after the latest timestamp');
+      }));
+
+    test('stage clock: the sleep of a throttled layer (maxfps) counts in full, a longer gap at most 0.25 s more', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer maxfps="1">
+        <pxl-circle id="scBall" x="t * 100" r="5"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
+        const base = performance.now();
+        stage._frameCallback(base); // the window at 0 was drawn by the resize: sleeps until 1
+        stage._frameCallback(base + 1000);
+        scExpectX(100, 'after the planned sleep of 1 s');
+        stage._frameCallback(base + 6000); // sleeping until 2, then 4 s more out of view
+        scExpectX(225, 'after a gap of 5 s');
+      }));
+
+    test("stage clock: a resize and render(t) by hand don't advance it; a stage moved to another parent keeps it", () =>
+      withStage(SC_STAGE, (stage, box) => {
+        const base = performance.now();
+        stage._frameCallback(base);
+        stage._frameCallback(base + 100);
+        stage.resize();
+        scExpectX(10, 'the resize draw');
+        stage.render(7);
+        scExpectX(700, 'render(7)');
+        stage.render();
+        scExpectX(10, 'render() after render(7)');
+        const other = document.createElement('div');
+        box.append(other);
+        other.append(stage.parentElement);
+        stage.resize();
+        scExpectX(10, 'moved');
+        stage._frameCallback(base + 200);
+        scExpectX(20, 'the first frame after the move');
       }));
 
     // ===================================================================

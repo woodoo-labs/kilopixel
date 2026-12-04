@@ -49,12 +49,12 @@ window.smokeHelpers = (() => {
   function hover(stage, x, y) {
     if (!stage.values.isHovered) stage.dispatchEvent(new PointerEvent('pointerenter'));
     pointerAt(stage, 'pointermove', x, y);
-    stage.render(performance.now() / 1000);
+    stage.render();
   }
   function clickAt(stage, x, y) {
     hover(stage, x, y);
     for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) pointerAt(stage, type, x, y);
-    stage.render(performance.now() / 1000);
+    stage.render();
   }
   const cacheSize = () => pxl.animationCache.size + pxl.staticCache.size;
 
@@ -93,7 +93,7 @@ window.registerSceneChecks = function() {
   test('a static text="A\\nB ${1 + 1}" is set as the property: shown as written, on one line', () => {
     const text = el(`${a().id}static`);
     stage().querySelector('pxl-layer').invalidate();
-    stage().render(performance.now() / 1000);
+    stage().render();
     expect(!text.hasAttribute('text') && text.values.text === 'A\\nB ${1 + 1}' && text._lines.length === 1,
       `attribute ${text.getAttribute('text')}, text ${JSON.stringify(text.values.text)}, lines ${JSON.stringify(text._lines)}`);
   });

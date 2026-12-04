@@ -2035,6 +2035,10 @@ pxl._frame = 0;
 // and wakes this much before the window (Stage.render())
 pxl.SLEEP_MARGIN = 1 / 60;
 
+// The most a gap between two frames that the stage didn't plan (out of view, a hidden tab, display: none, a long
+// task) adds to its clock, in seconds (Stage._frameCallback). Pages below 4 fps run slower instead of jumping.
+pxl.MAX_CLOCK_GAP = 0.25;
+
 // Every connected stage, in no particular order: a stage joins on connect and leaves on disconnect. Read by
 // pxl.wakeReaders(), pxl.fontsArrived() and pxl.perf's timer.
 pxl.stages = [];
@@ -2138,9 +2142,20 @@ pxl.Stage = class Stage extends HTMLElement {
     this._perfDrawnFrames = 0;
     this._isFirstAfterPublish = false;
 
-    this._frameCallback = (t) => {
+    // The stage clock, t of every expression: seconds since the stage's first draw, advanced by each frame by the real
+    // time since the previous one. A gap the stage didn't plan counts at most pxl.MAX_CLOCK_GAP, the sleep it planned
+    // (render()) in full. No observers or events: whatever stopped the frames only shows as a gap
+    // (design/done/2026-12-04_stage_clock_plan.md).
+    this._clock = 0;
+    this._lastFrameTime = -1; // the timestamp (ms) of the last frame, -1 before the first
+    this._plannedWait = 0; // seconds until the wake-up the last render() planned, 0 when it planned none
+    this._frameCallback = (now) => {
       this._isUpdatePending = false;
-      this.render(t / 1000);
+      // Never negative: a frame's timestamp is when the frame began, which can be earlier than a time read before it
+      const gap = this._lastFrameTime < 0 ? 0 : Math.max(0, now - this._lastFrameTime) / 1000;
+      if (now > this._lastFrameTime) this._lastFrameTime = now;
+      this._clock += Math.min(gap, this._plannedWait + pxl.MAX_CLOCK_GAP);
+      this.render();
     };
     // Sleeping until a throttled layer's window (render()): the timer, 0 when none
     this._sleepTimer = 0;
@@ -2246,6 +2261,7 @@ pxl.Stage = class Stage extends HTMLElement {
     this._isUpdatePending = false;
     clearTimeout(this._sleepTimer);
     this._sleepTimer = 0;
+    this._plannedWait = 0;
     this.interaction.reset(); // before the layers are dropped: it removes the cursor from their canvases
     this.layers = [];
     this._variables = [];
@@ -2346,7 +2362,7 @@ pxl.Stage = class Stage extends HTMLElement {
     for (let i = 0; i < this.layers.length; i++) {
       this.layers[i].resize(this._deviceWidth, this._deviceHeight, this._dpr);
     }
-    this.render(performance.now() / 1000);
+    this.render(); // at the stage clock, which a resize doesn't advance
   }
 
   invalidateLayers() {
@@ -2362,8 +2378,9 @@ pxl.Stage = class Stage extends HTMLElement {
   }
 
   // Two phases: everything is evaluated first (update), then the layers draw. A reader drawn before its target then
-  // sees the target's value of this frame, whatever the DOM order.
-  render(t) {
+  // sees the target's value of this frame, whatever the DOM order. Draws at the stage clock, or at the given t (tests,
+  // drawing by hand), and leaves the clock as it is: only a frame advances it.
+  render(t = this._clock) {
     const start = performance.now();
     pxl._frame++;
     if (this._isFirstAfterPublish) {
@@ -2385,6 +2402,7 @@ pxl.Stage = class Stage extends HTMLElement {
     const wait = this.nextFrameTime(t) - t;
     if (wait <= 2 * pxl.SLEEP_MARGIN) this.requestRender();
     else if (wait < Infinity) this._sleepTimer = setTimeout(this._wakeCallback, (wait - pxl.SLEEP_MARGIN) * 1000);
+    this._plannedWait = this._sleepTimer !== 0 ? wait : 0;
 
     const ms = performance.now() - start;
     this._perfAccumulated += ms;

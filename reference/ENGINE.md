@@ -153,6 +153,8 @@ Language §3.7 is the contract. Mechanics (design: `design/done/2026-10-30_frame
 
 `isDirty` means only "pixels out of date": a layer redraws in a frame only when something in it changed. A `floor(t)` clock redraws once per second, a finished `clamp(t * 100, 0, 300)` stops redrawing; values that are new objects every frame (an animated gradient descriptor, an array) count as changed. Frames still run while anything is animated, so the clock notices the next second. Design: `design/done/2026-11-20_evaluation_model_plan.md` (step 2).
 
+**The stage clock** (`stage.js`; design: `design/done/2026-12-04_stage_clock_plan.md`): `_clock` (seconds) is the `t` of every draw. `render(t = this._clock)`: a draw without an argument (a frame, the draw `resize()` makes) uses the clock; tests and hand drawing may pass any `t`, and no draw changes the clock. Only `_frameCallback(now)` advances it, by `min(gap, _plannedWait + pxl.MAX_CLOCK_GAP)`: `gap` is the time since `_lastFrameTime` (the latest rAF timestamp, -1 before the first frame, so the first frame adds 0), never negative; `_plannedWait` is the wait of the sleep timer the last `render()` set (§5.6), 0 when it set none (also after disconnect). `pxl.MAX_CLOCK_GAP` is 0.25 s. No observer or event is involved: out of view, a hidden tab, `display: none`, removal and a laptop asleep all show only as a gap. A moved stage keeps its clock; each stage has its own.
+
 ### 5.2 `Stage.render(t)` (`t` in seconds)
 
 ```
