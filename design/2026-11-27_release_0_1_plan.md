@@ -29,6 +29,7 @@ The rule for the scope follows from that:
 | A3 | negative sweep (`design/2026-11-16_negative_sweep_arrowheads_plan.md`) | the sign of `sweep` becomes the direction (today `sweep="-90"` draws three quarters) | 🟡, D1–D5 with recommendations and a prototype |
 | A4 | shape filters in Safari (TODO item, no plan) | a fallback for `blur()` / `dropShadow()` on shapes, or a documented limit | 💬 |
 | A5 | Release policy | what changes on release day (R5, §6) | **decided 2026-11-27** (R5); applied on release day |
+| A6 | Stage clock (`design/2026-12-04_stage_clock_plan.md`) | `t` counts from the stage's first draw, and a gap the stage didn't plan (out of view, hidden tab) adds at most 0.25 s, instead of counting from page load | added 2026-12-04; 🟢, D1–D4 decided as recommended, prototype; B1 and B5 build on it |
 
 A1 and A2 both change every label: decided together, they cost one migration of the pages instead of two.
 
@@ -159,6 +160,8 @@ The handler only changes a variable (assignment works since 2026-11-27); every h
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-04: 🟢 Decided: A6 (stage clock), D1–D4 as recommended.
+- 2026-12-04: A6 (stage clock) added to group A: a stage mounted later or below the fold starts with `t` far above 0.
 - 2026-11-29: B4 (`maxfps`, taken back from group D) and B5 (play, pause, stepping) added to group B.
 - 2026-11-28: group D parked in `design/ideas/`, its TODO items removed (§7, §8, §14, §23, §28, §38, §45).
 - 2026-11-27: A1 and A2 built (`design/done/2026-11-27_text_template_plan.md`).

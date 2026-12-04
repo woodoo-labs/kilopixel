@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Prototype for design/2026-12-04_stage_clock_plan.md: page time (today) next to a stage clock, on stages mounted
+       late, below the fold, after a background tab and with a throttled layer. The stage clock is patched in from
+       outside (useStageClock()). -->
+  <title>Prototype: stage clock</title>
+  <script src="/dist/pxl.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; color: #1f2937; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1000px; }
+    .pair h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+    pxl-stage { border: 1px solid #d1d5db; }
+    .spacer { height: 140vh; display: flex; align-items: flex-end; color: #6b7280; }
+    button { font: inherit; padding: 6px 12px; }
+    p { max-width: 1000px; }
+  </style>
+</head>
+<body>
+  <h1>Stage clock: before and after</h1>
+  <p>Each stage shows its <code>t</code> and an intro bar, <code>w="clamp(t * 200, 0, 800)"</code>, that should grow
+    over 4 seconds from the moment the stage appears. Left: today's page time. Right: a clock of the stage's own, in
+    which a gap the stage didn't plan (out of view, hidden tab, <code>display: none</code>, a long task) counts at most
+    0.25 s.</p>
+
+  <h2>1. Mounted later (a route opened in a single-page app)</h2>
+  <p><button id="mount">Mount both stages now</button> <span id="loaded"></span></p>
+  <div class="pair" id="late"></div>
+
+  <h2>2. Below the fold</h2>
+  <p>Both stages are mounted at load. Wait a few seconds, then scroll down.</p>
+  <div class="spacer">↓ scroll</div>
+  <div class="pair" id="below"></div>
+
+  <h2>3. Background tab and <code>display: none</code></h2>
+  <p>Use the pair above: switch to another tab for 10 seconds and come back. Left: <code>t</code> has jumped by 10.
+    Right: it continues where it was (at most 0.25 s later). The same for hiding it:
+    <button id="toggle">Hide the pair for 5 s (display: none)</button></p>
+
+  <h2>4. Throttled layer (<code>maxfps="1"</code>)</h2>
+  <p>The layer draws once per second; the stage sleeps in between, a gap it planned. Both dots must move at the same
+    speed (one lap in 8 s), and the right <code>t</code> must advance by 1 per step.</p>
+  <div class="pair" id="throttled"></div>
+
+  <p>Largest step of each stage clock between two frames (at most 0.25 s, about 1 s for section 4):</p>
+  <pre id="diag">–</pre>
+  <p>Steps over 0.1 s (newest first):</p>
+  <pre id="events">–</pre>
+
+  <script>
+    // The proposed clock, patched onto one stage: the real time between frames, added up. A gap the stage didn't plan
+    // counts at most CAP seconds; a sleep the stage planned (the timer of throttled layers, Stage.render()) counts in
+    // full. No events, no observers: whatever stopped the frames (out of view, a hidden tab, display: none, removal,
+    // a laptop asleep, a breakpoint) only shows as a gap.
+    const CAP = 0.25;
+    const events = [];
+    function logEvent(text) {
+      events.unshift(`${(performance.now() / 1000).toFixed(2)} s  ${text}`);
+      events.length = Math.min(events.length, 12);
+      document.getElementById('events').textContent = events.join('\n');
+    }
+    const clocks = [];
+    function showClocks() {
+      document.getElementById('diag').textContent = clocks
+        .map((c) => `${c.name}: t = ${c.clock.toFixed(2)} s, largest step ${c.maxDt.toFixed(3)} s`).join('\n');
+    }
+
+    function useStageClock(stage, name) {
+      const state = { name, clock: 0, maxDt: 0 };
+      clocks.push(state);
+      let last = -1;     // timestamp (ms) of the last frame, -1 before the first
+      let planned = 0;   // seconds until the wake-up the stage planned at its last frame, 0 when none
+
+      // Every draw uses the clock, also the one resize() makes at once (it passes page time): it doesn't advance it
+      const render = stage.render.bind(stage);
+      stage.render = () => {
+        render(state.clock);
+        planned = stage._sleepTimer !== 0 ? stage.nextFrameTime(state.clock) - state.clock : 0;
+      };
+
+      stage._frameCallback = (now) => {
+        stage._isUpdatePending = false;
+        // Never negative: a frame's timestamp is when the frame began, which can be earlier than a time read before it
+        const gap = last < 0 ? 0 : Math.max(0, now - last) / 1000;
+        last = Math.max(last, now);
+        const dt = Math.min(gap, planned + CAP);
+        state.clock += dt;
+        if (dt > state.maxDt) state.maxDt = dt;
+        if (gap > 0.1) logEvent(`${name}: a gap of ${gap.toFixed(2)} s added ${dt.toFixed(2)} s`);
+        stage.render();
+        showClocks();
+      };
+      stage.readClock = () => state.clock; // for checking from the console
+    }
+
+    const scene = `<pxl-layer>
+        <pxl-rect x="100" y="250" w="clamp(t * 200, 0, 800)" h="80" anchor="left" fill="#3b82f6"></pxl-rect>
+        <pxl-rect x="100" y="250" w="800" h="80" anchor="left" fill="none" stroke="#9ca3af" strokewidth="2"></pxl-rect>
+        <pxl-text x="500" y="120" size="56" fill="#111827" text="t = \${t.toFixed(1)} s"></pxl-text>
+        <pxl-circle x="500 + sin(t * 2) * 300" y="440" r="30" fill="#f97316"></pxl-circle>
+      </pxl-layer>`;
+    const throttledScene = `<pxl-layer maxfps="1">
+        <pxl-text x="500" y="120" size="56" fill="#111827" text="t = \${t.toFixed(1)} s"></pxl-text>
+        <pxl-circle x="100 + loop(8) * 800" y="320" r="40" fill="#f97316"></pxl-circle>
+      </pxl-layer>`;
+
+    function addPair(container, name, content = scene) {
+      for (const [title, patched] of [['Today: page time', false], ['Proposed: stage clock', true]]) {
+        const box = document.createElement('div');
+        box.innerHTML = `<h3>${title}</h3>`;
+        const stage = document.createElement('pxl-stage');
+        stage.setAttribute('ratio', '2');
+        stage.innerHTML = content;
+        if (patched) useStageClock(stage, name); // before it connects: its first frame already uses the clock
+        box.append(stage);
+        container.append(box);
+      }
+    }
+
+    addPair(document.getElementById('below'), 'Section 2');
+    addPair(document.getElementById('throttled'), 'Section 4', throttledScene);
+    document.getElementById('mount').addEventListener('click', (event) => {
+      event.target.disabled = true;
+      document.getElementById('loaded').textContent = `(page loaded ${(performance.now() / 1000).toFixed(1)} s ago)`;
+      addPair(document.getElementById('late'), 'Section 1');
+    });
+    document.getElementById('toggle').addEventListener('click', (event) => {
+      const pair = document.getElementById('below');
+      event.target.disabled = true;
+      pair.style.display = 'none';
+      setTimeout(() => {
+        pair.style.display = '';
+        event.target.disabled = false;
+      }, 5000);
+    });
+  </script>
+</body>
+</html>
