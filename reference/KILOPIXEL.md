@@ -121,7 +121,8 @@ Text with digits next to operators, parentheses or brackets looks like code (`la
 ### 3.6 References (`ref.*`)
 
 - Every element with an `id` is readable as `ref.<id>.<name>`: its current attribute values (`ref.box.x`), a variable's `ref.speed.value`, a stage's pointer and size (§6.1), states `isHovered` / `isPressed` (§8).
-- `ref.player.x` reads `undefined` (not a TypeError) while `player` isn't connected yet; a reader updates in the frame after it connects.
+- `ref.player.x` reads `undefined` (not a TypeError) while `player` isn't connected yet; a reader updates in the frame after it connects. Names of `Object.prototype` are no exception: `ref.constructor` is a missing element too.
+- **Ids are global for the page,** across all stages. An id that another element already uses warns once per id, and `ref.<id>` reads the element that got the id last; when that one is removed, its readers read `undefined`, also while the other element is still there.
 - **Ids in camelCase:** `id="orbitSpeed"`. A hyphen is a minus sign: `ref.orbit-speed.x` reads as `ref.orbit - speed.x`.
 - Readers see this frame's values of their targets, whatever the DOM order, also readers that use `t`. A reader that reaches a source on several paths (diamonds) is evaluated once, with all its inputs new.
 - **Derived values update in the next frame,** before it is drawn: what is drawn is always current. A handler or script that sets a value and reads one derived from it in its next statement sees the old one (`ref.price.value = 5`, then `ref.total.value`) until the stage has run a frame. A stage out of view (or in a background tab) runs no frames: values derived inside it update when it runs again; values set from outside are current at once.

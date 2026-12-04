@@ -99,7 +99,7 @@ Fields of the function: `isTimeDependent`, `sourceIds` (empty without refs), `us
 
 ### 4.1 Registry
 
-- `pxl.nodes`: `{ id: values }`, the `ref` object of every compiled expression (handlers: `pxl.handlerRef`, §8.7). `pxl.registerNode(element, id)` (on connect, or a new id) stores the entry, sets `registeredId` and marks the element changed, so readers written before it pick it up in the next update phase. `pxl.unregisterNode(id)` (removal, or a changed id) deletes it and raises `pxl._registryVersion`: every reader is out of date once, and readers of that id read `undefined`.
+- `pxl.nodes`: `{ id: values }` without a prototype (`Object.create(null)`: `UpdateScheduler.buildOrder()` looks up every read id, and an inherited `constructor` would be taken for an element), the `ref` object of every compiled expression (handlers: `pxl.handlerRef`, §8.7). `pxl.registerNode(element, id)` (on connect, or a new id) stores the entry, sets `registeredId` and marks the element changed, so readers written before it pick it up in the next update phase. An entry of another element is overwritten after a warning, once per id (`pxl._duplicateIds`). `pxl.unregisterNode(id)` (removal, or a changed id) deletes it and raises `pxl._registryVersion`: every reader is out of date once, and readers of that id read `undefined`.
 - `id` is observed: once registered (`_isRegistered`, set at the end of `connectedCallback()`), a changed id moves the entry (`pxl.renameNode()`: the old entry is removed only if it points to this element). Frameworks such as Angular and Alpine set `id` after insertion; during an upgrade the attributes arrive before `connectedCallback()`, which registers the id itself.
 
 ### 4.2 Classification

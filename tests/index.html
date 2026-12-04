@@ -3630,6 +3630,45 @@
         if (state.reader !== 500 || state.old || state.afterRemove) throw new Error(JSON.stringify(state));
       }));
 
+    test('an id that another element uses warns once per id, also for an id set after insertion; ref reads the element that got it last', () =>
+      withStage(ixStage(`<pxl-circle id="dupBall" x="10" r="5"></pxl-circle>
+        <pxl-circle id="dupReader" x="ref.dupBall.x + 1" r="5"></pxl-circle>
+        <pxl-circle id="dupOther" x="50" r="5"></pxl-circle>
+        <pxl-circle id="dupLate" x="60" r="5"></pxl-circle>`), (stage) => {
+        const layer = stage.querySelector('pxl-layer');
+        const inserted = captureWarnings(() => layer.insertAdjacentHTML('beforeend',
+          '<pxl-circle id="dupBall" x="20" r="5"></pxl-circle><pxl-circle id="dupBall" x="30" r="5"></pxl-circle>'));
+        const renamed = captureWarnings(() => { el('dupLate').id = 'dupOther'; });
+        nextFrame();
+        const named = (list, id) => list.length === 1 && list[0].includes(`id="${id}"`) && list[0].includes('already used');
+        if (!named(inserted, 'dupBall') || !named(renamed, 'dupOther') || pxl.nodes.dupReader.x !== 31) {
+          throw new Error(`inserted: ${JSON.stringify(inserted)}, renamed: ${JSON.stringify(renamed)}, reader x ${pxl.nodes.dupReader.x}`);
+        }
+      }));
+
+    test('moving an element, or giving a removed element\'s id to a new one, is no duplicate: no warning', () =>
+      withStage(ixStage('<pxl-circle id="dupMoved" x="10" r="5"></pxl-circle><pxl-circle id="dupReused" x="20" r="5"></pxl-circle>'), (stage) => {
+        const layer = stage.querySelector('pxl-layer');
+        const warnings = captureWarnings(() => {
+          layer.append(el('dupMoved'));
+          el('dupReused').remove();
+          layer.insertAdjacentHTML('beforeend', '<pxl-circle id="dupReused" x="30" r="5"></pxl-circle>');
+        });
+        if (warnings.length || pxl.nodes.dupReused.x !== 30) throw new Error(`${JSON.stringify(warnings)}, x ${pxl.nodes.dupReused.x}`);
+      }));
+
+    test('ref.<a name of Object.prototype> (constructor, toString) is a missing element, also in handlers; the frame still runs', () =>
+      withStage(ixStage(`<pxl-circle id="protoSource" x="10" r="5"></pxl-circle>
+        <pxl-circle id="protoReader" x="ref.protoSource.x + 1" y="ref.constructor === undefined && ref.toString === undefined ? 7 : 0" r="5"></pxl-circle>`), () => {
+        nextFrame(); // builds the stage's order, which looks up every id that an expression reads
+        el('protoSource').x = 20;
+        nextFrame();
+        const reader = pxl.nodes.protoReader;
+        if (reader.x !== 21 || reader.y !== 7 || pxl.handlerRef.constructor !== undefined) {
+          throw new Error(`reader x ${reader.x}, y ${reader.y}, handler ref.constructor ${typeof pxl.handlerRef.constructor}`);
+        }
+      }));
+
     test('removed readers leave their stage\'s reader list; a reader inserted again is listed once', () =>
       withStage(ixStage(`<pxl-circle id="fxSource" x="10" r="5"></pxl-circle>
         <pxl-circle id="fxSub" x="ref.fxSource.x + 1" y="ref.fxSource.x + 2" r="5"></pxl-circle>

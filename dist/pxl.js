@@ -205,8 +205,11 @@ pxl.setPendingProperties = function(element, pending) {
 // a frame. Their update phase then evaluates what is out of date, sources before their readers (Stage.runFrame()).
 // Design: design/done/2026-11-20_evaluation_model_plan.md.
 
-// Element id → its values, read by expressions as ref.<id>.<name>
-pxl.nodes = {};
+// Element id → its values, read by expressions as ref.<id>.<name>. No prototype: ref.constructor or ref.toString is
+// a missing element (undefined), not a member of Object.prototype.
+pxl.nodes = Object.create(null);
+// The ids that pxl.registerNode() found in use by another element: each warns once
+pxl._duplicateIds = new Set();
 
 // Counts the changes of elements that someone reads. Such an element's changeVersion is the count at its last
 // change; a reader keeps the count at its last evaluation and is out of date when a source's version is newer.
@@ -253,8 +256,15 @@ pxl.wakeReaders = function(id) {
 };
 
 // An element (or stage) with an id connected, or got an id. Readers written before it pick it up in the next update
-// phase; a source that someone reads may be a node of the order.
+// phase; a source that someone reads may be a node of the order. An entry of another element means a duplicate id
+// (two instances of a component): ref.<id> then reads the element registered last, so it warns.
 pxl.registerNode = function(element, id) {
+  const existing = pxl.nodes[id];
+  if (existing !== undefined && existing !== element.values && !pxl._duplicateIds.has(id)) {
+    pxl._duplicateIds.add(id);
+    console.warn(`[pxl] ${pxl.describe(element)}: the id is already used by ${pxl.describe(existing.$node)}. Ids are ` +
+      `global for the whole page; ref.${id} reads only the element that got the id last.`);
+  }
   pxl.nodes[id] = element.values;
   element.registeredId = id;
   pxl.markChanged(element);

@@ -171,7 +171,7 @@ label.setAttribute('text', 'C:\\notes');                   // C: / otes: the tem
 
       <h2>6. Components</h2>
       <ul>
-        <li><strong>Unique IDs:</strong> ids are global for the whole page (<code>ref.&lt;id&gt;</code>), so every instance of a component needs its own. Generated ids need cleaning: <code>ref</code> reads a hyphen as a minus sign.</li>
+        <li><strong>Unique IDs:</strong> ids are global for the whole page (<code>ref.&lt;id&gt;</code>), so every instance of a component needs its own. An id used twice warns in the console, and <code>ref</code> reads the element that got it last. Generated ids need cleaning: <code>ref</code> reads a hyphen as a minus sign.</li>
         <li><strong>Hover Styling:</strong> CSS <code>:hover</code> never matches a shape. Use <code>isHovered</code> in an expression, or state from <code>pointerenter</code> and <code>pointerleave</code>.</li>
         <li><strong>Mounting:</strong> shapes, layers and whole stages can be mounted, moved and unmounted at any time, also in keyed lists.</li>
       </ul>
