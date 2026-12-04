@@ -33,6 +33,26 @@ The stage keeps a clock of its own (`_clock`, seconds) and every draw uses it:
 
 **Rejected: tracking the pauses** (stop the clock while the IntersectionObserver reports the stage out of view or `visibilitychange` reports the tab hidden). Built in the prototype first, it needed a timestamp for each pause, because the order of frames and events varies: a frame already requested runs after the stage left the view (a stage below the fold showed `t = 14.7` one second after it came into view), and Firefox runs the first frame after a tab switch before it reports the tab visible (the whole hidden time was added). It still misses gaps that no event reports: `display: none` on a stage with `alwaysrender` (no observer), a stage removed and inserted again, a laptop asleep. The cap covers all of them with less code.
 
+**Rejected: a long gap counted as one normal frame** (GSAP's `lagSmoothing()`, below). It avoids the phase jump of at most 0.25 s when a stage comes back, which is hard to see on the first frame after a tab switch, but slows pages below 2 fps much more than the cap.
+
+**The model for authors:** a stage plays while it is on screen, like an autoplaying video. What viewers expect fits it for ambient loops (they don't notice either way), for intros (they play when seen) and for springs and simulations (they continue without a jump). It doesn't fit clocks, countdowns and "seconds since": they use `time()`, the wall clock (§8).
+
+### Prior Art
+
+Two camps: the declarative web runs animations on real time, animation engines cap or pause after a gap so that a large step doesn't break physics or jump. (Defaults as known from the libraries, not checked against their current documentation.)
+
+| Tool | A hidden tab or a gap | Out of view |
+|---|---|---|
+| CSS animations, Web Animations | real time runs on: the animation jumps ahead | runs on; `display: none` restarts the animation at 0, and an animation starts when its element first renders, not at page load |
+| GSAP | `lagSmoothing(500, 33)` by default: a gap over 500 ms counts as 33 ms | runs on |
+| PixiJS | the ticker's `minFPS` (10) caps a step at 100 ms | runs on |
+| Phaser | the game loop pauses while the tab is hidden | runs on |
+| Unity | `Time.maximumDeltaTime` caps a step at 0.33 s | – |
+| Three.js `Timer` | can leave out hidden time (Page Visibility API) | – |
+| Chrome, `<video>` | – | pauses a muted autoplaying video out of view |
+
+Kilopixel already stops drawing a stage out of view; the stage clock makes `t` match what is drawn. The cap of 0.25 s lies between PixiJS and Unity. Without it, authors would start intros with an IntersectionObserver themselves (the usual "animate on scroll").
+
 ## 3. Decisions
 
 | # | Decision | Options | Decided |
@@ -88,4 +108,5 @@ To know, not to fix:
 
 - `reference/KILOPIXEL.md` §3.4: what `t` is (seconds since the stage's first draw; a gap the stage didn't plan counts at most 0.25 s); `maxfps` keeps "motion keeps its speed".
 - `reference/ENGINE.md`: the clock fields, which draws advance them, the cap.
+- **`t` is for motion, `time()` is for clocks:** the Animation page (release plan C3) and §3.4 of the reference say so, with an example: a countdown `60 - t` stops while the stage is out of view; one that must keep real time uses `time()`.
 - Docs: the Animation page (release plan C3) explains `t` this way; existing pages change at most by milliseconds (their stages mount at load), demos below the fold start when they come into view.
