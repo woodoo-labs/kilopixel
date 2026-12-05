@@ -525,6 +525,124 @@
           </pxl-stage>
         </div>
 
+        <!-- ================================================================= -->
+        <!-- SECTION 5: VALUES IN TEXT                                         -->
+        <!-- ================================================================= -->
+        <h2>5. Values in Text</h2>
+        <p>The <code>text</code> attribute of <code>&lt;pxl-text&gt;</code> shows what you write, without quotes: <code>text="Level 2-3"</code> and <code>text="It's done"</code> appear exactly as written. Only <code>${…}</code> is code: it holds an expression, as in any other attribute, and the text updates when the value changes. <code>text="x = ${round(ref.dot.x)}"</code> shows the <code>x</code> of the element with <code>id="dot"</code>. A text can hold several <code>${…}</code> parts.</p>
+        <p>Numbers usually need a format: <code>round(v)</code> gives whole numbers, <code>v.toFixed(1)</code> one decimal. Text inside <code>${…}</code> is quoted, as in any expression: <code>${ref.dot.x &lt; 500 ? 'left' : 'right'}</code>. Line breaks (<code>\n</code>) and a written <code>${</code> (<code>\${</code>) are on the <a href="text.html">Text</a> page.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Without ${…}, It's Just Text</p>
+          <p class="callout-body"><code>text="ref.dot.x"</code> shows the words <code>ref.dot.x</code>. To show the value, write <code>text="${ref.dot.x}"</code>.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Number, the x of a circle moved by time --&gt;
+    &lt;pxl-circle id="dot1" r="20" y="100" fill="#ffedd566" stroke="#f97316"
+      strokewidth="4" x="500 + sin(t) * 350"&gt;
+    &lt;/pxl-circle&gt;
+    &lt;pxl-text x="510" y="200" align="left"
+      text="x = ${<mark id="sec5Text1FormatCode">round(ref.dot1.x)</mark>}"&gt;
+    &lt;/pxl-text&gt;
+
+    &lt;!-- Bottom: Condition, a word picked by the position --&gt;
+    &lt;pxl-circle id="dot2" r="20" y="400" fill="#dbeafe66" stroke="#3b82f6"
+      strokewidth="4" x="<mark id="sec5Circle2XCode">300</mark>"&gt;
+    &lt;/pxl-circle&gt;
+    &lt;pxl-text x="510" y="500" align="left"
+      text="${<mark id="sec5Text2TextCode" class="highlight-reactive">ref.dot2.x &lt; 500 ? 'left' : 'right'</mark>} half"&gt;
+    &lt;/pxl-text&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5Text1Tab')">Number</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec5Text2Tab')">Condition</button>
+              </div>
+            </div>
+
+            <!-- Number Tab -->
+            <div class="tab-content active" id="sec5Text1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Format</span></label>
+                  <select id="sec5Text1FormatSelect" autocomplete="off" data-mark="sec5Text1FormatCode"
+                    onchange="document.getElementById('sec5Text1').setAttribute('text', 'x = ${' + this.value + '}'); document.getElementById('sec5Text1FormatCode').innerText = this.options[this.selectedIndex].text;">
+                    <option value="ref.sec5Circle1.x">ref.dot1.x</option>
+                    <option value="round(ref.sec5Circle1.x)" selected>round(ref.dot1.x)</option>
+                    <option value="ref.sec5Circle1.x.toFixed(1)">ref.dot1.x.toFixed(1)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Condition Tab -->
+            <div class="tab-content" id="sec5Text2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Center X</span> <span id="sec5Circle2XVal">300</span></label>
+                  <input type="range" min="100" max="900" step="10" value="300" autocomplete="off" data-mark="sec5Circle2XCode, sec5Text2TextCode"
+                    oninput="document.getElementById('sec5Circle2').setAttribute('x', this.value); document.getElementById('sec5Circle2XVal').innerText = this.value; document.getElementById('sec5Circle2XCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 5 Stage -->
+          <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Top: Number (Orange Scheme), the scale, the circle moved by time and its x as text -->
+              <pxl-line x1="100" y1="100" x2="900" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="100" y1="88" x2="100" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="88" x2="200" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="88" x2="300" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="88" x2="400" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="88" x2="500" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="600" y1="88" x2="600" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="88" x2="700" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="88" x2="800" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="88" x2="900" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="100" y="145" text="100" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="300" y="145" text="300" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="500" y="145" text="500" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="700" y="145" text="700" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="900" y="145" text="900" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-circle id="sec5Circle1" r="20" y="100" fill="#ffedd566" stroke="#f97316" strokewidth="4" x="500 + sin(t) * 350"></pxl-circle>
+              <pxl-text x="490" y="200" text="Number" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
+              <pxl-text id="sec5Text1" x="510" y="200" align="left" text="x = ${round(ref.sec5Circle1.x)}" size="27" fill="#fdba74" font="monospace"></pxl-text>
+
+              <!-- Bottom: Condition (Blue Scheme), the scale, the center at 500 and the word picked by the position -->
+              <pxl-line x1="100" y1="400" x2="900" y2="400" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="100" y1="388" x2="100" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="388" x2="200" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="388" x2="300" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="388" x2="400" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="350" x2="500" y2="430" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="600" y1="388" x2="600" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="388" x2="700" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="388" x2="800" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="388" x2="900" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="100" y="445" text="100" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="300" y="445" text="300" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="500" y="445" text="500" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="700" y="445" text="700" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="900" y="445" text="900" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-circle id="sec5Circle2" r="20" y="400" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" x="300"></pxl-circle>
+              <pxl-text x="490" y="500" text="Condition" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
+              <pxl-text id="sec5Text2" x="510" y="500" align="left" text="${ref.sec5Circle2.x &lt; 500 ? 'left' : 'right'} half" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
       </div>
     </main>
 
