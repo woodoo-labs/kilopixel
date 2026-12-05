@@ -40,7 +40,7 @@
         <p>Kilopixel reads each value before it draws. Most values are plain and are never compiled:</p>
         <ul>
           <li><strong>Numbers:</strong> <code>120</code>, <code>-50</code>, <code>0.5</code>.</li>
-          <li><strong>Colors:</strong> hex colors (<code>#f97316</code>), color names (<code>orange</code>) and CSS color functions with plain numbers (<code>rgb(249, 115, 22)</code>).</li>
+          <li><strong>Colors:</strong> hex colors (<code>#f97316</code>), named colors (<code>orange</code>) and color functions with plain numbers (<code>rgb(249, 115, 22)</code>).</li>
           <li><strong>Keywords:</strong> words such as <code>round</code>, <code>none</code> or <code>top-left</code>.</li>
         </ul>
         <p>Everything else is an expression: a value with an operator (<code>60 * 2</code>), a function call (<code>max(80, 120)</code>), the time <code>t</code> or a reference (<code>ref.box.x</code>). An expression needs no special syntax, no braces and no backticks: write it as the attribute value. An expression that reads nothing that changes is evaluated once. <code>t</code> is the stage's time in seconds, counting from 0 when the stage first draws, so an expression with <code>t</code> is evaluated in every frame.</p>
@@ -55,11 +55,13 @@
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Top: Plain Value, used as written --&gt;
-    &lt;pxl-circle r="40" x="<mark id="sec1Circle1XCode">400</mark>" y="100" fill="<mark id="sec1Circle1FillCode">#f97316</mark>"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-circle r="20" y="100" fill="#ffedd566" strokewidth="4"
+      x="<mark id="sec1Circle1XCode">400</mark>" stroke="<mark id="sec1Circle1StrokeCode">#f97316</mark>"&gt;
+    &lt;/pxl-circle&gt;
 
     &lt;!-- Bottom: Expression, evaluated by Kilopixel --&gt;
-    &lt;pxl-circle r="40" fill="#3b82f6"
-      x="<mark id="sec1Circle2FunctionCode">max</mark>(<mark id="sec1Circle2ValueCode">200</mark> * 2, 300)" y="400"&gt;
+    &lt;pxl-circle r="20" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      x="<mark id="sec1Circle2FunctionCode">max</mark>(<mark id="sec1Circle2ValueCode">200</mark> * 2, 300)" y="450"&gt;
     &lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -83,18 +85,18 @@
                     oninput="document.getElementById('sec1Circle1').setAttribute('x', this.value); document.getElementById('sec1Circle1XVal').innerText = this.value; document.getElementById('sec1Circle1XCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Fill</span></label>
-                  <select id="sec1Circle1FillSelect" autocomplete="off" data-mark="sec1Circle1FillCode"
-                    onchange="document.getElementById('sec1Circle1').setAttribute('fill', this.value); document.getElementById('sec1Circle1FillCode').innerText = this.value;">
+                  <label><span>Stroke</span></label>
+                  <select id="sec1Circle1StrokeSelect" autocomplete="off" data-mark="sec1Circle1StrokeCode"
+                    onchange="document.getElementById('sec1Circle1').setAttribute('stroke', this.value); document.getElementById('sec1Circle1StrokeCode').innerText = this.value;">
                     <optgroup label="Hex color">
                       <option value="#f97316" selected>#f97316</option>
                     </optgroup>
-                    <optgroup label="Color name">
-                      <option value="orange">orange</option>
-                      <option value="darkorange">darkorange</option>
+                    <optgroup label="Named color">
+                      <option value="crimson">crimson</option>
+                      <option value="teal">teal</option>
                     </optgroup>
-                    <optgroup label="CSS color function">
-                      <option value="rgb(249, 115, 22)">rgb(249, 115, 22)</option>
+                    <optgroup label="Color function">
+                      <option value="rgb(124, 58, 237)">rgb(124, 58, 237)</option>
                     </optgroup>
                   </select>
                 </div>
@@ -128,41 +130,41 @@
 
               <!-- Top: Plain Value (Orange Scheme), the scale -->
               <pxl-line x1="100" y1="100" x2="900" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="100" y1="80" x2="100" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="200" y1="80" x2="200" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="300" y1="80" x2="300" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="400" y1="80" x2="400" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="500" y1="80" x2="500" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="600" y1="80" x2="600" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="700" y1="80" x2="700" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="800" y1="80" x2="800" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="900" y1="80" x2="900" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-text x="100" y="165" text="100" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-text x="300" y="165" text="300" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-text x="500" y="165" text="500" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-text x="700" y="165" text="700" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-text x="900" y="165" text="900" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-circle id="sec1Circle1" r="40" x="400" y="100" fill="#f97316"></pxl-circle>
-              <pxl-text x="490" y="250" text="Plain Value" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
-              <pxl-text x="510" y="250" text="x = ${ref.sec1Circle1.x}" size="27" fill="#fdba74" font="monospace" align="left"></pxl-text>
+              <pxl-line x1="100" y1="88" x2="100" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="88" x2="200" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="88" x2="300" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="88" x2="400" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="88" x2="500" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="600" y1="88" x2="600" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="88" x2="700" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="88" x2="800" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="88" x2="900" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="100" y="145" text="100" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="300" y="145" text="300" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="500" y="145" text="500" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="700" y="145" text="700" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="900" y="145" text="900" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-circle id="sec1Circle1" r="20" x="400" y="100" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+              <pxl-text x="490" y="200" text="Plain Value" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="200" text="x = ${ref.sec1Circle1.x}" size="27" fill="#fdba74" font="monospace" align="left"></pxl-text>
 
               <!-- Bottom: Expression (Blue Scheme), the scale and the limit at 300 -->
-              <pxl-line x1="100" y1="400" x2="900" y2="400" stroke="#93c5fd" strokewidth="2"></pxl-line>
-              <pxl-line x1="100" y1="380" x2="100" y2="420" stroke="#93c5fd" strokewidth="2"></pxl-line>
-              <pxl-line x1="200" y1="380" x2="200" y2="420" stroke="#93c5fd" strokewidth="2"></pxl-line>
-              <pxl-line x1="300" y1="350" x2="300" y2="430" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
-              <pxl-line x1="400" y1="380" x2="400" y2="420" stroke="#93c5fd" strokewidth="2"></pxl-line>
-              <pxl-line x1="500" y1="380" x2="500" y2="420" stroke="#93c5fd" strokewidth="2"></pxl-line>
-              <pxl-line x1="600" y1="380" x2="600" y2="420" stroke="#93c5fd" strokewidth="2"></pxl-line>
-              <pxl-line x1="700" y1="380" x2="700" y2="420" stroke="#93c5fd" strokewidth="2"></pxl-line>
-              <pxl-line x1="800" y1="380" x2="800" y2="420" stroke="#93c5fd" strokewidth="2"></pxl-line>
-              <pxl-line x1="900" y1="380" x2="900" y2="420" stroke="#93c5fd" strokewidth="2"></pxl-line>
-              <pxl-text x="100" y="465" text="100" size="27" fill="#93c5fd" font="monospace"></pxl-text>
-              <pxl-text x="300" y="465" text="300" size="27" fill="#93c5fd" font="monospace"></pxl-text>
-              <pxl-text x="500" y="465" text="500" size="27" fill="#93c5fd" font="monospace"></pxl-text>
-              <pxl-text x="700" y="465" text="700" size="27" fill="#93c5fd" font="monospace"></pxl-text>
-              <pxl-text x="900" y="465" text="900" size="27" fill="#93c5fd" font="monospace"></pxl-text>
-              <pxl-circle id="sec1Circle2" r="40" fill="#3b82f6" x="max(200 * 2, 300)" y="400"></pxl-circle>
+              <pxl-line x1="100" y1="450" x2="900" y2="450" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="100" y1="438" x2="100" y2="462" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="438" x2="200" y2="462" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="400" x2="300" y2="480" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="400" y1="438" x2="400" y2="462" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="438" x2="500" y2="462" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="600" y1="438" x2="600" y2="462" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="438" x2="700" y2="462" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="438" x2="800" y2="462" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="438" x2="900" y2="462" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="100" y="495" text="100" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="300" y="495" text="300" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="500" y="495" text="500" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="700" y="495" text="700" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="900" y="495" text="900" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-circle id="sec1Circle2" r="20" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" x="max(200 * 2, 300)" y="450"></pxl-circle>
               <pxl-text x="490" y="550" text="Expression" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
               <pxl-text x="510" y="550" text="x = ${ref.sec1Circle2.x}" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
             </pxl-layer>
@@ -192,10 +194,10 @@
       x="<mark id="sec2Circle1FunctionCode">round</mark>(<mark id="sec2Circle1ValueCode">430</mark> / 100) * 100" y="100"&gt;
     &lt;/pxl-circle&gt;
 
-    &lt;!-- Bottom: Angle, a point on a circle --&gt;
+    &lt;!-- Bottom: Orbit, a point on a circle --&gt;
     &lt;pxl-circle r="20" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
-      x="500 + cos(t * 60 * PI / 180) * <mark id="sec2Circle2XCode">120</mark>"
-      y="400 + sin(t * 60 * PI / 180) * <mark id="sec2Circle2YCode">120</mark>"&gt;
+      x="500 + cos(t * 60 * PI / 180) * <mark id="sec2Circle2XCode">100</mark>"
+      y="400 + sin(t * 60 * PI / 180) * <mark id="sec2Circle2YCode">100</mark>"&gt;
     &lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -206,7 +208,7 @@
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
                 <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2Circle1Tab')">Snap</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2Circle2Tab')">Angle</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2Circle2Tab')">Orbit</button>
               </div>
             </div>
 
@@ -230,12 +232,12 @@
               </div>
             </div>
 
-            <!-- Angle Tab -->
+            <!-- Orbit Tab -->
             <div class="tab-content" id="sec2Circle2Tab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Radius</span> <span id="sec2Circle2RadiusVal">120</span></label>
-                  <input type="range" min="40" max="120" step="10" value="120" autocomplete="off" data-mark="sec2Circle2XCode, sec2Circle2YCode"
+                  <label><span>Radius</span> <span id="sec2Circle2RadiusVal">100</span></label>
+                  <input type="range" min="40" max="150" step="10" value="100" autocomplete="off" data-mark="sec2Circle2XCode, sec2Circle2YCode"
                     oninput="const c = document.getElementById('sec2Circle2'); c.setAttribute('x', '500 + cos(t * 60 * PI / 180) * ' + this.value); c.setAttribute('y', '400 + sin(t * 60 * PI / 180) * ' + this.value); document.getElementById('sec2Orbit').setAttribute('r', this.value); document.getElementById('sec2Circle2RadiusVal').innerText = this.value; document.getElementById('sec2Circle2XCode').innerText = this.value; document.getElementById('sec2Circle2YCode').innerText = this.value;">
                 </div>
               </div>
@@ -249,34 +251,34 @@
 
               <!-- Top: Snap (Orange Scheme), the grid ticks and the raw value as a ghost -->
               <pxl-line x1="100" y1="100" x2="900" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="100" y1="80" x2="100" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="200" y1="80" x2="200" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="300" y1="80" x2="300" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="400" y1="80" x2="400" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="500" y1="80" x2="500" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="600" y1="80" x2="600" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="700" y1="80" x2="700" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="800" y1="80" x2="800" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-line x1="900" y1="80" x2="900" y2="120" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-text x="100" y="150" text="100" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-text x="300" y="150" text="300" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-text x="500" y="150" text="500" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-text x="700" y="150" text="700" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-text x="900" y="150" text="900" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-line x1="100" y1="88" x2="100" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="88" x2="200" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="88" x2="300" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="88" x2="400" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="88" x2="500" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="600" y1="88" x2="600" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="88" x2="700" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="88" x2="800" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="88" x2="900" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="100" y="145" text="100" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="300" y="145" text="300" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="500" y="145" text="500" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="700" y="145" text="700" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="900" y="145" text="900" size="27" fill="#fdba74" font="monospace"></pxl-text>
               <pxl-circle id="sec2Ghost" x="430" y="100" r="20" fill="none" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
               <pxl-circle id="sec2Circle1" r="20" fill="#ffedd566" stroke="#f97316" strokewidth="4"
                 x="round(430 / 100) * 100" y="100"></pxl-circle>
               <pxl-text x="490" y="200" text="Snap" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
               <pxl-text x="510" y="200" text="x = ${round(ref.sec2Circle1.x)}" size="27" fill="#fdba74" font="monospace" align="left"></pxl-text>
 
-              <!-- Bottom: Angle (Blue Scheme), the circle, its center and the radius to the point -->
-              <pxl-circle id="sec2Orbit" x="500" y="400" r="120" fill="none" stroke="#93c5fd" strokewidth="2"></pxl-circle>
+              <!-- Bottom: Orbit (Blue Scheme), the circle, its center and the radius to the point -->
+              <pxl-circle id="sec2Orbit" x="500" y="400" r="100" fill="none" stroke="#93c5fd" strokewidth="2"></pxl-circle>
               <pxl-line x1="500" y1="400" x2="ref.sec2Circle2.x" y2="ref.sec2Circle2.y" stroke="#93c5fd" strokewidth="2"></pxl-line>
               <pxl-circle x="500" y="400" r="6" fill="#60a5fa"></pxl-circle>
               <pxl-circle id="sec2Circle2" r="20" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
-                x="500 + cos(t * 60 * PI / 180) * 120" y="400 + sin(t * 60 * PI / 180) * 120"></pxl-circle>
-              <pxl-text x="490" y="575" text="Angle" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
-              <pxl-text x="510" y="575" text="(${round(ref.sec2Circle2.x)}, ${round(ref.sec2Circle2.y)})" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
+                x="500 + cos(t * 60 * PI / 180) * 100" y="400 + sin(t * 60 * PI / 180) * 100"></pxl-circle>
+              <pxl-text x="490" y="550" text="Orbit" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="550" text="(${round(ref.sec2Circle2.x)}, ${round(ref.sec2Circle2.y)})" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -408,6 +410,117 @@
                 x="lerp(250, 750, 0.5)" y="lerp(500, 400, 0.5)"></pxl-circle>
               <pxl-text x="490" y="570" text="lerp()" size="27" weight="700" fill="#4ade80" font="monospace" align="right"></pxl-text>
               <pxl-text x="510" y="570" text="(${round(ref.sec3Circle3.x)}, ${round(ref.sec3Circle3.y)})" size="27" fill="#86efac" font="monospace" align="left"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 4: CONDITIONS                                             -->
+        <!-- ================================================================= -->
+        <h2>4. Conditions</h2>
+        <p>Comparisons (<code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>, <code>===</code>, <code>!==</code>) give <code>true</code> or <code>false</code>, and <code>&amp;&amp;</code>, <code>||</code> and <code>!</code> combine them. <code>condition ? a : b</code> picks one of two values: <code>fill="t % 4 &lt; 2 ? '#f97316' : '#ffedd5'"</code> is orange for the first 2 seconds of every 4.</p>
+        <p>Text inside an expression is quoted: <code>'#f97316'</code>, <code>'red'</code>. Without quotes it would be read as code.</p>
+        <p>A value with the word <code>return</code> is a code block, written like the body of a JavaScript function: <code>const</code>, <code>if</code> and <code>else</code> work as usual. It reads better than a nested <code>?:</code> when there are more than two cases.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Quotes Inside Quotes</p>
+          <p class="callout-body">The attribute value is in double quotes, so text inside the expression uses single quotes: <code>fill="t &gt; 5 ? 'red' : 'blue'"</code>. Double quotes inside would end the attribute.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Two Cases, orange before the limit --&gt;
+    &lt;pxl-circle x="850" y="100" r="40" stroke="#f97316" strokewidth="4"
+      fill="t % 4 &lt; <mark id="sec4Circle1LimitCode">2</mark> ? '#f97316' : '#ffedd5'"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Bottom: Three Cases, a nested ?: or a code block --&gt;
+    &lt;pxl-circle x="850" y="400" r="40" stroke="#3b82f6" strokewidth="4"
+      fill="<mark id="sec4Circle2FillCode">t % 4 &lt; 1 ? '#dbeafe' : t % 4 &lt; 2 ? '#60a5fa' : '#1d4ed8'</mark>"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4Circle1Tab')">Two Cases</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec4Circle2Tab')">Three Cases</button>
+              </div>
+            </div>
+
+            <!-- Two Cases Tab -->
+            <div class="tab-content active" id="sec4Circle1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Limit (s)</span> <span id="sec4Circle1LimitVal">2</span></label>
+                  <input type="range" min="0.5" max="3.5" step="0.5" value="2" autocomplete="off"
+                    oninput="document.getElementById('sec4Circle1').setAttribute('fill', 't % 4 &lt; ' + this.value + ' ? \'#f97316\' : \'#ffedd5\''); document.getElementById('sec4Range').setAttribute('x2', 100 + this.value * 150); document.getElementById('sec4Circle1LimitVal').innerText = this.value; document.getElementById('sec4Circle1LimitCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Three Cases Tab -->
+            <div class="tab-content" id="sec4Circle2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Form <span class="indicator-dot"></span></span></label>
+                  <select id="sec4Circle2FillSelect" autocomplete="off" data-mark="sec4Circle2FillCode"
+                    onchange="document.getElementById('sec4Circle2').setAttribute('fill', this.value); document.getElementById('sec4Circle2FillCode').innerText = this.value;">
+                    <option value="t % 4 &lt; 1 ? '#dbeafe' : t % 4 &lt; 2 ? '#60a5fa' : '#1d4ed8'" selected>nested ?:</option>
+                    <option value="const s = t % 4;&#10;        if (s &lt; 1) { return '#dbeafe'; }&#10;        if (s &lt; 2) { return '#60a5fa'; }&#10;        return '#1d4ed8';">code block</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4 Stage -->
+          <pxl-stage id="sec4Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Top: Two Cases (Orange Scheme), the timeline from 0 to 4 s, the part before the limit and the marker at t % 4 -->
+              <pxl-line x1="100" y1="100" x2="700" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line id="sec4Range" x1="100" y1="100" x2="400" y2="100" stroke="#fed7aa" strokewidth="12"></pxl-line>
+              <pxl-line x1="100" y1="88" x2="100" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="250" y1="88" x2="250" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="88" x2="400" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="550" y1="88" x2="550" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="88" x2="700" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="100" y="145" text="0 s" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="250" y="145" text="1 s" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="400" y="145" text="2 s" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="550" y="145" text="3 s" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="700" y="145" text="4 s" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-circle x="100 + (t % 4) * 150" y="100" r="10" fill="#ffffff" stroke="#fb923c" strokewidth="4"></pxl-circle>
+              <pxl-circle id="sec4Circle1" x="850" y="100" r="40" stroke="#f97316" strokewidth="4"
+                fill="t % 4 < 2 ? '#f97316' : '#ffedd5'"></pxl-circle>
+              <pxl-text x="490" y="250" text="Two Cases" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="250" text="t % 4 = ${(t % 4).toFixed(1)}" size="27" fill="#fdba74" font="monospace" align="left"></pxl-text>
+
+              <!-- Bottom: Three Cases (Blue Scheme), the timeline with its three zones and the marker at t % 4 -->
+              <pxl-line x1="100" y1="400" x2="250" y2="400" stroke="#dbeafe" strokewidth="12"></pxl-line>
+              <pxl-line x1="250" y1="400" x2="400" y2="400" stroke="#60a5fa" strokewidth="12"></pxl-line>
+              <pxl-line x1="400" y1="400" x2="700" y2="400" stroke="#1d4ed8" strokewidth="12"></pxl-line>
+              <pxl-line x1="100" y1="388" x2="100" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="250" y1="388" x2="250" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="388" x2="400" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="550" y1="388" x2="550" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="388" x2="700" y2="412" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="100" y="445" text="0 s" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="250" y="445" text="1 s" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="400" y="445" text="2 s" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="550" y="445" text="3 s" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="700" y="445" text="4 s" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-circle x="100 + (t % 4) * 150" y="400" r="10" fill="#ffffff" stroke="#60a5fa" strokewidth="4"></pxl-circle>
+              <pxl-circle id="sec4Circle2" x="850" y="400" r="40" stroke="#3b82f6" strokewidth="4"
+                fill="t % 4 < 1 ? '#dbeafe' : t % 4 < 2 ? '#60a5fa' : '#1d4ed8'"></pxl-circle>
+              <pxl-text x="490" y="550" text="Three Cases" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="550" text="t % 4 = ${(t % 4).toFixed(1)}" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
