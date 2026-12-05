@@ -97,23 +97,30 @@ pxl.defineShape('pxl-star', pxl.Star);</code></pre>
           <div class="demo-controls">
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1StarTab')">Star</button>
+              </div>
             </div>
-            <div class="playground-sliders">
-              <div class="control-group">
-                <label><span>Points <span class="indicator-dot"></span></span> <span id="sec1StarPointsVal">5</span></label>
-                <input type="range" min="3" max="12" step="1" value="5" autocomplete="off"
-                  oninput="document.getElementById('sec1Star').setAttribute('points', this.value); document.getElementById('sec1StarPointsVal').innerText = this.value; document.getElementById('sec1StarPointsCode').innerText = this.value;">
-              </div>
-              <div class="control-group">
-                <label><span>Inner Radius</span> <span id="sec1StarIrVal">80</span></label>
-                <input type="range" min="20" max="200" step="10" value="80" autocomplete="off"
-                  oninput="document.getElementById('sec1Star').setAttribute('ir', this.value); document.getElementById('sec1StarIrVal').innerText = this.value; document.getElementById('sec1StarIrCode').innerText = this.value;">
-              </div>
-              <div class="control-group">
-                <label><span>Fill</span></label>
-                <div class="toggle-group">
-                  <button class="toggle-btn active" onclick="document.getElementById('sec1Star').setAttribute('fill', '#ffedd566'); pxlDocs.updateToggle(this, null, 'sec1StarFillCode', '#ffedd566');">color</button>
-                  <button class="toggle-btn" onclick="document.getElementById('sec1Star').setAttribute('fill', &quot;radial(['farthest-side'], ['#fff7ed', '#fdba74'])&quot;); pxlDocs.updateToggle(this, null, 'sec1StarFillCode', &quot;radial(['farthest-side'], ['#fff7ed', '#fdba74'])&quot;);">gradient</button>
+
+            <!-- Star Tab -->
+            <div class="tab-content active" id="sec1StarTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Points <span class="indicator-dot"></span></span> <span id="sec1StarPointsVal">5</span></label>
+                  <input type="range" min="3" max="12" step="1" value="5" autocomplete="off"
+                    oninput="document.getElementById('sec1Star').setAttribute('points', this.value); document.getElementById('sec1StarPointsVal').innerText = this.value; document.getElementById('sec1StarPointsCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Inner Radius</span> <span id="sec1StarIrVal">80</span></label>
+                  <input type="range" min="20" max="200" step="10" value="80" autocomplete="off"
+                    oninput="document.getElementById('sec1Star').setAttribute('ir', this.value); document.getElementById('sec1StarIrVal').innerText = this.value; document.getElementById('sec1StarIrCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Fill</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec1Star').setAttribute('fill', '#ffedd566'); pxlDocs.updateToggle(this, null, 'sec1StarFillCode', '#ffedd566');">color</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec1Star').setAttribute('fill', &quot;radial(['farthest-side'], ['#fff7ed', '#fdba74'])&quot;); pxlDocs.updateToggle(this, null, 'sec1StarFillCode', &quot;radial(['farthest-side'], ['#fff7ed', '#fdba74'])&quot;);">gradient</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -166,17 +173,31 @@ pxl.defineShape('pxl-star', pxl.Star);</code></pre>
           <div class="demo-controls">
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
-            </div>
-            <div class="playground-sliders">
-              <div class="control-group">
-                <label><span>Points</span> <span id="sec2Star1PointsVal">5</span></label>
-                <input type="range" min="3" max="12" step="1" value="5" autocomplete="off" data-mark="sec2Star1PointsCode, sec2Star2PointsCode"
-                  oninput="document.getElementById('sec2Star1').setAttribute('points', this.value); document.getElementById('sec2Star1PointsVal').innerText = this.value; document.getElementById('sec2Star1PointsCode').innerText = this.value;">
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2Star1Tab')">Star</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2Star2Tab')">Copy</button>
               </div>
-              <div class="control-group">
-                <label><span>Spin (°/s)</span> <span id="sec2Star2RotateVal">30</span></label>
-                <input type="range" min="-90" max="90" step="10" value="30" autocomplete="off"
-                  oninput="document.getElementById('sec2Star2').setAttribute('rotate', 't * ' + this.value); document.getElementById('sec2Star2RotateVal').innerText = this.value; document.getElementById('sec2Star2RotateCode').innerText = this.value;">
+            </div>
+
+            <!-- Star Tab -->
+            <div class="tab-content active" id="sec2Star1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Points</span> <span id="sec2Star1PointsVal">5</span></label>
+                  <input type="range" min="3" max="12" step="1" value="5" autocomplete="off" data-mark="sec2Star1PointsCode, sec2Star2PointsCode"
+                    oninput="document.getElementById('sec2Star1').setAttribute('points', this.value); document.getElementById('sec2Star1PointsVal').innerText = this.value; document.getElementById('sec2Star1PointsCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Copy Tab -->
+            <div class="tab-content" id="sec2Star2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Spin (°/s)</span> <span id="sec2Star2RotateVal">30</span></label>
+                  <input type="range" min="-90" max="90" step="10" value="30" autocomplete="off"
+                    oninput="document.getElementById('sec2Star2').setAttribute('rotate', 't * ' + this.value); document.getElementById('sec2Star2RotateVal').innerText = this.value; document.getElementById('sec2Star2RotateCode').innerText = this.value;">
+                </div>
               </div>
             </div>
           </div>
@@ -286,18 +307,25 @@ pxl.defineShape('pxl-gauge', pxl.Gauge);</code></pre>
           <div class="demo-controls">
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
-            </div>
-            <div class="playground-sliders">
-              <div class="control-group">
-                <label><span>Value</span> <span id="sec3GaugeValueVal">0.6</span></label>
-                <input type="range" min="0" max="1" step="0.05" value="0.6" autocomplete="off"
-                  oninput="document.getElementById('sec3Gauge').setAttribute('value', this.value); document.getElementById('sec3GaugeValueVal').innerText = this.value; document.getElementById('sec3GaugeValueCode').innerText = this.value;">
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3GaugeTab')">Gauge</button>
               </div>
-              <div class="control-group">
-                <label><span>Ticks <span class="indicator-dot"></span></span></label>
-                <div class="toggle-group">
-                  <button class="toggle-btn" onclick="document.getElementById('sec3Gauge').removeAttribute('ticks'); pxlDocs.updateToggle(this, null, 'sec3GaugeTicksCode', '');">removed</button>
-                  <button class="toggle-btn active" onclick="document.getElementById('sec3Gauge').setAttribute('ticks', ''); pxlDocs.updateToggle(this, null, 'sec3GaugeTicksCode', 'ticks');">bare</button>
+            </div>
+
+            <!-- Gauge Tab -->
+            <div class="tab-content active" id="sec3GaugeTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Value</span> <span id="sec3GaugeValueVal">0.6</span></label>
+                  <input type="range" min="0" max="1" step="0.05" value="0.6" autocomplete="off"
+                    oninput="document.getElementById('sec3Gauge').setAttribute('value', this.value); document.getElementById('sec3GaugeValueVal').innerText = this.value; document.getElementById('sec3GaugeValueCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Ticks <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec3Gauge').removeAttribute('ticks'); pxlDocs.updateToggle(this, null, 'sec3GaugeTicksCode', '');">removed</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec3Gauge').setAttribute('ticks', ''); pxlDocs.updateToggle(this, null, 'sec3GaugeTicksCode', 'ticks');">bare</button>
+                  </div>
                 </div>
               </div>
             </div>
