@@ -7,8 +7,11 @@ pxl._frame = 0;
 pxl.SLEEP_MARGIN = 1 / 60;
 
 // The most a gap between two frames that the stage didn't plan (out of view, a hidden tab, display: none, a long
-// task) adds to its clock, in seconds (Stage._frameCallback). Pages below 4 fps run slower instead of jumping.
+// task) adds to its clock, in seconds (Stage._frameCallback)
 pxl.MAX_CLOCK_GAP = 0.25;
+// A steady slow frame rate is no pause (a throttled or not yet shown window, a busy start: browsers often deliver
+// 1 fps): a gap also counts up to twice the unplanned part of the gap before it, at most this many seconds
+pxl.MAX_SLOW_FRAME = 1;
 
 // Every connected stage, in no particular order: a stage joins on connect and leaves on disconnect. Read by
 // pxl.wakeReaders(), pxl.fontsArrived() and pxl.perf's timer.
@@ -114,18 +117,21 @@ pxl.Stage = class Stage extends HTMLElement {
     this._isFirstAfterPublish = false;
 
     // The stage clock, t of every expression: seconds since the stage's first draw, advanced by each frame by the real
-    // time since the previous one. A gap the stage didn't plan counts at most pxl.MAX_CLOCK_GAP, the sleep it planned
-    // (render()) in full. No observers or events: whatever stopped the frames only shows as a gap
+    // time since the previous one. A gap the stage didn't plan counts at most pxl.MAX_CLOCK_GAP, or as much as a
+    // steady slow rate needs (pxl.MAX_SLOW_FRAME); the sleep it planned (render()) counts in full. No observers or events: whatever stopped the frames only shows as a gap
     // (design/done/2026-12-04_stage_clock_plan.md).
     this._clock = 0;
     this._lastFrameTime = -1; // the timestamp (ms) of the last frame, -1 before the first
     this._plannedWait = 0; // seconds until the wake-up the last render() planned, 0 when it planned none
+    this._lastSlowness = 0; // seconds by which the last gap exceeded the planned wait
     this._frameCallback = (now) => {
       this._isUpdatePending = false;
       // Never negative: a frame's timestamp is when the frame began, which can be earlier than a time read before it
       const gap = this._lastFrameTime < 0 ? 0 : Math.max(0, now - this._lastFrameTime) / 1000;
       if (now > this._lastFrameTime) this._lastFrameTime = now;
-      this._clock += Math.min(gap, this._plannedWait + pxl.MAX_CLOCK_GAP);
+      const allowed = Math.max(pxl.MAX_CLOCK_GAP, Math.min(2 * this._lastSlowness, pxl.MAX_SLOW_FRAME));
+      this._clock += Math.min(gap, this._plannedWait + allowed);
+      this._lastSlowness = Math.max(0, gap - this._plannedWait);
       this.render();
     };
     // Sleeping until a throttled layer's window (render()): the timer, 0 when none

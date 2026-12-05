@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~79KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~80KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -91,7 +91,7 @@ Text with digits next to operators, parentheses or brackets looks like code (`la
 
 ### 3.4 Time Drivers
 
-`t` is the **stage's** time in **seconds**: 0 at the stage's first draw, then the real time between its frames. A stage plays while it is on screen, like an autoplaying video: a gap it didn't plan (out of view, a hidden tab, `display: none`, a long task) adds at most 0.25 s, so an intro (`w="clamp(t * 200, 0, 800)"`) plays when the stage is seen, also a stage below the fold or mounted later. Each stage has its own `t`. Below 4 fps animations run slower instead of jumping. `t` is for motion; clocks and countdowns that must keep real time use `time()` (a countdown `60 - t` stops while the stage is out of view). Design: `design/done/2026-12-04_stage_clock_plan.md`.
+`t` is the **stage's** time in **seconds**: 0 at the stage's first draw, then the real time between its frames. A stage plays while it is on screen, like an autoplaying video: a gap it didn't plan (out of view, a hidden tab, `display: none`, a long task) adds at most 0.25 s, so an intro (`w="clamp(t * 200, 0, 800)"`) plays when the stage is seen, also a stage below the fold or mounted later. Each stage has its own `t`. A steady slow frame rate is no pause: a throttled window at 1 fps or a heavy page keeps the speed of its motion (a gap counts in full up to 1 s when the one before it was slow too). `t` is for motion; clocks and countdowns that must keep real time use `time()` (a countdown `60 - t` stops while the stage is out of view). Design: `design/done/2026-12-04_stage_clock_plan.md`.
 
 Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale, add to offset (`r="30 + wave(2) * 70"`, `fill="hsl(loop(5) * 360, 80, 50)"`).
 

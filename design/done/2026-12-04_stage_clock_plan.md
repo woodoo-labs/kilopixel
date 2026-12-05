@@ -113,4 +113,6 @@ To know, not to fix:
 
 ## 9. Built (2026-12-04)
 
-As planned, in `src/elements/stage.js`: `render()` without an argument draws at the stage clock, so the frame, the resize draw and the test helpers need no time of their own. The constant is `pxl.MAX_CLOCK_GAP`. Tests: section "Stage clock" in `tests/index.html`. Left: the Animation page (release plan C3) explains `t` and the rule of §8.
+As planned, in `src/elements/stage.js`: `render()` without an argument draws at the stage clock, so the frame, the resize draw and the test helpers need no time of their own. The constant is `pxl.MAX_CLOCK_GAP`.
+
+**Changed 2026-12-05: a steady slow rate is no pause.** On a first start the user saw animations in slow motion: a browser that delivers frames at 1 fps (a window not shown yet, a throttled pane) made every 1 s gap count 0.25 s, a quarter of the speed (the "below 4 fps" case of §4, which turned out to be common). A gap now also counts up to twice the unplanned part of the gap before it, at most 1 s (`pxl.MAX_SLOW_FRAME`): the first slow frame after normal ones is still a pause, the next ones keep full speed. A pause right after a slow frame adds up to 1 s instead of 0.25 s. Tests: section "Stage clock" in `tests/index.html`. Left: the Animation page (release plan C3) explains `t` and the rule of §8.

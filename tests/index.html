@@ -3724,6 +3724,23 @@
         scExpectX(35, '100 ms after the latest timestamp');
       }));
 
+    test('stage clock: a steady 1 fps (a throttled window) runs at full speed after its first slow frame; a pause after it adds at most 1 s', () =>
+      withStage(SC_STAGE, (stage) => {
+        const base = performance.now();
+        stage._frameCallback(base);
+        stage._frameCallback(base + 16);
+        stage._frameCallback(base + 1016); // after 60 fps: counted as a pause
+        scExpectX(26.6, 'the first slow frame');
+        stage._frameCallback(base + 2016);
+        stage._frameCallback(base + 3016);
+        scExpectX(226.6, 'two more frames at 1 fps');
+        stage._frameCallback(base + 63016); // hidden for 60 s while at 1 fps
+        scExpectX(326.6, 'a pause of 60 s after 1 fps');
+        stage._frameCallback(base + 63032);
+        stage._frameCallback(base + 73032); // the next pause after 60 fps again
+        scExpectX(353.2, 'a pause of 10 s after a normal frame');
+      }));
+
     test('stage clock: the sleep of a throttled layer (maxfps) counts in full, a longer gap at most 0.25 s more', () =>
       withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer maxfps="1">
         <pxl-circle id="scBall" x="t * 100" r="5"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
