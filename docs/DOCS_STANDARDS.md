@@ -5,6 +5,7 @@ Rules for the pages in `docs/`, so every page looks and works the same way. The 
 ## 1. Page Structure
 
 * **Title:** `<title>[Page Name] | Kilopixel</title>`, page name first so browser tabs stay readable. Plain names (`Circle | Kilopixel`): no suffix like "Documentation", no HTML tags or entities.
+* **Page names** (sidebar link, `<h1>`, `<title>`): singular for a page about one element or attribute (`Circle`, `Mask`, `Shadow`), plural for a group of attributes or a topic (`Caps & Joins`, `Expressions`, `Events`). Sidebar section titles are categories and plural (`Shapes & Paths`).
 * **Scripts in `<head>`:** `js/layout.js`, `js/docs.js`, `js/pxl.min.js`, plus `js/api-tabs.js` on pages with an API reference table. Custom elements then upgrade while the page is parsed (no layout shift), and `pxlDocs` is ready for inline handlers.
 * **Scripts at the end of `<body>`:** Prism and its `keep-markup` plugin, after all content. Without `keep-markup`, Prism strips the `<mark>` tags and live code stops updating. Only a page script (Tier 3, §4) may follow them.
   ```html
