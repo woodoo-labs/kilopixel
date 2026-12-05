@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Fill &amp; Color | Kilopixel</title>
-  <meta name="description" content="Master fill and color models in Kilopixel: named colors, hex codes, RGB/RGBA, HSL/HSLA, alpha channels, and declarative fill styling for HTML5 canvas shapes.">
+  <meta name="description" content="Master fill and color models in Kilopixel: named colors, hex colors, RGB/RGBA, HSL/HSLA, alpha channels, and declarative fill styling for HTML5 canvas shapes.">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/docs.css">
   
@@ -32,7 +32,7 @@
     <main class="docs-content">
       <div class="docs-inner">
         <h1>Fill &amp; Color</h1>
-        <p class="lead">The <code>fill</code> and <code>stroke</code> of every shape accept CSS named colors, hex codes, and the color functions <code>rgb()</code>, <code>rgba()</code>, <code>hsl()</code>, and <code>hsla()</code>. The color functions take numbers, so each channel can be animated or follow a variable.</p>
+        <p class="lead">The <code>fill</code> and <code>stroke</code> of every shape accept named colors, hex colors, and the color functions <code>rgb()</code>, <code>rgba()</code>, <code>hsl()</code>, and <code>hsla()</code>. The color functions take numbers, so each channel can be animated or follow a variable.</p>
 
         <div class="callout-info">
           <p class="callout-title">Fills, Strokes &amp; Gradients</p>
@@ -41,11 +41,11 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 1: NAMED COLORS & HEX CODES -->
+        <!-- SECTION 1: NAMED & HEX COLORS -->
         <!-- ================================================================= -->
-        <h2>1. Named Colors &amp; Hex Codes</h2>
+        <h2>1. Named &amp; Hex Colors</h2>
         <p>In Kilopixel, you can use any valid CSS color keyword (like <code>dodgerblue</code> or <code>transparent</code>) or hexadecimal code (like <code>#ef4444</code>) for the <code>fill</code> and <code>stroke</code> attributes.</p>
-        <p>In addition to standard 6-digit hex codes and 3-digit shorthand (<code>#f00</code>), Kilopixel also accepts 8-digit hexadecimal colors (<code>#rrggbbaa</code>). The final two digits represent the alpha channel (e.g. <code>#fbbf24aa</code>), creating translucent fills that blend with underlying shapes.</p>
+        <p>In addition to standard 6-digit hex colors and 3-digit shorthand (<code>#f00</code>), Kilopixel also accepts 8-digit hexadecimal colors (<code>#rrggbbaa</code>). The final two digits represent the alpha channel (e.g. <code>#fbbf24aa</code>), creating translucent fills that blend with underlying shapes.</p>
         
         <div class="callout-info">
           <p class="callout-body"><strong>Stacking Order (Z-Index):</strong> Elements are drawn strictly in the order they appear in the HTML. The last element in the markup is drawn on top of the others.</p>
@@ -53,7 +53,7 @@
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Circle 1, hex code --&gt;
+    &lt;!-- Circle 1, hex color --&gt;
     &lt;pxl-circle stroke="#991b1b" strokewidth="10"
       x="<mark id="sec1Circle1XCode">500</mark>" y="<mark id="sec1Circle1YCode">230</mark>" r="<mark id="sec1Circle1RCode">140</mark>"
       fill="<mark id="sec1Circle1FillCode">#ef4444</mark>"&gt;
