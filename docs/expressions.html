@@ -162,26 +162,27 @@
         <!-- SECTION 2: MATH WITHOUT MATH.                                     -->
         <!-- ================================================================= -->
         <h2>2. Math Without <code>Math.</code></h2>
-        <p>Every function and constant of JavaScript's <code>Math</code> works without the <code>Math.</code> prefix: <code>sin(t)</code>, <code>max(a, b)</code>, <code>round(x)</code>, <code>PI</code>, <code>random()</code>. <code>Math.sin(t)</code> works too; these docs use the short form.</p>
-        <p><code>sin()</code> and <code>cos()</code> swing between -1 and 1. Multiply to set how far a value moves, and add a number to set where: <code>260 + sin(t) * 130</code> moves between 130 and 390. Together, <code>cos()</code> for <code>x</code> and <code>sin()</code> for <code>y</code> move a shape on a circle.</p>
+        <p>Every function and constant of JavaScript's <code>Math</code> works without the <code>Math.</code> prefix: <code>sin(a)</code>, <code>max(a, b)</code>, <code>round(x)</code>, <code>PI</code>, <code>random()</code>. <code>Math.sin(a)</code> works too; these docs use the short form.</p>
+        <p><code>round()</code>, <code>floor()</code> and <code>ceil()</code> snap a value to whole numbers, and with a division and a multiplication to any grid: <code>round(430 / 100) * 100</code> is 400. <code>floor()</code> always goes down, <code>ceil()</code> always up.</p>
+        <p><code>cos()</code> and <code>sin()</code> give the point on a circle at an angle: <code>cos()</code> for <code>x</code>, <code>sin()</code> for <code>y</code>, both multiplied by the radius and added to the center. The angle grows clockwise, because <code>y</code> points down.</p>
         <p><code>random()</code> in an expression without <code>t</code> is evaluated once per element: every copy of <code>x="random() * 1000"</code> gets its own place, and keeps it.</p>
 
         <div class="callout-info">
           <p class="callout-title">Radians and Degrees</p>
-          <p class="callout-body"><code>sin()</code>, <code>cos()</code>, <code>atan2()</code> and the other angle functions work in radians: a full turn is <code>2 * PI</code>. Kilopixel's own angles (<code>rotate</code>, <code>skewx</code>, <code>skewy</code>, gradient angles) are in degrees. Convert with <code>* 180 / PI</code> and <code>* PI / 180</code>.</p>
+          <p class="callout-body"><code>sin()</code>, <code>cos()</code>, <code>atan2()</code> and the other angle functions work in radians: a full turn is <code>2 * PI</code>. Kilopixel's own angles (<code>rotate</code>, <code>skewx</code>, <code>skewy</code>, gradient angles) are in degrees. Convert with <code>* 180 / PI</code> and <code>* PI / 180</code>, as the angle below does.</p>
         </div>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Left: One Function, up and down --&gt;
-    &lt;pxl-circle r="25" fill="#ffedd566" stroke="#f97316" strokewidth="4"
-      x="300" y="260 + <mark id="sec2Circle1YCode">sin(t)</mark> * 130"&gt;
+    &lt;!-- Top: Snap, to a grid of 100 --&gt;
+    &lt;pxl-circle r="20" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      x="<mark id="sec2Circle1FunctionCode">round</mark>(<mark id="sec2Circle1ValueCode">430</mark> / 100) * 100" y="80"&gt;
     &lt;/pxl-circle&gt;
 
-    &lt;!-- Right: Two Together, on a circle --&gt;
-    &lt;pxl-circle r="25" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
-      x="700 + cos(<mark id="sec2Circle2XCode">t</mark>) * 130" y="260 + sin(<mark id="sec2Circle2YCode">t</mark>) * 130"&gt;
+    &lt;!-- Bottom: Angle, a point on a circle --&gt;
+    &lt;pxl-circle r="20" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      x="500 + cos(<mark id="sec2Circle2XCode">60</mark> * PI / 180) * 120" y="370 + sin(<mark id="sec2Circle2YCode">60</mark> * PI / 180) * 120"&gt;
     &lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -191,43 +192,38 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2Circle1Tab')">One Function</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2Circle2Tab')">Two Together</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2Circle1Tab')">Snap</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2Circle2Tab')">Angle</button>
               </div>
             </div>
 
-            <!-- One Function Tab -->
+            <!-- Snap Tab -->
             <div class="tab-content active" id="sec2Circle1Tab">
               <div class="playground-sliders">
                 <div class="control-group">
+                  <label><span>Value</span> <span id="sec2Circle1ValueVal">430</span></label>
+                  <input type="range" id="sec2Circle1ValueInput" min="100" max="900" step="10" value="430" autocomplete="off"
+                    oninput="const f = document.getElementById('sec2Circle1FunctionSelect').value; document.getElementById('sec2Circle1').setAttribute('x', f + '(' + this.value + ' / 100) * 100'); document.getElementById('sec2Ghost').setAttribute('x', this.value); document.getElementById('sec2Circle1ValueVal').innerText = this.value; document.getElementById('sec2Circle1ValueCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
                   <label><span>Function <span class="indicator-dot"></span></span></label>
-                  <select id="sec2Circle1YSelect" autocomplete="off" data-mark="sec2Circle1YCode"
-                    onchange="document.getElementById('sec2Circle1').setAttribute('y', '260 + ' + this.value + ' * 130'); document.getElementById('sec2Circle1YCode').innerText = this.value;">
-                    <optgroup label="Smooth">
-                      <option value="sin(t)" selected>sin(t)</option>
-                      <option value="-abs(sin(t))">-abs(sin(t))</option>
-                    </optgroup>
-                    <optgroup label="Steps">
-                      <option value="round(sin(t))">round(sin(t))</option>
-                      <option value="sign(sin(t))">sign(sin(t))</option>
-                    </optgroup>
+                  <select id="sec2Circle1FunctionSelect" autocomplete="off" data-mark="sec2Circle1FunctionCode"
+                    onchange="const v = document.getElementById('sec2Circle1ValueInput').value; document.getElementById('sec2Circle1').setAttribute('x', this.value + '(' + v + ' / 100) * 100'); document.getElementById('sec2Circle1FunctionCode').innerText = this.value;">
+                    <option value="round" selected>round</option>
+                    <option value="floor">floor</option>
+                    <option value="ceil">ceil</option>
                   </select>
                 </div>
               </div>
             </div>
 
-            <!-- Two Together Tab -->
+            <!-- Angle Tab -->
             <div class="tab-content" id="sec2Circle2Tab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Angle</span></label>
-                  <select id="sec2Circle2AngleSelect" autocomplete="off" data-mark="sec2Circle2XCode, sec2Circle2YCode"
-                    onchange="const c = document.getElementById('sec2Circle2'); c.setAttribute('x', '700 + cos(' + this.value + ') * 130'); c.setAttribute('y', '260 + sin(' + this.value + ') * 130'); document.getElementById('sec2Circle2XCode').innerText = this.value; document.getElementById('sec2Circle2YCode').innerText = this.value;">
-                    <option value="t" selected>t</option>
-                    <option value="t * 2">t * 2</option>
-                    <option value="t * PI">t * PI</option>
-                    <option value="-t">-t</option>
-                  </select>
+                  <label><span>Angle (°)</span> <span id="sec2Circle2AngleVal">60</span></label>
+                  <input type="range" min="0" max="360" step="5" value="60" autocomplete="off" data-mark="sec2Circle2XCode, sec2Circle2YCode"
+                    oninput="const c = document.getElementById('sec2Circle2'); c.setAttribute('x', '500 + cos(' + this.value + ' * PI / 180) * 120'); c.setAttribute('y', '370 + sin(' + this.value + ' * PI / 180) * 120'); document.getElementById('sec2Circle2AngleVal').innerText = this.value; document.getElementById('sec2Circle2XCode').innerText = this.value; document.getElementById('sec2Circle2YCode').innerText = this.value;">
                 </div>
               </div>
             </div>
@@ -238,20 +234,162 @@
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-              <!-- Left: One Function (Orange Scheme) -->
-              <pxl-line x1="300" y1="130" x2="300" y2="390" stroke="#fdba74" strokewidth="2"></pxl-line>
-              <pxl-circle id="sec2Circle1" r="25" fill="#ffedd566" stroke="#f97316" strokewidth="4"
-                x="300" y="260 + sin(t) * 130"></pxl-circle>
-              <pxl-text x="300" y="460" text="One Function" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
-              <pxl-text x="300" y="505" text="y = ${round(ref.sec2Circle1.y)}" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <!-- Top: Snap (Orange Scheme), the grid ticks and the raw value as a ghost -->
+              <pxl-line x1="100" y1="80" x2="900" y2="80" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="100" y1="60" x2="100" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="60" x2="200" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="60" x2="300" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="60" x2="400" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="60" x2="500" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="600" y1="60" x2="600" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="60" x2="700" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="60" x2="800" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="60" x2="900" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="100" y="135" text="100" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="300" y="135" text="300" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="500" y="135" text="500" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="700" y="135" text="700" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="900" y="135" text="900" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-circle id="sec2Ghost" x="430" y="80" r="20" fill="none" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-circle id="sec2Circle1" r="20" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+                x="round(430 / 100) * 100" y="80"></pxl-circle>
+              <pxl-text x="490" y="190" text="Snap" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="190" text="x = ${round(ref.sec2Circle1.x)}" size="27" fill="#fdba74" font="monospace" align="left"></pxl-text>
 
-              <!-- Right: Two Together (Blue Scheme) -->
-              <pxl-circle x="700" y="260" r="130" fill="none" stroke="#93c5fd" strokewidth="2"></pxl-circle>
-              <pxl-circle x="700" y="260" r="6" fill="#60a5fa"></pxl-circle>
-              <pxl-circle id="sec2Circle2" r="25" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
-                x="700 + cos(t) * 130" y="260 + sin(t) * 130"></pxl-circle>
-              <pxl-text x="700" y="460" text="Two Together" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
-              <pxl-text x="700" y="505" text="x = ${round(ref.sec2Circle2.x)}, y = ${round(ref.sec2Circle2.y)}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <!-- Bottom: Angle (Blue Scheme), the circle, its center and the radius to the point -->
+              <pxl-circle x="500" y="370" r="120" fill="none" stroke="#93c5fd" strokewidth="2"></pxl-circle>
+              <pxl-line x1="500" y1="370" x2="ref.sec2Circle2.x" y2="ref.sec2Circle2.y" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-circle x="500" y="370" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle id="sec2Circle2" r="20" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+                x="500 + cos(60 * PI / 180) * 120" y="370 + sin(60 * PI / 180) * 120"></pxl-circle>
+              <pxl-text x="490" y="560" text="Angle" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="560" text="(${round(ref.sec2Circle2.x)}, ${round(ref.sec2Circle2.y)})" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: HELPERS                                                -->
+        <!-- ================================================================= -->
+        <h2>3. Helpers</h2>
+        <p>Kilopixel adds three helpers that JavaScript's <code>Math</code> doesn't have. They work with ranges and positions:</p>
+        <ul>
+          <li><strong>Clamp:</strong> <code>clamp(v, low, high)</code> keeps a value between two limits, such as the walls of a box.</li>
+          <li><strong>Map:</strong> <code>map(v, inMin, inMax, outMin, outMax)</code> converts a value from one range to another: <code>map(40, 0, 100, 250, 750)</code> places 40 of 100 on a scale from 250 to 750, at 450. A reversed output range counts down.</li>
+          <li><strong>Lerp:</strong> <code>lerp(a, b, f)</code> is the value a fraction <code>f</code> of the way from <code>a</code> to <code>b</code>: 0 gives <code>a</code>, 1 gives <code>b</code>, 0.5 the middle. With one <code>lerp()</code> for <code>x</code> and one for <code>y</code>, it finds a point between two points.</li>
+        </ul>
+        <p>In the demo, a slider writes the input value into the expression. In a real scene the input usually comes from somewhere else, such as the pointer or another element; references, later on this page, show how.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Only clamp() Stops</p>
+          <p class="callout-body"><code>map()</code> and <code>lerp()</code> don't stop at the ends of their ranges: a value outside the input range gives a result outside the output range, and <code>lerp(250, 750, -0.25)</code> is 125. To stop at the ends, wrap the result in <code>clamp()</code>.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: clamp(), stays between 300 and 700 --&gt;
+    &lt;pxl-circle r="25" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      x="clamp(<mark id="sec3Circle1XCode">600</mark>, 300, 700)" y="70"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Middle: map(), 0 to 100 on a scale from 250 to 750 --&gt;
+    &lt;pxl-circle r="20" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      x="map(<mark id="sec3Circle2XCode">40</mark>, 0, 100, 250, 750)" y="250"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Bottom: lerp(), between two points --&gt;
+    &lt;pxl-circle r="20" fill="#dcfce766" stroke="#22c55e" strokewidth="4"
+      x="lerp(250, 750, <mark id="sec3Circle3XCode">0.5</mark>)" y="lerp(500, 420, <mark id="sec3Circle3YCode">0.5</mark>)"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3Circle1Tab')">clamp()</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3Circle2Tab')">map()</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3Circle3Tab')">lerp()</button>
+              </div>
+            </div>
+
+            <!-- clamp() Tab -->
+            <div class="tab-content active" id="sec3Circle1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Value <span class="indicator-dot"></span></span> <span id="sec3Circle1XVal">600</span></label>
+                  <input type="range" min="100" max="900" step="10" value="600" autocomplete="off"
+                    oninput="document.getElementById('sec3Circle1').setAttribute('x', 'clamp(' + this.value + ', 300, 700)'); document.getElementById('sec3Ghost').setAttribute('x', this.value); document.getElementById('sec3Circle1XVal').innerText = this.value; document.getElementById('sec3Circle1XCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- map() Tab -->
+            <div class="tab-content" id="sec3Circle2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Value</span> <span id="sec3Circle2XVal">40</span></label>
+                  <input type="range" min="-20" max="120" step="5" value="40" autocomplete="off"
+                    oninput="document.getElementById('sec3Circle2').setAttribute('x', 'map(' + this.value + ', 0, 100, 250, 750)'); document.getElementById('sec3Circle2XVal').innerText = this.value; document.getElementById('sec3Circle2XCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- lerp() Tab -->
+            <div class="tab-content" id="sec3Circle3Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Fraction</span> <span id="sec3Circle3FVal">0.5</span></label>
+                  <input type="range" min="-0.25" max="1.25" step="0.05" value="0.5" autocomplete="off" data-mark="sec3Circle3XCode, sec3Circle3YCode"
+                    oninput="const c = document.getElementById('sec3Circle3'); c.setAttribute('x', 'lerp(250, 750, ' + this.value + ')'); c.setAttribute('y', 'lerp(500, 420, ' + this.value + ')'); document.getElementById('sec3Circle3FVal').innerText = this.value; document.getElementById('sec3Circle3XCode').innerText = this.value; document.getElementById('sec3Circle3YCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3 Stage -->
+          <pxl-stage id="sec3Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Top: clamp() (Orange Scheme), the walls and the unclamped ghost -->
+              <pxl-line x1="300" y1="30" x2="300" y2="110" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="30" x2="700" y2="110" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-circle id="sec3Ghost" x="600" y="70" r="25" fill="none" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-circle id="sec3Circle1" r="25" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+                x="clamp(600, 300, 700)" y="70"></pxl-circle>
+              <pxl-text x="490" y="150" text="clamp()" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="150" text="x = ${round(ref.sec3Circle1.x)}" size="27" fill="#fdba74" font="monospace" align="left"></pxl-text>
+
+              <!-- Middle: map() (Blue Scheme), the scale from 0 to 100 -->
+              <pxl-line x1="250" y1="250" x2="750" y2="250" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="250" y1="238" x2="250" y2="262" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="375" y1="238" x2="375" y2="262" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="238" x2="500" y2="262" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="625" y1="238" x2="625" y2="262" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="750" y1="238" x2="750" y2="262" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="250" y="295" text="0" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="375" y="295" text="25" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="500" y="295" text="50" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="625" y="295" text="75" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="750" y="295" text="100" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-circle id="sec3Circle2" r="20" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+                x="map(40, 0, 100, 250, 750)" y="250"></pxl-circle>
+              <pxl-text x="490" y="350" text="map()" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="350" text="x = ${round(ref.sec3Circle2.x)}" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
+
+              <!-- Bottom: lerp() (Green Scheme), the line from a to b -->
+              <pxl-line x1="250" y1="500" x2="750" y2="420" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-circle x="250" y="500" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle x="750" y="420" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle id="sec3Circle3" r="20" fill="#dcfce766" stroke="#22c55e" strokewidth="4"
+                x="lerp(250, 750, 0.5)" y="lerp(500, 420, 0.5)"></pxl-circle>
+              <pxl-text x="490" y="570" text="lerp()" size="27" weight="700" fill="#4ade80" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="570" text="(${round(ref.sec3Circle3.x)}, ${round(ref.sec3Circle3.y)})" size="27" fill="#86efac" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
