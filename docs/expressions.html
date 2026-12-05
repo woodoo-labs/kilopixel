@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expressions | Kilopixel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/docs.css">
+
+  <!-- Prism Syntax Highlighting -->
+  <link href="https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-ghcolors.min.css" rel="stylesheet" />
+
+  <!-- Import our custom layout elements and interactive framework -->
+  <script src="js/layout.js"></script>
+  <script src="js/docs.js"></script>
+  <!-- Kilopixel Engine -->
+  <script src="js/pxl.min.js"></script>
+</head>
+<body>
+
+  <!-- Centralized Header -->
+  <docs-header></docs-header>
+
+  <div class="layout-container">
+
+    <!-- Centralized Sidebar -->
+    <docs-sidebar></docs-sidebar>
+
+    <!-- Main Content Area -->
+    <main class="docs-content">
+      <div class="docs-inner">
+        <h1>Expressions</h1>
+        <p class="lead">Every attribute value is a plain value or an expression. Numbers, colors and keywords are used as written. A value with math, a function call, the time <code>t</code> or a reference to another element is a JavaScript expression: Kilopixel evaluates it, and again whenever something it reads changes.</p>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 1: PLAIN VALUES AND EXPRESSIONS                           -->
+        <!-- ================================================================= -->
+        <h2>1. Plain Values and Expressions</h2>
+        <p>Kilopixel reads each value before it draws. Most values are plain and are never compiled:</p>
+        <ul>
+          <li><strong>Numbers:</strong> <code>120</code>, <code>-50</code>, <code>0.5</code>.</li>
+          <li><strong>Colors:</strong> hex colors (<code>#f97316</code>), color names (<code>orange</code>) and CSS color functions with plain numbers (<code>rgb(249, 115, 22)</code>).</li>
+          <li><strong>Keywords:</strong> words such as <code>round</code>, <code>none</code> or <code>top-left</code>.</li>
+        </ul>
+        <p>Everything else is an expression: a value with an operator (<code>60 * 2</code>), a function call (<code>max(80, 120)</code>), the time <code>t</code> or a reference (<code>ref.box.x</code>). An expression needs no special syntax, no braces and no backticks: write it as the attribute value. An expression that never changes is evaluated once; one that uses the time is evaluated in every frame.</p>
+        <p>A plain number is an expression too: Kilopixel only skips compiling it. <code>r="120"</code> and <code>r="60 * 2"</code> draw the same circle. The difference matters for words: <code>fill="red"</code> is the text <code>red</code>, so text inside an expression needs quotes: <code>fill="t &gt; 5 ? 'red' : 'blue'"</code>.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Colors That Change</p>
+          <p class="callout-body">A color that follows the time or another value is an expression too. Write <code>hsl()</code> and <code>rgb()</code> with plain numbers, without <code>%</code> signs: <code>fill="hsl(t * 36, 91, 60)"</code> cycles through the hues. See <a href="fill.html">Fill &amp; Color</a>.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Plain Value, used as written --&gt;
+    &lt;pxl-circle x="300" y="260" r="<mark id="sec1Circle1RCode">120</mark>" fill="<mark id="sec1Circle1FillCode">#f97316</mark>"&gt;&lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Expression, evaluated by Kilopixel --&gt;
+    &lt;pxl-circle x="700" y="260"
+      r="<mark id="sec1Circle2RCode">60 * 2</mark>" fill="<mark id="sec1Circle2FillCode">hsl(217, 91, 60)</mark>"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1Circle1Tab')">Plain Value</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec1Circle2Tab')">Expression</button>
+              </div>
+            </div>
+
+            <!-- Plain Value Tab -->
+            <div class="tab-content active" id="sec1Circle1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Radius</span></label>
+                  <select id="sec1Circle1RSelect" autocomplete="off" data-mark="sec1Circle1RCode"
+                    onchange="document.getElementById('sec1Circle1').setAttribute('r', this.value); document.getElementById('sec1Circle1RCode').innerText = this.value;">
+                    <option value="120" selected>120</option>
+                    <option value="90">90</option>
+                    <option value="60">60</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label><span>Fill <span class="indicator-dot"></span></span></label>
+                  <select id="sec1Circle1FillSelect" autocomplete="off" data-mark="sec1Circle1FillCode"
+                    onchange="document.getElementById('sec1Circle1').setAttribute('fill', this.value); document.getElementById('sec1Circle1FillCode').innerText = this.value;">
+                    <optgroup label="Hex color">
+                      <option value="#f97316" selected>#f97316</option>
+                    </optgroup>
+                    <optgroup label="Color name">
+                      <option value="orange">orange</option>
+                      <option value="darkorange">darkorange</option>
+                    </optgroup>
+                    <optgroup label="CSS color function">
+                      <option value="rgb(249, 115, 22)">rgb(249, 115, 22)</option>
+                    </optgroup>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Expression Tab -->
+            <div class="tab-content" id="sec1Circle2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Radius <span class="indicator-dot"></span></span></label>
+                  <select id="sec1Circle2RSelect" autocomplete="off" data-mark="sec1Circle2RCode"
+                    onchange="document.getElementById('sec1Circle2').setAttribute('r', this.value); document.getElementById('sec1Circle2RCode').innerText = this.value;">
+                    <optgroup label="Evaluated once">
+                      <option value="60 * 2" selected>60 * 2</option>
+                      <option value="max(80, 120)">max(80, 120)</option>
+                      <option value="sqrt(10000)">sqrt(10000)</option>
+                    </optgroup>
+                    <optgroup label="Evaluated every frame">
+                      <option value="80 + sin(t * 2) * 40">80 + sin(t * 2) * 40</option>
+                    </optgroup>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label><span>Fill</span></label>
+                  <select id="sec1Circle2FillSelect" autocomplete="off" data-mark="sec1Circle2FillCode"
+                    onchange="document.getElementById('sec1Circle2').setAttribute('fill', this.value); document.getElementById('sec1Circle2FillCode').innerText = this.value;">
+                    <optgroup label="Evaluated once">
+                      <option value="hsl(217, 91, 60)" selected>hsl(217, 91, 60)</option>
+                      <option value="hsl(200 + 70, 91, 60)">hsl(200 + 70, 91, 60)</option>
+                    </optgroup>
+                    <optgroup label="Evaluated every frame">
+                      <option value="hsl(t * 36, 91, 60)">hsl(t * 36, 91, 60)</option>
+                    </optgroup>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 1 Stage -->
+          <pxl-stage id="sec1Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: Plain Value (Orange Scheme) -->
+              <pxl-circle id="sec1Circle1" x="300" y="260" r="120" fill="#f97316"></pxl-circle>
+              <pxl-text x="300" y="460" text="Plain Value" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="300" y="505" text="r = ${ref.sec1Circle1.r}" size="27" fill="#fdba74" font="monospace"></pxl-text>
+
+              <!-- Right: Expression (Blue Scheme) -->
+              <pxl-circle id="sec1Circle2" x="700" y="260" r="60 * 2" fill="hsl(217, 91, 60)"></pxl-circle>
+              <pxl-text x="700" y="460" text="Expression" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="700" y="505" text="r = ${round(ref.sec1Circle2.r)}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Prism Syntax Highlighting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
+</body>
+</html>
