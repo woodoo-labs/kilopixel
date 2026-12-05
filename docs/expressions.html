@@ -43,7 +43,7 @@
           <li><strong>Colors:</strong> hex colors (<code>#f97316</code>), color names (<code>orange</code>) and CSS color functions with plain numbers (<code>rgb(249, 115, 22)</code>).</li>
           <li><strong>Keywords:</strong> words such as <code>round</code>, <code>none</code> or <code>top-left</code>.</li>
         </ul>
-        <p>Everything else is an expression: a value with an operator (<code>60 * 2</code>), a function call (<code>max(80, 120)</code>), the time <code>t</code> or a reference (<code>ref.box.x</code>). An expression needs no special syntax, no braces and no backticks: write it as the attribute value. An expression that never changes is evaluated once; one that uses the time is evaluated in every frame.</p>
+        <p>Everything else is an expression: a value with an operator (<code>60 * 2</code>), a function call (<code>max(80, 120)</code>), the time <code>t</code> or a reference (<code>ref.box.x</code>). An expression needs no special syntax, no braces and no backticks: write it as the attribute value. An expression that reads nothing that changes is evaluated once. <code>t</code> is the stage's time in seconds, counting from 0 when the stage first draws, so an expression with <code>t</code> is evaluated in every frame.</p>
         <p>A plain number is an expression too: Kilopixel only skips compiling it. <code>r="120"</code> and <code>r="60 * 2"</code> draw the same circle. The difference matters for words: <code>fill="red"</code> is the text <code>red</code>, so text inside an expression needs quotes: <code>fill="t &gt; 5 ? 'red' : 'blue'"</code>.</p>
 
         <div class="callout-info">
@@ -153,6 +153,105 @@
               <pxl-circle id="sec1Circle2" x="700" y="260" r="60 * 2" fill="hsl(217, 91, 60)"></pxl-circle>
               <pxl-text x="700" y="460" text="Expression" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
               <pxl-text x="700" y="505" text="r = ${round(ref.sec1Circle2.r)}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 2: MATH WITHOUT MATH.                                     -->
+        <!-- ================================================================= -->
+        <h2>2. Math Without <code>Math.</code></h2>
+        <p>Every function and constant of JavaScript's <code>Math</code> works without the <code>Math.</code> prefix: <code>sin(t)</code>, <code>max(a, b)</code>, <code>round(x)</code>, <code>PI</code>, <code>random()</code>. <code>Math.sin(t)</code> works too; these docs use the short form.</p>
+        <p><code>sin()</code> and <code>cos()</code> swing between -1 and 1. Multiply to set how far a value moves, and add a number to set where: <code>260 + sin(t) * 130</code> moves between 130 and 390. Together, <code>cos()</code> for <code>x</code> and <code>sin()</code> for <code>y</code> move a shape on a circle.</p>
+        <p><code>random()</code> in an expression without <code>t</code> is evaluated once per element: every copy of <code>x="random() * 1000"</code> gets its own place, and keeps it.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Radians and Degrees</p>
+          <p class="callout-body"><code>sin()</code>, <code>cos()</code>, <code>atan2()</code> and the other angle functions work in radians: a full turn is <code>2 * PI</code>. Kilopixel's own angles (<code>rotate</code>, <code>skewx</code>, <code>skewy</code>, gradient angles) are in degrees. Convert with <code>* 180 / PI</code> and <code>* PI / 180</code>.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: One Function, up and down --&gt;
+    &lt;pxl-circle r="25" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      x="300" y="260 + <mark id="sec2Circle1YCode">sin(t)</mark> * 130"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Two Together, on a circle --&gt;
+    &lt;pxl-circle r="25" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      x="700 + cos(<mark id="sec2Circle2XCode">t</mark>) * 130" y="260 + sin(<mark id="sec2Circle2YCode">t</mark>) * 130"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2Circle1Tab')">One Function</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2Circle2Tab')">Two Together</button>
+              </div>
+            </div>
+
+            <!-- One Function Tab -->
+            <div class="tab-content active" id="sec2Circle1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Function <span class="indicator-dot"></span></span></label>
+                  <select id="sec2Circle1YSelect" autocomplete="off" data-mark="sec2Circle1YCode"
+                    onchange="document.getElementById('sec2Circle1').setAttribute('y', '260 + ' + this.value + ' * 130'); document.getElementById('sec2Circle1YCode').innerText = this.value;">
+                    <optgroup label="Smooth">
+                      <option value="sin(t)" selected>sin(t)</option>
+                      <option value="-abs(sin(t))">-abs(sin(t))</option>
+                    </optgroup>
+                    <optgroup label="Steps">
+                      <option value="round(sin(t))">round(sin(t))</option>
+                      <option value="sign(sin(t))">sign(sin(t))</option>
+                    </optgroup>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Two Together Tab -->
+            <div class="tab-content" id="sec2Circle2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Angle</span></label>
+                  <select id="sec2Circle2AngleSelect" autocomplete="off" data-mark="sec2Circle2XCode, sec2Circle2YCode"
+                    onchange="const c = document.getElementById('sec2Circle2'); c.setAttribute('x', '700 + cos(' + this.value + ') * 130'); c.setAttribute('y', '260 + sin(' + this.value + ') * 130'); document.getElementById('sec2Circle2XCode').innerText = this.value; document.getElementById('sec2Circle2YCode').innerText = this.value;">
+                    <option value="t" selected>t</option>
+                    <option value="t * 2">t * 2</option>
+                    <option value="t * PI">t * PI</option>
+                    <option value="-t">-t</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 2 Stage -->
+          <pxl-stage id="sec2Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: One Function (Orange Scheme) -->
+              <pxl-line x1="300" y1="130" x2="300" y2="390" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-circle id="sec2Circle1" r="25" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+                x="300" y="260 + sin(t) * 130"></pxl-circle>
+              <pxl-text x="300" y="460" text="One Function" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="300" y="505" text="y = ${round(ref.sec2Circle1.y)}" size="27" fill="#fdba74" font="monospace"></pxl-text>
+
+              <!-- Right: Two Together (Blue Scheme) -->
+              <pxl-circle x="700" y="260" r="130" fill="none" stroke="#93c5fd" strokewidth="2"></pxl-circle>
+              <pxl-circle x="700" y="260" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle id="sec2Circle2" r="25" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+                x="700 + cos(t) * 130" y="260 + sin(t) * 130"></pxl-circle>
+              <pxl-text x="700" y="460" text="Two Together" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="700" y="505" text="x = ${round(ref.sec2Circle2.x)}, y = ${round(ref.sec2Circle2.y)}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
