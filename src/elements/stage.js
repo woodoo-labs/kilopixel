@@ -134,6 +134,8 @@ pxl.Stage = class Stage extends HTMLElement {
       this._lastSlowness = Math.max(0, gap - this._plannedWait);
       this.render();
     };
+    // The t of the frame being drawn, NaN outside a frame (src/motion.js)
+    this.frameTime = NaN;
     // Sleeping until a throttled layer's window (render()): the timer, 0 when none
     this._sleepTimer = 0;
     this._wakeCallback = () => {
@@ -365,10 +367,12 @@ pxl.Stage = class Stage extends HTMLElement {
       for (let i = 0; i < this.layers.length; i++) this.layers[i].beginFrameAfterPublish();
     }
     this._isRendering = true;
+    this.frameTime = t;
     let drew = false;
     try {
       drew = this.runFrame(t);
     } finally {
+      this.frameTime = NaN;
       this._isRendering = false; // whatever happened, the stage must be able to ask for frames again
     }
 
@@ -447,9 +451,10 @@ pxl.Stage = class Stage extends HTMLElement {
   }
 
   // The keep-alive (design/done/2026-11-20_evaluation_model_plan.md, step 2): when the next frame is needed. t while
-  // anything is animated or a layer is still dirty (one whose update failed keeps its request); a later time when only
-  // throttled layers wait for their window; Infinity when nothing does.
+  // anything is moving or animated, or a layer is still dirty (one whose update failed keeps its request); a later time
+  // when only throttled layers wait for their window; Infinity when nothing does.
   nextFrameTime(t) {
+    if (this.scheduler.hasMotion) return t;
     for (let i = 0; i < this._variables.length; i++) {
       if (this._variables[i].isAnimated) return t;
     }

@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~80KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~83KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -73,7 +73,7 @@ Text with digits next to operators, parentheses or brackets looks like code (`la
 
 - **JavaScript expressions** evaluated with the scope below. Without the word `return` an expression is returned as it is (`t > 10 ? 'red' : 'blue'`); with it, it is a code block (`if (t < 10) { return 'red'; } return 'blue';`).
 - **CSS percentages** inside code are allowed: `hsl(120, 50%, 40%)` works as an expression.
-- **Static** (no `t`, no `ref`): evaluated once per element (`x="random() * 1000"` gives each element its own place). **Animated** (uses `t` or a time driver): every frame. **Reactive** (reads `ref.*`, no `t`): in the next frame after a referenced element changed (§3.6). A string that doesn't compile warns and is used as text.
+- **Static** (no `t`, no `ref`): evaluated once per element (`x="random() * 1000"` gives each element its own place). **Animated** (uses `t` or a time driver): every frame. **Reactive** (reads `ref.*`, no `t`): in the next frame after a referenced element changed (§3.6). With a motion function (§3.8): also in every frame until its value arrives. A string that doesn't compile warns and is used as text.
 - Text inside an expression is quoted: `fill="t > 5 ? 'red' : 'blue'"`, `text="${ref.btn.isHovered ? 'On' : 'Off'}"`. Colors as function arguments are strings too: `dropShadow(0, 20, 20, '#0ff')` (without quotes: a SyntaxError).
 - Function calls need no backticks: `fill="hsl(t * 36, 80, 50)"`, `fill="linear(45, ['red', 'blue'])"`.
 
@@ -87,6 +87,7 @@ Text with digits next to operators, parentheses or brackets looks like code (`la
 | Gradients | `linear()`, `radial()`, `conic()`, §5.2 |
 | Filters | `blur()`, `dropShadow()`, `brightness()`, `contrast()`, `hueRotate()`, `invert()`, `saturate()`, `grayscale()`, `sepia()`, `opacity()`, §5.3 |
 | Utilities | `lerp(a, b, f)`, `clamp(v, low, high)`, `map(v, inMin, inMax, outMin, outMax)` |
+| Motion | `follow(target, seconds)`, `spring(target, seconds, bounce)`, `ease(target, seconds, curve)`, §3.8 |
 | References | `ref.<id>.<name>`, `toLocal(ref.<id>, '<property>')` §9 |
 
 ### 3.4 Time Drivers
@@ -128,7 +129,7 @@ Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale
 - **Ids in camelCase:** `id="orbitSpeed"`. A hyphen is a minus sign: `ref.orbit-speed.x` reads as `ref.orbit - speed.x`.
 - Readers see this frame's values of their targets, whatever the DOM order, also readers that use `t`. A reader that reaches a source on several paths (diamonds) is evaluated once, with all its inputs new.
 - **Derived values update in the next frame,** before it is drawn: what is drawn is always current. A handler or script that sets a value and reads one derived from it in its next statement sees the old one (`ref.price.value = 5`, then `ref.total.value`) until the stage has run a frame. A stage out of view (or in a background tab) runs no frames: values derived inside it update when it runs again; values set from outside are current at once.
-- A self-reference with `t` reads the previous frame's value, so it changes once per frame, not per second: `x="ref.me.x + 1 + t * 0"` moves 60 units per second on a 60 Hz screen and 120 on a 120 Hz screen.
+- A self-reference with `t` reads the previous frame's value, so it changes once per frame, not per second: `x="ref.me.x + 1 + t * 0"` moves 60 units per second on a 60 Hz screen and 120 on a 120 Hz screen. To approach a target, use `follow()` (§3.8).
 - A `ref` cycle whose values keep changing (`a = b + 1`, `b = a + 1`) stops after 100 rounds per frame with a warning; a cycle that settles (`a = b`, `b = a`) keeps its values.
 - **Setting from handlers** (§8.2): assign, `ref.counter.value++`, `ref.box.r += 10`, `ref.box.fill = 'red'`. An assignment does what the property does (§3.7): numbers and arrays are stored as they are, `null` gives the default, strings are compiled, except `text`, which is literal. A new expression, also for `text`, goes through `setAttribute()` on the element (`this.setAttribute(…)`, `document.getElementById(…).setAttribute(…)`). Only attributes can be assigned, not `id` or `pxl-on-*`: a state (`isHovered`), a readout (`tx`, `pN`, a stage's `mouseX`) or an unknown name warns once per element type and name and changes nothing. Assignment works in handlers only; in an attribute it is a SyntaxError.
 
@@ -151,10 +152,34 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 - Special: `<pxl-polyline>` `points` (§11.5); `<pxl-var>` `value` also asks for a frame; `<pxl-stage>` `ratio` and `alwaysrender` write the attribute (`false`, `null`, `undefined` remove it); `id` and `hidden` are the native ones (`hidden` reflects).
 - Cost: a number property about 0.5 µs per set, `setAttribute()` about 4–5 µs, a new CSS color string about 1 µs. Nothing per frame.
 
+### 3.8 Motion Functions
+
+They move a value smoothly to its target whenever the target changes: after a click, on hover, behind the pointer. Design: `design/2026-10-01_tween_animation_plan.md`.
+
+| Call | Motion |
+|---|---|
+| `follow(target, seconds = 0.3)` | fast first, then slower; 99 % of the way after `seconds` |
+| `spring(target, seconds = 0.5, bounce = 0.3)` | overshoots and settles, a little later than `seconds`; keeps its speed when the target changes on the way. `bounce`: 0 (no overshoot) to 0.9 |
+| `ease(target, seconds = 0.3, curve = 'out')` | exactly `seconds` long; a new target starts a new move from the value shown. Curves: `'linear'`, `'in'`, `'out'`, `'inOut'`, `'back'`, `'elastic'`, `'bounce'`; an unknown name warns once and is `'out'` |
+
+```html
+<pxl-circle id="ball" r="100" fill="red" zoom="spring(ref.ball.isHovered ? 1.3 : 1)"></pxl-circle>
+<pxl-circle r="20" fill="blue" x="follow(ref.main.mouseX)" y="follow(ref.main.mouseY)"></pxl-circle>
+<pxl-text fill="black" text="${round(ease(ref.score.value, 0.5))}"></pxl-text>
+```
+
+- **The first value is taken as it is:** nothing moves on load. At rest, a motion needs no frames.
+- **Targets:** numbers and booleans (`true` is 1). Anything else (a color, `undefined` from a `ref` not connected yet) is passed on as it is, and the next number is a first value again.
+- **The state belongs to the element, the attribute and the place of the call in the expression.** A new string on the same attribute goes on from the value shown (`zoom={`spring(${on ? 1.2 : 1})`}` in a framework); a static value ends it. An element moved in the DOM keeps its state. One call inside a loop or `map()` has one state for all rounds.
+- **Hidden elements move too,** also in a hidden group. With `t` or a driver in the same expression, the rules for `t` apply (frozen in a hidden group, a frame loop that doesn't stop).
+- `seconds` of 0, below 0 or `NaN`: no motion, the target at once. `rotate` from 350 to 10 turns back the long way.
+- In attributes only, not in handlers: a handler changes the target.
+- **With time drivers:** added (`spring(ref.y.value) + wave(2) * 20`), as the size of a wave (`wave(2) * ease(ref.on.value ? 50 : 0, 1)`), or around a driver that steps (`rotate="spring(floor(t) * 6)"`). Not as the duration: `wave(ease(ref.speed.value))` runs through many waves at once, because drivers divide the whole time `t` by it. A target that changes in every frame restarts `ease()` each time: use `follow()` or `spring()`. `follow(loop(4) * 360)` turns all the way back when `loop()` starts again: use `t * 90`.
+
 ## 4. Compositing
 
 - **Layers use CSS** on their canvas: `alpha` → `opacity`, `blend` → `mix-blend-mode` (`source-over` → `normal`, `lighter` → `plus-lighter`), `filter` → `filter`. The finished canvas is composited with the layers below and the page; shapes inside don't inherit these values. Changing them (animated, a property, a `ref`) doesn't redraw the layer's shapes.
-- **Shapes use the canvas context**, in this order after the transform: `alpha` multiplies `globalAlpha`; `mask` or `blend` set `globalCompositeOperation` (`mask` wins); `filter`; shadow (`shadowcolor`, `shadowblur`, `shadowx`, `shadowy`, only when `shadowcolor` is set). They affect how the shape combines with the shapes drawn before it in the same layer.
+- **Shapes use the canvas context**, in this order after the transform: `alpha` multiplies `globalAlpha` (below 0 counts as 0); `mask` or `blend` set `globalCompositeOperation` (`mask` wins); `filter`; shadow (`shadowcolor`, `shadowblur`, `shadowx`, `shadowy`, only when `shadowcolor` is set). They affect how the shape combines with the shapes drawn before it in the same layer.
 - **Groups only transform:** no `alpha`, `blend`, `filter` or shadow. Use a layer, or set them on the shapes.
 - **`blend`** (layers and shapes) mixes colors (`screen`, `multiply`, `overlay`, `lighter`, …). **`mask`** (shapes only) is alpha compositing and clipping (`destination-in`, `destination-out`, `source-atop`, …): CSS `mix-blend-mode` has no such modes.
 - **Shadows** only on shapes. One shadow of a layer's whole silhouette: `filter="dropShadow(…)"` on the layer.

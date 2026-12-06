@@ -133,6 +133,12 @@
     test('circle: a negative radius draws nothing and throws nothing', () =>
       draw(`<pxl-circle x="500" y="300" r="-50" ${BLACK}></pxl-circle>`, (layer) => expectInk(layer, [[500, 300, false]])));
 
+    test('alpha: below 0 draws nothing (the canvas would ignore it and draw opaque), above 1 is opaque', () =>
+      draw(`<pxl-circle x="200" y="300" r="100" alpha="-0.05" ${BLACK}></pxl-circle>
+        <pxl-circle x="500" y="300" r="100" alpha="-0.05" ${BLACK} stroke="#f00" strokewidth="10" blend="multiply"></pxl-circle>
+        <pxl-circle x="800" y="300" r="100" alpha="1.05" ${BLACK}></pxl-circle>`, (layer) =>
+        expectInk(layer, [[200, 300, false], [500, 300, false], [800, 300, true]])));
+
     // ===================================================================
     // Ellipse
     // ===================================================================

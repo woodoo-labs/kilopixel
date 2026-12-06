@@ -10,6 +10,7 @@ const files = [
   'src/reactivity.js',
   'src/matrix.js',
   'src/compiler.js',
+  'src/motion.js',
   'src/gradient.js',
   'src/compositing.js',
   'src/handlers.js',

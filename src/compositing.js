@@ -63,7 +63,8 @@ pxl.applyCompositingState = function(ctx, u, values, node) {
   const { alpha, blend, mask, filter, shadowcolor, shadowblur, shadowx, shadowy } = values;
   const k = u * node.parentLayer.dpr;
 
-  if (alpha !== 1) ctx.globalAlpha *= alpha;
+  // The canvas ignores a globalAlpha below 0: a value that overshoots 0 (a spring, sin(t)) would show the shape opaque
+  if (alpha !== 1) ctx.globalAlpha *= Math.max(0, alpha);
 
   if (mask !== 'none') {
     ctx.globalCompositeOperation = mask;

@@ -1,6 +1,6 @@
 # Motion Functions: `follow()`, `spring()`, `ease()`, `tween()`
 
-- **Status**: 🟡 **Proposed** (2026-12-06, rewritten around changing values; D1–D5 open)
+- **Status**: 🟢 **Decided** (2026-12-06, D1–D5 as recommended; steps 1 and 2 built, `tween()` is next)
 - **Date**: 2026-10-01, rewritten 2026-12-06
 - **Related**: `design/2026-11-27_release_0_1_plan.md` (B1, R2), `design/done/2026-11-20_evaluation_model_plan.md` (the update phase), `design/done/2026-12-04_stage_clock_plan.md` (`t`), TODO "Play, Pause and Stepping"
 - **Prototype**: `design/prototypes/2026-10-01_tween_animation/` (`index.html`: how they feel; `motion.js`: the math; `check.js` and `gc.js`: the numbers in §4)
@@ -8,7 +8,7 @@
 **Summary:** four functions for expressions. `follow()`, `spring()` and `ease()` move smoothly to a target whenever it
 changes (a click, a hover, the pointer); `tween()` runs 0 → 1 once, when its element appears. They behave the same at
 every frame rate, and a stage whose motions are at rest runs no frames. Build the alpha fix, then the first three, then
-`tween()` (R2), then colors (D3), all for 0.1. Next: D1–D5.
+`tween()` (R2), then colors (D3), all for 0.1. Steps 1 and 2 are built (§7). Next: `tween()` and `curve()`.
 
 ## 1. The Problem
 
@@ -127,9 +127,9 @@ The costs are for the math alone in Node; the engine's part is measured when it 
 - **Garbage per spring step** (`gc.js`): plain objects 32 bytes, `Float64Array` 0.2.
 - **Size**, from a minified draft (not kept): about +4 KB, +1.5 KB gzipped.
 
-## 5. Open Decisions
+## 5. Decisions (2026-12-06, as Recommended)
 
-| | Question | Recommended |
+| | Question | Decided |
 |---|---|---|
 | D1 | `ease` had two meanings: moving to a target, and bending a progress value (`ease('back', p)` in the old TODO item) | `ease(target, …)` moves; bending is `curve(p, 'back')`, e.g. `curve(loop(2), 'bounce')`, built with `tween()`. Alternative: `transition(target, …)` and `ease(p, 'back')` |
 | D2 | `tween()` also with values, `tween(from, to, seconds)`? | No: 0 → 1 like every time driver, `lerp(-200, 500, tween(1.5))`. Two forms told apart by their argument types are easy to get wrong |
@@ -155,8 +155,22 @@ two elements; a replaced string keeps its state; a late `ref`; a motion read by 
 **Not in this plan:** `deg()` / `rad()` helpers (a small change of their own), animating an element out before it is
 removed, timelines.
 
+## 7. Built So Far
+
+Steps 1 and 2 (2026-12-06), with `examples/test56.html` to try them. Found while building:
+
+- **The first value lasts until the element's first frame:** while a page is parsed, `spring(ref.open.value ? 300 : 0)`
+  is evaluated before a variable further down exists, and would move on load.
+- **Evaluation in one method** (`evaluateExpression()`): no difference to direct calls beyond the noise (10,000 values,
+  about 1 ms per frame, old and new build alternating, headless).
+- **In the engine:** 1,000 moving springs take about 0.3 ms per frame (headless, without drawing) and 12 bytes per value,
+  like `x="sin(t) * 100"`; nothing at rest.
+- **Size:** +3.5 KB (+1 KB gzipped) for these steps, more than the draft suggested; about 85 KB in total with `tween()`
+  and colors.
+
 ## Log
 
+- 2026-12-06: 🟢 Decided: D1–D5 as recommended. Steps 1 and 2 built.
 - 2026-12-06: added edge cases, files, time drivers and the alpha fix, after a check against the engine code.
 - 2026-12-06: rewritten around R2 with `follow()`, `spring()`, `ease()` and a prototype; `tween()` stays in 0.1 as the second step. The old design (`tween()` only, for an engine that has changed since): `git show 3a452c4:design/2026-10-01_tween_animation_plan.md`.
 - 2026-11-27: release plan R2 decided: reactive values first, `tween()` from load second.

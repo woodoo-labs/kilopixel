@@ -85,18 +85,19 @@ pxl.compileAttribute = function(element, name, newValue) {
     return;
   }
   element.expressions[name] = parsed;
+  if (!parsed.isMotion) element.dropMotion(name);
 
   if (parsed.isTimeDependent) {
     // Evaluated every frame (evaluateAnimations)
     if (!element.animatedAttributeKeys.includes(name)) element.animatedAttributeKeys.push(name);
     pxl.removeFromArray(element.reactiveAttributeKeys, name);
   } else {
-    // Evaluated in the update phase when a source changed (UpdateScheduler.updateReaders()). Functions are only compiled for
-    // time or refs, so a reactive function always reads at least one id.
+    // Evaluated in the update phase when a source changed (UpdateScheduler.updateReaders()) or while it moves
+    // (src/motion.js). A function without time reads at least one id or has a motion call.
     pxl.removeFromArray(element.animatedAttributeKeys, name);
     if (!element.reactiveAttributeKeys.includes(name)) element.reactiveAttributeKeys.push(name);
     // Not connected yet: connectedCallback evaluates it
-    if (element.isConnected) element.values[name] = parsed.call(element, 0);
+    if (element.isConnected) element.values[name] = element.evaluateExpression(name, 0);
   }
   pxl.expressionsChanged(element);
 };
@@ -109,7 +110,10 @@ pxl.storeValue = function(element, name, value) {
   pxl.removeFromArray(element.animatedAttributeKeys, name);
   pxl.removeFromArray(element.reactiveAttributeKeys, name);
   element.values[name] = value;
-  if (wasExpression) pxl.expressionsChanged(element);
+  if (wasExpression) {
+    element.dropMotion(name);
+    pxl.expressionsChanged(element);
+  }
 };
 
 // An expression was set or removed: the element's sources, its place in its stage's reader list, and the order of

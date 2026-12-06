@@ -75,7 +75,7 @@ pxl.timeDriverRegex = new RegExp(`(^|[^.])\\bt\\b|\\b(${Object.keys(pxl.drivers)
 // Expression Compiler
 // =========================================================================
 
-// Compiled functions (time-dependent or reactive), shared by every element using the same string
+// Compiled functions (time-dependent, reactive or with motion), shared by every element using the same string
 pxl.animationCache = new Map();
 
 // Static expressions: the compiled function, or null for a string that failed. The function runs again each time the
@@ -147,6 +147,18 @@ pxl.rewriteExpression = function(str, isHandler = false) {
     parts[i] = parts[i].replace(/\btoLocal\(/g, 'pxl.toLocal(this, ');
   }
   return parts.join('');
+};
+
+// Gives each motion call (src/motion.js) its number: spring( → pxl.spring(0, . The number finds the state of the call
+// on the element, also when a condition skips other calls. parts come from pxl.splitStringLiterals(); returns whether
+// there are any. A method of that name (ref.a.follow() is left alone.
+pxl.numberMotionCalls = function(parts) {
+  let count = 0;
+  for (let i = 0; i < parts.length; i += 2) {
+    parts[i] = parts[i].replace(pxl.MOTION_CALL_REGEX, (call, name, offset, code) =>
+      (code[offset - 1] === '.' ? call : `pxl.${name}(${count++}, `));
+  }
+  return count > 0;
 };
 
 // Warns about toLocal() property names that don't exist (e.g. 'skewy', which isn't unique, or a typo).
@@ -240,6 +252,7 @@ pxl.compileExpression = function(str) {
     // toLocal() results also depend on the containers above both elements (UpdateScheduler.buildOrder())
     const usesToLocal = /\btoLocal\(/.test(unquoted);
     if (usesToLocal) pxl.checkToLocalProperties(str); // reads the full string: the property name is a string
+    const isMotion = pxl.numberMotionCalls(parts);
     const source = pxl.rewriteExpression(parts.join(''));
 
     // The ids it reads: the stage evaluates it after them, and when one of them changed
@@ -254,7 +267,7 @@ pxl.compileExpression = function(str) {
     // A plain expression gets a return; code with its own return statements is used as written
     const code = /\breturn\b/.test(unquoted) ? source : `return ${source};`;
 
-    if (isAnimated || hasVars) {
+    if (isAnimated || hasVars || isMotion) {
       // The outer function runs once (destructures the scope); the returned closure runs per evaluation
       const fn = new Function('scope', 'ref', `
         const { ${pxl.scopeKeys()} } = scope;
@@ -270,6 +283,7 @@ pxl.compileExpression = function(str) {
       fn.isTimeDependent = isAnimated;
       fn.sourceIds = sourceIds;
       fn.usesToLocal = usesToLocal;
+      fn.isMotion = isMotion;
       pxl.addReadIds(sourceIds);
 
       pxl.cacheExpression(pxl.animationCache, str, fn);

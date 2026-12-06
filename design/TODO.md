@@ -8,13 +8,13 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-27_release_0_1_plan.md`
 - What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock: built; negative sweep, shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
-- **Decided**: R1–R5 (plan §6). **Next**: decisions on the motion functions (D1–D5), negative sweep (D1–D5) and shape filters in Safari.
+- **Decided**: R1–R5 (plan §6). **Next**: `tween()` and colors; decisions on negative sweep (D1–D5) and shape filters in Safari.
 
 ## Motion Functions (`follow`, `spring`, `ease`, `tween`)
-- **Status**: 🟡 **Proposed**
+- **Status**: 🟢 **Decided** (`follow()`, `spring()`, `ease()` built)
 - **Plan**: `design/2026-10-01_tween_animation_plan.md`
-- `follow()`, `spring()` and `ease()` move smoothly to a target whenever it changes (`zoom="spring(ref.btn.isHovered ? 1.2 : 1)"`); `tween()` runs 0 → 1 once when its element appears. Prototype: `design/prototypes/2026-10-01_tween_animation/index.html`.
-- **Open**: D1–D5 (plan §5): the name `ease`, the form of `tween()`, colors, defaults, spring settings.
+- `follow()`, `spring()` and `ease()` move smoothly to a target whenever it changes (`zoom="spring(ref.btn.isHovered ? 1.2 : 1)"`); `tween()` runs 0 → 1 once when its element appears. To try: `examples/test56.html`.
+- **Next**: `tween()` and `curve()`, then colors, then the Animation docs page (plan §6).
 - **Separate and small**: `deg()` / `rad()` helpers (attributes use degrees, Math uses radians).
 
 ## Negative Sweep and Shrinking Arrowheads

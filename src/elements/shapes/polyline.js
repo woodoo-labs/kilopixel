@@ -126,6 +126,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     for (let i = count; i < this._pointCount; i++) {
       const key = this._pointKeys[i];
       if (typeof this.expressions[key] === 'function') removedExpression = true;
+      this.dropMotion(key);
       pxl.removeFromArray(this.animatedAttributeKeys, key);
       pxl.removeFromArray(this.reactiveAttributeKeys, key);
       delete this.expressions[key];

@@ -39,6 +39,10 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // change (collectSources()), so the check per frame touches one array instead of every expression
     this.sourceIds = [];
     this.hasToLocal = false;
+    // Motion (src/motion.js): the slots per attribute, created on first use, and whether a reactive value is on its way,
+    // which makes the element out of date in every frame until it arrives
+    this._motions = null;
+    this._isMoving = false;
     // Frame in which evaluateAnimations() last ran: a source in the stage's order is evaluated before the walk,
     // which then skips it
     this._evaluatedFrame = -1;
@@ -217,9 +221,9 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
   }
 
   // Whether a source changed since the reactive values were last evaluated. toLocal() results also depend on the
-  // containers above both elements, so they are evaluated in every frame that runs.
+  // containers above both elements, so they are evaluated in every frame that runs, and so are moving values.
   isOutOfDate() {
-    if (this.hasToLocal) return true;
+    if (this.hasToLocal || this._isMoving) return true;
     const seen = this._seenVersion;
     if (pxl._registryVersion > seen) return true;
     const ids = this.sourceIds;
@@ -235,10 +239,11 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     let changed = false;
     let pixelsChanged = false;
     let matrixDirtied = false;
+    this._isMoving = false; // set again by evaluateMotion()
     const keys = this.reactiveAttributeKeys;
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
-      const newVal = this.expressions[key].call(this, 0);
+      const newVal = this.evaluateExpression(key, 0);
       if (this.values[key] !== newVal) {
         this.values[key] = newVal;
         changed = true;
@@ -263,6 +268,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       if (this.evaluateReactive() && this.readsItself()) this.evaluateReactive();
     } catch (error) {
       this._seenVersion = pxl._changeCounter; // tried again when a source changes
+      this._isMoving = false; // not in every frame
       this.reportError(error);
     }
   }
@@ -298,7 +304,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     const keys = this.animatedAttributeKeys;
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
-      const newVal = this.expressions[key].call(this, t);
+      const newVal = this.evaluateExpression(key, t);
       if (this.values[key] !== newVal) {
         this.values[key] = newVal;
         animatedValuesChanged = true;
@@ -317,6 +323,37 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     else if (animatedValuesChanged) this.compositingChanged();
 
     return animatedValuesChanged;
+  }
+
+  // --- Motion ---
+  // Design: design/2026-10-01_tween_animation_plan.md
+
+  // The value of an attribute's expression; t is 0 for a reactive one, which doesn't read it
+  evaluateExpression(key, t) {
+    const fn = this.expressions[key];
+    return fn.isMotion ? this.evaluateMotion(key, fn, t) : fn.call(this, t);
+  }
+
+  // An expression with motion calls finds their state in the slots of its attribute. An expression with t is evaluated
+  // in every frame anyway; a reactive one asks for frames until its values arrive.
+  evaluateMotion(key, fn, t) {
+    if (this._motions === null) this._motions = {};
+    let slots = this._motions[key];
+    if (slots === undefined) slots = this._motions[key] = [];
+    pxl._motionElement = this;
+    pxl._motionSlots = slots;
+    pxl._isMotionRunning = false;
+    const value = fn.call(this, t);
+    if (pxl._isMotionRunning && !fn.isTimeDependent) {
+      this._isMoving = true;
+      this.stage.scheduler.keepMoving();
+    }
+    return value;
+  }
+
+  // The attribute has no motion any more: a later one starts anew
+  dropMotion(key) {
+    if (this._motions !== null) delete this._motions[key];
   }
 
   // --- Errors ---

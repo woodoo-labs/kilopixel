@@ -107,11 +107,23 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this._order = [];
     this._cycleStart = 0;
     this._builtOrderVersion = -1;
+    // Whether a value on its way (src/motion.js) needs the next frame, and whether one asked for this frame
+    this.hasMotion = false;
+    this._hadMotion = false;
+  }
+
+  // Called for an element of this stage whose value is on its way. The running stage asks for its next frame itself
+  // (Stage.nextFrameTime()).
+  keepMoving() {
+    this.hasMotion = true;
+    this.stage.requestRender();
   }
 
   // Part 1 of the update phase: the sources in their order, sources before readers wherever they are (also hidden).
   // The order is rebuilt first when pxl._orderVersion changed.
   evaluateSources(t) {
+    this._hadMotion = this.hasMotion;
+    this.hasMotion = false;
     if (this._builtOrderVersion !== pxl._orderVersion) this.buildOrder();
     this.evaluateOrder(t);
   }
@@ -145,7 +157,8 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // matter. Removed elements, and elements that are no longer readers, are dropped here: removing an element or an
   // expression touches no list.
   updateReaders() {
-    if (this._checkedCounter === pxl._changeCounter) return; // nothing that anyone reads has changed since
+    // Nothing that anyone reads has changed since, and nothing moves
+    if (this._checkedCounter === pxl._changeCounter && !this._hadMotion) return;
     const readers = this._readers;
     let n = 0;
     for (let i = 0; i < readers.length; i++) {

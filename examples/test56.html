@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test 56 - Motion: follow(), spring(), ease() — Kilopixel</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 900px; color: #1f2937; }
+    pxl-stage { border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; overflow: hidden; }
+    h2 { margin: 32px 0 4px; font-size: 20px; }
+    p { margin: 4px 0 10px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+    button, select { font: inherit; padding: 4px 12px; }
+  </style>
+  <script src="../dist/pxl.min.js"></script>
+</head>
+<body>
+  <!-- follow(), spring() and ease() in the engine (design/2026-10-01_tween_animation_plan.md). The same demos as the
+       plan's prototype, written as markup. The small number in each stage is its fps: 0 when everything is at rest. -->
+  <h1>follow(), spring(), ease()</h1>
+  <div class="controls">
+    <label>seconds (demos 1 to 3) <input type="range" min="0.1" max="2" step="0.1" value="0.5" autocomplete="off" oninput="seconds.value = Number(this.value); secondsOut.value = this.value"> <output id="secondsOut">0.5</output></label>
+    <label>bounce (only spring(), orange) <input type="range" min="0" max="0.9" step="0.1" value="0.3" autocomplete="off" oninput="bounce.value = Number(this.value); bounceOut.value = this.value"> <output id="bounceOut">0.3</output></label>
+    <label>curve (only ease(), green) <select autocomplete="off" onchange="curve.value = this.value">
+      <option>out</option><option>in</option><option>inOut</option><option>linear</option><option>back</option><option>elastic</option><option>bounce</option>
+    </select></label>
+  </div>
+
+  <h2>1. After a Click</h2>
+  <p>Click the stage, also while the dots are moving: each one turns around from where it is.</p>
+  <pxl-stage id="race" ratio="1000 / 420">
+    <pxl-var id="seconds" value="0.5"></pxl-var>
+    <pxl-var id="bounce" value="0.3"></pxl-var>
+    <pxl-var id="curve" value="out"></pxl-var>
+    <pxl-var id="side" value="300"></pxl-var>
+    <pxl-layer>
+      <!-- The whole stage is the button -->
+      <pxl-rect anchor="top-left" w="1000" h="420" fill="#ffffff" pxl-on-click="ref.side.value = ref.side.value === 300 ? 850 : 300"></pxl-rect>
+      <pxl-group style="pointer-events: none">
+        <pxl-line x1="300" y1="30" x2="300" y2="390" stroke="#e5e7eb" strokewidth="2"></pxl-line>
+        <pxl-line x1="850" y1="30" x2="850" y2="390" stroke="#e5e7eb" strokewidth="2"></pxl-line>
+        <pxl-text x="30" y="70" size="22" align="left" fill="#6b7280" text="no function"></pxl-text>
+        <pxl-text x="30" y="160" size="22" align="left" fill="#3b82f6" text="follow()"></pxl-text>
+        <pxl-text x="30" y="250" size="22" align="left" fill="#f97316" text="spring()"></pxl-text>
+        <pxl-text x="30" y="340" size="22" align="left" fill="#22c55e" text="ease()"></pxl-text>
+        <pxl-circle y="70" r="28" fill="#9ca3af" x="ref.side.value"></pxl-circle>
+        <pxl-circle y="160" r="28" fill="#3b82f6" x="follow(ref.side.value, ref.seconds.value)"></pxl-circle>
+        <pxl-circle y="250" r="28" fill="#f97316" x="spring(ref.side.value, ref.seconds.value, ref.bounce.value)"></pxl-circle>
+        <pxl-circle y="340" r="28" fill="#22c55e" x="ease(ref.side.value, ref.seconds.value, ref.curve.value)"></pxl-circle>
+        <pxl-text x="980" y="25" size="18" align="right" fill="#9ca3af" text="${ref.race.fps} fps"></pxl-text>
+      </pxl-group>
+    </pxl-layer>
+  </pxl-stage>
+
+  <h2>2. Hover and Press</h2>
+  <p>Move over the buttons and press them. The colors still jump.</p>
+  <pxl-stage id="buttons" ratio="1000 / 240">
+    <pxl-layer>
+      <pxl-group id="btnNone" x="140" y="120" pxl-on-click="0" zoom="ref.btnNone.isPressed ? 0.9 : ref.btnNone.isHovered ? 1.15 : 1">
+        <pxl-rect w="200" h="80" r="16" fill="ref.btnNone.isHovered ? '#6b7280' : '#9ca3af'"></pxl-rect>
+        <pxl-text size="24" fill="#fff" text="no function"></pxl-text>
+      </pxl-group>
+      <pxl-group id="btnFollow" x="380" y="120" pxl-on-click="0" zoom="follow(ref.btnFollow.isPressed ? 0.9 : ref.btnFollow.isHovered ? 1.15 : 1, ref.seconds.value)">
+        <pxl-rect w="200" h="80" r="16" fill="ref.btnFollow.isHovered ? '#2563eb' : '#3b82f6'"></pxl-rect>
+        <pxl-text size="24" fill="#fff" text="follow()"></pxl-text>
+      </pxl-group>
+      <pxl-group id="btnSpring" x="620" y="120" pxl-on-click="0" zoom="spring(ref.btnSpring.isPressed ? 0.9 : ref.btnSpring.isHovered ? 1.15 : 1, ref.seconds.value, ref.bounce.value)">
+        <pxl-rect w="200" h="80" r="16" fill="ref.btnSpring.isHovered ? '#ea580c' : '#f97316'"></pxl-rect>
+        <pxl-text size="24" fill="#fff" text="spring()"></pxl-text>
+      </pxl-group>
+      <pxl-group id="btnEase" x="860" y="120" pxl-on-click="0" zoom="ease(ref.btnEase.isPressed ? 0.9 : ref.btnEase.isHovered ? 1.15 : 1, ref.seconds.value, ref.curve.value)">
+        <pxl-rect w="200" h="80" r="16" fill="ref.btnEase.isHovered ? '#16a34a' : '#22c55e'"></pxl-rect>
+        <pxl-text size="24" fill="#fff" text="ease()"></pxl-text>
+      </pxl-group>
+      <pxl-text x="980" y="25" size="18" align="right" fill="#9ca3af" text="${ref.buttons.fps} fps"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <h2>3. Behind the Pointer</h2>
+  <p>Move the pointer over the stage, stop, and leave it.</p>
+  <pxl-stage id="trail" ratio="1000 / 360">
+    <pxl-layer>
+      <pxl-circle r="34" stroke="#22c55e" strokewidth="4" x="ease(ref.trail.isHovered ? ref.trail.mouseX : 500, ref.seconds.value, ref.curve.value)" y="ease(ref.trail.isHovered ? ref.trail.mouseY : 180, ref.seconds.value, ref.curve.value)"></pxl-circle>
+      <pxl-circle r="24" stroke="#f97316" strokewidth="4" x="spring(ref.trail.isHovered ? ref.trail.mouseX : 500, ref.seconds.value, ref.bounce.value)" y="spring(ref.trail.isHovered ? ref.trail.mouseY : 180, ref.seconds.value, ref.bounce.value)"></pxl-circle>
+      <pxl-circle r="14" fill="#3b82f6" x="follow(ref.trail.isHovered ? ref.trail.mouseX : 500, ref.seconds.value)" y="follow(ref.trail.isHovered ? ref.trail.mouseY : 180, ref.seconds.value)"></pxl-circle>
+      <pxl-text x="500" y="335" size="20" fill="#6b7280" text="blue: follow(), orange: spring(), green: ease()"></pxl-text>
+      <pxl-text x="980" y="25" size="18" align="right" fill="#9ca3af" text="${ref.trail.fps} fps"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <h2>4. Edge Cases</h2>
+  <p>Click the stage. Left: <code>alpha</code> overshoots below 0 and must not flash. Second: a wave that fades in and out. Third: a number that counts. Right: a hand that ticks every second. The last one and the wave use <code>t</code>, so this stage never rests.</p>
+  <pxl-stage id="edge" ratio="1000 / 300">
+    <pxl-var id="on" value="0"></pxl-var>
+    <pxl-layer>
+      <pxl-rect anchor="top-left" w="1000" h="300" fill="#ffffff" pxl-on-click="ref.on.value = 1 - ref.on.value"></pxl-rect>
+      <pxl-group style="pointer-events: none">
+        <pxl-circle x="130" y="150" r="70" fill="#3b82f6" alpha="spring(ref.on.value, 0.6, 0.7)"></pxl-circle>
+        <pxl-circle x="130" y="150" r="72" stroke="#d1d5db" strokewidth="2"></pxl-circle>
+        <pxl-circle x="380" y="150 + (wave(1) - 0.5) * 2 * ease(ref.on.value ? 80 : 0, 1)" r="30" fill="#f97316"></pxl-circle>
+        <pxl-text x="620" y="150" size="70" fill="#22c55e" text="${round(ease(ref.on.value * 1000, 1))}"></pxl-text>
+        <pxl-circle x="860" y="150" r="90" stroke="#d1d5db" strokewidth="4"></pxl-circle>
+        <pxl-line x="860" y="150" x1="0" y1="0" x2="0" y2="-75" stroke="#1f2937" strokewidth="6" linecap="round" rotate="spring(floor(t) * 6, 0.3, 0.5)"></pxl-line>
+        <pxl-text x="980" y="25" size="18" align="right" fill="#9ca3af" text="${ref.edge.fps} fps"></pxl-text>
+      </pxl-group>
+    </pxl-layer>
+  </pxl-stage>
+
+  <h2>5. 1,000 Springs</h2>
+  <p>Click the stage: 500 dots, each with a spring for <code>x</code> and <code>y</code>.</p>
+  <pxl-stage id="many" ratio="1000 / 400">
+    <pxl-var id="shape" value="0"></pxl-var>
+    <pxl-layer id="manyDots">
+      <pxl-rect anchor="top-left" w="1000" h="400" fill="#ffffff" pxl-on-click="ref.shape.value = 1 - ref.shape.value"></pxl-rect>
+    </pxl-layer>
+    <pxl-layer>
+      <pxl-text x="980" y="25" size="18" align="right" fill="#9ca3af" style="pointer-events: none"
+        text="${ref.many.fps} fps, ${ref.many.renderAvg} ms per frame"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <script>
+    // A grid (25 × 20) that turns into a ring (50 spokes of 10 dots). The dots let clicks through to the rectangle below
+    let dots = '';
+    for (let i = 0; i < 500; i++) {
+      const angle = i % 50 / 50 * Math.PI * 2, radius = 75 + Math.floor(i / 50) * 12;
+      const ringX = (500 + Math.cos(angle) * radius).toFixed(2), ringY = (200 + Math.sin(angle) * radius).toFixed(2);
+      dots += `<pxl-circle r="4" fill="hsl(${i * 0.72}, 80, 55)" style="pointer-events: none"
+        x="spring(ref.shape.value ? ${ringX} : ${60 + i % 25 * 36}, ${0.5 + i % 10 * 0.1})"
+        y="spring(ref.shape.value ? ${ringY} : ${40 + Math.floor(i / 25) * 17}, ${0.5 + i % 10 * 0.1})"></pxl-circle>`;
+    }
+    document.getElementById('manyDots').insertAdjacentHTML('beforeend', dots);
+  </script>
+</body>
+</html>

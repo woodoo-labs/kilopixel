@@ -3826,6 +3826,284 @@
         }
       }));
 
+    // ===================================================================
+    // Motion functions (design/2026-10-01_tween_animation_plan.md)
+    // ===================================================================
+    section('Motion');
+
+    // A stage-level variable moTarget and a circle moBall that moves to it. Frames are drawn by hand at a given t.
+    const moStage = (attributes, value = 0) => `<div style="width: 500px"><pxl-stage alwaysrender>
+      <pxl-var id="moTarget" value="${value}"></pxl-var>
+      <pxl-layer><pxl-circle id="moBall" r="10" fill="#000" ${attributes}></pxl-circle></pxl-layer></pxl-stage></div>`;
+    const moX = () => pxl.nodes.moBall.x;
+    function moExpect(actual, expected, what, tolerance = 1e-6) {
+      if (!(Math.abs(actual - expected) <= tolerance)) throw new Error(`${what}: ${actual}, expected ${expected}`);
+    }
+    // Draws from time `from` for `seconds`
+    function moPlay(stage, from, seconds, fps = 60) {
+      for (let i = 1; i <= Math.round(seconds * fps); i++) stage.render(from + i / fps);
+    }
+    const moIsResting = (stage) => stage.nextFrameTime(0) === Infinity;
+
+    for (const [call, expected] of [
+      ['follow(ref.moTarget.value, 0.3)', 78.455653],
+      ['spring(ref.moTarget.value, 0.5, 0)', 35.773956],
+      ['spring(ref.moTarget.value, 0.5, 0.3)', 42.330212],
+      ["ease(ref.moTarget.value, 0.3, 'out')", 70.370370]
+    ]) {
+      test(`motion: ${call} is at the same place after 0.1 s at 30, 60 and 120 fps, arrives and then needs no frames`, async () => {
+        for (const fps of [30, 60, 120]) {
+          await withStage(moStage(`x="${call}"`), (stage) => {
+            stage.render(1);
+            if (!moIsResting(stage)) throw new Error('needs frames before anything changed');
+            el('moTarget').value = 100;
+            stage.render(1);
+            moExpect(moX(), 0, 'the first frame');
+            moPlay(stage, 1, 0.1, fps);
+            moExpect(moX(), expected, `after 0.1 s at ${fps} fps`, 1e-5);
+            if (moIsResting(stage)) throw new Error('needs no frame while moving');
+            moPlay(stage, 1.1, 2, fps);
+            if (moX() !== 100 || !moIsResting(stage)) throw new Error(`after 2 s: x ${moX()}, at rest ${moIsResting(stage)}`);
+          });
+        }
+      });
+    }
+
+    test('motion: nothing moves on load, also when the variable comes after its reader in the page', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer>
+        <pxl-circle id="moBall" r="10" x="spring(ref.moTarget.value ? 300 : 0)" y="spring(ref.moTarget.value * 50)"></pxl-circle>
+        </pxl-layer><pxl-var id="moTarget" value="2"></pxl-var></pxl-stage></div>`, (stage) => {
+        stage.render(1);
+        moExpect(moX(), 300, 'x');
+        moExpect(pxl.nodes.moBall.y, 100, 'y');
+        if (!moIsResting(stage)) throw new Error('moving on load');
+        // ... and the first change after it moves
+        el('moTarget').value = 0;
+        stage.render(1);
+        stage.render(1.05);
+        if (!(moX() > 0 && moX() < 300)) throw new Error(`the first change jumped to ${moX()}`);
+      }));
+
+    test('motion: a ref that connects later is the first value, not a move from 0', () =>
+      withStage(moStage('x="follow(ref.moLate.value)"'), (stage) => {
+        stage.render(1);
+        stage.insertAdjacentHTML('beforeend', '<pxl-var id="moLate" value="400"></pxl-var>');
+        stage.render(2);
+        moExpect(moX(), 400, 'after the variable connected');
+      }));
+
+    test('motion: after an idle pause (the clock jumps by 0.25 s) a change and a new string both start at the old value', () =>
+      withStage(moStage('x="spring(ref.moTarget.value)" y="spring(0)"'), (stage) => {
+        const base = performance.now(), y = () => pxl.nodes.moBall.y;
+        stage._frameCallback(base);
+        stage._frameCallback(base + 16);
+        el('moTarget').value = 100;
+        el('moBall').setAttribute('y', 'spring(100)'); // evaluated at once, outside a frame
+        moExpect(y(), 0, 'y right after setAttribute()');
+        stage._frameCallback(base + 5000);
+        moExpect(moX(), 0, 'x in the first frame');
+        moExpect(y(), 0, 'y in the first frame');
+        stage._frameCallback(base + 5016);
+        if (!(moX() > 0 && moX() < 5) || Math.abs(moX() - y()) > 1e-9) throw new Error(`16 ms later: x ${moX()}, y ${y()}`);
+      }));
+
+    test('motion: a change asks for a frame, also for a new string on a hidden shape', () =>
+      withStage(moStage('x="spring(0)" hidden'), (stage) => {
+        stage.render(1);
+        let requests = 0;
+        stage.requestRender = () => { requests++; };
+        el('moBall').setAttribute('x', 'spring(100)');
+        delete stage.requestRender;
+        if (requests === 0) throw new Error('no frame asked for');
+        stage.render(1);
+        moPlay(stage, 1, 2);
+        moExpect(moX(), 100, 'the hidden shape');
+      }));
+
+    test('motion: a new target on the way turns around without a jump; a spring keeps its speed', () =>
+      withStage(moStage(`x="spring(ref.moTarget.value)" y="ease(ref.moTarget.value)"`), (stage) => {
+        const values = pxl.nodes.moBall;
+        stage.render(1);
+        el('moTarget').value = 100;
+        stage.render(1);
+        moPlay(stage, 1, 0.1);
+        const { x, y } = values;
+        el('moTarget').value = 0;
+        stage.render(1.1);
+        moExpect(values.x, x, 'x when the target changes');
+        moExpect(values.y, y, 'y when the target changes');
+        stage.render(1.101);
+        if (!(values.x > x)) throw new Error('the spring lost its speed');
+        if (!(values.y < y)) throw new Error('ease() did not turn around');
+        moPlay(stage, 1.101, 2);
+        if (values.x !== 0 || values.y !== 0) throw new Error(`ends at ${values.x}, ${values.y}`);
+      }));
+
+    test('motion: the same string on two attributes, two elements and two calls in one expression: separate states', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var><pxl-layer id="moLayer">
+        <pxl-circle id="moBall" x="spring(ref.moTarget.value)" y="spring(ref.moTarget.value)"
+          r="ease(ref.moTarget.value, 1, 'linear') + ease(ref.moTarget.value, 2, 'linear')"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
+        stage.render(1);
+        el('moTarget').value = 100;
+        stage.render(1);
+        moPlay(stage, 1, 0.1);
+        el('moLayer').insertAdjacentHTML('beforeend', '<pxl-circle id="moOther" x="spring(ref.moTarget.value)"></pxl-circle>');
+        stage.render(1.1);
+        moExpect(pxl.nodes.moOther.x, 100, 'an element added later');
+        moExpect(moX(), 42.330212, 'x', 1e-5);
+        moExpect(pxl.nodes.moBall.y, 42.330212, 'y', 1e-5);
+        moExpect(pxl.nodes.moBall.r, 15, 'two calls in one expression');
+      }));
+
+    test('motion: a new string goes on from the value shown, also with another function; a static value drops the state', () =>
+      withStage(moStage('x="spring(0)"'), (stage) => {
+        const ball = el('moBall');
+        stage.render(1);
+        ball.x = 'spring(100)'; // a framework sets the property
+        stage.render(1);
+        moPlay(stage, 1, 0.1);
+        moExpect(moX(), 42.330212, 'spring', 1e-5);
+        ball.x = 'ease(100, 0.3)';
+        stage.render(1.1);
+        moExpect(moX(), 42.330212, 'changed to ease()', 1e-5);
+        moPlay(stage, 1.1, 1);
+        moExpect(moX(), 100, 'the end of ease()');
+        ball.x = 5;
+        ball.x = 'spring(200)';
+        stage.render(3);
+        moExpect(moX(), 200, 'after a static value');
+      }));
+
+    test('motion: readers see the moving value in the same frame, also in another element; calls nest', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer>
+        <pxl-circle id="moReader" x="ref.moBall.x * 2"></pxl-circle>
+        <pxl-circle id="moBall" x="follow(ease(ref.moTarget.value))"></pxl-circle></pxl-layer>
+        <pxl-var id="moTarget" value="0"></pxl-var></pxl-stage></div>`, (stage) => {
+        stage.render(1);
+        el('moTarget').value = 100;
+        stage.render(1);
+        for (let i = 1; i <= 120; i++) {
+          stage.render(1 + i / 60);
+          moExpect(pxl.nodes.moReader.x, moX() * 2, `frame ${i}`);
+        }
+        if (moX() !== 100 || !moIsResting(stage)) throw new Error(`x ${moX()}, at rest ${moIsResting(stage)}`);
+      }));
+
+    test('motion: a hover state drives a spring on the shape itself, as a boolean', () =>
+      withStage(ixStage('<pxl-circle id="moBall" x="500" y="200" r="50" fill="#000" zoom="1 + spring(ref.moBall.isHovered) * 0.5"></pxl-circle>'), (stage) => {
+        hover(stage, 500, 200);
+        moExpect(pxl.nodes.moBall.zoom, 1, 'the first frame');
+        moPlay(stage, 1, 2);
+        moExpect(pxl.nodes.moBall.zoom, 1.5, 'hovered');
+        if (!moIsResting(stage)) throw new Error('not at rest');
+      }));
+
+    test('motion: with time drivers, beside and as the target; the frames go on, also after the motion arrived', () =>
+      withStage(moStage('x="spring(ref.moTarget.value) + t * 10" y="follow(strobe(2) * 100)"'), (stage) => {
+        stage.render(0);
+        el('moTarget').value = 100;
+        stage.render(0);
+        moExpect(moX(), 0, 'x at 0');
+        moPlay(stage, 0, 0.9);
+        moExpect(moX(), 109, 'x beside t', 0.2);
+        moExpect(pxl.nodes.moBall.y, 100, 'y while strobe() is 1');
+        moPlay(stage, 0.9, 0.2);
+        if (!(pxl.nodes.moBall.y > 20 && pxl.nodes.moBall.y < 100)) throw new Error(`y on its way to 0: ${pxl.nodes.moBall.y}`);
+        if (moIsResting(stage)) throw new Error('the frames stopped');
+      }));
+
+    test('motion: on a layer (CSS opacity), in a text template, in points and in a stage-level variable', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var>
+        <pxl-var id="moShared" value="ease(ref.moTarget.value, 1, 'linear')"></pxl-var>
+        <pxl-layer id="moLayer" alpha="ease(ref.moTarget.value, 1, 'linear')">
+        <pxl-text id="moText" fill="#000" text="\${round(ease(ref.moTarget.value * 100, 1, 'linear'))} %"></pxl-text>
+        <pxl-circle id="moBall" x="ref.moShared.value"></pxl-circle>
+        <pxl-polyline id="moPoly" stroke="#000" points="0, 0; ease(ref.moTarget.value, 1, 'linear'), 100"></pxl-polyline></pxl-layer></pxl-stage></div>`, (stage) => {
+        stage.render(1);
+        el('moTarget').value = 1;
+        stage.render(1);
+        moPlay(stage, 1, 0.5);
+        const state = [el('moLayer')._canvas.style.opacity, pxl.nodes.moText.text, moX().toFixed(3), el('moPoly').points[2].toFixed(3)].join(' | ');
+        if (state !== '0.5 | 50 % | 0.500 | 0.500') throw new Error(state);
+      }));
+
+    test('motion: a maxfps layer and a hidden group move on in time', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var>
+        <pxl-layer maxfps="5"><pxl-group hidden><pxl-circle id="moBall" x="ease(ref.moTarget.value, 1, 'linear')"></pxl-circle></pxl-group>
+        <pxl-circle id="moOther" x="ease(ref.moTarget.value, 1, 'linear')"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
+        stage.render(1);
+        el('moTarget').value = 100;
+        stage.render(1);
+        moPlay(stage, 1, 0.5);
+        moExpect(moX(), 50, 'in the hidden group');
+        moExpect(pxl.nodes.moOther.x, 50, 'in the maxfps layer');
+        moPlay(stage, 1.5, 1);
+        stage.render(4);
+        if (!moIsResting(stage)) throw new Error('not at rest');
+      }));
+
+    test('motion: NaN, 0 and negative settings end a move; an unknown curve warns once and eases out', () => {
+      const calls = ['follow(V, NaN)', 'follow(V, 0)', 'spring(V, -1)', 'spring(V, 0.5, NaN)', 'spring(V, 0.5, 9)', "ease(V, 0.3, 'constructor')"];
+      return withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var><pxl-layer>
+        ${calls.map((call, i) => `<pxl-circle id="moCase${i}" x="${call.replace('V', 'ref.moTarget.value')}"></pxl-circle>`).join('')}
+        </pxl-layer></pxl-stage></div>`, (stage) => {
+        stage.render(1);
+        el('moTarget').value = 100;
+        stage.render(1);
+        const warnings = captureWarnings(() => moPlay(stage, 1, 8));
+        const x = calls.map((call, i) => pxl.nodes[`moCase${i}`].x);
+        if (x.some((value) => value !== 100) || !moIsResting(stage)) throw new Error(`x ${x}, at rest ${moIsResting(stage)}`);
+        if (warnings.length !== 1 || !warnings[0].includes("unknown curve 'constructor'")) throw new Error(JSON.stringify(warnings));
+      });
+    });
+
+    test('motion: an expression that throws on its way stops asking for frames, and goes on when a source changes', () =>
+      withStage(moStage('x="ref.moTarget.value > 1 ? missing.x : spring(ref.moTarget.value * 100)"'), (stage) => {
+        stage.render(1);
+        el('moTarget').value = 1;
+        stage.render(1);
+        stage.render(1.1);
+        el('moTarget').value = 2;
+        const warnings = captureWarnings(() => { stage.render(1.2); stage.render(1.3); });
+        if (warnings.length !== 1 || !moIsResting(stage)) throw new Error(`${warnings.length} warnings, at rest ${moIsResting(stage)}`);
+        el('moTarget').value = 1;
+        moPlay(stage, 1.3, 2);
+        moExpect(moX(), 100, 'after the error');
+      }));
+
+    test('motion: an element moved in the DOM keeps its state; one removed on its way leaves the stage at rest', () =>
+      withStage(moStage('x="spring(ref.moTarget.value)"'), (stage) => {
+        const ball = el('moBall'), layer = stage.querySelector('pxl-layer');
+        stage.render(1);
+        el('moTarget').value = 100;
+        stage.render(1);
+        moPlay(stage, 1, 0.1);
+        layer.append(ball);
+        moExpect(moX(), 42.330212, 'right after the move', 1e-5);
+        stage.render(1.1);
+        moExpect(moX(), 42.330212, 'in the next frame', 1e-5);
+        ball.remove();
+        stage.render(1.2);
+        stage.render(1.3);
+        if (!moIsResting(stage)) throw new Error('the stage runs for a removed element');
+      }));
+
+    test('motion: t going back holds the value; names in quoted text and methods are no calls', () =>
+      withStage(moStage('x="follow(ref.moTarget.value)"'), (stage) => {
+        stage.render(5);
+        el('moTarget').value = 100;
+        stage.render(5);
+        stage.render(5.1);
+        const x = moX();
+        stage.render(3);
+        moExpect(moX(), x, 'after going back');
+        const text = pxl.compileExpression("'spring(1) ' + [1].concat(2).length + ref.moTarget.value");
+        const method = pxl.compileExpression('({ ease: (v) => v * 2 }).ease(ref.moTarget.value)');
+        if (text.isMotion || text.call(el('moBall'), 0) !== 'spring(1) 2100' || method.isMotion || method.call(el('moBall'), 0) !== 200) {
+          throw new Error(`${text.call(el('moBall'), 0)}, ${method.call(el('moBall'), 0)}`);
+        }
+      }));
+
     runTests();
   </script>
 </body>

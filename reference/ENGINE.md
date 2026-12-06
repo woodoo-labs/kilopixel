@@ -14,19 +14,20 @@ Build order (`files` in `build.js`):
 | 2 | `src/reactivity.js` | registry and versions (`pxl.nodes`, `pxl.markChanged`, `pxl.wakeReaders`, …), `pxl.UpdateScheduler`: the update phase of one stage (`stage.scheduler`) |
 | 3 | `src/matrix.js` | `pxl.Matrix` (Float64Array affine matrices, written in place), `pxl.toLocal` |
 | 4 | `src/compiler.js` | Math, color and utility scope entries, `pxl.scopeKeys()`, time drivers, `parseAttributeValue`, `compileExpression`, templates |
-| 5 | `src/gradient.js` | `pxl.parseStops`, the scope entries `linear()`, `radial()`, `conic()`, `pxl.resolveRadius`, `pxl.GradientSlot` (the CanvasGradient of a shape's fill or stroke) |
-| 6 | `src/compositing.js` | canvas state: `pxl.hasTransform`, `pxl.applyTransformState`, `pxl.applyContextState`, `pxl.applyCompositingState`, `pxl.scaleResponsiveFilter`, `pxl.checkCanvasFilter`, the isolation canvas; the filter scope entries |
-| 7 | `src/handlers.js` | `pxl-on-*` handlers: `pxl.HANDLER_EVENTS`, `pxl.createHandlers`, `pxl.handlerRef` and its assignment rules, `pxl.compileHandler` |
-| 8 | `src/interaction.js` | `pxl.InteractionEngine`: hit testing, states, DOM events, cursor |
-| 9 | `src/monitor.js` | `pxl.perf`: the 1-second timer that calls `Stage.publishMetrics()`; `pxl.roundMs()` |
-| 10 | `src/elements/stage.js` | `pxl._frame`, `pxl.stages` (every connected stage), default styles, `pxl.Stage` |
-| 11 | `src/elements/node.js` | `pxl.PxlNode` |
-| 12 | `src/elements/layer.js` | `pxl.Layer` |
-| 13 | `src/elements/group.js` | `pxl.Group` |
-| 14 | `src/elements/shape.js` | arrowhead constants and helpers, line dash helper; `pxl.Shape`: style, gradients (two `pxl.GradientSlot`s), isolation, hit box, arrowheads; `pxl.defineShape()` |
-| 15 | `src/elements/shapes/arc.js` | `pxl.arcEndRadians`, `pxl.isFullTurn`; `pxl.ArcShape`: the shared base of circle and ellipse, no tag |
-| 16–22 | `src/elements/shapes/*.js` | circle, ellipse, rect, line, polyline (with `pxl.parsePointsIntoArray`), text, grid |
-| 23 | `src/elements/variable.js` | `pxl.Variable` |
+| 5 | `src/motion.js` | `follow()`, `spring()`, `ease()`: `pxl.moveTo()` and the step of each, `pxl.CURVES` (§4.6) |
+| 6 | `src/gradient.js` | `pxl.parseStops`, the scope entries `linear()`, `radial()`, `conic()`, `pxl.resolveRadius`, `pxl.GradientSlot` (the CanvasGradient of a shape's fill or stroke) |
+| 7 | `src/compositing.js` | canvas state: `pxl.hasTransform`, `pxl.applyTransformState`, `pxl.applyContextState`, `pxl.applyCompositingState`, `pxl.scaleResponsiveFilter`, `pxl.checkCanvasFilter`, the isolation canvas; the filter scope entries |
+| 8 | `src/handlers.js` | `pxl-on-*` handlers: `pxl.HANDLER_EVENTS`, `pxl.createHandlers`, `pxl.handlerRef` and its assignment rules, `pxl.compileHandler` |
+| 9 | `src/interaction.js` | `pxl.InteractionEngine`: hit testing, states, DOM events, cursor |
+| 10 | `src/monitor.js` | `pxl.perf`: the 1-second timer that calls `Stage.publishMetrics()`; `pxl.roundMs()` |
+| 11 | `src/elements/stage.js` | `pxl._frame`, `pxl.stages` (every connected stage), default styles, `pxl.Stage` |
+| 12 | `src/elements/node.js` | `pxl.PxlNode` |
+| 13 | `src/elements/layer.js` | `pxl.Layer` |
+| 14 | `src/elements/group.js` | `pxl.Group` |
+| 15 | `src/elements/shape.js` | arrowhead constants and helpers, line dash helper; `pxl.Shape`: style, gradients (two `pxl.GradientSlot`s), isolation, hit box, arrowheads; `pxl.defineShape()` |
+| 16 | `src/elements/shapes/arc.js` | `pxl.arcEndRadians`, `pxl.isFullTurn`; `pxl.ArcShape`: the shared base of circle and ellipse, no tag |
+| 17–23 | `src/elements/shapes/*.js` | circle, ellipse, rect, line, polyline (with `pxl.parsePointsIntoArray`), text, grid |
+| 24 | `src/elements/variable.js` | `pxl.Variable` |
 
 ```
 HTMLElement
@@ -70,14 +71,15 @@ Base of layers, groups, shapes and variables.
 `pxl.compileAttribute()` sends a name in the class's `static templateAttributes` (`[]` on `pxl.PxlNode`, `['text']` on `pxl.Text`) to `pxl.parseTemplate()` (below), every other value to `pxl.parseAttributeValue()`, which implements the rest of language §3.1 (`pxl.CSS_HSL_REGEX`, `pxl.CSS_COLOR_FUNCTION_REGEX` for the CSS colors kept as text). Code goes to `pxl.compileExpression(str)`:
 
 1. **Cache:** `pxl.staticCache` (functions of static expressions, `null` for a string that failed) and `pxl.animationCache` (functions), Maps keyed by the source string, at most `pxl.COMPILE_CACHE_LIMIT` (2,000) entries each; `pxl.cacheExpression()` drops the oldest (insertion order). A framework that rebuilds strings every render would grow them without end; elements keep their functions.
-2. **`pxl.splitStringLiterals()`** splits once into code and string literals (`'…'`, `"…"`, the text of `` `…` ``; code inside `${…}` is code). Steps 3–6 read and rewrite code only. Regex literals and comments aren't recognized.
+2. **`pxl.splitStringLiterals()`** splits once into code and string literals (`'…'`, `"…"`, the text of `` `…` ``; code inside `${…}` is code). Steps 3–7 read and rewrite code only. Regex literals and comments aren't recognized.
 3. **CSS percentages:** `50%` before `,` or `)` → `'50%'` (a quoted CSS color in a gradient stays as written).
 4. **Time:** `pxl.timeDriverRegex` finds `t` (not after a `.`) or a driver call; `toLocal(` sets `usesToLocal` (and `pxl.checkToLocalProperties` warns once about unknown literal property names).
 5. **`pxl.rewriteExpression(str, isHandler)`** (shared with handlers): `ref.a.b` → `ref.a?.b`, not in handlers (§8.7); `toLocal(` → `pxl.toLocal(this, `.
-6. **Sources:** every `ref.<id>` → `sourceIds` (the ids, each once); new ids go to `pxl._readIds` (`pxl.addReadIds()`, §4.3).
-7. **Return:** without the word `return` in the code, wrapped in `return …;`.
+6. **Motion:** `pxl.numberMotionCalls()` gives each call its number, `spring(` → `pxl.spring(0, ` (§4.6).
+7. **Sources:** every `ref.<id>` → `sourceIds` (the ids, each once); new ids go to `pxl._readIds` (`pxl.addReadIds()`, §4.3).
+8. **Return:** without the word `return` in the code, wrapped in `return …;`.
 
-Animated or reactive (time or refs), one outer function per distinct string, shared by every element using it:
+Animated or reactive (time, refs or motion), one outer function per distinct string, shared by every element using it:
 
 ```javascript
 const fn = new Function('scope', 'ref', `
@@ -91,7 +93,7 @@ const fn = new Function('scope', 'ref', `
 
 `pxl.scope` is created in `engine.js` and filled by `compiler.js` (Math, colors, utilities), `gradient.js` (gradients) and `compositing.js` (filters). `pxl.scopeKeys()` lists its names once, at the first compile: every file that adds names loads before the first `customElements.define()`, which may already compile (a stage upgraded while the bundle runs compiles its `ratio`). `tests/unit.html` checks that every name is visible in static and animated expressions and in handlers.
 
-Fields of the function: `isTimeDependent`, `sourceIds` (empty without refs), `usesToLocal`. It is called as `fn.call(element, t)` (`this` = the element, for `toLocal`). Static expressions: compiled once, the function cached and run by `pxl.evaluateStatic()` each time the string is parsed, so every element gets its own result (`random()`); an `undefined` result keeps the source string. A string that doesn't compile or throws when evaluated warns once (`pxl.rejectExpression()`), is cached as `null` and used as text. `pxl.scope` is a whitelist (`Object.create(null)`), so polyfills can't leak in.
+Fields of the function: `isTimeDependent`, `sourceIds` (empty without refs), `usesToLocal`, `isMotion`. It is called by `evaluateExpression(key, t)` of the element (`this` = the element, for `toLocal`). Static expressions: compiled once, the function cached and run by `pxl.evaluateStatic()` each time the string is parsed, so every element gets its own result (`random()`); an `undefined` result keeps the source string. A string that doesn't compile or throws when evaluated warns once (`pxl.rejectExpression()`), is cached as `null` and used as text. `pxl.scope` is a whitelist (`Object.create(null)`), so polyfills can't leak in.
 
 **Templates** (`pxl.parseTemplate(str)`): the value is scanned by the engine, not wrapped in backticks, so the text gets only three of JavaScript's escapes: `\n` becomes a newline character, `\\` a backslash and `\${` a literal `${`; any other backslash and backticks stay as written; a code part runs from `${` to its matching `}` (`pxl.findTemplateEnd()` skips quoted strings with their escapes and nested template literals). Without a code part the result is the text itself. Otherwise one source is generated and compiled with `pxl.compileExpression()`, so caching, rewrites, flags and warnings are those of any expression: `const _p0 = (code); if (_p0 === undefined || _p0 === null || _p0 !== _p0) return null;` per part, then `return "text" + _p0 + "text" …;` with the text as JSON string literals, which `pxl.splitStringLiterals()` skips as quoted text. A static template is evaluated once; `null` makes `Text.layout()` draw nothing. An unclosed or empty `${` warns and keeps the value as written; a part that doesn't compile does the same (`compileExpression()` warns and returns the source, which `parseTemplate()` recognizes). Design: `design/done/2026-11-27_text_template_plan.md`.
 
@@ -110,7 +112,7 @@ Fields of the function: `isTimeDependent`, `sourceIds` (empty without refs), `us
 |---|---|---|
 | static value | `pxl.storeValue()`: `values[name]`, removed from both key lists | never again |
 | function with `isTimeDependent` | `animatedAttributeKeys` | every frame (`evaluateAnimations`) |
-| function without `t` (it reads ids) | `reactiveAttributeKeys`, evaluated at once if connected | in the update phase, when a source changed (§4.3) |
+| function without `t` (it reads ids or has a motion call) | `reactiveAttributeKeys`, evaluated at once if connected | in the update phase, when a source changed (§4.3) or while it moves (§4.6) |
 
 - A function set or removed calls `pxl.expressionsChanged()`: `collectSources()` (connected elements) and, for an element that is in an order, uses `toLocal()`, is a container or is read by others, a new order (`pxl._orderVersion`).
 - `collectSources()` collects `sourceIds` (the ids the reactive values read) and `hasToLocal` (any expression uses `toLocal()`), and puts an element with reactive values or `toLocal()` into its stage's reader list (`stage.scheduler.addReader()`, which also adds the ids to the scheduler's `_idsRead`).
@@ -121,11 +123,11 @@ Fields of the function: `isTimeDependent`, `sourceIds` (empty without refs), `us
 Design: `design/done/2026-11-20_evaluation_model_plan.md` (option B, §10, §11).
 
 - **A change evaluates no reader.** `pxl.markChanged(element)` (from `valueChanged()`, `evaluateAnimations()`, `evaluateReactive()`, interaction states, the stage's pointer, size and monitor values, `Polyline.setPoints()`) acts only for an element that someone reads (`pxl.isRead()`: its `registeredId` is in `pxl._readIds`, the ids every compiled expression names, filled by `pxl.addReadIds()`, never shrinking). It raises `pxl._changeCounter` into the element's `changeVersion` and calls `pxl.wakeReaders(id)`: `requestRender()` on every stage whose scheduler reads the id (`readsId()`, its `_idsRead`). The running stage requests nothing: its update phase is still to come; an idle page with readers stays idle while the monitor publishes values nobody reads.
-- **Out of date** (`isOutOfDate()`): `hasToLocal`, or `pxl._registryVersion`, or a source's `changeVersion` newer than the reader's `_seenVersion` (the counter at its last evaluation; one flat loop over `sourceIds`, about 20 ns per reader that is up to date).
+- **Out of date** (`isOutOfDate()`): `hasToLocal`, or a value on its way (`_isMoving`, §4.6), or `pxl._registryVersion`, or a source's `changeVersion` newer than the reader's `_seenVersion` (the counter at its last evaluation; one flat loop over `sourceIds`, about 20 ns per reader that is up to date).
 - **The update phase** (`Stage.runFrame()`, §5.2), run by the stage's `pxl.UpdateScheduler` (`stage.scheduler`, created in the stage's constructor like `stage.interaction`). The elements' `stage`, `listedIn` and `orderStage` hold the stage, not the scheduler. On disconnect `scheduler.reset()` clears the order, so a stage inserted again builds it anew. A stage clears `orderStage` only where it holds its own stage (`leaveOrder()`): an element moved to another stage is still in the old stage's order until that stage rebuilds, which an out-of-view stage never does, and the new stage takes it into its order meanwhile:
   1. **Sources in order** (`evaluateSources(t)`: `buildOrder()` if needed, then `evaluateOrder()`): `updateAsSource(t)` on every node of the stage's order: `evaluateAnimations(t)`, then `updateReactive()` if out of date. Nodes: elements of this stage that others read and that have expressions, every `toLocal()` reader, and the containers with expressions above a `toLocal()` reader and above its target. They are evaluated also when hidden. `_evaluatedFrame` makes the walk skip their values with `t`; a failure sets `_failedFrame`, so both phases skip the element (a group with its children).
   2. **The walk:** stage-level variables, then `layer.update(t)` for layers with `isDirty || hasAnimatedContent`: every other expression with `t`.
-  3. **Readers nobody reads** (`updateReaders()`): `updateReactive()` for each reader that isn't a node and is out of date. Skipped entirely when `pxl._changeCounter` hasn't moved since the last pass (`_checkedCounter`). The pass drops elements that left the stage or are no longer readers (`stage`, `listedIn`): removing an element touches no list. The readers read only sources that are already current, so their order doesn't matter.
+  3. **Readers nobody reads** (`updateReaders()`): `updateReactive()` for each reader that isn't a node and is out of date. Skipped entirely when `pxl._changeCounter` hasn't moved since the last pass (`_checkedCounter`) and nothing moves (`_hadMotion`). The pass drops elements that left the stage or are no longer readers (`stage`, `listedIn`): removing an element touches no list. The readers read only sources that are already current, so their order doesn't matter.
 - **The order** (`buildOrder()`): rebuilt only when `pxl._orderVersion` changed (a read element connects, leaves, gets an id or new expressions; a new read id; a `toLocal()` reader connects; a container's expressions change). Edges come from `sourceIds` of both key lists (`orderSources()`), for `toLocal()` also the containers above both elements; self-edges, sources without expressions and sources in another stage's order are left out (read as they are). Kahn's algorithm from DOM order; what is left over is in a cycle or reads one and goes to the end (`_cycleStart`). Allocates, but only when rebuilt.
 - **Cycles without `t`:** after the first pass, the nodes from `_cycleStart` on are evaluated again (`evaluateReactive()`) in rounds while a value changes, at most `pxl.MAX_CYCLE_ROUNDS` (100), then `pxl.CYCLE_MESSAGE` through `reportError()` of the first. A cycle that settles or converges keeps its values; no recursion, and the rounds request no frame. Cycles with `t` are evaluated once per frame in their order: a member reading a later one gets its previous value.
 - **An element that reads itself** sees its own new values in the same frame: `updateReactive()` evaluates once more when a value changed and `readsItself()`.
@@ -144,6 +146,17 @@ Language §3.7 is the contract. Mechanics (design: `design/done/2026-10-30_frame
 - Values set before the upgrade are own properties hiding the accessors: the constructor reads `Object.keys(this)` before adding any field, and `pxl.takeOwnProperties()` takes them out as `[name, value, …]`; `connectedCallback()` sets them again (`pxl.setPendingProperties()`), after the attributes. An element upgraded without being connected gets them on insertion.
 - A template attribute's accessor (`Text.text`) stores a string with `pxl.setLiteral()` (`pxl.storeValue()` and `valueChanged()`, never parsed); other values take `setValue()`. `Polyline.points` → `setPoints()` (§6.5). Stage `ratio` / `alwaysrender`: setters `reflectAttribute()`, getters return the parsed ratio and `isAlwaysRender()`.
 - Costs measured with `design/prototypes/2026-10-30_framework_compatibility/w3_property_costs.html`.
+
+### 4.6 Motion (`src/motion.js`)
+
+Design: `design/2026-10-01_tween_animation_plan.md`. `motion.js` computes values; it asks for no frames. The element, the scheduler and the stage only know that something is still moving.
+
+- **State:** compiled functions are shared, so the state of each call is a slot of the element: `_motions[key][number]`, created on first use. `evaluateMotion()` sets `pxl._motionElement` and `pxl._motionSlots` for the call (expressions never evaluate other expressions). A slot is a `Float64Array`, and the steps read the time step and the target from it: numbers in object fields or passed between functions would allocate. `dropMotion(key)` removes the slots when the attribute gets a value without motion.
+- **`pxl.moveTo()`** holds what the functions share: the first value, the time step, a new target. `followStep()`, `springStep()` and `easeStep()` add the formulas. The spring is solved exactly for the time step, so it doesn't depend on the frame rate and is stable after any gap. At rest: within `pxl.MOTION_REST` (1/1000) of the distance of the move, so that it fits `alpha` and `x`.
+- **Time:** `Stage.frameTime` is the `t` of the frame being drawn, `NaN` outside a frame. Time passes only between two frames of a move, so a move starts at 0 also after an idle stage, whose clock jumps by up to 0.25 s (§5.1), and for a string set between frames. A second evaluation in a frame (cycles, an element reading itself) and a `t` that goes back change nothing.
+- **The first value:** until an element's first frame, every value is a first value (while a page is parsed, a reader connects before a variable further down). The slot counts as running until that frame has evaluated it.
+- **Frames:** a slot that is still running sets `pxl._isMotionRunning`. For a reactive expression the element is then `_isMoving` (out of date in the next frame, in its usual place in the update phase), and `scheduler.keepMoving()` sets `hasMotion`: `Stage.nextFrameTime()` returns `t`, and `updateReaders()` doesn't skip its pass. An expression with `t` runs in every frame anyway. An expression that throws ends `_isMoving`: it is tried again when a source changes.
+- **Cost:** about 0.3 µs per moving value and frame, with the same 12 bytes as any animated number; nothing at rest.
 
 ## 5. The Frame
 
