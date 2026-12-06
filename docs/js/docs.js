@@ -61,6 +61,26 @@ pxlDocs.updateToggle = function(btn, lblId, codeId, displayValue) {
   }
 };
 
+// Writes a mark around a whole attribute with Prism's tokens, so a toggled attribute keeps its colors (plain text
+// in a mark would take the tag's color): ('id', 'x', '5') gives x="5", ('id', 'x') a bare x, ('id', '') nothing.
+pxlDocs.setAttributeCode = function(codeId, name, value) {
+  const codeEl = document.getElementById(codeId);
+  if (!codeEl) return;
+  const token = (className, ...content) => {
+    const span = document.createElement('span');
+    span.className = 'token ' + className;
+    span.append(...content);
+    return span;
+  };
+  codeEl.replaceChildren();
+  if (name) codeEl.append(token('attr-name', name));
+  if (name && value !== undefined) {
+    codeEl.append(token('attr-value',
+      token('punctuation attr-equals', '='), token('punctuation', '"'), value, token('punctuation', '"')));
+  }
+  pxlDocs.flashMark(codeId);
+};
+
 // 4. Automatic Code Mark Highlighting (Pointer Event Delegation System)
 pxlDocs.initHighlighting = function() {
   function getMarkIds(input) {
