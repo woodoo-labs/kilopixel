@@ -908,6 +908,148 @@
           </pxl-stage>
         </div>
 
+        <!-- ================================================================= -->
+        <!-- SECTION 8: COMMON MISTAKES                                        -->
+        <!-- ================================================================= -->
+        <h2>8. Common Mistakes</h2>
+        <p>Kilopixel reports the mistakes it can detect in the browser console, as warnings that start with <code>[pxl]</code>:</p>
+        <ul>
+          <li><strong>Unquoted Text:</strong> <code>fill="t &gt; 5 ? red : blue"</code> warns <code>blue is not defined</code>, and the shape isn't drawn. Text inside an expression is quoted: <code>'red'</code>, <code>'blue'</code>.</li>
+          <li><strong><code>${…}</code> Outside <code>text</code>:</strong> <code>x="${ref.box.x}"</code> warns and is used as text. Other attributes are code already: <code>x="ref.box.x"</code>.</li>
+          <li><strong>Code Without <code>return</code>:</strong> <code>x="const a = 5; a * 2"</code> warns and is used as text. A code block gives its value with <code>return a * 2;</code>.</li>
+        </ul>
+        <p>Other mistakes give no warning: the shape is in the wrong place or shows the wrong thing.</p>
+        <ul>
+          <li><strong>Text Without <code>${…}</code>:</strong> <code>text="x = ref.box.x"</code> shows exactly these words. The value goes in <code>${ref.box.x}</code>.</li>
+          <li><strong><code>=</code> Instead of <code>===</code>:</strong> <code>t = 5 ? 'red' : 'blue'</code> sets <code>t</code> to 5 and is always <code>'red'</code>.</li>
+          <li><strong>Exact Time:</strong> <code>t === 5</code> is almost never true, because <code>t</code> has decimals. Compare with a range: <code>t &gt; 5</code>.</li>
+          <li><strong>Hyphen in an Id:</strong> <code>ref.orbit-speed.x</code> reads as <code>ref.orbit - speed.x</code>. Ids are written in camelCase: <code>id="orbitSpeed"</code>.</li>
+          <li><strong>Typo in a Reference:</strong> <code>ref.palyer.x</code> is <code>undefined</code> without a warning, because the element could still be added later.</li>
+          <li><strong>Units:</strong> <code>x="500px"</code> is text, not a number. Numbers have no units: <code>x="500"</code>.</li>
+        </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">Open the Console</p>
+          <p class="callout-body">F12 opens the browser's developer tools, with the console in one of the tabs. A warning names the value or the element that failed, and it is shown a few times at most, not in every frame.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Quotes, text inside an expression is quoted --&gt;
+    &lt;pxl-circle r="40" x="500" y="100" stroke="#f97316" strokewidth="4"
+      <mark id="sec8Lamp1FillCode">fill="t % 4 &lt; 2 ? 'orange' : 'white'"</mark>&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Middle: Text, values go in ${…} --&gt;
+    &lt;pxl-circle id="dot" r="20" y="300" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      x="500 + sin(t) * 350"&gt;
+    &lt;/pxl-circle&gt;
+    &lt;pxl-text x="510" y="375" size="27" fill="#93c5fd" font="monospace"
+      <mark id="sec8TextCode">text="x = ${round(ref.dot.x)}"</mark>&gt;
+    &lt;/pxl-text&gt;
+
+    &lt;!-- Bottom: Exact Time, t has decimals --&gt;
+    &lt;pxl-circle r="40" x="850" y="500" stroke="#22c55e" strokewidth="4"
+      <mark id="sec8Lamp2FillCode">fill="t % 4 &gt; 2 ? '#4ade80' : '#dcfce7'"</mark>&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec8Lamp1Tab')">Quotes</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec8TextTab')">Text</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec8Lamp2Tab')">Exact Time</button>
+              </div>
+            </div>
+
+            <!-- Quotes Tab -->
+            <div class="tab-content active" id="sec8Lamp1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Fill <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec8Lamp1').setAttribute('fill', 't % 4 &lt; 2 ? orange : white'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec8Lamp1FillCode', 'fill', 't % 4 &lt; 2 ? orange : white');">without quotes</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec8Lamp1').setAttribute('fill', 't % 4 &lt; 2 ? \'orange\' : \'white\''); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec8Lamp1FillCode', 'fill', 't % 4 &lt; 2 ? \'orange\' : \'white\'');">with quotes</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Text Tab -->
+            <div class="tab-content" id="sec8TextTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Text <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec8Text').setAttribute('text', 'x = ref.dot.x'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec8TextCode', 'text', 'x = ref.dot.x');">without ${}</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec8Text').setAttribute('text', 'x = ${round(ref.sec8Dot.x)}'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec8TextCode', 'text', 'x = ${round(ref.dot.x)}');">with ${}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Exact Time Tab -->
+            <div class="tab-content" id="sec8Lamp2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Comparison <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec8Lamp2').setAttribute('fill', 't % 4 === 2 ? \'#4ade80\' : \'#dcfce7\''); document.getElementById('sec8Range').setAttribute('hidden', ''); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec8Lamp2FillCode', 'fill', 't % 4 === 2 ? \'#4ade80\' : \'#dcfce7\'');">===</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec8Lamp2').setAttribute('fill', 't % 4 &gt; 2 ? \'#4ade80\' : \'#dcfce7\''); document.getElementById('sec8Range').removeAttribute('hidden'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec8Lamp2FillCode', 'fill', 't % 4 &gt; 2 ? \'#4ade80\' : \'#dcfce7\'');">&gt;</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 8 Stage -->
+          <pxl-stage id="sec8Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Top: Quotes (Orange Scheme), the lamp that disappears without quotes -->
+              <pxl-circle id="sec8Lamp1" r="40" x="500" y="100" stroke="#f97316" strokewidth="4"
+                fill="t % 4 < 2 ? 'orange' : 'white'"></pxl-circle>
+              <pxl-text x="490" y="175" text="Quotes" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="175" text="t % 4 = ${(t % 4).toFixed(1)}" size="27" fill="#fdba74" font="monospace" align="left"></pxl-text>
+
+              <!-- Middle: Text (Blue Scheme), the scale, the moving dot and the text that reads it -->
+              <pxl-line x1="100" y1="300" x2="900" y2="300" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="100" y1="288" x2="100" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="288" x2="200" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="288" x2="300" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="288" x2="400" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="288" x2="500" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="600" y1="288" x2="600" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="288" x2="700" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="288" x2="800" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="288" x2="900" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-circle id="sec8Dot" r="20" y="300" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" x="500 + sin(t) * 350"></pxl-circle>
+              <pxl-text x="490" y="375" text="Text" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
+              <pxl-text id="sec8Text" x="510" y="375" text="x = ${round(ref.sec8Dot.x)}" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
+
+              <!-- Bottom: Exact Time (Green Scheme), the timeline from 0 to 4 s, the part after 2 s, the marker at t % 4 and the lamp -->
+              <pxl-line x1="100" y1="500" x2="700" y2="500" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line id="sec8Range" x1="400" y1="500" x2="700" y2="500" stroke="#dcfce7" strokewidth="12"></pxl-line>
+              <pxl-line x1="100" y1="488" x2="100" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="250" y1="488" x2="250" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="480" x2="400" y2="520" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="550" y1="488" x2="550" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="488" x2="700" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-circle x="100 + (t % 4) * 150" y="500" r="10" fill="#ffffff" stroke="#4ade80" strokewidth="4"></pxl-circle>
+              <pxl-circle id="sec8Lamp2" r="40" x="850" y="500" stroke="#22c55e" strokewidth="4"
+                fill="t % 4 > 2 ? '#4ade80' : '#dcfce7'"></pxl-circle>
+              <pxl-text x="490" y="575" text="Exact Time" size="27" weight="700" fill="#4ade80" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="575" text="t % 4 = ${(t % 4).toFixed(1)}" size="27" fill="#86efac" font="monospace" align="left"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
       </div>
     </main>
 
