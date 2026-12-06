@@ -1,414 +1,163 @@
-# Tween Animation Plan (Unified Specification)
+# Motion Functions: `follow()`, `spring()`, `ease()`, `tween()`
 
-- **Status**: 🟡 **Proposed** (2026-11-29, the design predates today's engine: rewrite it around R2 before building; inputs in §10)
-- **Date**: 2026-10-01
-- **Related**: `design/done/2026-11-12_two_phase_frame_plan.md` (💬; with a two-phase frame the stage decides from the update phase whether to keep running, and change-based dirty flags stop redrawing a finished tween: §7 here would be rewritten on that model; see its §3.2, §3.3, §6)
-- **Files affected**: `src/compiler.js`, `src/elements/node.js`, `src/elements/layer.js`, `src/elements/stage.js`, `reference/KILOPIXEL.md`
+- **Status**: 🟡 **Proposed** (2026-12-06, rewritten around changing values; D1–D5 open)
+- **Date**: 2026-10-01, rewritten 2026-12-06
+- **Related**: `design/2026-11-27_release_0_1_plan.md` (B1, R2), `design/done/2026-11-20_evaluation_model_plan.md` (the update phase), `design/done/2026-12-04_stage_clock_plan.md` (`t`), TODO "Play, Pause and Stepping"
+- **Prototype**: `design/prototypes/2026-10-01_tween_animation/` (`index.html`: how they feel; `motion.js`: the math; `check.js` and `gc.js`: the numbers in §4)
 
----
+**Summary:** four functions for expressions. `follow()`, `spring()` and `ease()` move smoothly to a target whenever it
+changes (a click, a hover, the pointer); `tween()` runs 0 → 1 once, when its element appears. They behave the same at
+every frame rate, and a stage whose motions are at rest runs no frames. Build the alpha fix, then the first three, then
+`tween()` (R2), then colors (D3), all for 0.1. Next: D1–D5.
 
-## 1. Goal & Architecture Overview
+## 1. The Problem
 
-Introduce a native `tween()` driver into Kilopixel that provides high-performance, declarative, one-shot animations. 
+`zoom="ref.btn.isHovered ? 1.2 : 1"` jumps in one frame. The workaround, `x="ref.me.x + (100 - ref.me.x) * 0.1 + t * 0"`,
+needs the `t * 0` trick, moves per frame instead of per second, and keeps the frame loop running forever. An intro from
+`t` (`clamp(t / 2, 0, 1)`) is linear and starts with the stage, not with an element added later.
 
-This specification unifies the **$0 \to 1$ normalized driver philosophy** of Kilopixel with **direct value interpolation convenience**, while solving **multi-element expression caching** and introducing an **automatic 0% CPU quiescence (sleep) engine**.
+## 2. The Functions
 
----
+| Call | Motion | Use |
+|---|---|---|
+| `follow(target, seconds = 0.3)` | fast first, then slower; 99 % of the way after `seconds` | trailing the pointer, smoothing live data |
+| `spring(target, seconds = 0.5, bounce = 0.3)` | overshoots and settles; keeps its speed when the target changes on the way. `bounce` 0 (no overshoot) to 0.9 | buttons, menus, toggles |
+| `ease(target, seconds = 0.3, curve = 'out')` | exactly `seconds` long, along a curve; a new target starts a new move from the value shown | transitions as in CSS |
+| `tween(seconds, curve = 'out', delay = 0)` | 0 → 1 once, from the element's first evaluation | entrances, staggered chart bars |
 
-## 2. API Specification
-
-`tween()` supports an intuitive dual-overload signature:
-
-```javascript
-// Overload 1: Normalized Ratio Form (0.0 -> 1.0 clamped)
-tween(duration, [ease = 'ease'], [delay = 0])
-
-// Overload 2: Direct Value Form (Interpolates from -> to)
-tween(from, to, duration, [ease = 'ease'], [delay = 0])
-```
-
-### Overload 1: Normalized Ratio Form (`0 -> 1`)
-Consistent with all other Kilopixel time drivers (`loop()`, `wave()`, `yoyo()` in `src/compiler.js`), this form produces a normalized progress value that clamps at `1.0` upon completion:
-```html
-<!-- Opacity fade-in over 0.8s -->
-<pxl-circle alpha="tween(0.8)" r="40" fill="coral"></pxl-circle>
-
-<!-- Rotation: 0° -> 360° over 1s, then stops -->
-<pxl-rect rotate="tween(1) * 360" w="60" h="60" fill="violet"></pxl-rect>
-
-<!-- Elastic scale entrance -->
-<pxl-circle zoom="1 + tween(0.5, 'elastic', 0.2) * 0.5" r="30" fill="gold"></pxl-circle>
-```
-
-### Overload 2: Direct Value Form (`from -> to`)
-Provides zero-boilerplate convenience for spatial movement, avoiding forced `lerp(...)` wrappers for standard coordinates:
-```html
-<!-- Direct slide from -200 to 500 over 1.5s with back overshoot -->
-<pxl-rect x="tween(-200, 500, 1.5, 'back')" w="80" h="80" fill="teal"></pxl-rect>
-
-<!-- Direct stroke width transition -->
-<pxl-circle strokewidth="tween(1, 10, 0.6, 'out')" r="50" stroke="white"></pxl-circle>
-```
-
-> [!TIP]
-> Both forms are mathematically equivalent: `tween(a, b, d, ease, delay)` is internally compiled as `lerp(a, b, tween(d, ease, delay))`.
-
----
-
-## 3. Composition with Infinite Drivers
-
-Tween drivers compose cleanly with continuous time drivers (`wave`, `loop`, `pulse`, etc.) via standard arithmetic:
+Curves: `'linear'`, `'in'`, `'out'`, `'inOut'` (cubic), `'back'`, `'elastic'`, `'bounce'`.
 
 ```html
-<!-- Moves to 500 over 2s, then oscillates continuously forever -->
-<pxl-circle x="tween(0, 500, 2) + wave(2) * 30" r="25" fill="cyan"></pxl-circle>
-
-<!-- Ramps wave amplitude from 0 to 50 over 2s (attack envelope), then oscillates forever -->
-<pxl-circle x="tween(2) * wave(1) * 50" r="25" fill="lime"></pxl-circle>
+<pxl-var id="open" value="0"></pxl-var>
+<pxl-rect x="spring(ref.open.value ? 300 : 0)" …></pxl-rect>
+<pxl-group id="btn" zoom="1 + spring(ref.btn.isHovered) * 0.2" pxl-on-click="ref.open.value = 1 - ref.open.value">…</pxl-group>
+<pxl-circle x="follow(ref.main.mouseX)" y="follow(ref.main.mouseY)" …></pxl-circle>
+<pxl-text text="${round(ease(ref.score.value, 0.5))}" …></pxl-text>               <!-- counts up -->
+<pxl-rect h="tween(0.5, 'out', 0.1) * ease(ref.sales.value)" …></pxl-rect>         <!-- grows in, then follows its data -->
 ```
 
-**The Quiescence Rule**:
-* If an expression contains any infinite driver (`wave`, `loop`, `t`, etc.) **anywhere**, the node remains permanently animated (`hasInfiniteDriver = true`), keeping the layer awake at 60 FPS.
-* If an expression consists **only** of `tween()` calls, the node automatically shuts off its animation demand once all tweens complete, allowing the layer to enter **0% CPU sleep**.
+### Rules
 
----
+- **The first value is taken as it is:** nothing moves on load (that is `tween()`).
+- **Numbers and booleans** (`true` is 1, `false` 0). Any other target is returned as it is, and the next number is a
+  new start: a `ref` not connected yet causes no move from 0. Colors: D3.
+- **The state belongs to the element, the attribute and the place of the call in the expression.** A new string keeps
+  it, so `zoom={`spring(${on ? 1.2 : 1})`}` from a framework moves too. (Each new string compiles, about 90 µs: a value
+  that changes in every frame goes through a `<pxl-var>`.) A static value drops the state.
+- **Moving an element in the DOM keeps its state** (a reordered list doesn't play its entrance again); a new element
+  starts anew.
+- **Hidden elements move too,** also in a hidden group, like all values that follow refs. With `t` or a time driver in
+  the same expression, the rules for `t` apply: frozen in a hidden group, a frame loop that never stops.
+- `seconds` of 0 or less, or `NaN`, jumps; a `NaN` bounce or delay ends the move at once (it would never come to rest).
+  An unknown curve name warns once and uses `'out'`: an error would be thrown while the element connects.
+- `rotate` from 350 to 10 turns back the long way, as in CSS.
+- Attributes only: a handler changes the target, it doesn't animate. One call inside a loop or `map()` has one state.
 
-## 4. Solving the Multi-Element Cache Problem
+### With Time Drivers
 
-### 4.1 The Challenge
-In Kilopixel, `pxl.compileExpression` (`src/compiler.js`) caches compiled evaluation functions in `pxl.animationCache`:
-```javascript
-if (this.animationCache.has(str)) return this.animationCache.get(str);
-```
-If two separate elements share the same markup (e.g. 5 circles with `alpha="tween(0.8)"`), they receive the **exact same function reference `fn`**.
-
-If state slots were stored inside the compiled function closure:
-* Element A mounts at $t = 0$. The closure sets `t0 = 0` and eventually `done = true`.
-* Element B mounts at $t = 5$. It calls the same `fn` and sees `done = true`.
-* **Element B skips animation completely!**
-
-### 4.2 The Solution: Element-Scoped Slot Storage
-Tween state slots are stored on the **element instance** (`this`), not in the shared closure:
-
-```javascript
-// Structure on PxlNode instance:
-this._twSlots = {}; // Keyed by attribute name: { x: [slot0, slot1], alpha: [slot0] }
+```html
+y="spring(ref.open.value ? 200 : 400) + wave(2) * 20"    <!-- moves to its place and floats there -->
+y="300 + wave(2) * ease(ref.on.value ? 50 : 0, 1)"       <!-- a wave that fades in and out -->
+rotate="spring(floor(t) * 6, 0.3, 0.5)"                  <!-- a hand that ticks and swings -->
 ```
 
-When `fn.call(this, t)` executes:
-1. `this` is the specific DOM element.
-2. The compiled expression looks up `this._twSlots[attrKey]`.
-3. If no slots exist on that element yet, it initializes them locally for that element.
+An expression with a driver runs in every frame, as today; while its value stays the same, its layer isn't redrawn.
+Three traps, for the reference and the Animation page:
 
-This guarantees:
-* **Total Timeline Isolation**: Elements mounting at different times animate independently, even when sharing identical expressions.
-* **Zero Cache Pollution**: The compiled function remains purely stateless and 100% cacheable in `pxl.animationCache`.
-* **Zero Garbage Collection**: State slots are pre-allocated plain objects created once per element attribute.
+| Expression | What happens | Instead |
+|---|---|---|
+| `wave(ease(ref.speed.value))` | drivers compute `t / d`, so a new `d` shifts all the time that has passed: from 2 to 1 at `t` = 60, 30 waves run in 0.3 s (without `ease()`: one jump) | smooth the size, not the duration |
+| `ease(wave(2) * 100, 0.3, 'inOut')` | a target that changes in every frame restarts `ease()` each time: it hardly moves | `follow()` or `spring()` |
+| `follow(loop(4) * 360)` | turns all the way back when `loop()` starts again | `t * 90` |
 
----
+## 3. In the Engine
 
-## 5. Easing Catalog (`pxl.easings`)
+| File | Change |
+|---|---|
+| `src/motion.js` (new, after `compiler.js`) | how things move: curves, the four functions, their state, color mixing. It asks for no frames and draws nothing on the page |
+| `src/compiler.js` | numbers each call and marks the expression |
+| `src/elements/node.js` | holds the element's motion state; out of date while moving |
+| `src/engine.js` | drops the state when a value becomes static |
+| `src/reactivity.js` | the update phase goes on while something moves |
+| `src/elements/stage.js` | the frame's time; the next frame while something moves |
 
-A zero-allocation easing table defined in `src/compiler.js`:
+Layers, groups, shapes and variables stay as they are, so custom shapes get motion too. Written once: first value, time
+step, new target and rest for all three target functions (each adds its formula); the curve table; a color as four
+numbers through the same code; one method that evaluates an expression, instead of three places that call it (kept only
+if the hot loop isn't slower).
 
-| Name | Formula / Behavior | Common Use Cases |
-| :--- | :--- | :--- |
-| `'linear'` | $t$ | Progress bars, linear scrolls |
-| `'ease'` *(default)* | Quadratic In-Out | General UI motion |
-| `'in'` / `'quadIn'` | $t^2$ | Drops, exits, fall-offs |
-| `'out'` / `'quadOut'` | $t(2 - t)$ | Snappy entrances, drawer opens |
-| `'inOut'` / `'quadInOut'` | Symmetric quad S-curve | Smooth bilateral camera moves |
-| `'cubicIn'` | $t^3$ | Steep acceleration, gravity |
-| `'cubicOut'` | $1 - (1 - t)^3$ | Gentle stops, organic deceleration |
-| `'cubicInOut'` | Smooth cubic S-curve | Scene transitions |
-| `'back'` / `'backOut'` | Overshoots $1.0$, then pulls back | Buttons, popups, lively badges |
-| `'backIn'` | Anticipates backwards before launching | Dramatic takeoffs, catapults |
-| `'backInOut'` | Anticipates $\to$ leaps $\to$ overshoots $\to$ settles | Hero transitions |
-| `'elastic'` / `'elasticOut'` | Spring-damper oscillation | Rubber-band drops, jelly bounces |
-| `'bounce'` / `'bounceOut'` | Decaying floor bounce | Dropping balls, physical impacts |
+- **Compiler:** a call outside quoted text gets its index (`spring(` → `pxl.spring(0, `). The function is marked
+  `isMotion`; without `t` it is classified as reactive, also when it reads no ref (`tween(1)`, `spring(1.2)`).
+  Compiled functions stay shared: the state is in slots per attribute on the element, created on first use, so
+  elements without motion pay nothing. A slot is a `Float64Array`: no garbage per step (§4). Before each call of an
+  `isMotion` function the engine sets the current slots and the stage clock.
+- **Update phase:** a moving element counts as out of date (`isOutOfDate()`), so it is evaluated once per frame in
+  its usual place, sources before readers. `updateReaders()` may not skip its pass, and `nextFrameTime()` returns `t`,
+  while something moves. At rest the element is an ordinary reader, woken by its sources.
+- **Time:** each slot advances by the stage clock since its last evaluation, never by a step per frame. A second
+  evaluation in the same frame (cycles, an element reading itself) advances by 0.
+- **A move starts with the first frame that evaluates it.** The first frame after an idle stage adds up to 0.25 s to the
+  clock; without this rule a click on a resting page would skip the first half of its move. It also holds for values
+  evaluated outside a frame: a new element with `tween()`, a new `spring(…)` string.
+- **An error during a move** ends it, and the expression is tried again when a source changes: no error in every frame.
+- **At rest** means within 1/1000 of the distance of the move. A fixed limit would fit either `alpha` (0–1) or `x`
+  (0–1000), not both.
+- **`t` going back** holds the value. Whether stepping backward can do more is decided with "Play, Pause and
+  Stepping"; `prefers-reduced-motion` too (one place in the engine could let all motions jump).
 
-*Custom Easing*: Accepts custom lambdas: `tween(1, (p) => Math.pow(p, 4))`.
+## 4. Measured
 
-```javascript
-pxl.easings = {
-  linear:     (t) => t,
-  ease:       (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
-  in:         (t) => t * t,
-  out:        (t) => 1 - (1 - t) * (1 - t),
-  inOut:      (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
-  cubicIn:    (t) => t * t * t,
-  cubicOut:   (t) => 1 - Math.pow(1 - t, 3),
-  cubicInOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
-  back: (t) => {
-    const c1 = 1.70158, c3 = c1 + 1;
-    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-  },
-  backIn: (t) => {
-    const c1 = 1.70158, c3 = c1 + 1;
-    return c3 * t * t * t - c1 * t * t;
-  },
-  backInOut: (t) => {
-    const c1 = 1.70158 * 1.525;
-    return t < 0.5
-      ? (Math.pow(2 * t, 2) * ((c1 + 1) * 2 * t - c1)) / 2
-      : (Math.pow(2 * t - 2, 2) * ((c1 + 1) * (t * 2 - 2) + c1) + 2) / 2;
-  },
-  elastic: (t) => {
-    if (t === 0 || t === 1) return t;
-    return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI / 3)) + 1;
-  },
-  bounce: (t) => {
-    const n1 = 7.5625, d1 = 2.75;
-    if (t < 1 / d1) return n1 * t * t;
-    if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
-    if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
-    return n1 * (t -= 2.625 / d1) * t + 0.984375;
-  }
-};
+`check.js`, from 0 to 100. The value after 0.1 s is the same at 30, 60 and 120 fps for every function, because the
+spring is solved exactly instead of in steps; a gap of 10 s ends at the target.
 
-// Aliases
-pxl.easings.quadIn = pxl.easings.in;
-pxl.easings.quadOut = pxl.easings.out;
-pxl.easings.quadInOut = pxl.easings.inOut;
-pxl.easings.backOut = pxl.easings.back;
-pxl.easings.elasticOut = pxl.easings.elastic;
-pxl.easings.bounceOut = pxl.easings.bounce;
-```
+| Call | After 0.1 s | Highest | At rest after | Cost per call |
+|---|---|---|---|---|
+| `follow(x, 0.3)` | 78 | 100 | 0.45 s | about 20 ns |
+| `spring(x, 0.5, 0)` | 36 | 100 | 0.75 s | about 30 ns |
+| `spring(x, 0.5, 0.3)` | 42 | 105 | 0.83 s | about 30 ns |
+| `spring(x, 0.5, 0.6)` | 51 | 125 | 1.32 s | about 30 ns |
+| `ease(x, 0.3, 'out')` | 70 | 100 | 0.30 s | about 25 ns |
 
----
+The costs are for the math alone in Node; the engine's part is measured when it is built.
 
-## 6. Implementation Architecture
+- **A moving target** depends slightly on the frame rate: `follow()` is 34 units behind at 60 fps and 37 at 120 fps, for
+  a target at 600 units per second.
+- **A bouncy spring builds up** on a driver near its own rhythm: `spring(wave(0.5) * 100, 0.5, 0.8)` swings 250 instead
+  of 100; with the default bounce 71.
+- **Garbage per spring step** (`gc.js`): plain objects 32 bytes, `Float64Array` 0.2.
+- **Size**, from a minified draft (not kept): about +4 KB, +1.5 KB gzipped.
 
-### 6.1 The Element-Bound Runtime Helper (`_evalTween`)
+## 5. Open Decisions
 
-Defined in `compiler.js` and available to all expressions:
+| | Question | Recommended |
+|---|---|---|
+| D1 | `ease` had two meanings: moving to a target, and bending a progress value (`ease('back', p)` in the old TODO item) | `ease(target, …)` moves; bending is `curve(p, 'back')`, e.g. `curve(loop(2), 'bounce')`, built with `tween()`. Alternative: `transition(target, …)` and `ease(p, 'back')` |
+| D2 | `tween()` also with values, `tween(from, to, seconds)`? | No: 0 → 1 like every time driver, `lerp(-200, 500, tween(1.5))`. Two forms told apart by their argument types are easy to get wrong |
+| D3 | Colors: `fill="ease(ref.btn.isHovered ? 'orange' : 'blue')"` | Yes, for 0.1, as the last step: a hover color is the most common transition on the web. Four numbers per color, read once per color from a 1 × 1 canvas, mixed in sRGB with premultiplied alpha like CSS (a fade to `transparent` doesn't turn dark). Gradients and arrays jump |
+| D4 | Defaults: `follow` 0.3 s, `spring` 0.5 s with bounce 0.3, `ease` 0.3 s, curve `'out'` | As listed; try them in the prototype |
+| D5 | Spring settings: `seconds` and `bounce`, or the physical `stiffness` and `damping` | `seconds` and `bounce`: readable without trying values, and `seconds` means about the same in all functions |
 
-```javascript
-pxl._evalTween = function(node, attrName, slotIndex, t, a, b, c, d, e) {
-  // Parse Overload Signatures:
-  let from, to, duration, ease, delay;
-  if (typeof b === 'number' && (typeof c === 'number' || typeof c === 'undefined')) {
-    // Overload 2: tween(from, to, duration, [ease], [delay])
-    from = a; to = b; duration = c; ease = d; delay = e || 0;
-  } else {
-    // Overload 1: tween(duration, [ease], [delay])
-    from = 0; to = 1; duration = a; ease = b; delay = c || 0;
-  }
+## 6. Steps
 
-  if (duration <= 0) return to;
+1. A fix of its own: a shape's `alpha` below 0 counts as 0. Today the canvas ignores it and draws the shape fully
+   visible (`alpha="-0.05"`), so a spring to 0 would flash.
+2. `follow()`, `spring()`, `ease()` for numbers: compiler, slots, update phase; the references; the self-reference
+   pattern in `reference/KILOPIXEL.md` §3.6 points to `follow()`. Shown to the user before the next step.
+3. `tween()` and `curve()`.
+4. Colors (D3).
+5. The Animation docs page (release plan C3).
 
-  // Retrieve or initialize element slot
-  const slots = (node._twSlots[attrName] ||= []);
-  let s = slots[slotIndex];
-  if (!s) {
-    s = slots[slotIndex] = { t0: null, done: false, val: from };
-  }
+**Tests:** no move on load; the same value at 30 and 120 fps; a click, a new string and a new element after an idle
+pause start at the old value; `NaN` settings and an unknown curve; a driver beside and inside a motion; no frames at rest, and a changed source wakes the stage; a new target on the way; the same string on two attributes and on
+two elements; a replaced string keeps its state; a late `ref`; a motion read by another element (same frame); a
+`maxfps` layer; a hidden group; `tween()` on an element added later and on one moved in the DOM.
 
-  // Late-mount anchor: capture first tick
-  if (s.t0 === null) s.t0 = t;
-
-  const elapsed = t - s.t0 - delay;
-  if (elapsed <= 0) return from;
-
-  if (s.done) return s.val;
-
-  // Completion clamp & freeze
-  if (elapsed >= duration) {
-    s.done = true;
-    s.val = to;
-    return to;
-  }
-
-  const progress = elapsed / duration;
-  const easeFn = typeof ease === 'function'
-    ? ease
-    : (pxl.easings[ease || 'ease'] || pxl.easings.ease);
-
-  const k = easeFn(progress);
-  return from + (to - from) * k;
-};
-```
-
-### 6.2 Expression Compiler Transformation
-
-In `pxl.compileExpression` (`src/compiler.js`):
-
-1. **Detection & Classification**:
-   ```javascript
-   const infiniteRegex = /(^|[^.])\bt\b|\b(loop|yoyo|wave|bounce|strobe|glide|pulse|glitch|time)\s*\(/;
-   const hasTweens = /(?<!\.\s*)\btween\s*\(/.test(sanitizedStr);
-   const hasInfinite = infiniteRegex.test(sanitizedStr);
-
-   const isAnimated = hasTweens || hasInfinite;
-   ```
-
-2. **Callsite Rewriting**:
-   Each `tween(...)` call in the expression string is rewritten to pass `this`, the current attribute name, and an incremental callsite index:
-   ```javascript
-   let tweenIndex = 0;
-   sanitizedStr = sanitizedStr.replace(/(?<!\.\s*)\btween\s*\(/g, () => {
-     return `pxl._evalTween(this, _attrKey, ${tweenIndex++}, t, `;
-   });
-   ```
-
-3. **Closure Metadata**:
-   The generated function wraps `_attrKey` and exposes metadata:
-   ```javascript
-   fn.isTimeDependent = isAnimated;
-   fn.hasInfiniteDriver = hasInfinite;
-   fn.tweenCount = tweenIndex;
-   ```
-
----
-
-## 7. Quiescence & Auto-Sleep Engine
-
-```
-                   ┌────────────────────────────────────────┐
-                   │           Expression Mount             │
-                   └───────────────────┬────────────────────┘
-                                       │
-                      Has infinite drivers outside tween?
-                                      / \
-                                Yes  /   \ No
-                                    /     \
-                                   ▼       ▼
-                        ┌─────────────┐ ┌──────────────┐
-                        │   AWAKE     │ │   TWEENING   │
-                        │ 60 FPS loop │ │ Running 60FPS│
-                        │ Never sleeps│ └──────┬───────┘
-                        └─────────────┘        │
-                                          All tweens on
-                                         node complete?
-                                               │ Yes
-                                               ▼
-                                        ┌──────────────┐
-                                        │    SLEEP     │
-                                        │  0 FPS, 0%CPU│
-                                        │ Stops rAF    │
-                                        └──────┬───────┘
-                                               │
-                                 Reactive mutation / click
-                                               │
-                                               ▼
-                                        Re-arm & Wake Up
-```
-
-### 7.1 Node-Level Activity Check
-
-At the end of `PxlNode.prototype.evaluateAnimations` (`src/elements/node.js`):
-
-```javascript
-// Determine if node still demands render frames
-if (this.animatedAttributeKeys.length > 0) {
-  let stillActive = false;
-  const numKeys = this.animatedAttributeKeys.length;
-  for (let i = 0; i < numKeys; i++) {
-    const key = this.animatedAttributeKeys[i];
-    const fn = this.attributeExpressions[key];
-
-    // Infinite drivers never sleep
-    if (fn.hasInfiniteDriver) {
-      stillActive = true;
-      break;
-    }
-
-    // Check if any tween slot on this attribute is still running
-    const slots = this._twSlots[key];
-    if (slots) {
-      for (let j = 0; j < slots.length; j++) {
-        if (!slots[j].done) {
-          stillActive = true;
-          break;
-        }
-      }
-    }
-    if (stillActive) break;
-  }
-  this.isAnimated = stillActive;
-}
-
-// Invalidate layer ONLY while node is actively animating
-if (this.isAnimated) this.parentLayer?.invalidate();
-```
-
-### 7.2 Layer Heartbeat & Stage Sleep
-
-In `Layer.prototype.render` (`src/elements/layer.js`):
-```javascript
-// Check if layer itself or any child is still actively animating
-let layerNeedsAnimation = this.isAnimated;
-if (!layerNeedsAnimation) {
-  const len = this.childList.length;
-  for (let i = 0; i < len; i++) {
-    if (this.childList[i].isAnimated) {
-      layerNeedsAnimation = true;
-      break;
-    }
-  }
-}
-
-// Request next frame ONLY if active
-if (layerNeedsAnimation) {
-  this.stage?.requestRender();
-}
-```
-
-When all elements settle:
-1. `this.isAnimated` becomes `false` on every child.
-2. `layerNeedsAnimation` becomes `false`.
-3. `this.stage?.requestRender()` is **not** called.
-4. The stage rAF loop stops. **CPU usage drops to 0%**.
-
-### 7.3 Automatic Wake-Up Triggers
-
-The stage and layer automatically awaken on:
-1. **DOM Attribute Changes**: `attributeChangedCallback` (`src/elements/node.js`) sets `this.isAnimated = true` and invalidates the layer.
-2. **Reactive Variable Changes**: `variableChangedCallback` (`src/elements/node.js`) resets the attribute's tween slots (`t0 = null`, `done = false`), sets `this.isAnimated = true`, and requests a render.
-3. **Pointer / Touch Interaction**: `InteractionEngine` (`src/interaction.js`) calls `stage.requestRender()` on mouse move, enter, leave, and click.
-
----
-
-## 8. Summary of Files Affected
-
-| File | Changes |
-| :--- | :--- |
-| `src/compiler.js` | Add `pxl.easings` table, `pxl._evalTween` runtime helper, regex classification (`hasInfiniteDriver`, `hasTweens`), rewrite call sites. |
-| `src/engine.js` | Ensure `_attrKey` context is passed during attribute compilation and reactive evaluation. |
-| `src/elements/node.js` | Pre-allocate `this._twSlots = {}`, reset slots on variable changes, add dynamic `isAnimated` calculation at end of `evaluateAnimations()`. |
-| `src/elements/layer.js` | Guard layer heartbeat in `render()` so it only calls `requestRender()` if `this.isAnimated` or any child `child.isAnimated` is true. |
-| `reference/KILOPIXEL.md` | Full API reference, syntax examples, and easing table documentation. |
-
----
-
-## 9. Verification & Acceptance Criteria
-
-1. **Overload Equivalence**:
-   Verify `<pxl-circle x="tween(0, 500, 1.5)"></pxl-circle>` and `<pxl-circle x="lerp(0, 500, tween(1.5))"></pxl-circle>` animate identically.
-2. **Multi-Element Cache Independence**:
-   Mount 5 elements with `<pxl-rect alpha="tween(0.8)"></pxl-rect>` at staggered intervals (e.g. 0s, 2s, 4s). Verify all 5 elements execute complete fade-ins independently without skipping.
-3. **Quiescence / CPU Drop**:
-   Mount a stage with a 1-second tween. Verify that after $t = 1.05\text{s}$, `stage.render()` stops firing and browser CPU drops to 0%.
-4. **Reactive Wake-Up**:
-   Mutate `ref.test.val` on a sleeping stage. Verify the stage wakes up, animates to the new state, and returns to sleep.
-
-## 10. Inputs for the Rewrite
-
-Collected 2026-11-29, to go into the rewrite around R2 (`design/2026-11-27_release_0_1_plan.md` §5):
-
-- **`follow(target, seconds)`**, a candidate and the simplest of the family: moves toward a target that may change and arrives in about `seconds` (exponential smoothing, `v += (target − v) · (1 − e^(−dt / τ))`), snaps to the target when close and then stops asking for frames. `x="follow(ref.main.mouseX, 0.3)"` trails the pointer. It replaces the self-reference pattern `x="ref.me.x + (100 - ref.me.x) * 0.1 + t * 0"`, which needs the `t * 0` hack, moves per frame instead of per second and keeps the frame loop running forever. The family: `follow()` smoothing, `spring()` the same with overshoot, `ease(target, duration, curve)` a transition with a fixed duration.
-- **Real time between frames:** every function with state (`follow()`, `spring()`, `ease()`) advances by the time since its last evaluation (`dt` from consecutive `t`), never by a step per frame, so it behaves the same at 60, 120 and 144 Hz. A long `dt` (a stage out of view, a background tab) must not make a spring unstable: clamp it or split it into steps.
-- **Stepping backward** (TODO "Play, Pause and Stepping"): state carried between frames can't run backward; decide with that plan what these functions do when `t` goes back.
+**Not in this plan:** `deg()` / `rad()` helpers (a small change of their own), animating an element out before it is
+removed, timelines.
 
 ## Log
 
-Newest first, one line per change (CLAUDE.md "Plans and TODO").
-
-- 2026-11-29: §10 inputs for the rewrite: `follow()`, real time between frames, stepping backward.
-- 2026-11-27: `design/2026-11-27_release_0_1_plan.md` R2 decided: reactive values first (`spring()` / `ease()` toward a target that changes, §5 there), `tween()` from load second; this plan is rewritten around that before building.
-- 2026-11-27: evaluation model option B built (`design/done/2026-11-20_evaluation_model_plan.md` §11): no broadcasts or subscriptions; a change raises a version and the next update phase evaluates sources in their order, then their readers. A spring would be a source in that order; §6 and §7 describe the old code.
-- 2026-11-26: step 2 of `design/done/2026-11-20_evaluation_model_plan.md` built (its §9): the layer heartbeat is gone, a layer is dirty only when a value in it changed, the stage keeps the frame loop running: a finished tween stops redrawing by itself; §7 and the heartbeat row in §8 describe the old code.
-- 2026-11-21: `attributeValues` is now `values` and `attributeExpressions` `expressions` (`design/done/2026-11-20_custom_shapes_plan.md` step 4); the old names here are the old form.
-- 2026-11-20: the two-phase frame, reactive propagation and per-frame evaluation plans were merged into `design/done/2026-11-20_evaluation_model_plan.md`; its §6 says what changes for this plan.
-- 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
-- Status line until 2026-11-20: 🟡 **Proposed** (2026-11-12: idea still open, but the design predates today's engine: compiler changes, Rule A, the stage's own idle logic (`isAnimated`, `requestRender()`) that §7 must fit into; bring it up to date before implementing. First draft 2026-10-01)
+- 2026-12-06: added edge cases, files, time drivers and the alpha fix, after a check against the engine code.
+- 2026-12-06: rewritten around R2 with `follow()`, `spring()`, `ease()` and a prototype; `tween()` stays in 0.1 as the second step. The old design (`tween()` only, for an engine that has changed since): `git show 3a452c4:design/2026-10-01_tween_animation_plan.md`.
+- 2026-11-27: release plan R2 decided: reactive values first, `tween()` from load second.
+- 2026-10-01: first draft.

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Prototype for design/2026-10-01_tween_animation_plan.md: how follow(), spring(), ease() and tween() feel. The
+       functions aren't in the engine yet: motion.js computes them, and the script below writes each result into a
+       <pxl-var> in every frame. The labels show the markup the plan proposes. -->
+  <title>Prototype: follow, spring, ease, tween</title>
+  <script src="/dist/pxl.js"></script>
+  <script src="motion.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 900px; color: #1f2937; }
+    pxl-stage { border: 1px solid #d1d5db; border-radius: 8px; }
+    h2 { margin: 32px 0 4px; }
+    p { margin: 4px 0 10px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 0 0 10px; }
+    button, select { font: inherit; padding: 4px 12px; }
+    output { display: inline-block; min-width: 2.5em; }
+  </style>
+</head>
+<body>
+  <h1>follow, spring, ease, tween</h1>
+  <div class="controls">
+    <label>seconds <input type="range" id="seconds" min="0.1" max="2" step="0.1" value="0.5"> <output id="secondsOut"></output></label>
+    <label>bounce (spring) <input type="range" id="bounce" min="0" max="0.9" step="0.1" value="0.3"> <output id="bounceOut"></output></label>
+    <label>curve (ease, tween) <select id="curve"></select></label>
+  </div>
+
+  <h2>1. After a click</h2>
+  <p>Click the stage. Click again while the dots are moving: each one turns around from where it is.</p>
+  <pxl-stage ratio="1000 / 420" id="race" style="cursor: pointer">
+    <pxl-layer>
+      <pxl-line x1="300" y1="30" x2="300" y2="390" stroke="#e5e7eb" strokewidth="2"></pxl-line>
+      <pxl-line x1="850" y1="30" x2="850" y2="390" stroke="#e5e7eb" strokewidth="2"></pxl-line>
+      <pxl-text x="30" y="70" size="22" align="left" fill="#6b7280" text="today"></pxl-text>
+      <pxl-text x="30" y="160" size="22" align="left" fill="#3b82f6" text="follow()"></pxl-text>
+      <pxl-text x="30" y="250" size="22" align="left" fill="#f97316" text="spring()"></pxl-text>
+      <pxl-text x="30" y="340" size="22" align="left" fill="#22c55e" text="ease()"></pxl-text>
+      <pxl-circle x="ref.raceToday.value" y="70" r="28" fill="#9ca3af"></pxl-circle>
+      <pxl-circle x="ref.raceFollow.value" y="160" r="28" fill="#3b82f6"></pxl-circle>
+      <pxl-circle x="ref.raceSpring.value" y="250" r="28" fill="#f97316"></pxl-circle>
+      <pxl-circle x="ref.raceEase.value" y="340" r="28" fill="#22c55e"></pxl-circle>
+    </pxl-layer>
+    <pxl-var id="raceToday" value="300"></pxl-var>
+    <pxl-var id="raceFollow" value="300"></pxl-var>
+    <pxl-var id="raceSpring" value="300"></pxl-var>
+    <pxl-var id="raceEase" value="300"></pxl-var>
+  </pxl-stage>
+
+  <h2>2. Hover</h2>
+  <p>Move over the buttons: size and color. Only numbers: the last button's color jumps.</p>
+  <pxl-stage ratio="1000 / 240" id="hover">
+    <pxl-layer id="buttons"></pxl-layer>
+  </pxl-stage>
+
+  <h2>3. Behind the pointer</h2>
+  <p>Move the pointer over the stage, then stop.</p>
+  <pxl-stage ratio="1000 / 360" id="trail">
+    <pxl-layer style="pointer-events: none">
+      <pxl-circle x="ref.trailEaseX.value" y="ref.trailEaseY.value" r="34" stroke="#22c55e" strokewidth="4"></pxl-circle>
+      <pxl-circle x="ref.trailSpringX.value" y="ref.trailSpringY.value" r="24" stroke="#f97316" strokewidth="4"></pxl-circle>
+      <pxl-circle x="ref.trailFollowX.value" y="ref.trailFollowY.value" r="14" fill="#3b82f6"></pxl-circle>
+      <pxl-text x="500" y="335" size="20" fill="#6b7280" text="blue: follow(), orange: spring(), green: ease()"></pxl-text>
+    </pxl-layer>
+    <pxl-var id="trailFollowX" value="500"></pxl-var><pxl-var id="trailFollowY" value="180"></pxl-var>
+    <pxl-var id="trailSpringX" value="500"></pxl-var><pxl-var id="trailSpringY" value="180"></pxl-var>
+    <pxl-var id="trailEaseX" value="500"></pxl-var><pxl-var id="trailEaseY" value="180"></pxl-var>
+  </pxl-stage>
+
+  <h2>4. Once, when an element appears</h2>
+  <p>Each bar has its own <code>tween()</code>, also one added later.
+    <button id="replay">Play again</button> <button id="add">Add a bar</button></p>
+  <pxl-stage ratio="1000 / 360" id="bars">
+    <pxl-layer id="barLayer"></pxl-layer>
+  </pxl-stage>
+
+  <script>
+    const { CURVES, createSlot, follow, spring, ease, tween } = motion;
+    const byId = (id) => document.getElementById(id);
+    for (const name of Object.keys(CURVES)) byId('curve').add(new Option(name, name, name === 'out', name === 'out'));
+    const settings = () => ({ seconds: Number(byId('seconds').value), bounce: Number(byId('bounce').value), curve: byId('curve').value });
+
+    // --- 1. After a click ---
+    let isRight = false;
+    byId('race').addEventListener('click', () => { isRight = !isRight; });
+    const raceSlots = [createSlot(), createSlot(), createSlot()];
+    function updateRace(t, { seconds, bounce, curve }) {
+      const target = isRight ? 850 : 300;
+      byId('raceToday').value = target;
+      byId('raceFollow').value = follow(raceSlots[0], t, target, seconds);
+      byId('raceSpring').value = spring(raceSlots[1], t, target, seconds, bounce);
+      byId('raceEase').value = ease(raceSlots[2], t, target, seconds, curve);
+    }
+
+    // --- 2. Hover ---
+    // A color is four numbers. A 1 × 1 canvas turns any CSS color into them, once per color
+    const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    pixel.canvas.width = pixel.canvas.height = 1;
+    const channels = new Map();
+    function toChannels(color) {
+      if (!channels.has(color)) {
+        pixel.clearRect(0, 0, 1, 1);
+        pixel.fillStyle = color;
+        pixel.fillRect(0, 0, 1, 1);
+        channels.set(color, [...pixel.getImageData(0, 0, 1, 1).data]);
+      }
+      return channels.get(color);
+    }
+    const buttons = ['today', 'follow()', 'spring()', 'ease()', 'spring(), numbers only'].map((label, i) => {
+      const group = document.createElement('pxl-group');
+      group.x = 110 + i * 195;
+      group.y = 120;
+      group.innerHTML = `<pxl-rect w="165" h="70" r="14"></pxl-rect>
+        <pxl-text size="${i === 4 ? 15 : 22}" fill="#fff" text="${label}"></pxl-text>`;
+      group.isOver = false;
+      group.addEventListener('pointerenter', () => { group.isOver = true; });
+      group.addEventListener('pointerleave', () => { group.isOver = false; });
+      byId('buttons').append(group);
+      return { group, rect: group.firstElementChild, zoom: createSlot(), color: [0, 1, 2, 3].map(createSlot) };
+    });
+    function updateButtons(t, { seconds, bounce, curve }) {
+      const jump = (slot, time, target) => target;
+      const functions = [jump, follow, spring, ease, spring];
+      const args = [[], [seconds], [seconds, bounce], [seconds, curve], [seconds, bounce]];
+      buttons.forEach(({ group, rect, zoom, color }, i) => {
+        const fill = group.isOver ? '#f97316' : '#3b82f6';
+        group.zoom = functions[i](zoom, t, group.isOver ? 1.15 : 1, ...args[i]);
+        if (i === 0 || i === 4) {
+          rect.fill = fill;
+        } else {
+          const [r, g, b, a] = toChannels(fill).map((c, k) => Math.round(Math.max(0, Math.min(255, functions[i](color[k], t, c, ...args[i])))));
+          rect.fill = `rgba(${r}, ${g}, ${b}, ${a / 255})`;
+        }
+      });
+    }
+
+    // --- 3. Behind the pointer ---
+    const pointer = { X: 500, Y: 180 };
+    byId('trail').addEventListener('pointermove', (event) => {
+      const box = byId('trail').getBoundingClientRect();
+      pointer.X = (event.clientX - box.left) * 1000 / box.width;
+      pointer.Y = (event.clientY - box.top) * 1000 / box.width;
+    });
+    const trailSlots = { X: [createSlot(), createSlot(), createSlot()], Y: [createSlot(), createSlot(), createSlot()] };
+    function updateTrail(t, { seconds, bounce, curve }) {
+      for (const axis of ['X', 'Y']) {
+        byId('trailFollow' + axis).value = follow(trailSlots[axis][0], t, pointer[axis], seconds);
+        byId('trailSpring' + axis).value = spring(trailSlots[axis][1], t, pointer[axis], seconds, bounce);
+        byId('trailEase' + axis).value = ease(trailSlots[axis][2], t, pointer[axis], seconds, curve);
+      }
+    }
+
+    // --- 4. Once, when an element appears ---
+    const bars = [];
+    function addBar(height, delay) {
+      const rect = document.createElement('pxl-rect');
+      rect.w = 60;
+      rect.h = 0;
+      rect.fill = '#3b82f6';
+      byId('barLayer').append(rect);
+      bars.push({ rect, height, delay, slot: createSlot() });
+    }
+    function play() {
+      for (const { rect } of bars) rect.remove();
+      bars.length = 0;
+      [120, 200, 160, 240, 180, 220].forEach((height, i) => addBar(height, i * 0.08));
+    }
+    byId('replay').addEventListener('click', play);
+    byId('add').addEventListener('click', () => { if (bars.length < 12) addBar(100 + Math.random() * 150, 0); });
+    play();
+    function updateBars(t, { seconds, curve }) {
+      bars.forEach(({ rect, height, delay, slot }, i) => {
+        const h = height * tween(slot, t, seconds, curve, delay);
+        rect.x = 80 + i * 76;
+        rect.h = Math.max(0, h);
+        rect.y = 340 - rect.h / 2;
+      });
+    }
+
+    // Plain page time: a hidden tab's gap is limited like the stage clock does
+    let clock = 0;
+    let last = performance.now();
+    function frame(now) {
+      clock += Math.max(0, Math.min(0.25, (now - last) / 1000));
+      last = now;
+      const values = settings();
+      byId('secondsOut').value = values.seconds;
+      byId('bounceOut').value = values.bounce;
+      updateRace(clock, values);
+      updateButtons(clock, values);
+      updateTrail(clock, values);
+      updateBars(clock, values);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

@@ -33,7 +33,7 @@ Declarative, reactive HTML5 Canvas engine built on Web Components (`<pxl-stage>`
 - **Line endings:** LF everywhere, set by `.gitattributes`. Don't change it per file.
 - **Temporary files** (helper scripts, dumps, screenshots, visual prototypes) go in `scratch/`, not the project root. Don't delete them afterwards; the user cleans up. Nothing in `scratch/` must be needed later: it is git-ignored and differs between the two laptops.
 - **Commits:** only when asked. Conventional style `type(scope): summary`, e.g. `feat(polyline): …`, `fix(arrows): …`, `docs(circle, ellipse): …`, `docs(design): …`, `refactor(engine): …`. No `!` or `BREAKING` footer before the first release: every change may break, so the marker says nothing.
-- **Branches:** work happens on `main` (the user checks the docs site on other devices, and GitHub Pages publishes only `main`). Before a risky experiment, save the state as a pushed branch `snapshot/YYYY-MM-DD` (exists: `snapshot/2026-11-15`); a large experiment can also live on its own pushed branch, viewed through the dev server.
+- **Branches:** work happens on `main` (the user checks the docs site on other devices, and GitHub Pages publishes only `main`). Before a risky experiment, save the state as a pushed branch `snapshot/YYYY-MM-DD` (exist: `snapshot/2026-11-15`, `snapshot/2026-12-06`); a large experiment can also live on its own pushed branch, viewed through the dev server.
 - **GitHub:** the `gh` CLI is installed on each laptop; the user logs in once with `gh auth login`. Use it to check the Actions run after a push and to read issues and pull requests.
 
 ## Working on Another Machine
