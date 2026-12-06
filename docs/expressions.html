@@ -643,6 +643,147 @@
           </pxl-stage>
         </div>
 
+        <!-- ================================================================= -->
+        <!-- SECTION 6: WHEN EXPRESSIONS RUN                                   -->
+        <!-- ================================================================= -->
+        <h2>6. When Expressions Run</h2>
+        <p>Kilopixel decides when an expression runs from what it reads; nothing extra is written:</p>
+        <ul>
+          <li><strong>Static:</strong> no <code>t</code> and no <code>ref.*</code>. Runs once when the value is set, and again only when the attribute changes. <code>x="random() * 1000"</code> gives every element its own place, which it keeps.</li>
+          <li><strong>Animated:</strong> reads <code>t</code> or a time driver such as <code>wave()</code>. Runs every frame while the stage is on screen.</li>
+          <li><strong>Reactive:</strong> reads <code>ref.*</code> and no <code>t</code>. Runs in the next frame after a referenced element changed, and not at all while nothing changes.</li>
+        </ul>
+        <p>A scene with only static and reactive values draws nothing while nothing changes, and uses no CPU time. A stage out of view runs no frames at all.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">random() Moves With t</p>
+          <p class="callout-body">In an animated expression, <code>random()</code> gives a new number every frame: <code>x="random() * 1000 + sin(t) * 50"</code> jumps around. Keep the random part static in a variable and add the motion to it: <code>&lt;pxl-var id="offset" value="random() * 1000"&gt;</code>, then <code>x="ref.offset.value + sin(t) * 50"</code>.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Static, placed once; four more circles like this one --&gt;
+    &lt;pxl-circle r="20" y="100" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      x="500 + (random() - 0.5) * <mark id="sec6DotsSpreadCode">600</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Middle: Animated, every frame --&gt;
+    &lt;pxl-circle r="20" y="300" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      x="500 + sin(t) * <mark id="sec6CircleAmplitudeCode">350</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Bottom: Reactive, mirrors the source around 500 --&gt;
+    &lt;pxl-circle id="source" r="10" y="500" fill="#4ade80" x="<mark id="sec6SourceXCode">300</mark>"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-circle r="20" y="500" fill="#dcfce766" stroke="#22c55e" strokewidth="4"
+      x="<mark id="sec6MirrorXCode" class="highlight-reactive">1000 - ref.source.x</mark>"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6DotsTab')">Static</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec6CircleTab')">Animated</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec6MirrorTab')">Reactive</button>
+              </div>
+            </div>
+
+            <!-- Static Tab -->
+            <div class="tab-content active" id="sec6DotsTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Spread</span> <span id="sec6DotsSpreadVal">600</span></label>
+                  <input type="range" min="200" max="800" step="50" value="600" autocomplete="off"
+                    oninput="for (let i = 1; i &lt;= 5; i++) { document.getElementById('sec6Dot' + i).setAttribute('x', '500 + (random() - 0.5) * ' + this.value); } document.getElementById('sec6DotsSpreadVal').innerText = this.value; document.getElementById('sec6DotsSpreadCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Animated Tab -->
+            <div class="tab-content" id="sec6CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Amplitude</span> <span id="sec6CircleAmplitudeVal">350</span></label>
+                  <input type="range" min="50" max="400" step="10" value="350" autocomplete="off"
+                    oninput="document.getElementById('sec6Circle').setAttribute('x', '500 + sin(t) * ' + this.value); document.getElementById('sec6CircleAmplitudeVal').innerText = this.value; document.getElementById('sec6CircleAmplitudeCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Reactive Tab -->
+            <div class="tab-content" id="sec6MirrorTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Center X</span> <span id="sec6SourceXVal">300</span></label>
+                  <input type="range" min="100" max="900" step="10" value="300" autocomplete="off" data-mark="sec6SourceXCode, sec6MirrorXCode"
+                    oninput="document.getElementById('sec6Source').setAttribute('x', this.value); document.getElementById('sec6SourceXVal').innerText = this.value; document.getElementById('sec6SourceXCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 6 Stage -->
+          <pxl-stage id="sec6Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Top: Static (Orange Scheme), the scale and five circles placed once -->
+              <pxl-line x1="100" y1="100" x2="900" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="100" y1="88" x2="100" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="88" x2="200" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="88" x2="300" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="88" x2="400" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="88" x2="500" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="600" y1="88" x2="600" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="88" x2="700" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="88" x2="800" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="88" x2="900" y2="112" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-circle id="sec6Dot1" r="20" y="100" fill="#ffedd566" stroke="#f97316" strokewidth="4" x="500 + (random() - 0.5) * 600"></pxl-circle>
+              <pxl-circle id="sec6Dot2" r="20" y="100" fill="#ffedd566" stroke="#f97316" strokewidth="4" x="500 + (random() - 0.5) * 600"></pxl-circle>
+              <pxl-circle id="sec6Dot3" r="20" y="100" fill="#ffedd566" stroke="#f97316" strokewidth="4" x="500 + (random() - 0.5) * 600"></pxl-circle>
+              <pxl-circle id="sec6Dot4" r="20" y="100" fill="#ffedd566" stroke="#f97316" strokewidth="4" x="500 + (random() - 0.5) * 600"></pxl-circle>
+              <pxl-circle id="sec6Dot5" r="20" y="100" fill="#ffedd566" stroke="#f97316" strokewidth="4" x="500 + (random() - 0.5) * 600"></pxl-circle>
+              <pxl-text x="490" y="175" text="Static" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="175" text="5 × random()" size="27" fill="#fdba74" font="monospace" align="left"></pxl-text>
+
+              <!-- Middle: Animated (Blue Scheme), the scale and the circle moved by time -->
+              <pxl-line x1="100" y1="300" x2="900" y2="300" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="100" y1="288" x2="100" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="288" x2="200" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="288" x2="300" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="288" x2="400" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="288" x2="500" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="600" y1="288" x2="600" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="288" x2="700" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="288" x2="800" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="288" x2="900" y2="312" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-circle id="sec6Circle" r="20" y="300" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" x="500 + sin(t) * 350"></pxl-circle>
+              <pxl-text x="490" y="375" text="Animated" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="375" text="t = ${t.toFixed(1)}" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
+
+              <!-- Bottom: Reactive (Green Scheme), the scale, the mirror line at 500, the source and its mirror -->
+              <pxl-line x1="100" y1="500" x2="900" y2="500" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="100" y1="488" x2="100" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="200" y1="488" x2="200" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="300" y1="488" x2="300" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="488" x2="400" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="500" y1="460" x2="500" y2="540" stroke="#86efac" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="600" y1="488" x2="600" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="488" x2="700" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="488" x2="800" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="488" x2="900" y2="512" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-circle id="sec6Source" r="10" y="500" fill="#4ade80" x="300"></pxl-circle>
+              <pxl-circle id="sec6Mirror" r="20" y="500" fill="#dcfce766" stroke="#22c55e" strokewidth="4" x="1000 - ref.sec6Source.x"></pxl-circle>
+              <pxl-text x="490" y="575" text="Reactive" size="27" weight="700" fill="#4ade80" font="monospace" align="right"></pxl-text>
+              <pxl-text x="510" y="575" text="x = ${round(ref.sec6Mirror.x)}" size="27" fill="#86efac" font="monospace" align="left"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
       </div>
     </main>
 
