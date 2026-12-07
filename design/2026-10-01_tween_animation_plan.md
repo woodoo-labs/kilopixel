@@ -1,6 +1,6 @@
 # Motion Functions: `follow()`, `spring()`, `ease()`, `tween()`
 
-- **Status**: 🟢 **Decided** (2026-12-06, D1–D5 as recommended; steps 1 to 3 built, colors are next)
+- **Status**: 🟢 **Decided** (2026-12-06, D1–D5 as recommended; all functions built, the docs page is next)
 - **Date**: 2026-10-01, rewritten 2026-12-06
 - **Related**: `design/2026-11-27_release_0_1_plan.md` (B1, R2), `design/done/2026-11-20_evaluation_model_plan.md` (the update phase), `design/done/2026-12-04_stage_clock_plan.md` (`t`), TODO "Play, Pause and Stepping"
 - **Prototype**: `design/prototypes/2026-10-01_tween_animation/` (`index.html`: how they feel; `motion.js`: the math; `check.js` and `gc.js`: the numbers in §4)
@@ -8,7 +8,7 @@
 **Summary:** four functions for expressions. `follow()`, `spring()` and `ease()` move smoothly to a target whenever it
 changes (a click, a hover, the pointer); `tween()` runs 0 → 1 once, when its element appears. They behave the same at
 every frame rate, and a stage whose motions are at rest runs no frames. Build the alpha fix, then the first three, then
-`tween()` (R2), then colors (D3), all for 0.1. Steps 1 to 3 are built (§7). Next: colors.
+`tween()` (R2), all for 0.1. All are built (§7); colors aren't animated (D3). Next: the docs page.
 
 ## 1. The Problem
 
@@ -40,7 +40,7 @@ Curves: `'linear'`, `'in'`, `'out'`, `'inOut'` (cubic), `'back'`, `'elastic'`, `
 
 - **The first value is taken as it is:** nothing moves on load (that is `tween()`).
 - **Numbers and booleans** (`true` is 1, `false` 0). Any other target is returned as it is, and the next number is a
-  new start: a `ref` not connected yet causes no move from 0. Colors: D3.
+  new start: a `ref` not connected yet causes no move from 0. A color jumps (D3).
 - **The state belongs to the element, the attribute and the place of the call in the expression.** A new string keeps
   it, so `zoom={`spring(${on ? 1.2 : 1})`}` from a framework moves too. (Each new string compiles, about 90 µs: a value
   that changes in every frame goes through a `<pxl-var>`.) A static value drops the state.
@@ -74,7 +74,7 @@ Three traps, for the reference and the Animation page:
 
 | File | Change |
 |---|---|
-| `src/motion.js` (new, after `compiler.js`) | how things move: curves, the four functions, their state, color mixing. It asks for no frames and draws nothing on the page |
+| `src/motion.js` (new, after `compiler.js`) | how things move: curves, the four functions, their state. It asks for no frames and draws nothing on the page |
 | `src/compiler.js` | numbers each call and marks the expression |
 | `src/elements/node.js` | holds the element's motion state; out of date while moving |
 | `src/engine.js` | drops the state when a value becomes static |
@@ -82,8 +82,8 @@ Three traps, for the reference and the Animation page:
 | `src/elements/stage.js` | the frame's time; the next frame while something moves |
 
 Layers, groups, shapes and variables stay as they are, so custom shapes get motion too. Written once: first value, time
-step, new target and rest for all three target functions (each adds its formula); the curve table; a color as four
-numbers through the same code; one method that evaluates an expression, instead of three places that call it (kept only
+step, new target and rest for all three target functions (each adds its formula); the curve table; one method
+that evaluates an expression, instead of three places that call it (kept only
 if the hot loop isn't slower).
 
 - **Compiler:** a call outside quoted text gets its index (`spring(` → `pxl.spring(0, `). The function is marked
@@ -133,7 +133,7 @@ The costs are for the math alone in Node; the engine's part is measured when it 
 |---|---|---|
 | D1 | `ease` had two meanings: moving to a target, and bending a progress value (`ease('back', p)` in the old TODO item) | `ease(target, …)` moves; bending is `curve(p, 'back')`, e.g. `curve(loop(2), 'bounce')`, built with `tween()`. Alternative: `transition(target, …)` and `ease(p, 'back')` |
 | D2 | `tween()` also with values, `tween(from, to, seconds)`? | No: 0 → 1 like every time driver, `lerp(-200, 500, tween(1.5))`. Two forms told apart by their argument types are easy to get wrong |
-| D3 | Colors: `fill="ease(ref.btn.isHovered ? 'orange' : 'blue')"` | Yes, for 0.1, as the last step: a hover color is the most common transition on the web. Four numbers per color, read once per color from a 1 × 1 canvas, mixed in sRGB with premultiplied alpha like CSS (a fade to `transparent` doesn't turn dark). Gradients and arrays jump |
+| D3 | Colors: `fill="ease(ref.btn.isHovered ? 'orange' : 'blue')"` | **Changed 2026-12-07: no.** The motion functions return numbers only; `hsl()` and `rgb()` with moving numbers fade a color, and a `mix()` for two colors is parked in `design/ideas/2026-12-07_color_mix_plan.md`. Decided before: yes, for 0.1, as the last step: a hover color is the most common transition on the web. Four numbers per color, read once per color from a 1 × 1 canvas, mixed in sRGB with premultiplied alpha like CSS (a fade to `transparent` doesn't turn dark). Gradients and arrays jump |
 | D4 | Defaults: `follow` 0.3 s, `spring` 0.5 s with bounce 0.3, `ease` 0.3 s, curve `'out'` | As listed; try them in the prototype |
 | D5 | Spring settings: `seconds` and `bounce`, or the physical `stiffness` and `damping` | `seconds` and `bounce`: readable without trying values, and `seconds` means about the same in all functions |
 
@@ -144,7 +144,7 @@ The costs are for the math alone in Node; the engine's part is measured when it 
 2. `follow()`, `spring()`, `ease()` for numbers: compiler, slots, update phase; the references; the self-reference
    pattern in `reference/KILOPIXEL.md` §3.6 points to `follow()`. Shown to the user before the next step.
 3. `tween()` and `curve()`.
-4. Colors (D3).
+4. Colors (D3): dropped 2026-12-07.
 5. The Animation docs page (release plan C3).
 
 **Tests:** no move on load; the same value at 30 and 120 fps; a click, a new string and a new element after an idle
@@ -165,8 +165,7 @@ Steps 1 and 2 (2026-12-06), with `examples/test56.html` to try them. Found while
   about 1 ms per frame, old and new build alternating, headless).
 - **In the engine:** 1,000 moving springs take about 0.3 ms per frame (headless, without drawing) and 12 bytes per value,
   like `x="sin(t) * 100"`; nothing at rest.
-- **Size:** +3.5 KB (+1 KB gzipped) for these steps, more than the draft suggested; about 85 KB in total with `tween()`
-  and colors.
+- **Size:** +3.5 KB (+1 KB gzipped) for these steps, more than the draft suggested.
 
 Step 3 (2026-12-07), `tween()` and `curve()`, demos 6 and 7 in `examples/test56.html`: +0.5 KB. Found with demo 6:
 a stage below the fold draws a frame on load, so its clock jumped by 0.25 s when it was scrolled to, and a 0.5 s
@@ -190,6 +189,7 @@ simple rule stays, as in CSS; `follow()` and `spring()` are for moving targets.
 
 ## Log
 
+- 2026-12-07: D3 changed: no colors inside the motion functions; `mix()` parked in `design/ideas/2026-12-07_color_mix_plan.md`.
 - 2026-12-07: step 3 built (`tween()`, `curve()`).
 - 2026-12-06: 🟢 Decided: D1–D5 as recommended. Steps 1 and 2 built.
 - 2026-12-06: added edge cases, files, time drivers and the alpha fix, after a check against the engine code.
