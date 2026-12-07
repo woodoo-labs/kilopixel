@@ -128,7 +128,7 @@ class DocsSidebar extends HTMLElement {
             <li><span class="sidebar-soon" title="Coming soon">References</span></li>
             <li><a href="mapping.html" class="${currentPath === 'mapping.html' ? 'active' : ''}">Coordinate Mapping</a></li>
             <li><span class="sidebar-soon" title="Coming soon">Events</span></li>
-            <li><span class="sidebar-soon" title="Coming soon">Animation</span></li>
+            <li><a href="animation.html" class="${currentPath === 'animation.html' ? 'active' : ''}">Animation</a></li>
           </ul>
         </div>
         <div class="sidebar-section">

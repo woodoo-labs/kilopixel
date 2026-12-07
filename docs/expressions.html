@@ -650,7 +650,7 @@
         <p>Kilopixel decides when an expression runs from what it reads; nothing extra is written:</p>
         <ul>
           <li><strong>Static:</strong> no <code>t</code> and no <code>ref.*</code>. Runs once when the value is set, and again only when the attribute changes. <code>x="random() * 1000"</code> gives every element its own place, which it keeps.</li>
-          <li><strong>Animated:</strong> reads <code>t</code> or a time driver such as <code>wave()</code>. Runs every frame while the stage is on screen.</li>
+          <li><strong>Animated:</strong> reads <code>t</code> or a time driver such as <code>wave()</code>. Runs every frame while the stage is on screen. <a href="animation.html">Animation</a> shows all time drivers, and the functions that move a value smoothly.</li>
           <li><strong>Reactive:</strong> reads <code>ref.*</code> and no <code>t</code>. Runs in the next frame after a referenced element changed, and not at all while nothing changes.</li>
         </ul>
         <p>A scene with only static and reactive values draws nothing while nothing changes, and uses no CPU time. A stage out of view runs no frames at all.</p>

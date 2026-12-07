@@ -37,7 +37,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 
 | # | Item | Why | Note |
 |---|---|---|---|
-| B1 | animation started by events (`design/done/2026-10-01_tween_animation_plan.md`) | nothing can be animated once after a click today | **decided 2026-11-27** (R2): reactive values first, §5; `follow()`, `spring()` and `ease()` built 2026-12-06, `tween()` 2026-12-07; no colors (D3 there), docs page left |
+| B1 | animation started by events (`design/done/2026-10-01_tween_animation_plan.md`) | nothing can be animated once after a click today | **decided 2026-11-27** (R2): reactive values first, §5; `follow()`, `spring()` and `ease()` built 2026-12-06, `tween()` 2026-12-07; no colors (D3 there); docs page written 2026-12-07 |
 | B2 | `<pxl-path>` (`design/2026-09-30_path_element_plan.md`) | icons and SVG paths are the first thing many users try | plan exists; its code predates the custom-shape form (`static defaults`, `draw(ctx)` without `u`) |
 | B3 | `<pxl-image>` (TODO item, no plan) | images are a basic need | no plan yet; late loading is analysed in `design/done/2026-11-06_text_box_accuracy_plan.md` §7 |
 | B4 | `maxfps` and per-layer metrics (`design/done/2026-11-12_layer_throttling_plan.md`) | a heavy background layer needn't redraw 60 times per second; the monitor shows the effect per layer | added 2026-11-29; ✅ built 2026-11-29; its docs come with the Stage and Layer pages (C3) |
@@ -49,7 +49,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 |---|---|---|
 | C1 | `llms.txt` / `llms-full.txt` (TODO item, no plan) | generated from `reference/KILOPIXEL.md` by `build.js`; decided |
 | C2 | npm package (TODO "Distribution and More Framework Smoke Pages") | `exports`, `sideEffects`, typings; the smoke pages for Svelte and Lit with it |
-| C3 | Docs: the pages marked "soon" in the sidebar | Stage, Layer, Group; Transforms (one page for Center & Offset, Zoom & Scale, Rotate & Skew, R4; the sidebar gets one entry when it is written); Grid; Expressions, Referencing, Events, Animation: 9 pages, the largest part of 0.1. Events gets a section "Buttons": a label on top catches the clicks, the group with the handler as the fix (hover through `ref.<group>.isHovered`, the hand cursor for the whole group), `pointer-events: none` as the second way (KILOPIXEL.md §8.4, `examples/test55.html`); Group and Text link to it |
+| C3 | Docs: the pages marked "soon" in the sidebar | Stage, Layer, Group; Transforms (one page for Center & Offset, Zoom & Scale, Rotate & Skew, R4; the sidebar gets one entry when it is written); Grid; Expressions, Referencing, Events, Animation (✅ written 2026-12-07): 9 pages, the largest part of 0.1. Events gets a section "Buttons": a label on top catches the clicks, the group with the handler as the fix (hover through `ref.<group>.isHovered`, the hand cursor for the whole group), `pointer-events: none` as the second way (KILOPIXEL.md §8.4, `examples/test55.html`); Group and Text link to it |
 | C4 | arrows page (TODO "Arrowheads Docs Page") | one section left ("Rules & Edge Cases"), after A3 |
 | C5 | Text docs | the `docs/text.html` section on what `text` accepts, now for templates (A1); the former quoting convention is not needed (built with A1; the section with a demo comes with the Expressions page, C3) |
 
@@ -160,6 +160,7 @@ The handler only changes a variable (assignment works since 2026-11-27); every h
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-07: C3: Animation page written.
 - 2026-12-07: B1: `tween()` and `curve()` built; colors dropped.
 - 2026-12-06: B1 plan rewritten and decided; `follow()`, `spring()`, `ease()` built.
 - 2026-12-04: A6 built.

@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animation | Kilopixel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/docs.css">
+
+  <!-- Prism Syntax Highlighting -->
+  <link href="https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-ghcolors.min.css" rel="stylesheet" />
+
+  <!-- Import our custom layout elements and interactive framework -->
+  <script src="js/layout.js"></script>
+  <script src="js/docs.js"></script>
+  <!-- Kilopixel Engine -->
+  <script src="js/pxl.min.js"></script>
+</head>
+<body>
+
+  <!-- Centralized Header -->
+  <docs-header></docs-header>
+
+  <div class="layout-container">
+
+    <!-- Centralized Sidebar -->
+    <docs-sidebar></docs-sidebar>
+
+    <!-- Main Content Area -->
+    <main class="docs-content">
+      <div class="docs-inner">
+        <h1>Animation</h1>
+        <p class="lead">Any numeric attribute can move. The time <code>t</code> and the time drivers keep a value moving all the time. The motion functions move a value when something happens: after a click, on hover, or when a shape first appears.</p>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 1: WHICH FUNCTION TO USE                                  -->
+        <!-- ================================================================= -->
+        <h2>1. Which Function to Use</h2>
+        <p>The choice depends on what starts the motion: the time, a target that changes, or a shape that appears. All of these are written inside an attribute value, as part of an <a href="expressions.html">expression</a>.</p>
+
+        <div class="api-list">
+          <div class="api-subheading">Runs All the Time</div>
+          <div class="api-item">
+            <div class="api-item-header">
+              <code class="api-name">t</code>
+              <div class="api-meta">
+                <span class="api-pill values-pill">time in seconds</span>
+              </div>
+            </div>
+            <div class="api-item-desc">
+              For steady motion that never ends: <code>rotate="t * 45"</code> turns a shape by 45° per second.
+            </div>
+          </div>
+
+          <div class="api-item">
+            <div class="api-item-header">
+              <code class="api-name">wave()</code>
+              <div class="api-meta">
+                <span class="api-pill values-pill">duration</span>
+              </div>
+            </div>
+            <div class="api-item-desc">
+              For motion that repeats, such as a pulse: <code>r="60 + wave(2) * 40"</code> grows and shrinks every 2 seconds. <code>wave()</code> is one of eight time drivers; <code>loop()</code>, <code>yoyo()</code> and <code>bounce()</code> are others.
+            </div>
+          </div>
+
+          <div class="api-subheading">Moves When Its Target Changes</div>
+          <div class="api-item">
+            <div class="api-item-header">
+              <code class="api-name">follow()</code>
+              <div class="api-meta">
+                <span class="api-pill values-pill">target, seconds</span>
+              </div>
+            </div>
+            <div class="api-item-desc">
+              For a target that keeps moving, such as the pointer: <code>x="follow(ref.main.mouseX)"</code>. Fast at first, then slower.
+            </div>
+          </div>
+
+          <div class="api-item">
+            <div class="api-item-header">
+              <code class="api-name">spring()</code>
+              <div class="api-meta">
+                <span class="api-pill values-pill">target, seconds, bounce</span>
+              </div>
+            </div>
+            <div class="api-item-desc">
+              For buttons, switches and menus: <code>zoom="spring(ref.button.isHovered ? 1.2 : 1)"</code>. Goes a little past the target and swings back.
+            </div>
+          </div>
+
+          <div class="api-item">
+            <div class="api-item-header">
+              <code class="api-name">ease()</code>
+              <div class="api-meta">
+                <span class="api-pill values-pill">target, seconds, curve</span>
+              </div>
+            </div>
+            <div class="api-item-desc">
+              For a move with an exact length, like a CSS transition: <code>x="ease(ref.open.value ? 300 : 0, 0.5)"</code> takes half a second.
+            </div>
+          </div>
+
+          <div class="api-subheading">Runs Once</div>
+          <div class="api-item">
+            <div class="api-item-header">
+              <code class="api-name">tween()</code>
+              <div class="api-meta">
+                <span class="api-pill values-pill">seconds, curve, delay</span>
+              </div>
+            </div>
+            <div class="api-item-desc">
+              For entrances: <code>h="tween(0.5) * 200"</code> grows a bar from 0 to 200 when it first appears.
+            </div>
+          </div>
+
+          <div class="api-subheading">Shapes a Motion</div>
+          <div class="api-item">
+            <div class="api-item-header">
+              <code class="api-name">curve()</code>
+              <div class="api-meta">
+                <span class="api-pill values-pill">value, name</span>
+              </div>
+            </div>
+            <div class="api-item-desc">
+              Has no time of its own. Bends a value from 0 to 1, for example a time driver: <code>y="curve(loop(2), 'bounce') * 300"</code> drops a ball every 2 seconds.
+            </div>
+          </div>
+        </div>
+
+        <div class="callout-info">
+          <p class="callout-title">Clocks Use time()</p>
+          <p class="callout-body"><code>t</code> stops while the stage is out of view. A clock that must show the real time uses <code>time()</code>: <code>rotate="time('s') * 6"</code> is a second hand.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 2: TIME                                                   -->
+        <!-- ================================================================= -->
+        <h2>2. Time</h2>
+        <p><code>t</code> is the time of the stage in seconds. It starts at 0 when the stage first draws, and it has decimals, so motion is smooth. A stage plays while it is on screen, like a video: scrolled out of view and back, it goes on where it stopped. Every stage has its own <code>t</code>.</p>
+        <ul>
+          <li><strong>Speed:</strong> multiply <code>t</code> by the change per second. <code>rotate="t * 45"</code> turns by 45° per second, and a negative number turns the other way.</li>
+          <li><strong>Limit:</strong> <code>clamp()</code> stops the motion at a value. <code>h="clamp(t * 100, 0, 200)"</code> grows to 200 in 2 seconds and stays there. In the demo, <code>t % 4</code> starts again every 4 seconds.</li>
+          <li><strong>Clock:</strong> <code>time()</code> reads the clock of the device. The units are <code>'ms'</code>, <code>'s'</code>, <code>'m'</code>, <code>'h'</code>, <code>'day'</code> (0 is Sunday), <code>'date'</code>, <code>'month'</code> (1&ndash;12) and <code>'year'</code>. <code>'s'</code>, <code>'m'</code> and <code>'h'</code> have decimals, so the hands of a clock move smoothly; <code>floor()</code> makes them tick. Back on screen, a clock shows the correct time at once.</li>
+        </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">A New Speed Jumps</p>
+          <p class="callout-body"><code>t * 45</code> is computed from the whole time since the start. When the speed changes, the result changes for all of that time, so the rect jumps to a new angle while you move its slider.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Speed, degrees per second --&gt;
+    &lt;pxl-rect x="200" y="250" w="180" h="100" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      rotate="t * <mark id="sec2Rect1RotateCode">45</mark>"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Middle: Limit, grows to 200 and stays there --&gt;
+    &lt;pxl-rect x="500" y="350" w="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      anchor="bottom" h="clamp(t % 4 * <mark id="sec2Rect2HCode">100</mark>, 0, 200)"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Right: Clock, a second hand --&gt;
+    &lt;pxl-line x="800" y="250" x1="0" y1="0" x2="0" y2="-80" stroke="#22c55e" strokewidth="4"
+      rotate="<mark id="sec2LineRotateCode">time('s')</mark> * 6"&gt;
+    &lt;/pxl-line&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2Rect1Tab')">Speed</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2Rect2Tab')">Limit</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2LineTab')">Clock</button>
+              </div>
+            </div>
+
+            <!-- Speed Tab -->
+            <div class="tab-content active" id="sec2Rect1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Degrees per Second</span> <span id="sec2Rect1RotateVal">45</span></label>
+                  <input type="range" min="-180" max="180" step="15" value="45" autocomplete="off"
+                    oninput="document.getElementById('sec2Rect1').setAttribute('rotate', 't * ' + this.value); document.getElementById('sec2Rect1RotateVal').innerText = this.value; document.getElementById('sec2Rect1RotateCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Limit Tab -->
+            <div class="tab-content" id="sec2Rect2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Height per Second</span> <span id="sec2Rect2HVal">100</span></label>
+                  <input type="range" min="50" max="400" step="25" value="100" autocomplete="off"
+                    oninput="document.getElementById('sec2Rect2').setAttribute('h', 'clamp(t % 4 * ' + this.value + ', 0, 200)'); document.getElementById('sec2Rect2HVal').innerText = this.value; document.getElementById('sec2Rect2HCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Clock Tab -->
+            <div class="tab-content" id="sec2LineTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Second Hand</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec2Line').setAttribute('rotate', 'time(\'s\') * 6'); pxlDocs.updateToggle(this, null, 'sec2LineRotateCode', 'time(\'s\')');">smooth</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec2Line').setAttribute('rotate', 'floor(time(\'s\')) * 6'); pxlDocs.updateToggle(this, null, 'sec2LineRotateCode', 'floor(time(\'s\'))');">ticking</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 2 Stage -->
+          <pxl-stage id="sec2Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: Speed (Orange Scheme), the path of the corners -->
+              <pxl-circle x="200" y="250" r="103" fill="none" stroke="#fdba74" strokewidth="2"></pxl-circle>
+              <pxl-rect id="sec2Rect1" x="200" y="250" w="180" h="100" fill="#ffedd566" stroke="#f97316" strokewidth="4" rotate="t * 45"></pxl-rect>
+              <pxl-circle x="200" y="250" r="6" fill="#fb923c"></pxl-circle>
+              <pxl-text x="200" y="425" text="Speed" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="200" y="470" text="${floor(ref.sec2Rect1.rotate % 360)}°" size="27" fill="#fdba74" font="monospace"></pxl-text>
+
+              <!-- Middle: Limit (Blue Scheme), the full height as an outline -->
+              <pxl-rect x="500" y="350" w="100" h="200" anchor="bottom" fill="none" stroke="#93c5fd" strokewidth="2"></pxl-rect>
+              <pxl-rect id="sec2Rect2" x="500" y="350" w="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" anchor="bottom" h="clamp(t % 4 * 100, 0, 200)"></pxl-rect>
+              <pxl-text x="500" y="425" text="Limit" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="500" y="470" text="h = ${floor(ref.sec2Rect2.h)}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+
+              <!-- Right: Clock (Green Scheme), the face with marks at 0, 15, 30 and 45 seconds -->
+              <pxl-circle x="800" y="250" r="100" fill="#dcfce766" stroke="#86efac" strokewidth="2"></pxl-circle>
+              <pxl-line x1="800" y1="150" x2="800" y2="165" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="250" x2="885" y2="250" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="800" y1="350" x2="800" y2="335" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line x1="700" y1="250" x2="715" y2="250" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-line id="sec2Line" x="800" y="250" x1="0" y1="0" x2="0" y2="-80" stroke="#22c55e" strokewidth="4" rotate="time('s') * 6"></pxl-line>
+              <pxl-circle x="800" y="250" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-text x="800" y="425" text="Clock" size="27" weight="700" fill="#4ade80" font="monospace"></pxl-text>
+              <pxl-text x="800" y="470" text="${floor(time('s'))} s" size="27" fill="#86efac" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: TIME DRIVERS                                           -->
+        <!-- ================================================================= -->
+        <h2>3. Time Drivers</h2>
+        <p>A time driver turns the time into a value from 0 to 1 and repeats it. The number in the parentheses is the duration in seconds. Multiply to set how far the value goes, and add to set where it starts: <code>300 + wave(2) * 550</code> goes from 300 to 850 and back every 2 seconds.</p>
+        <ul>
+          <li><strong>Starts Again:</strong> <code>loop()</code> goes from 0 to 1 at a steady speed, <code>glide()</code> starts and ends slowly. Then both start again at 0.</li>
+          <li><strong>There and Back:</strong> <code>wave()</code> is smooth, <code>bounce()</code> moves like a bouncing ball, and <code>pulse()</code> stays near 0 except for a short beat. <code>yoyo()</code> moves at a steady speed, and its duration is one way: <code>yoyo(2)</code> is back after 4 seconds.</li>
+          <li><strong>Jumps:</strong> <code>strobe()</code> is 1 for the first half of its duration and 0 for the second. <code>glitch()</code> jumps to a new value after each duration.</li>
+        </ul>
+        <p>Drivers work in every numeric attribute and inside color functions: <code>fill="hsl(loop(5) * 360, 80, 50)"</code> goes around the color wheel every 5 seconds. <code>1 - loop(2)</code> runs backward, from 1 to 0.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Starts Again, the same for glide() --&gt;
+    &lt;pxl-circle y="50" r="15" fill="#ffedd5" stroke="#f97316" strokewidth="4"
+      x="300 + loop(<mark id="sec3Circle1DurationCode">2</mark>) * <mark id="sec3Circle1ScaleCode">550</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Middle: There and Back, the same for yoyo(), bounce() and pulse() --&gt;
+    &lt;pxl-circle y="250" r="15" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"
+      x="300 + wave(<mark id="sec3Circle4DurationCode">2</mark>) * <mark id="sec3Circle4ScaleCode">550</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Bottom: Jumps, the same for glitch() --&gt;
+    &lt;pxl-circle y="450" r="15" fill="#dcfce7" stroke="#22c55e" strokewidth="4"
+      x="300 + strobe(<mark id="sec3Circle7DurationCode">2</mark>) * <mark id="sec3Circle7ScaleCode">550</mark>"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3DriversTab')">All Drivers</button>
+              </div>
+            </div>
+
+            <!-- All Drivers Tab -->
+            <div class="tab-content active" id="sec3DriversTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Duration</span> <span id="sec3Var1Val">2</span></label>
+                  <input type="range" min="0.5" max="5" step="0.5" value="2" autocomplete="off" data-mark="sec3Circle1DurationCode, sec3Circle4DurationCode, sec3Circle7DurationCode"
+                    oninput="document.getElementById('sec3Var1').setAttribute('value', this.value); document.getElementById('sec3Var1Val').innerText = this.value; [1, 4, 7].forEach(n =&gt; document.getElementById('sec3Circle' + n + 'DurationCode').innerText = this.value);">
+                </div>
+                <div class="control-group">
+                  <label><span>Distance</span> <span id="sec3Var2Val">550</span></label>
+                  <input type="range" min="100" max="550" step="50" value="550" autocomplete="off" data-mark="sec3Circle1ScaleCode, sec3Circle4ScaleCode, sec3Circle7ScaleCode"
+                    oninput="document.getElementById('sec3Var2').setAttribute('value', this.value); document.getElementById('sec3Var2Val').innerText = this.value; [1, 4, 7].forEach(n =&gt; document.getElementById('sec3Circle' + n + 'ScaleCode').innerText = this.value);">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3 Stage -->
+          <pxl-stage id="sec3Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <!-- Var1: duration in seconds, Var2: distance -->
+              <pxl-var id="sec3Var1" value="2"></pxl-var>
+              <pxl-var id="sec3Var2" value="550"></pxl-var>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Where the drivers are 0 and 1 -->
+              <pxl-line x1="300" y1="25" x2="300" y2="530" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x="300 + ref.sec3Var2.value" x1="0" y1="25" x2="0" y2="530" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="300" y="560" text="0" size="27" fill="#94a3b8" font="monospace"></pxl-text>
+              <pxl-text x="300 + ref.sec3Var2.value" y="560" text="1" size="27" fill="#94a3b8" font="monospace"></pxl-text>
+
+              <!-- Top: Starts Again (Orange Scheme) -->
+              <pxl-line x1="300" y1="50" x2="300 + ref.sec3Var2.value" y2="50" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="50" text="loop()" size="27" weight="700" fill="#fb923c" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec3Circle1" y="50" r="15" fill="#ffedd5" stroke="#f97316" strokewidth="4" x="300 + loop(ref.sec3Var1.value) * ref.sec3Var2.value"></pxl-circle>
+              <pxl-line x1="300" y1="100" x2="300 + ref.sec3Var2.value" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="100" text="glide()" size="27" weight="700" fill="#fb923c" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec3Circle2" y="100" r="15" fill="#ffedd5" stroke="#f97316" strokewidth="4" x="300 + glide(ref.sec3Var1.value) * ref.sec3Var2.value"></pxl-circle>
+
+              <!-- Middle: There and Back (Blue Scheme) -->
+              <pxl-line x1="300" y1="200" x2="300 + ref.sec3Var2.value" y2="200" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="200" text="yoyo()" size="27" weight="700" fill="#60a5fa" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec3Circle3" y="200" r="15" fill="#dbeafe" stroke="#3b82f6" strokewidth="4" x="300 + yoyo(ref.sec3Var1.value) * ref.sec3Var2.value"></pxl-circle>
+              <pxl-line x1="300" y1="250" x2="300 + ref.sec3Var2.value" y2="250" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="250" text="wave()" size="27" weight="700" fill="#60a5fa" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec3Circle4" y="250" r="15" fill="#dbeafe" stroke="#3b82f6" strokewidth="4" x="300 + wave(ref.sec3Var1.value) * ref.sec3Var2.value"></pxl-circle>
+              <pxl-line x1="300" y1="300" x2="300 + ref.sec3Var2.value" y2="300" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="300" text="bounce()" size="27" weight="700" fill="#60a5fa" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec3Circle5" y="300" r="15" fill="#dbeafe" stroke="#3b82f6" strokewidth="4" x="300 + bounce(ref.sec3Var1.value) * ref.sec3Var2.value"></pxl-circle>
+              <pxl-line x1="300" y1="350" x2="300 + ref.sec3Var2.value" y2="350" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="350" text="pulse()" size="27" weight="700" fill="#60a5fa" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec3Circle6" y="350" r="15" fill="#dbeafe" stroke="#3b82f6" strokewidth="4" x="300 + pulse(ref.sec3Var1.value) * ref.sec3Var2.value"></pxl-circle>
+
+              <!-- Bottom: Jumps (Green Scheme) -->
+              <pxl-line x1="300" y1="450" x2="300 + ref.sec3Var2.value" y2="450" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="450" text="strobe()" size="27" weight="700" fill="#4ade80" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec3Circle7" y="450" r="15" fill="#dcfce7" stroke="#22c55e" strokewidth="4" x="300 + strobe(ref.sec3Var1.value) * ref.sec3Var2.value"></pxl-circle>
+              <pxl-line x1="300" y1="500" x2="300 + ref.sec3Var2.value" y2="500" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="500" text="glitch()" size="27" weight="700" fill="#4ade80" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec3Circle8" y="500" r="15" fill="#dcfce7" stroke="#22c55e" strokewidth="4" x="300 + glitch(ref.sec3Var1.value) * ref.sec3Var2.value"></pxl-circle>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 4: MOVING TO A TARGET                                     -->
+        <!-- ================================================================= -->
+        <h2>4. Moving to a Target</h2>
+        <p>Without a motion function, a value that changes jumps: <code>x="ref.target.value"</code> is at the new place at once. <code>follow()</code>, <code>spring()</code> and <code>ease()</code> move it there. Nothing has to be started: they notice when the target changes.</p>
+        <ul>
+          <li><strong>Follow:</strong> <code>follow(target, seconds)</code> is fast at first, then slower. After <code>seconds</code> (0.3 if left out) it has covered 99 percent of the way.</li>
+          <li><strong>Spring:</strong> <code>spring(target, seconds, bounce)</code> goes past the target and swings back. <code>seconds</code> (0.5 if left out) sets how fast it is, and <code>bounce</code> how far it swings: from 0, not at all, to 0.9. It is 0.3 if left out.</li>
+          <li><strong>Ease:</strong> <code>ease(target, seconds, curve)</code> takes exactly <code>seconds</code> (0.3 if left out). The curve sets how the speed changes on the way; it is <code>'out'</code> if left out.</li>
+        </ul>
+        <p>The target can be any number that changes: a variable, the pointer (<code>follow(ref.main.mouseX)</code>) or a condition, such as the zoom of the button in the demo. Click the button again while the dots are moving: each one turns around from where it is.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Nothing Moves on Load</p>
+          <p class="callout-body">The first value is used as it is, so the dots wait at 300 until you click the button. Motion when a shape appears is the job of <code>tween()</code>, in the next section.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-var id="target" value="300"&gt;&lt;/pxl-var&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: follow(), fast first, then slower --&gt;
+    &lt;pxl-circle y="100" r="20" fill="#ffedd5" stroke="#f97316" strokewidth="4"
+      x="follow(ref.target.value, <mark id="sec4Circle1SecondsCode">1</mark>)"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Middle: spring(), past the target and back --&gt;
+    &lt;pxl-circle y="200" r="20" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"
+      x="spring(ref.target.value, <mark id="sec4Circle2SecondsCode">1</mark>, <mark id="sec4Circle2BounceCode">0.3</mark>)"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Bottom: ease(), an exact length --&gt;
+    &lt;pxl-circle y="300" r="20" fill="#dcfce7" stroke="#22c55e" strokewidth="4"
+      x="ease(ref.target.value, <mark id="sec4Circle3SecondsCode">1</mark>, '<mark id="sec4Circle3CurveCode">out</mark>')"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Button, sets the target and grows on hover --&gt;
+    &lt;pxl-group id="button" x="575" y="475" zoom="spring(ref.button.isHovered ? 1.1 : 1)"
+      pxl-on-click="ref.target.value = ref.target.value === 300 ? 850 : 300"&gt;
+      &lt;pxl-rect w="200" h="70" r="15" fill="#475569"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-text size="27" fill="#ffffff" text="Move"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4Circle1Tab')">follow()</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec4Circle2Tab')">spring()</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec4Circle3Tab')">ease()</button>
+              </div>
+            </div>
+
+            <!-- follow() Tab -->
+            <div class="tab-content active" id="sec4Circle1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Seconds</span> <span id="sec4Var2Val">1</span></label>
+                  <input type="range" min="0.1" max="3" step="0.1" value="1" autocomplete="off"
+                    oninput="document.getElementById('sec4Var2').setAttribute('value', this.value); document.getElementById('sec4Var2Val').innerText = this.value; document.getElementById('sec4Circle1SecondsCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- spring() Tab -->
+            <div class="tab-content" id="sec4Circle2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Seconds</span> <span id="sec4Var3Val">1</span></label>
+                  <input type="range" min="0.1" max="3" step="0.1" value="1" autocomplete="off"
+                    oninput="document.getElementById('sec4Var3').setAttribute('value', this.value); document.getElementById('sec4Var3Val').innerText = this.value; document.getElementById('sec4Circle2SecondsCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Bounce</span> <span id="sec4Var4Val">0.3</span></label>
+                  <input type="range" min="0" max="0.5" step="0.1" value="0.3" autocomplete="off"
+                    oninput="document.getElementById('sec4Var4').setAttribute('value', this.value); document.getElementById('sec4Var4Val').innerText = this.value; document.getElementById('sec4Circle2BounceCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- ease() Tab -->
+            <div class="tab-content" id="sec4Circle3Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Seconds</span> <span id="sec4Var5Val">1</span></label>
+                  <input type="range" min="0.1" max="3" step="0.1" value="1" autocomplete="off"
+                    oninput="document.getElementById('sec4Var5').setAttribute('value', this.value); document.getElementById('sec4Var5Val').innerText = this.value; document.getElementById('sec4Circle3SecondsCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Curve</span></label>
+                  <select id="sec4Var6Select" autocomplete="off" data-mark="sec4Circle3CurveCode"
+                    onchange="document.getElementById('sec4Var6').setAttribute('value', this.value); document.getElementById('sec4Circle3CurveCode').innerText = this.value;">
+                    <option value="out" selected>out</option>
+                    <option value="in">in</option>
+                    <option value="inOut">inOut</option>
+                    <option value="linear">linear</option>
+                    <option value="back">back</option>
+                    <option value="bounce">bounce</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4 Stage -->
+          <pxl-stage id="sec4Stage" ratio="5 / 3" class="demo-stage">
+            <!-- Var1: target, Var2: follow() seconds, Var3, Var4: spring() seconds and bounce, Var5, Var6: ease() seconds and curve -->
+            <pxl-var id="sec4Var1" value="300"></pxl-var>
+            <pxl-var id="sec4Var2" value="1"></pxl-var>
+            <pxl-var id="sec4Var3" value="1"></pxl-var>
+            <pxl-var id="sec4Var4" value="0.3"></pxl-var>
+            <pxl-var id="sec4Var5" value="1"></pxl-var>
+            <pxl-var id="sec4Var6" value="out"></pxl-var>
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- The two places, the target is darker -->
+              <pxl-line x1="300" y1="50" x2="300" y2="350" stroke="ref.sec4Var1.value === 300 ? '#64748b' : '#cbd5e1'" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="300" y="380" text="x = 300" size="27" fill="ref.sec4Var1.value === 300 ? '#64748b' : '#94a3b8'" font="monospace"></pxl-text>
+              <pxl-line x1="850" y1="50" x2="850" y2="350" stroke="ref.sec4Var1.value === 850 ? '#64748b' : '#cbd5e1'" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="850" y="380" text="x = 850" size="27" fill="ref.sec4Var1.value === 850 ? '#64748b' : '#94a3b8'" font="monospace"></pxl-text>
+
+              <!-- Top: follow() (Orange Scheme) -->
+              <pxl-line x1="300" y1="100" x2="850" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="100" text="follow()" size="27" weight="700" fill="#fb923c" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec4Circle1" y="100" r="20" fill="#ffedd5" stroke="#f97316" strokewidth="4"
+                x="follow(ref.sec4Var1.value, ref.sec4Var2.value)"></pxl-circle>
+
+              <!-- Middle: spring() (Blue Scheme) -->
+              <pxl-line x1="300" y1="200" x2="850" y2="200" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="200" text="spring()" size="27" weight="700" fill="#60a5fa" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec4Circle2" y="200" r="20" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"
+                x="spring(ref.sec4Var1.value, ref.sec4Var3.value, ref.sec4Var4.value)"></pxl-circle>
+
+              <!-- Bottom: ease() (Green Scheme) -->
+              <pxl-line x1="300" y1="300" x2="850" y2="300" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="300" text="ease()" size="27" weight="700" fill="#4ade80" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec4Circle3" y="300" r="20" fill="#dcfce7" stroke="#22c55e" strokewidth="4"
+                x="ease(ref.sec4Var1.value, ref.sec4Var5.value, ref.sec4Var6.value)"></pxl-circle>
+
+              <!-- Button -->
+              <pxl-group id="sec4Button" x="575" y="475" zoom="spring(ref.sec4Button.isHovered ? 1.1 : 1)"
+                pxl-on-click="ref.sec4Var1.value = ref.sec4Var1.value === 300 ? 850 : 300">
+                <pxl-rect w="200" h="70" r="15" fill="#475569"></pxl-rect>
+                <pxl-text size="27" fill="#ffffff" text="Move"></pxl-text>
+              </pxl-group>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 5: ENTRANCES                                              -->
+        <!-- ================================================================= -->
+        <h2>5. Entrances</h2>
+        <p><code>tween(seconds, curve, delay)</code> goes from 0 to 1 once, when its shape first appears. A stage further down the page waits until it is scrolled into view, so its entrance isn't missed. The curve is <code>'out'</code> and the delay 0 if left out.</p>
+        <ul>
+          <li><strong>Grow:</strong> multiply by the final size. <code>h="tween(0.8) * 200"</code> grows a bar from 0 to 200.</li>
+          <li><strong>Fade In:</strong> <code>alpha="tween(1)"</code>.</li>
+          <li><strong>Pop Up:</strong> <code>zoom="tween(0.5, 'back')"</code> gets a little too big and settles at 1.</li>
+          <li><strong>Slide In:</strong> <code>lerp()</code> sets both ends. <code>x="lerp(-100, 500, tween(1))"</code> moves a shape from outside the stage to 500.</li>
+        </ul>
+        <p>With a longer delay for each shape, they appear one after the other.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Once per Shape</p>
+          <p class="callout-body">A finished <code>tween()</code> stays at 1. It doesn't play again when the shape is hidden and shown, or when another value changes. A new shape plays its own entrance. For something that opens and closes, use <code>ease()</code> or <code>spring()</code>.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Bar 1, starts at once --&gt;
+    &lt;pxl-rect x="250" y="450" w="120" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      anchor="bottom" h="tween(<mark id="sec5Rect1SecondsCode">0.8</mark>, '<mark id="sec5Rect1CurveCode">out</mark>', 0) * 200"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Middle: Bar 2, a little later --&gt;
+    &lt;pxl-rect x="500" y="450" w="120" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      anchor="bottom" h="tween(<mark id="sec5Rect2SecondsCode">0.8</mark>, '<mark id="sec5Rect2CurveCode">out</mark>', <mark id="sec5Rect2DelayCode">0.2</mark>) * 300"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Right: Bar 3, starts last --&gt;
+    &lt;pxl-rect x="750" y="450" w="120" fill="#dcfce766" stroke="#22c55e" strokewidth="4"
+      anchor="bottom" h="tween(<mark id="sec5Rect3SecondsCode">0.8</mark>, '<mark id="sec5Rect3CurveCode">out</mark>', <mark id="sec5Rect3DelayCode">0.4</mark>) * 250"&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5RectTab')">All Bars</button>
+              </div>
+            </div>
+
+            <!-- All Bars Tab -->
+            <div class="tab-content active" id="sec5RectTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Seconds</span> <span id="sec5RectSecondsVal">0.8</span></label>
+                  <input type="range" min="0.1" max="3" step="0.1" value="0.8" autocomplete="off" id="sec5RectSecondsInput"
+                    data-mark="sec5Rect1SecondsCode, sec5Rect2SecondsCode, sec5Rect3SecondsCode" oninput="sec5Play()">
+                </div>
+                <div class="control-group">
+                  <label><span>Delay per Bar</span> <span id="sec5RectDelayVal">0.2</span></label>
+                  <input type="range" min="0" max="1" step="0.1" value="0.2" autocomplete="off" id="sec5RectDelayInput"
+                    data-mark="sec5Rect2DelayCode, sec5Rect3DelayCode" oninput="sec5Play()">
+                </div>
+                <div class="control-group">
+                  <label><span>Curve</span></label>
+                  <select id="sec5RectCurveSelect" autocomplete="off" data-mark="sec5Rect1CurveCode, sec5Rect2CurveCode, sec5Rect3CurveCode" onchange="sec5Play()">
+                    <option value="out" selected>out</option>
+                    <option value="in">in</option>
+                    <option value="inOut">inOut</option>
+                    <option value="linear">linear</option>
+                    <option value="back">back</option>
+                    <option value="elastic">elastic</option>
+                    <option value="bounce">bounce</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 5 Stage -->
+          <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: Bar 1 (Orange Scheme), the full height as an outline -->
+              <pxl-rect x="250" y="450" w="120" h="200" anchor="bottom" fill="none" stroke="#fdba74" strokewidth="2"></pxl-rect>
+              <pxl-rect id="sec5Rect1" x="250" y="450" w="120" fill="#ffedd566" stroke="#f97316" strokewidth="4" anchor="bottom" h="tween(0.8, 'out', 0) * 200"></pxl-rect>
+              <pxl-text id="sec5Text1" x="250" y="480" text="Delay 0" size="27" fill="#fb923c" font="monospace"></pxl-text>
+
+              <!-- Middle: Bar 2 (Blue Scheme), the full height as an outline -->
+              <pxl-rect x="500" y="450" w="120" h="300" anchor="bottom" fill="none" stroke="#93c5fd" strokewidth="2"></pxl-rect>
+              <pxl-rect id="sec5Rect2" x="500" y="450" w="120" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" anchor="bottom" h="tween(0.8, 'out', 0.2) * 300"></pxl-rect>
+              <pxl-text id="sec5Text2" x="500" y="480" text="Delay 0.2" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+
+              <!-- Right: Bar 3 (Green Scheme), the full height as an outline -->
+              <pxl-rect x="750" y="450" w="120" h="250" anchor="bottom" fill="none" stroke="#86efac" strokewidth="2"></pxl-rect>
+              <pxl-rect id="sec5Rect3" x="750" y="450" w="120" fill="#dcfce766" stroke="#22c55e" strokewidth="4" anchor="bottom" h="tween(0.8, 'out', 0.4) * 250"></pxl-rect>
+              <pxl-text id="sec5Text3" x="750" y="480" text="Delay 0.4" size="27" fill="#4ade80" font="monospace"></pxl-text>
+
+              <!-- Button, plays the entrance again -->
+              <pxl-group id="sec5Button" x="500" y="545" zoom="spring(ref.sec5Button.isHovered ? 1.1 : 1)" pxl-on-click="sec5Play()">
+                <pxl-rect w="220" h="60" r="15" fill="#475569"></pxl-rect>
+                <pxl-text size="27" fill="#ffffff" text="Play Again"></pxl-text>
+              </pxl-group>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 6: CURVES                                                 -->
+        <!-- ================================================================= -->
+        <h2>6. Curves</h2>
+        <p>A curve sets how the speed changes on the way. <code>ease()</code>, <code>tween()</code> and <code>curve()</code> know the same seven names:</p>
+        <ul>
+          <li><strong>Smooth:</strong> <code>'linear'</code> keeps the same speed. <code>'in'</code> starts slowly, <code>'out'</code> ends slowly, and <code>'inOut'</code> does both.</li>
+          <li><strong>Past the End:</strong> <code>'back'</code> goes a little too far and returns. <code>'elastic'</code> swings around the end a few times.</li>
+          <li><strong>Bounce:</strong> <code>'bounce'</code> hits the end and bounces off it, like a ball on the floor.</li>
+        </ul>
+        <p><code>curve(value, name)</code> bends a value from 0 to 1 that you already have, such as a time driver: <code>y="curve(loop(2), 'bounce') * 300"</code> drops a ball every 2 seconds. It has no time of its own. A value below 0 counts as 0, and a value above 1 as 1.</p>
+        <p>In the demo, all balls read the same variable. It goes from 0 to 1 in 2 seconds and waits there for 1 second. Choose <em>by hand</em> or move the slider to set it yourself.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Three Kinds of Bounce</p>
+          <p class="callout-body">The curve <code>'bounce'</code> bounces at the end of a move. The time driver <code>bounce(2)</code> keeps bouncing all the time. The last number in <code>spring(target, 0.5, 0.3)</code> is called bounce too: it sets how far the spring swings.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-var id="progress" value="<mark id="sec6Var1ValueCode">clamp(loop(3) * 1.5, 0, 1)</mark>"&gt;&lt;/pxl-var&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Smooth, the same for 'linear', 'in' and 'inOut' --&gt;
+    &lt;pxl-circle x="370" r="20" fill="#ffedd5" stroke="#f97316" strokewidth="4"
+      y="125 + curve(ref.progress.value, 'out') * 300"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Past the End, the same for 'elastic' --&gt;
+    &lt;pxl-circle x="630" r="20" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"
+      y="125 + curve(ref.progress.value, 'back') * 300"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Far Right: Bounce, like a ball on the floor --&gt;
+    &lt;pxl-circle x="890" r="20" fill="#dcfce7" stroke="#22c55e" strokewidth="4"
+      y="125 + curve(ref.progress.value, 'bounce') * 300"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6Var1Tab')">All Curves</button>
+              </div>
+            </div>
+
+            <!-- All Curves Tab -->
+            <div class="tab-content active" id="sec6Var1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Progress</span> <span id="sec6Var1Val">0.5</span></label>
+                  <input type="range" min="0" max="1" step="0.01" value="0.5" autocomplete="off" id="sec6Var1Input"
+                    oninput="document.getElementById('sec6Var1').setAttribute('value', this.value); document.getElementById('sec6Var1Val').innerText = this.value; document.getElementById('sec6Var1ValueCode').innerText = this.value; pxlDocs.updateToggle(document.getElementById('sec6Var1HandBtn'));">
+                </div>
+                <div class="control-group">
+                  <label><span>Moved</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec6Var1').setAttribute('value', 'clamp(loop(3) * 1.5, 0, 1)'); pxlDocs.updateToggle(this, null, 'sec6Var1ValueCode', 'clamp(loop(3) * 1.5, 0, 1)');">by loop()</button>
+                    <button class="toggle-btn" id="sec6Var1HandBtn" onclick="const v = document.getElementById('sec6Var1Input').value; document.getElementById('sec6Var1').setAttribute('value', v); pxlDocs.updateToggle(this, null, 'sec6Var1ValueCode', v);">by hand</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 6 Stage -->
+          <pxl-stage id="sec6Stage" ratio="5 / 3" class="demo-stage">
+            <!-- Var1: progress from 0 to 1, the last third of each loop is a pause at 1 -->
+            <pxl-var id="sec6Var1" value="clamp(loop(3) * 1.5, 0, 1)"></pxl-var>
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Where the curves are 0 and 1 -->
+              <pxl-line x1="60" y1="125" x2="940" y2="125" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="60" y1="425" x2="940" y2="425" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="35" y="125" text="0" size="27" fill="#94a3b8" font="monospace"></pxl-text>
+              <pxl-text x="35" y="425" text="1" size="27" fill="#94a3b8" font="monospace"></pxl-text>
+              <pxl-text x="305" y="550" text="progress = ${ref.sec6Var1.value.toFixed(2)}" size="27" fill="#94a3b8" font="monospace"></pxl-text>
+
+              <!-- Left: Smooth (Orange Scheme) -->
+              <pxl-line x1="110" y1="125" x2="110" y2="425" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="110" y="50" text="linear" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-circle id="sec6Circle1" x="110" y="125 + curve(ref.sec6Var1.value, 'linear') * 300" r="20" fill="#ffedd5" stroke="#f97316" strokewidth="4"></pxl-circle>
+              <pxl-line x1="240" y1="125" x2="240" y2="425" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="240" y="50" text="in" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-circle id="sec6Circle2" x="240" y="125 + curve(ref.sec6Var1.value, 'in') * 300" r="20" fill="#ffedd5" stroke="#f97316" strokewidth="4"></pxl-circle>
+              <pxl-line x1="370" y1="125" x2="370" y2="425" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="370" y="50" text="out" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-circle id="sec6Circle3" x="370" y="125 + curve(ref.sec6Var1.value, 'out') * 300" r="20" fill="#ffedd5" stroke="#f97316" strokewidth="4"></pxl-circle>
+              <pxl-line x1="500" y1="125" x2="500" y2="425" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="500" y="50" text="inOut" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-circle id="sec6Circle4" x="500" y="125 + curve(ref.sec6Var1.value, 'inOut') * 300" r="20" fill="#ffedd5" stroke="#f97316" strokewidth="4"></pxl-circle>
+
+              <!-- Right: Past the End (Blue Scheme) -->
+              <pxl-line x1="630" y1="125" x2="630" y2="425" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="630" y="50" text="back" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-circle id="sec6Circle5" x="630" y="125 + curve(ref.sec6Var1.value, 'back') * 300" r="20" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+              <pxl-line x1="760" y1="125" x2="760" y2="425" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="760" y="50" text="elastic" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-circle id="sec6Circle6" x="760" y="125 + curve(ref.sec6Var1.value, 'elastic') * 300" r="20" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+
+              <!-- Far Right: Bounce (Green Scheme) -->
+              <pxl-line x1="890" y1="125" x2="890" y2="425" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-text x="890" y="50" text="bounce" size="27" weight="700" fill="#4ade80" font="monospace"></pxl-text>
+              <pxl-circle id="sec6Circle7" x="890" y="125 + curve(ref.sec6Var1.value, 'bounce') * 300" r="20" fill="#dcfce7" stroke="#22c55e" strokewidth="4"></pxl-circle>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 7: COMBINING                                              -->
+        <!-- ================================================================= -->
+        <h2>7. Combining</h2>
+        <p>All of these functions return a number, so they can be combined with normal math in one attribute:</p>
+        <ul>
+          <li><strong>Grow:</strong> <code>tween() * ease()</code>. The bar grows in once, and after that it follows its data. New data also works while the bar is still growing.</li>
+          <li><strong>Float:</strong> <code>spring() + wave()</code>. A plus sign puts one motion on top of the other: the circle moves to its place and floats there.</li>
+          <li><strong>Swing:</strong> <code>wave() * ease()</code>. The second value is the size of the wave, so the motion fades in and out instead of starting and stopping suddenly.</li>
+          <li><strong>Tick:</strong> a motion function can also smooth a value that steps. <code>rotate="spring(floor(t) * 6, 0.3, 0.5)"</code> is a hand that moves once per second and swings a little each time.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-var id="sales" value="<mark id="sec7Var1ValueCode">200</mark>"&gt;&lt;/pxl-var&gt;
+  &lt;pxl-var id="place" value="<mark id="sec7Var2ValueCode">300</mark>"&gt;&lt;/pxl-var&gt;
+  &lt;pxl-var id="size" value="<mark id="sec7Var3ValueCode">200</mark>"&gt;&lt;/pxl-var&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Grow, then follow the data --&gt;
+    &lt;pxl-rect x="200" y="400" w="120" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      anchor="bottom" h="tween(0.8, 'back') * ease(ref.sales.value, 0.5)"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Middle: Float, around its place --&gt;
+    &lt;pxl-circle x="500" r="40" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      y="spring(ref.place.value) + wave(2) * 20"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Swing, fades in and out --&gt;
+    &lt;pxl-circle x="800" r="40" fill="#dcfce766" stroke="#22c55e" strokewidth="4"
+      y="150 + wave(2) * ease(ref.size.value, 2)"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec7RectTab')">Grow</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec7Circle1Tab')">Float</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec7Circle2Tab')">Swing</button>
+              </div>
+            </div>
+
+            <!-- Grow Tab -->
+            <div class="tab-content active" id="sec7RectTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Sales</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec7Var1').setAttribute('value', '100'); pxlDocs.updateToggle(this, null, 'sec7Var1ValueCode', '100');">100</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec7Var1').setAttribute('value', '200'); pxlDocs.updateToggle(this, null, 'sec7Var1ValueCode', '200');">200</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec7Var1').setAttribute('value', '300'); pxlDocs.updateToggle(this, null, 'sec7Var1ValueCode', '300');">300</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Float Tab -->
+            <div class="tab-content" id="sec7Circle1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Place</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec7Var2').setAttribute('value', '100'); pxlDocs.updateToggle(this, null, 'sec7Var2ValueCode', '100');">top</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec7Var2').setAttribute('value', '300'); pxlDocs.updateToggle(this, null, 'sec7Var2ValueCode', '300');">bottom</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Swing Tab -->
+            <div class="tab-content" id="sec7Circle2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Size of the Wave</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec7Var3').setAttribute('value', '0'); pxlDocs.updateToggle(this, null, 'sec7Var3ValueCode', '0');">0</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec7Var3').setAttribute('value', '200'); pxlDocs.updateToggle(this, null, 'sec7Var3ValueCode', '200');">200</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 7 Stage -->
+          <pxl-stage id="sec7Stage" ratio="5 / 3" class="demo-stage">
+            <!-- Var1: sales, Var2: place of the floating circle, Var3: size of the wave -->
+            <pxl-var id="sec7Var1" value="200"></pxl-var>
+            <pxl-var id="sec7Var2" value="300"></pxl-var>
+            <pxl-var id="sec7Var3" value="200"></pxl-var>
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: Grow (Orange Scheme), a line at the sales value -->
+              <pxl-line y="400 - ref.sec7Var1.value" x1="100" y1="0" x2="300" y2="0" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-rect id="sec7Rect" x="200" y="400" w="120" fill="#ffedd566" stroke="#f97316" strokewidth="4" anchor="bottom" h="tween(0.8, 'back') * ease(ref.sec7Var1.value, 0.5)"></pxl-rect>
+              <pxl-text x="200" y="475" text="Grow" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="200" y="520" text="h = ${round(ref.sec7Rect.h)}" size="27" fill="#fdba74" font="monospace"></pxl-text>
+
+              <!-- Middle: Float (Blue Scheme), a line at its place -->
+              <pxl-line y="ref.sec7Var2.value" x1="400" y1="0" x2="600" y2="0" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-circle id="sec7Circle1" x="500" r="40" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" y="spring(ref.sec7Var2.value) + wave(2) * 20"></pxl-circle>
+              <pxl-text x="500" y="475" text="Float" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="500" y="520" text="y = ${round(ref.sec7Circle1.y)}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+
+              <!-- Right: Swing (Green Scheme), the path of the largest wave -->
+              <pxl-line x1="800" y1="150" x2="800" y2="350" stroke="#86efac" strokewidth="2"></pxl-line>
+              <pxl-circle id="sec7Circle2" x="800" r="40" fill="#dcfce766" stroke="#22c55e" strokewidth="4" y="150 + wave(2) * ease(ref.sec7Var3.value, 2)"></pxl-circle>
+              <pxl-text x="800" y="475" text="Swing" size="27" weight="700" fill="#4ade80" font="monospace"></pxl-text>
+              <pxl-text x="800" y="520" text="y = ${round(ref.sec7Circle2.y)}" size="27" fill="#86efac" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 8: OPENING AND CLOSING                                    -->
+        <!-- ================================================================= -->
+        <h2>8. Opening and Closing</h2>
+        <p>A menu, a tooltip or a panel opens and closes many times. One variable says if it is open, 1 or 0, and <code>ease()</code> follows it:</p>
+        <ul>
+          <li><strong>Both Ways:</strong> <code>zoom="ease(ref.open.value, 0.5)"</code> on the group grows the panel from 0 to 1 and shrinks it back to 0. At 0 there is nothing to see or to click.</li>
+          <li><strong>Only Opening:</strong> <code>hidden="!ref.open.value"</code> on the same group removes the panel at once when it closes. The motion goes on while the group is hidden, so the next opening starts from 0 again.</li>
+          <li><strong>No Motion:</strong> <code>tween()</code> doesn't work here. It runs once, when the stage starts, and is over before the panel is shown.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-var id="open" value="0"&gt;&lt;/pxl-var&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Both Ways, moves when it opens and closes --&gt;
+    &lt;pxl-group x="200" y="200"
+      zoom="ease(ref.open.value, <mark id="sec8Group1SecondsCode">0.5</mark>)"&gt;
+      &lt;pxl-rect w="220" h="200" r="15" fill="#ffedd5" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-text size="27" fill="#f97316" text="Panel"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Middle: Only Opening, disappears at once --&gt;
+    &lt;pxl-group x="500" y="200"
+      hidden="!ref.open.value" zoom="ease(ref.open.value, <mark id="sec8Group2SecondsCode">0.5</mark>)"&gt;
+      &lt;pxl-rect w="220" h="200" r="15" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-text size="27" fill="#3b82f6" text="Panel"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Right: No Motion, tween() is already over --&gt;
+    &lt;pxl-group x="800" y="200"
+      hidden="!ref.open.value" zoom="tween(<mark id="sec8Group3SecondsCode">0.5</mark>)"&gt;
+      &lt;pxl-rect w="220" h="200" r="15" fill="#dcfce7" stroke="#22c55e" strokewidth="4"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-text size="27" fill="#22c55e" text="Panel"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Button, opens and closes the panels --&gt;
+    &lt;pxl-group x="500" y="475" pxl-on-click="ref.open.value = ref.open.value ? 0 : 1"&gt;
+      &lt;pxl-rect w="200" h="70" r="15" fill="#475569"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-text size="27" fill="#ffffff" text="${ref.open.value ? 'Close' : 'Open'}"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec8GroupTab')">All Panels</button>
+              </div>
+            </div>
+
+            <!-- All Panels Tab -->
+            <div class="tab-content active" id="sec8GroupTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Seconds</span> <span id="sec8Var2Val">0.5</span></label>
+                  <input type="range" min="0.1" max="2" step="0.1" value="0.5" autocomplete="off" data-mark="sec8Group1SecondsCode, sec8Group2SecondsCode, sec8Group3SecondsCode"
+                    oninput="document.getElementById('sec8Var2').setAttribute('value', this.value); document.getElementById('sec8Var2Val').innerText = this.value; [1, 2, 3].forEach(n =&gt; document.getElementById('sec8Group' + n + 'SecondsCode').innerText = this.value);">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 8 Stage -->
+          <pxl-stage id="sec8Stage" ratio="5 / 3" class="demo-stage">
+            <!-- Var1: 1 when the panels are open, Var2: seconds -->
+            <pxl-var id="sec8Var1" value="0"></pxl-var>
+            <pxl-var id="sec8Var2" value="0.5"></pxl-var>
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: Both Ways (Orange Scheme), the open panel as an outline -->
+              <pxl-rect x="200" y="200" w="220" h="200" r="15" fill="none" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-group id="sec8Group1" x="200" y="200" zoom="ease(ref.sec8Var1.value, ref.sec8Var2.value)">
+                <pxl-rect w="220" h="200" r="15" fill="#ffedd5" stroke="#f97316" strokewidth="4"></pxl-rect>
+                <pxl-text size="27" fill="#f97316" text="Panel"></pxl-text>
+              </pxl-group>
+              <pxl-text x="200" y="350" text="Both Ways" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+
+              <!-- Middle: Only Opening (Blue Scheme), the open panel as an outline -->
+              <pxl-rect x="500" y="200" w="220" h="200" r="15" fill="none" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-group id="sec8Group2" x="500" y="200" hidden="!ref.sec8Var1.value" zoom="ease(ref.sec8Var1.value, ref.sec8Var2.value)">
+                <pxl-rect w="220" h="200" r="15" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-rect>
+                <pxl-text size="27" fill="#3b82f6" text="Panel"></pxl-text>
+              </pxl-group>
+              <pxl-text x="500" y="350" text="Only Opening" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+
+              <!-- Right: No Motion (Green Scheme), the open panel as an outline -->
+              <pxl-rect x="800" y="200" w="220" h="200" r="15" fill="none" stroke="#86efac" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-group id="sec8Group3" x="800" y="200" hidden="!ref.sec8Var1.value" zoom="tween(ref.sec8Var2.value)">
+                <pxl-rect w="220" h="200" r="15" fill="#dcfce7" stroke="#22c55e" strokewidth="4"></pxl-rect>
+                <pxl-text size="27" fill="#22c55e" text="Panel"></pxl-text>
+              </pxl-group>
+              <pxl-text x="800" y="350" text="No Motion" size="27" weight="700" fill="#4ade80" font="monospace"></pxl-text>
+
+              <!-- Button -->
+              <pxl-group id="sec8Button" x="500" y="475" zoom="spring(ref.sec8Button.isHovered ? 1.1 : 1)" pxl-on-click="ref.sec8Var1.value = ref.sec8Var1.value ? 0 : 1">
+                <pxl-rect w="200" h="70" r="15" fill="#475569"></pxl-rect>
+                <pxl-text size="27" fill="#ffffff" text="${ref.sec8Var1.value ? 'Close' : 'Open'}"></pxl-text>
+              </pxl-group>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 9: FADING COLORS                                          -->
+        <!-- ================================================================= -->
+        <h2>9. Fading Colors</h2>
+        <p>The motion functions move numbers only. A color name or a hex color is passed on as it is, so it jumps. To fade a color, move the numbers inside <code>hsl()</code> or <code>rgb()</code>:</p>
+        <ul>
+          <li><strong>Lighter or Darker:</strong> move only the last number of <code>hsl()</code>. <code>fill="hsl(215, 90, ease(ref.button.isHovered ? 75 : 60))"</code> makes a blue button lighter on hover.</li>
+          <li><strong>Around the Color Wheel:</strong> move the hue, the first number of <code>hsl()</code>. On the way from blue (215) to orange (25), the color passes green. 385 is the same orange one turn later, and the way from 215 to 385 passes purple and red.</li>
+          <li><strong>Straight:</strong> move all three numbers of <code>rgb()</code>. The color goes straight from blue to orange, through a grayish tone.</li>
+        </ul>
+        <p>In the demo, one variable goes from 0 to 1, and <code>lerp()</code> turns it into the numbers of both colors.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-var id="on" value="0"&gt;&lt;/pxl-var&gt;
+  &lt;pxl-var id="fade" value="ease(ref.on.value, <mark id="sec9Var2SecondsCode">2</mark>)"&gt;&lt;/pxl-var&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Hex Color, jumps --&gt;
+    &lt;pxl-circle x="200" y="180" r="100"
+      fill="ease(ref.on.value ? '#f97316' : '#3b82f6', 2)"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Middle: hsl(), around the color wheel --&gt;
+    &lt;pxl-circle x="500" y="180" r="100"
+      fill="hsl(lerp(215, <mark id="sec9Circle2HueCode">25</mark>, ref.fade.value), 90, 60)"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: rgb(), straight --&gt;
+    &lt;pxl-circle x="800" y="180" r="100"
+      fill="rgb(lerp(59, 249, ref.fade.value), lerp(130, 115, ref.fade.value),
+        lerp(246, 22, ref.fade.value))"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Button, changes the colors --&gt;
+    &lt;pxl-group x="500" y="500" pxl-on-click="ref.on.value = ref.on.value ? 0 : 1"&gt;
+      &lt;pxl-rect w="200" h="70" r="15" fill="#475569"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-text size="27" fill="#ffffff" text="Change"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec9Var2Tab')">Fade</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec9Circle2Tab')">hsl()</button>
+              </div>
+            </div>
+
+            <!-- Fade Tab -->
+            <div class="tab-content active" id="sec9Var2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Seconds</span> <span id="sec9Var2SecondsVal">2</span></label>
+                  <input type="range" min="0.1" max="4" step="0.1" value="2" autocomplete="off"
+                    oninput="document.getElementById('sec9Var2').setAttribute('value', 'ease(ref.sec9Var1.value, ' + this.value + ')'); document.getElementById('sec9Var2SecondsVal').innerText = this.value; document.getElementById('sec9Var2SecondsCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- hsl() Tab -->
+            <div class="tab-content" id="sec9Circle2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Orange Hue</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec9Var3').setAttribute('value', '25'); pxlDocs.updateToggle(this, null, 'sec9Circle2HueCode', '25');">25, past green</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec9Var3').setAttribute('value', '385'); pxlDocs.updateToggle(this, null, 'sec9Circle2HueCode', '385');">385, past red</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 9 Stage -->
+          <pxl-stage id="sec9Stage" ratio="5 / 3" class="demo-stage">
+            <!-- Var1: 0 is blue, 1 is orange, Var2: the fade from 0 to 1, Var3: the hue of the orange -->
+            <pxl-var id="sec9Var1" value="0"></pxl-var>
+            <pxl-var id="sec9Var2" value="ease(ref.sec9Var1.value, 2)"></pxl-var>
+            <pxl-var id="sec9Var3" value="25"></pxl-var>
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: Hex Color, jumps; the small dots show the colors on the way -->
+              <pxl-circle id="sec9Circle1" x="200" y="180" r="100" fill="ease(ref.sec9Var1.value ? '#f97316' : '#3b82f6', 2)"></pxl-circle>
+              <pxl-text x="200" y="340" text="Hex Color" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-circle x="120" y="390" r="12" fill="#3b82f6"></pxl-circle>
+              <pxl-circle x="280" y="390" r="12" fill="#f97316"></pxl-circle>
+
+              <!-- Middle: hsl(), around the color wheel -->
+              <pxl-circle id="sec9Circle2" x="500" y="180" r="100" fill="hsl(lerp(215, ref.sec9Var3.value, ref.sec9Var2.value), 90, 60)"></pxl-circle>
+              <pxl-text x="500" y="340" text="hsl()" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-circle x="420" y="390" r="12" fill="hsl(lerp(215, ref.sec9Var3.value, 0), 90, 60)"></pxl-circle>
+              <pxl-circle x="460" y="390" r="12" fill="hsl(lerp(215, ref.sec9Var3.value, 0.25), 90, 60)"></pxl-circle>
+              <pxl-circle x="500" y="390" r="12" fill="hsl(lerp(215, ref.sec9Var3.value, 0.5), 90, 60)"></pxl-circle>
+              <pxl-circle x="540" y="390" r="12" fill="hsl(lerp(215, ref.sec9Var3.value, 0.75), 90, 60)"></pxl-circle>
+              <pxl-circle x="580" y="390" r="12" fill="hsl(lerp(215, ref.sec9Var3.value, 1), 90, 60)"></pxl-circle>
+
+              <!-- Right: rgb(), straight -->
+              <pxl-circle id="sec9Circle3" x="800" y="180" r="100" fill="rgb(lerp(59, 249, ref.sec9Var2.value), lerp(130, 115, ref.sec9Var2.value), lerp(246, 22, ref.sec9Var2.value))"></pxl-circle>
+              <pxl-text x="800" y="340" text="rgb()" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-circle x="720" y="390" r="12" fill="rgb(lerp(59, 249, 0), lerp(130, 115, 0), lerp(246, 22, 0))"></pxl-circle>
+              <pxl-circle x="760" y="390" r="12" fill="rgb(lerp(59, 249, 0.25), lerp(130, 115, 0.25), lerp(246, 22, 0.25))"></pxl-circle>
+              <pxl-circle x="800" y="390" r="12" fill="rgb(lerp(59, 249, 0.5), lerp(130, 115, 0.5), lerp(246, 22, 0.5))"></pxl-circle>
+              <pxl-circle x="840" y="390" r="12" fill="rgb(lerp(59, 249, 0.75), lerp(130, 115, 0.75), lerp(246, 22, 0.75))"></pxl-circle>
+              <pxl-circle x="880" y="390" r="12" fill="rgb(lerp(59, 249, 1), lerp(130, 115, 1), lerp(246, 22, 1))"></pxl-circle>
+
+              <!-- Button -->
+              <pxl-group id="sec9Button" x="500" y="500" zoom="spring(ref.sec9Button.isHovered ? 1.1 : 1)" pxl-on-click="ref.sec9Var1.value = ref.sec9Var1.value ? 0 : 1">
+                <pxl-rect w="200" h="70" r="15" fill="#475569"></pxl-rect>
+                <pxl-text size="27" fill="#ffffff" text="Change"></pxl-text>
+              </pxl-group>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 10: COMMON MISTAKES                                       -->
+        <!-- ================================================================= -->
+        <h2>10. Common Mistakes</h2>
+        <p>These mistakes give no warning. The shape moves, but not as expected:</p>
+        <ul>
+          <li><strong>A Target That Never Rests:</strong> <code>ease()</code> starts a new move whenever its target changes. If the target changes in every frame, like a value with <code>t</code>, it never gets past the beginning of its curve. With a curve that starts slowly, such as <code>'inOut'</code>, the shape hardly moves. For a moving target, use <code>follow()</code> or <code>spring()</code>.</li>
+          <li><strong>A Duration That Changes:</strong> <code>wave(ease(ref.duration.value))</code> rushes through many waves, because a new duration counts for the whole time since the start. Keep the duration fixed and change the size of the wave.</li>
+          <li><strong>A Turn That Starts Again:</strong> <code>follow(loop(4) * 360)</code> turns all the way back each time <code>loop()</code> jumps from 1 to 0. Use <code>t * 90</code>, which never jumps.</li>
+          <li><strong>The Long Way Round:</strong> a <code>rotate</code> that eases from 350 to 10 turns back by 340°. To go on in the same direction, use 370 instead of 10.</li>
+        </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">HTML Inputs</p>
+          <p class="callout-body"><code>ref</code> reads Kilopixel elements only, not an HTML <code>&lt;input&gt;</code>. Let the input write its value into a variable: <code>&lt;input type="range" oninput="document.getElementById('target').value = this.value"&gt;</code>. The shapes read <code>ref.target.value</code>.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Target, moves all the time --&gt;
+    &lt;pxl-circle y="100" r="20" fill="#ffedd5" stroke="#f97316" strokewidth="4"
+      <mark id="sec10Circle1XCode">x="follow(575 + sin(t * 2) * 275, 0.5)"</mark>&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Middle: Duration, a change every 3 seconds --&gt;
+    &lt;pxl-circle y="250" r="20" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"
+      <mark id="sec10Circle2XCode">x="300 + wave(2) * ease(t % 6 &lt; 3 ? 550 : 275, 1)"</mark>&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Bottom: Turn, one turn in 4 seconds --&gt;
+    &lt;pxl-rect x="575" y="450" w="200" h="60" fill="#dcfce766" stroke="#22c55e" strokewidth="4"
+      <mark id="sec10RectRotateCode">rotate="t * 90"</mark>&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec10Circle1Tab')">Target</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10Circle2Tab')">Duration</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10RectTab')">Turn</button>
+              </div>
+            </div>
+
+            <!-- Target Tab -->
+            <div class="tab-content active" id="sec10Circle1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Function <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec10Circle1').setAttribute('x', 'ease(575 + sin(t * 2) * 275, 0.5, \'inOut\')'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec10Circle1XCode', 'x', 'ease(575 + sin(t * 2) * 275, 0.5, \'inOut\')');">ease()</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec10Circle1').setAttribute('x', 'follow(575 + sin(t * 2) * 275, 0.5)'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec10Circle1XCode', 'x', 'follow(575 + sin(t * 2) * 275, 0.5)');">follow()</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Duration Tab -->
+            <div class="tab-content" id="sec10Circle2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>What Changes <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec10Circle2').setAttribute('x', '300 + wave(ease(t % 6 &lt; 3 ? 1 : 2, 1)) * 550'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec10Circle2XCode', 'x', '300 + wave(ease(t % 6 &lt; 3 ? 1 : 2, 1)) * 550');">duration</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec10Circle2').setAttribute('x', '300 + wave(2) * ease(t % 6 &lt; 3 ? 550 : 275, 1)'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec10Circle2XCode', 'x', '300 + wave(2) * ease(t % 6 &lt; 3 ? 550 : 275, 1)');">size</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Turn Tab -->
+            <div class="tab-content" id="sec10RectTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Angle <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec10Rect').setAttribute('rotate', 'follow(loop(4) * 360)'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec10RectRotateCode', 'rotate', 'follow(loop(4) * 360)');">loop()</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec10Rect').setAttribute('rotate', 't * 90'); pxlDocs.updateToggle(this); pxlDocs.setAttributeCode('sec10RectRotateCode', 'rotate', 't * 90');">t</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 10 Stage -->
+          <pxl-stage id="sec10Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Top: Target (Orange Scheme), the target as a ghost -->
+              <pxl-line x1="300" y1="100" x2="850" y2="100" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="100" text="Target" size="27" weight="700" fill="#fb923c" font="monospace" align="left"></pxl-text>
+              <pxl-circle x="575 + sin(t * 2) * 275" y="100" r="20" fill="none" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-circle id="sec10Circle1" y="100" r="20" fill="#ffedd5" stroke="#f97316" strokewidth="4" x="follow(575 + sin(t * 2) * 275, 0.5)"></pxl-circle>
+
+              <!-- Middle: Duration (Blue Scheme) -->
+              <pxl-line x1="300" y1="250" x2="850" y2="250" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-text x="50" y="250" text="Duration" size="27" weight="700" fill="#60a5fa" font="monospace" align="left"></pxl-text>
+              <pxl-circle id="sec10Circle2" y="250" r="20" fill="#dbeafe" stroke="#3b82f6" strokewidth="4" x="300 + wave(2) * ease(t % 6 &lt; 3 ? 550 : 275, 1)"></pxl-circle>
+
+              <!-- Bottom: Turn (Green Scheme), a dot marks one end -->
+              <pxl-text x="50" y="450" text="Turn" size="27" weight="700" fill="#4ade80" font="monospace" align="left"></pxl-text>
+              <pxl-rect id="sec10Rect" x="575" y="450" w="200" h="60" fill="#dcfce766" stroke="#22c55e" strokewidth="4" rotate="t * 90"></pxl-rect>
+              <pxl-circle x="575" y="450" dx="75" r="10" fill="#4ade80" rotate="ref.sec10Rect.rotate"></pxl-circle>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 11: SHOWCASE                                              -->
+        <!-- ================================================================= -->
+        <h2>11. Showcase</h2>
+        <p>A clockwork in which three rings take one step every second, each with its own function: the outer ring turns with <code>spring()</code>, the middle one with <code>ease()</code> in the other direction, and the inner one with <code>follow()</code>. All parts appear one after the other with <code>tween()</code>, the inner balls jump with <code>bounce()</code>, and the center beats with <code>curve()</code>.</p>
+
+        <div class="showcase-container">
+          <pxl-stage id="sec11Stage" ratio="1 / 1" class="showcase-stage">
+            <!-- Static Background: the tracks of the rings and a mark for every step -->
+            <pxl-layer x="500" y="500">
+              <pxl-circle r="340" fill="#0b1120" stroke="#1e293b" strokewidth="3"></pxl-circle>
+              <pxl-circle r="260" fill="none" stroke="#1e293b" strokewidth="3"></pxl-circle>
+              <pxl-circle r="142" fill="none" stroke="#1e293b" strokewidth="3" linedash="[4, 12]"></pxl-circle>
+              <pxl-circle r="485" fill="none" stroke="#334155" strokewidth="6" linedash="[6.35, 120.62]"></pxl-circle>
+            </pxl-layer>
+
+            <!-- Animated Clockwork -->
+            <pxl-layer x="500" y="500">
+              <pxl-var id="sec11VarHue" value="loop(30) * 360"></pxl-var>
+
+              <!-- Outer Ring: 24 bars, spring() -->
+              <pxl-group rotate="spring(floor(t) * 15, 0.6, 0.6)">
+                <pxl-rect rotate="0" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0) * (70 + sin(t * PI / 2 + 0 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 0, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="15" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.05) * (70 + sin(t * PI / 2 + 1 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 15, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="30" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.1) * (70 + sin(t * PI / 2 + 2 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 30, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="45" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.15) * (70 + sin(t * PI / 2 + 3 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 45, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="60" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.2) * (70 + sin(t * PI / 2 + 4 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 60, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="75" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.25) * (70 + sin(t * PI / 2 + 5 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 75, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="90" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.3) * (70 + sin(t * PI / 2 + 6 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 90, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="105" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.35) * (70 + sin(t * PI / 2 + 7 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 105, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="120" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.4) * (70 + sin(t * PI / 2 + 8 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 120, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="135" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.45) * (70 + sin(t * PI / 2 + 9 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 135, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="150" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.5) * (70 + sin(t * PI / 2 + 10 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 150, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="165" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.55) * (70 + sin(t * PI / 2 + 11 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 165, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="180" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.6) * (70 + sin(t * PI / 2 + 12 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 180, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="195" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.65) * (70 + sin(t * PI / 2 + 13 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 195, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="210" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.7) * (70 + sin(t * PI / 2 + 14 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 210, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="225" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.75) * (70 + sin(t * PI / 2 + 15 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 225, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="240" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.8) * (70 + sin(t * PI / 2 + 16 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 240, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="255" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.85) * (70 + sin(t * PI / 2 + 17 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 255, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="270" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.9) * (70 + sin(t * PI / 2 + 18 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 270, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="285" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.95) * (70 + sin(t * PI / 2 + 19 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 285, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="300" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 1) * (70 + sin(t * PI / 2 + 20 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 300, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="315" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 1.05) * (70 + sin(t * PI / 2 + 21 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 315, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="330" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 1.1) * (70 + sin(t * PI / 2 + 22 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 330, 90, 60)"></pxl-rect>
+                <pxl-rect rotate="345" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 1.15) * (70 + sin(t * PI / 2 + 23 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 345, 90, 60)"></pxl-rect>
+              </pxl-group>
+
+              <!-- Middle Ring: 12 balls, ease() -->
+              <pxl-group rotate="ease(floor(t) * -30, 0.7, 'inOut')">
+                <pxl-circle rotate="0" dy="-260" r="tween(0.8, 'elastic', 0.8) * 30" fill="hsl(ref.sec11VarHue.value + 180, 85, 60)"></pxl-circle>
+                <pxl-circle rotate="30" dy="-260" r="tween(0.8, 'elastic', 0.86) * 18" fill="hsl(ref.sec11VarHue.value + 210, 85, 75)"></pxl-circle>
+                <pxl-circle rotate="60" dy="-260" r="tween(0.8, 'elastic', 0.92) * 30" fill="hsl(ref.sec11VarHue.value + 240, 85, 60)"></pxl-circle>
+                <pxl-circle rotate="90" dy="-260" r="tween(0.8, 'elastic', 0.98) * 18" fill="hsl(ref.sec11VarHue.value + 270, 85, 75)"></pxl-circle>
+                <pxl-circle rotate="120" dy="-260" r="tween(0.8, 'elastic', 1.04) * 30" fill="hsl(ref.sec11VarHue.value + 300, 85, 60)"></pxl-circle>
+                <pxl-circle rotate="150" dy="-260" r="tween(0.8, 'elastic', 1.1) * 18" fill="hsl(ref.sec11VarHue.value + 330, 85, 75)"></pxl-circle>
+                <pxl-circle rotate="180" dy="-260" r="tween(0.8, 'elastic', 1.16) * 30" fill="hsl(ref.sec11VarHue.value + 360, 85, 60)"></pxl-circle>
+                <pxl-circle rotate="210" dy="-260" r="tween(0.8, 'elastic', 1.22) * 18" fill="hsl(ref.sec11VarHue.value + 390, 85, 75)"></pxl-circle>
+                <pxl-circle rotate="240" dy="-260" r="tween(0.8, 'elastic', 1.28) * 30" fill="hsl(ref.sec11VarHue.value + 420, 85, 60)"></pxl-circle>
+                <pxl-circle rotate="270" dy="-260" r="tween(0.8, 'elastic', 1.34) * 18" fill="hsl(ref.sec11VarHue.value + 450, 85, 75)"></pxl-circle>
+                <pxl-circle rotate="300" dy="-260" r="tween(0.8, 'elastic', 1.4) * 30" fill="hsl(ref.sec11VarHue.value + 480, 85, 60)"></pxl-circle>
+                <pxl-circle rotate="330" dy="-260" r="tween(0.8, 'elastic', 1.46) * 18" fill="hsl(ref.sec11VarHue.value + 510, 85, 75)"></pxl-circle>
+              </pxl-group>
+
+              <!-- Inner Ring: 6 balls, follow(), they jump off the center once per second -->
+              <pxl-group rotate="follow(floor(t) * 60, 0.9)">
+                <pxl-circle rotate="0" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.5) * 26" fill="#f8fafc"></pxl-circle>
+                <pxl-circle rotate="60" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.58) * 26" fill="#f8fafc"></pxl-circle>
+                <pxl-circle rotate="120" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.66) * 26" fill="#f8fafc"></pxl-circle>
+                <pxl-circle rotate="180" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.74) * 26" fill="#f8fafc"></pxl-circle>
+                <pxl-circle rotate="240" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.82) * 26" fill="#f8fafc"></pxl-circle>
+                <pxl-circle rotate="300" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.9) * 26" fill="#f8fafc"></pxl-circle>
+              </pxl-group>
+
+              <!-- Center, beats with every step -->
+              <pxl-circle r="tween(1, 'elastic', 0.3) * (62 + curve(1 - loop(1), 'in') * 20)" fill="hsl(ref.sec11VarHue.value + 30, 95, 60)"></pxl-circle>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Prism Syntax Highlighting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
+  <script>
+    // Section 5: writes the settings into the three bars and plays their entrance again.
+    // A tween() runs once per shape; a fixed height in between lets it start anew
+    function sec5Play() {
+      const seconds = document.getElementById('sec5RectSecondsInput').value;
+      const delay = document.getElementById('sec5RectDelayInput').value;
+      const curve = document.getElementById('sec5RectCurveSelect').value;
+      document.getElementById('sec5RectSecondsVal').innerText = seconds;
+      document.getElementById('sec5RectDelayVal').innerText = delay;
+      [200, 300, 250].forEach((height, i) => {
+        const barDelay = Number((delay * i).toFixed(1));
+        const bar = document.getElementById('sec5Rect' + (i + 1));
+        bar.setAttribute('h', '0');
+        bar.setAttribute('h', `tween(${seconds}, '${curve}', ${barDelay}) * ${height}`);
+        document.getElementById('sec5Text' + (i + 1)).setAttribute('text', 'Delay ' + barDelay);
+        document.getElementById('sec5Rect' + (i + 1) + 'SecondsCode').innerText = seconds;
+        document.getElementById('sec5Rect' + (i + 1) + 'CurveCode').innerText = curve;
+        if (i > 0) document.getElementById('sec5Rect' + (i + 1) + 'DelayCode').innerText = barDelay;
+      });
+    }
+  </script>
+</body>
+</html>

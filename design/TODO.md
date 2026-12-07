@@ -16,13 +16,6 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - A review found faults where time, refs, motion, hidden elements, DOM moves and observers meet: a moved stage runs several frame loops, a visible stage can stay frozen, a reader that fails while connecting stays dead, hidden groups redraw their layer, adding to a large layer is slow. Reproduced, with a prototype and two fuzzers.
 - **Open**: D1–D6 (plan §5). **Next**: the decisions, then plan §8; before 0.1, because D1, D3 and D5 change what pages may rely on.
 
-## Motion Functions: Docs
-- **Status**: 🟢 **Decided** (built, docs page left)
-- **Plan**: `design/done/2026-10-01_tween_animation_plan.md`
-- `follow()`, `spring()` and `ease()` move smoothly to a target whenever it changes (`zoom="spring(ref.btn.isHovered ? 1.2 : 1)"`); `tween()` runs 0 → 1 once when its element appears; `curve()` bends a value from 0 to 1. To try: `examples/test56.html`.
-- **Next**: the Animation docs page, with the traps of plan §2 and color fades through `hsl()` and `rgb()` (plan D3).
-- **Separate and small**: `deg()` / `rad()` helpers (attributes use degrees, Math uses radians).
-
 ## Negative Sweep and Shrinking Arrowheads
 - **Status**: 🟡 **Proposed**
 - **Plan**: `design/2026-11-16_negative_sweep_arrowheads_plan.md`
@@ -78,3 +71,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - Only `step <= 0` is guarded. Measured (800 px stage): lines are one path (20,000 in 3 ms), labels one `fillText()` each (about 6 µs), growing with the square of the density: `step="1" major="5" labels` 67 ms per frame, zoomed out to 0.01 530 ms; an animated `zoom` near 0 can draw millions of lines.
 - **Options**: A leave out what can't be seen (lines under 1 device pixel apart; labels that overlap or are under about 6 px); B fixed limits (5,000 lines per direction, 1,000 labels).
 - **Labels** add up `x += step`: `step="0.1" major="3"` shows `0.30000000000000004`; compute each from its index and round.
+
+## Degree and Radian Helpers
+- **Status**: 💬 **Discussion** (small, no plan)
+- `deg()` / `rad()` in expressions: attributes use degrees, `sin()`, `cos()` and `atan2()` radians.

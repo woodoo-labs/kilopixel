@@ -847,7 +847,7 @@
         <!-- SECTION 8: ANIMATED POINTS                                        -->
         <!-- ================================================================= -->
         <h2>8. Animated Points</h2>
-        <p>Every x and every y value can animate on its own, with <code>t</code>, the time in seconds, or with a time driver like <code>wave(2)</code>. Values can also follow a variable, and a variable can animate itself, so several points can share one animation.</p>
+        <p>Every x and every y value can animate on its own, with <code>t</code>, the time in seconds, or with a time driver like <code>wave(2)</code>. Values can also follow a variable, and a variable can animate itself, so several points can share one animation. See <a href="animation.html">Animation</a> for all time drivers.</p>
         <p>The wave's <code>phase</code> variable is <code>t * 3</code>, and each point adds its own offset (<code>+ 0.8</code>, <code>+ 1.6</code>, …): the points rise and fall one after another, so the wave travels along the polyline. Nine points, 50 apart, hold one full wave, and <code>smooth="1"</code> bends them into a clean curve. <code>y="300"</code> moves the whole wave down, so the points only hold the swing. The spring uses <code>mode="relative"</code>: every step is the same offset <code>ref.step.value</code>, so animating that one variable stretches and compresses the whole spring.</p>
 
         <!-- Declarative HTML markup above stage -->
