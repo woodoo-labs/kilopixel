@@ -10,6 +10,12 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock: built; negative sweep, shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
 - **Decided**: R1–R5 (plan §6). **Next**: decisions on negative sweep (D1–D5) and shape filters in Safari.
 
+## Frame Loop Hardening (Animation, Reactivity, Visibility)
+- **Status**: 🟡 **Proposed**
+- **Plan**: `design/2026-12-07_frame_loop_hardening_plan.md`
+- A review found faults where time, refs, motion, hidden elements, DOM moves and observers meet: a moved stage runs several frame loops, a visible stage can stay frozen, a reader that fails while connecting stays dead, hidden groups redraw their layer, adding to a large layer is slow. Reproduced, with a prototype and two fuzzers.
+- **Open**: D1–D6 (plan §5). **Next**: the decisions, then plan §8; before 0.1, because D1, D3 and D5 change what pages may rely on.
+
 ## Motion Functions: Docs
 - **Status**: 🟢 **Decided** (built, docs page left)
 - **Plan**: `design/done/2026-10-01_tween_animation_plan.md`

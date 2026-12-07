@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- Children in DOM order: sort against walk. Needs the prototype: ?engine=/scratch/pxl_prototype.js -->
+<meta charset="utf-8"><body><script>document.write('<script src="' + (new URLSearchParams(location.search).get('engine') || '/dist/pxl.js') + '"></' + 'script>');</script><script>
+window.results = [];
+const now = pxl.sortByDOMPosition, flipped = (a, b) => ((b.compareDocumentPosition(a) & 4) ? 1 : -1);
+const med = (a) => a.sort((x, y) => x - y)[a.length >> 1].toFixed(2);
+(async () => {
+  for (const n of [1000, 5000]) for (const what of ['page load (in order)', 'one appended', 'one prepended', 'list reversed', 'list shuffled']) {
+    const row = [];
+    for (const how of ['sort now', 'sort flipped', 'walk']) {
+      const box = document.createElement('div'); box.style.width = '100px'; document.body.append(box);
+      box.innerHTML = '<pxl-stage alwaysrender><pxl-layer>' + '<pxl-circle></pxl-circle>'.repeat(n) + '</pxl-layer></pxl-stage>';
+      const l = box.querySelector('pxl-layer'), times = [];
+      for (let k = 0; k < (how === 'walk' || n === 1000 ? 7 : 3); k++) {
+        pxl.collectChildren(l);
+        const kids = [...l.children];
+        if (what === 'one appended') l.append(document.createElement('pxl-circle'));
+        if (what === 'one prepended') l.prepend(document.createElement('pxl-circle'));
+        if (what === 'list reversed') l.append(...kids.reverse());
+        if (what === 'list shuffled') { const keep = l.childList.slice(); for (let i = kids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [kids[i], kids[j]] = [kids[j], kids[i]]; } l.append(...kids); for (let i = 0; i < keep.length; i++) l.childList[i] = keep[i]; }
+        if (what === 'list reversed') l.childList.reverse(); // as after n single moves in another order
+        const a = performance.now();
+        if (how === 'walk') pxl.collectChildren(l); else l.childList.sort(how === 'sort now' ? now : flipped);
+        times.push(performance.now() - a);
+        for (let i = 0; i < l.childList.length; i++) if (l.childList[i] !== l.children[i]) { row.push('WRONG ORDER'); break; }
+      }
+      row.push(`${how} ${med(times)} ms`); box.remove(); await new Promise((r) => setTimeout(r));
+    }
+    results.push(`${n} shapes, ${what}: ${row.join(' | ')}`);
+  }
+  // whole frame in which one shape is appended every frame (particles)
+  window.done = true;
+})();
+</script></body>

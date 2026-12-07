@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<!-- Random changes; then a forced evaluation and redraw must change nothing. ?rounds=400&calm, ?seed=n, ?break=wake -->
+<meta charset="utf-8"><title>fuzz</title>
+<body><script>
+// Manual frames: the engine only runs when it asked for a frame
+let queue = [], clock = 1000; window.requestAnimationFrame = (f) => { queue.push(f); return queue.length; };
+window.IntersectionObserver = class { observe() {} disconnect() {} };
+window.ResizeObserver = class { observe() {} disconnect() {} };
+const pump = (n) => { for (let i = 0; i < n && queue.length; i++) { clock += 16.7; const q = queue; queue = []; for (const f of q) f(clock); } };
+</script>
+<script>document.write('<script src="' + (new URLSearchParams(location.search).get('engine') || '/dist/pxl.js') + '"></' + 'script>');</script>
+<script>
+window.results = [];
+const params = new URLSearchParams(location.search), ROUNDS = Number(params.get('rounds') || 400), STEPS = 25, only = params.get('seed');
+let seed; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+const int = (n) => Math.floor(rnd() * n), pick = (a) => a[int(a.length)];
+const warnings = []; console.warn = (...a) => warnings.push(a.join(' ')); addEventListener('error', (e) => warnings.push('uncaught ' + e.message));
+
+const CALM = params.get('calm') !== null, BREAK = params.get('break');
+const calm = (e) => (CALM && /(^|[^.a-zA-Z])t( |$)/.test(e) && rnd() < 0.97 ? String(int(60)) : e);
+let checks = 0, idle = 0;
+// deliberate faults, to see that the fuzzer notices them
+if (BREAK === 'shown') pxl.Layer.prototype.containerShown = function() {};
+if (BREAK === 'wake') pxl.wakeReaders = function() {};
+if (BREAK === 'late') { const r = pxl.Layer.prototype.render; pxl.Layer.prototype.render = function(u, t) { this._updatedFrame = pxl._frame; return r.call(this, u, t); }; }
+if (BREAK === 'order') pxl.UpdateScheduler.prototype.buildOrder = ((b) => function() { if (this.built) { this._builtOrderVersion = pxl._orderVersion; return; } this.built = true; b.call(this); })(pxl.UpdateScheduler.prototype.buildOrder);
+// vars v0…v5 (read only lower ones), containers read vars only, shapes read vars and lower shapes: no cycles
+const varExpr = (i) => calm(pick([() => String(int(100)), () => String(int(100)), () => i ? `ref.v${int(i)}.value + 1` : '5', () => i ? `ref.v${int(i)}.value * 2` : '7', () => 't * 10', () => i ? `ref.v${int(i)}.value + t` : 't', () => i ? `ease(ref.v${int(i)}.value, 0.1)` : '3'])());
+const hiddenExpr = () => pick([() => 'true', () => 'false', () => 'false', () => `ref.v${int(6)}.value % 20 < 10`, () => `ref.v${int(6)}.value > 50`])();
+const boxExpr = () => calm(pick([() => String(int(40)), () => `ref.v${int(6)}.value % 50`, () => 't % 30', () => `follow(ref.v${int(6)}.value % 60, 0.1)`])());
+const shapeExpr = (i) => calm(pick([() => String(int(90)), () => `ref.v${int(6)}.value % 100`, () => i ? `ref.c${int(i)}.x + 3` : '1', () => i ? `ref.c${int(i)}.x + t` : 't', () => 't * 7 % 90', () => `ease(ref.v${int(6)}.value % 80, 0.1)`, () => i ? `toLocal(ref.c${int(i)}, 'x')` : '2', () => `ease(ref.v${int(6)}.value % 80, 0.1) + t % 5`])());
+
+const fail = new Map();
+const note = (kind, text) => { const f = fail.get(kind) || { n: 0, text }; f.n++; if (text.length < f.text.length) f.text = text; fail.set(kind, f); };
+const inHidden = (n) => n.isInHiddenContainer();
+const hash = (layer) => { const c = layer._canvas, d = layer._ctx.getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) h = (h * 31 + i + d[i + 3] + d[i]) | 0; return h; };
+
+function check(stage, log) {
+  const nodes = [...stage.querySelectorAll('*')].filter((n) => n instanceof pxl.PxlNode);
+  // 1. something visible or read is animated or still moving, but the stage sleeps
+  const isPending = stage._isUpdatePending; checks++; if (!isPending) idle++;
+  if (!isPending) {
+    for (const n of nodes) {
+      const readers = n.registeredId !== null && nodes.some((m) => m !== n && [...m.animatedAttributeKeys, ...m.reactiveAttributeKeys].some((k) => m.expressions[k].sourceIds.includes(n.registeredId)));
+      if (n.isAnimated && (readers || (!inHidden(n) && !n.values.hidden))) { note(`stage sleeps although an ${inHidden(n) ? 'element in a hidden container that others read' : 'visible element'} is animated`, log.join(' ; ')); return false; }
+      if (n._motions) for (const k in n._motions) for (const s of n._motions[k]) if (s && s[6] === 1) { note('stage sleeps although a motion is on its way', log.join(' ; ')); return false; }
+    }
+  }
+  // 2. a forced evaluation and redraw at the same t must change nothing
+  const before = nodes.map((n) => inHidden(n) && n.isAnimated ? null : { ...n.values });
+  const pixels = stage.layers.map(hash);
+  const keep = queue; queue = [];
+  stage.scheduler._checkedCounter = -1; for (const n of nodes) n._seenVersion = -1; for (const l of stage.layers) l.isDirty = true;
+  pxl._registryVersion = pxl._changeCounter;
+  stage.render(); queue = keep.length ? keep : queue;
+  let ok = true;
+  nodes.forEach((n, i) => { if (!before[i] || !ok) return;
+    for (const k in before[i]) if (!Object.is(before[i][k], n.values[k]) && !['fps', 'load', 'renderAvg', 'renderMax'].includes(k) && !(inHidden(n))) {
+      note(`stale value (${n.expressions[k] && n.expressions[k].usesToLocal ? 'toLocal' : 'ref'})`, `${n.id}.${k} = ${before[i][k]}, should be ${n.values[k]} :: ${log.join(' ; ')}`); ok = false; return; } });
+  if (ok) stage.layers.forEach((l, i) => { if (ok && hash(l) !== pixels[i]) { note('stale pixels', `${l.id} :: ${log.join(' ; ')}`); ok = false; } });
+  return ok;
+}
+
+(async () => {
+  for (let round = 0; round < ROUNDS; round++) {
+    seed = only ? Number(only) : round * 7919 + 1; const tag = `seed ${seed}`;
+    queue = [];
+    const box = document.createElement('div'); box.style.width = '100px'; document.body.append(box);
+    box.innerHTML = `<pxl-stage id="st" ratio="1">${[0, 1, 2].map((i) => `<pxl-var id="v${i}" value="${varExpr(i)}"></pxl-var>`).join('')}
+      ${[0, 1].map((l) => `<pxl-layer id="l${l}" zoom="10">${[0, 1].map((g) => { const i = l * 2 + g; return `<pxl-group id="g${i}" ${rnd() < 0.4 ? `hidden="${hiddenExpr()}"` : ''} x="${boxExpr()}">
+        <pxl-circle id="c${i}" r="4" y="${10 + i * 10}" x="${shapeExpr(i)}" fill="rgb(${i * 30 + 20}, 0, 0)"></pxl-circle>${i === 1 ? '<pxl-var id="v3" value="' + varExpr(3) + '"></pxl-var>' : ''}${i === 2 ? '<pxl-var id="v4" value="' + varExpr(4) + '"></pxl-var>' : ''}</pxl-group>`; }).join('')}
+        <pxl-circle id="c${4 + l}" r="4" y="${60 + l * 10}" x="${shapeExpr(4 + l)}" fill="rgb(200, 0, 0)"></pxl-circle></pxl-layer>`).join('')}<pxl-var id="v5" value="${varExpr(5)}"></pxl-var></pxl-stage>`;
+    const stage = box.firstElementChild; stage.resize(); pump(30);
+    const all = {}; for (const n of box.querySelectorAll('[id]')) all[n.id] = n;
+    const log = [tag, 'start ' + [...box.querySelectorAll('[value],[x]')].map((n) => `${n.id}${n.hasAttribute('hidden') ? `[hidden=${n.getAttribute('hidden')}]` : ''}=${n.getAttribute('value') ?? n.getAttribute('x')}`).join(', ')];
+    const removed = [];
+    let ok = check(stage, log);
+    for (let step = 0; step < STEPS && ok; step++) {
+      const ops = 1 + int(3);
+      for (let o = 0; o < ops; o++) {
+        const kind = int(9);
+        if (kind === 0) { const i = int(6), e = varExpr(i); all['v' + i].setAttribute('value', e); log.push(`v${i}=${e}`); }
+        else if (kind === 1) { const i = int(6), v = int(100); all['v' + i].value = v; log.push(`v${i}.value=${v}`); }
+        else if (kind === 2) { const i = int(6), e = shapeExpr(i); all['c' + i].setAttribute('x', e); log.push(`c${i}.x=${e}`); }
+        else if (kind === 3) { const g = all[pick(['g0', 'g1', 'g2', 'g3', 'l0', 'l1'])], e = boxExpr(); g.setAttribute('x', e); log.push(`${g.id}.x=${e}`); }
+        else if (kind === 4) { const g = all[pick(['g0', 'g1', 'g2', 'g3', 'l0', 'l1', 'c0', 'c3', 'c5'])], e = hiddenExpr(); g.setAttribute('hidden', e); log.push(`${g.id}.hidden=${e}`); }
+        else if (kind === 5) { const n = all[pick(['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'v3', 'v4'])], to = all[pick(['g0', 'g1', 'g2', 'g3', 'l0', 'l1'])]; if (n.isConnected && to.isConnected) { rnd() < 0.5 ? to.append(n) : to.prepend(n); log.push(`${n.id}→${to.id}`); } }
+        else if (kind === 6) { const n = all[pick(['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'g1', 'v3', 'l1'])]; if (n.isConnected) { removed.push([n, n.parentNode]); n.remove(); log.push(`remove ${n.id}`); } }
+        else if (kind === 7 && removed.length) { const [n, p] = removed.pop(); p.append(n); log.push(`insert ${n.id}`); }
+        else if (kind === 8) { const g = all[pick(['g0', 'g1', 'g2', 'g3'])], to = all[pick(['l0', 'l1'])]; if (g.isConnected && to.isConnected) { to.append(g); log.push(`${g.id}→${to.id}`); } }
+      }
+      pump(30); log.push('|');
+      ok = check(stage, log);
+    }
+    box.remove(); pump(3);
+    if (only) break;
+    if (round % 50 === 49) await new Promise((r) => setTimeout(r));
+  }
+  results.push(`rounds ${ROUNDS}, ${checks} checks, ${idle} of them on an idle stage`);
+  for (const [kind, f] of fail) results.push(`✗ ${f.n}× ${kind}\n    shortest: ${f.text.slice(0, 1600)}`);
+  if (!fail.size) results.push('no difference found');
+  results.push('warnings: ' + JSON.stringify([...new Set(warnings)].slice(0, 8)));
+  window.done = true;
+})();
+</script></body>

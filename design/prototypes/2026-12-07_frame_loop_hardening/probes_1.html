@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!-- Frame loop, readers, hidden groups, gradients, cycles, motion, order (P1–P20). node run.js probes_1.html -->
+<meta charset="utf-8"><title>probes</title>
+<script>document.write('<script src="' + (new URLSearchParams(location.search).get('engine') || '/dist/pxl.js') + '"></' + 'script>');</script>
+<style>body { margin: 0 } .box { width: 400px }</style>
+<body><script>
+window.results = [];
+const log = (name, text) => results.push(`${name}: ${text}`);
+const errors = []; addEventListener('error', (e) => errors.push(e.message));
+const warnings = []; const realWarn = console.warn; console.warn = (...a) => { warnings.push(a.join(' ')); };
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+const frames = async (n) => { for (let i = 0; i < n; i++) await frame(); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// counters
+const render = pxl.Stage.prototype.render;
+pxl.Stage.prototype.render = function(...a) { this.nRenders = (this.nRenders || 0) + 1; return render.apply(this, a); };
+const draw = pxl.Layer.prototype.drawCanvas;
+pxl.Layer.prototype.drawCanvas = function(u) { if (this.isDirty) this.nDraws = (this.nDraws || 0) + 1; return draw.call(this, u); };
+const evalR = pxl.PxlNode.prototype.evaluateReactive; let nEval = 0;
+pxl.PxlNode.prototype.evaluateReactive = function() { nEval++; return evalR.call(this); };
+const $ = (id) => document.getElementById(id);
+async function scene(html, fn, settle = 10) {
+  const box = document.createElement('div'); box.className = 'box'; document.body.prepend(box); box.innerHTML = html;
+  errors.length = 0; warnings.length = 0;
+  await frames(settle);
+  try { await fn(box); } catch (e) { log('PROBE FAILED', e.stack); }
+  box.remove(); await frames(3);
+}
+const move = (stage, x, y) => { // pointer over the stage, in stage units
+  const r = stage.getBoundingClientRect(), l = stage.querySelector('pxl-layer');
+  const e = { bubbles: true, composed: true, clientX: r.left + x * stage.unit, clientY: r.top + y * stage.unit, pointerType: 'mouse', isPrimary: true };
+  if (!stage.values.isHovered) stage.dispatchEvent(new PointerEvent('pointerenter', { ...e, bubbles: false }));
+  l._canvas.dispatchEvent(new PointerEvent('pointermove', e));
+};
+async function perFrame(stage, n = 30) { const a = stage.nRenders; await frames(n); return ((stage.nRenders - a) / n).toFixed(2); }
+
+(async () => {
+  await wait(300);
+  await scene(`<pxl-stage id="s1" alwaysrender><pxl-layer><pxl-circle r="50" x="wave(2)*500" y="200" fill="red"></pxl-circle></pxl-layer></pxl-stage>`, async (box) => {
+    const s = $('s1'), out = [await perFrame(s)];
+    for (let i = 0; i < 4; i++) { box.append(s); await frames(5); out.push(await perFrame(s)); }
+    log('P1 renders per screen frame of an animated stage, before and after 1, 2, 3, 4 moves in the DOM', out.join(' → '));
+    s.remove(); await frames(5); const a = s.nRenders; await frames(10); log('P1b renders after removal', s.nRenders - a);
+  });
+
+  await scene(`<pxl-stage id="s3" alwaysrender><pxl-var id="p3data"></pxl-var><pxl-layer><pxl-text id="p3text" x="500" y="200" fill="red" text="\${ref.p3data.value.join(', ')}"></pxl-text>
+    <pxl-circle id="p3ok" r="ref.p3data.value.length"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+    const errs = [...errors];
+    $('p3data').value = [1, 2, 3]; await frames(5);
+    log('P3 reader that throws while connecting (data arrives later)', `errors: ${JSON.stringify(errs)}; after the data arrived text = ${JSON.stringify($('p3text').values.text)} (expected "1, 2, 3"), control r = ${$('p3ok').values.r}; registered: ${!!pxl.nodes.p3text}`);
+    const t = $('p3text'); errors.length = 0;
+    $('p3data').value = 0; await frames(3);
+    $('p3ok').setAttribute('x', "ref.p3data.value.map((v) => v * 2)[0]"); await frames(3);
+    const e2 = [...errors]; $('p3data').value = [7]; await frames(3);
+    log('P3b setAttribute() that throws, then the source becomes valid', `errors ${JSON.stringify(e2)}; x = ${$('p3ok').values.x} (expected 14)`);
+  });
+
+  await scene(`<pxl-stage id="s4" alwaysrender><pxl-layer><pxl-group hidden><pxl-var id="p4v" value="t * 100"></pxl-var></pxl-group></pxl-layer><pxl-layer id="p4l"></pxl-layer></pxl-stage>`, async () => {
+    $('p4l').innerHTML = '<pxl-circle id="p4c" r="20" fill="red" x="ref.p4v.value"></pxl-circle>';
+    await frames(5); const a = pxl.nodes.p4c.x; await frames(30); const b = pxl.nodes.p4c.x;
+    log('P4 reader added later, animated source in a hidden group', `x ${a.toFixed(1)} → ${b.toFixed(1)} after 30 frames (expected about +50)`);
+  });
+  await scene(`<pxl-stage id="s4" alwaysrender><pxl-layer><pxl-group hidden><pxl-var id="p4v" value="t * 100"></pxl-var></pxl-group></pxl-layer><pxl-layer id="p4l"><pxl-circle id="p4c" r="20" fill="red" x="ref.p4v.value"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+    const a = pxl.nodes.p4c.x; await frames(30); const b = pxl.nodes.p4c.x;
+    log('P4 control, the same scene written in HTML', `x ${a.toFixed(1)} → ${b.toFixed(1)} after 30 frames`);
+  });
+
+  await scene(`<pxl-var id="p5a" value="1"></pxl-var><pxl-var id="p5b" value="ref.p5a.value * 2"></pxl-var><pxl-stage id="s5" alwaysrender><pxl-layer><pxl-circle id="p5c" r="ref.p5b.value"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+    $('p5a').value = 10; await frames(5);
+    log('P5 reactive <pxl-var> outside every stage', `p5b = ${pxl.nodes.p5b.value} (expected 20), reader r = ${pxl.nodes.p5c.r}`);
+  });
+
+  await scene(`<div id="p6scroll" style="height:300px;overflow:auto"><pxl-stage id="s6a" ratio="4"><pxl-var id="p6price" value="10"></pxl-var><pxl-var id="p6total" value="ref.p6price.value * 2"></pxl-var><pxl-layer></pxl-layer></pxl-stage>
+    <div style="height:600px"></div><pxl-stage id="s6b" ratio="4"><pxl-layer><pxl-text id="p6t" text="price \${ref.p6price.value}, total \${ref.p6total.value}"></pxl-text></pxl-layer></pxl-stage></div>`, async () => {
+    $('p6scroll').scrollTop = 9999; await wait(200);
+    $('p6price').value = 50; await wait(200);
+    log('P6 visible stage reads a value derived in a stage scrolled out of view', `shows "${pxl.nodes.p6t.text}" (expected price 50, total 100)`);
+  });
+
+  const many = Array.from({ length: 50 }, (_, i) => `<pxl-circle x="${i * 20}" y="300" r="5" fill="blue"></pxl-circle>`).join('');
+  await scene(`<pxl-stage id="s7" alwaysrender><pxl-layer id="p7l">${many}<pxl-group hidden><pxl-text x="ref.s7.mouseX" y="ref.s7.mouseY" text="tip" fill="black"></pxl-text></pxl-group></pxl-layer>
+    <pxl-layer id="p7m">${many}<pxl-group hidden x="ref.s7.mouseX" y="ref.s7.mouseY"><pxl-text text="tip" fill="black"></pxl-text></pxl-group></pxl-layer></pxl-stage>`, async () => {
+    const l = $('p7l'), m = $('p7m'), a = l.nDraws, b = m.nDraws || 0;
+    for (let i = 0; i < 60; i++) { move($('s7'), 100 + i, 100); await frame(); }
+    await frames(2);
+    log('P7 redraws of the layer during 60 pointer moves, hidden tooltip group', `children follow the pointer: ${l.nDraws - a}; the group itself follows: ${m.nDraws - b}`);
+  });
+  await scene(`<pxl-stage id="s7" alwaysrender><pxl-layer id="p7l">${many}<pxl-group hidden><pxl-circle id="p7c" r="10" x="t * 10" fill="black"></pxl-circle></pxl-group></pxl-layer><pxl-layer><pxl-text text="\${ref.p7c.x > 1e9}"></pxl-text></pxl-layer></pxl-stage>`, async () => {
+    const l = $('p7l'), a = l.nDraws; await frames(60);
+    log('P7b redraws in 60 frames, animated shape in a hidden group that someone reads', l.nDraws - a);
+  });
+
+  await scene(`<pxl-stage id="s8" alwaysrender><pxl-layer id="p8l"><pxl-rect x="500" y="280" w="1000" h="560" fill="linear([0, 0, 0, ref.s8.height], ['#fff', '#000'])"></pxl-rect></pxl-layer>
+    <pxl-layer id="p8m"><pxl-rect x="500" y="280" w="1000" h="ref.s8.height" fill="red"></pxl-rect></pxl-layer></pxl-stage>`, async () => {
+    const l = $('p8l'), m = $('p8m'); let a = l.nDraws, b = m.nDraws;
+    for (let i = 0; i < 60; i++) { move($('s8'), 100 + i, 100); await frame(); }
+    await frames(2); const moves = [l.nDraws - a, m.nDraws - b]; a = l.nDraws; b = m.nDraws;
+    await wait(4000);
+    log('P8 background with ref.<stage>.height: redraws in 60 pointer moves | in 4 s idle', `in a gradient ${moves[0]} | ${l.nDraws - a}; as a number ${moves[1]} | ${m.nDraws - b}`);
+  });
+
+  for (const [what, fill] of [['plain fill', 'red'], ['gradient fill', "linear(0, [ref.p9color.value, 'blue'])"]]) {
+    await scene(`<pxl-stage id="s9" alwaysrender><pxl-var id="p9v" value="100"></pxl-var><pxl-var id="p9color" value="'red'"></pxl-var><pxl-layer>
+      <pxl-rect id="p9track" x="100" y="200" h="10" w="ref.p9knob.x - 100" fill="${fill}"></pxl-rect>
+      <pxl-circle id="p9knob" r="20" x="100 + ref.p9v.value" y="ref.p9track.y" fill="red"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+      const w = [...warnings]; const a = nEval; $('p9v').value = 200; await frames(5);
+      log(`P9 slider: track.w reads knob.x, knob.y reads track.y, ${what}`, `evaluations for one change: ${nEval - a}; warnings ${JSON.stringify([...w, ...warnings])}; w = ${pxl.nodes.p9track.w}`);
+    });
+  }
+
+  await scene(`<pxl-stage id="s10a" ratio="5" alwaysrender><pxl-layer id="p10a"><pxl-circle r="9" x="t"></pxl-circle></pxl-layer></pxl-stage><pxl-stage id="s10b" ratio="5" alwaysrender><pxl-var id="p10v" value="0"></pxl-var><pxl-layer id="p10b"><pxl-circle id="p10c" r="9" x="ease(ref.p10v.value, 2, 'linear')"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+    await wait(2500); // stage a has run 2.5 s; b has been idle
+    $('p10v').value = 1000; await frames(12); const before = pxl.nodes.p10c.x;
+    $('p10a').append($('p10c')); await frames(3);
+    log('P10 element moved to another stage during a 2 s ease()', `x ${before.toFixed(0)} → ${pxl.nodes.p10c.x.toFixed(0)} three frames later (expected about +25); clocks ${$('s10b')._clock.toFixed(2)} and ${$('s10a')._clock.toFixed(2)}`);
+  });
+
+  await scene(`<pxl-stage id="s11" alwaysrender><pxl-layer><pxl-group id="p11g" hidden><pxl-circle id="p11t" x="10" r="5"></pxl-circle></pxl-group></pxl-layer><pxl-layer><pxl-circle id="p11r" r="9" fill="red" x="toLocal(ref.p11t, 'x')"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+    $('p11g').x = 300; await frames(5);
+    log('P11 toLocal() target inside a hidden group that JS moves', `x = ${pxl.nodes.p11r.x} (expected 310)`);
+  });
+
+  for (const [what, html] of [['static', '<pxl-circle r="9" fill="red"></pxl-circle>'], ['hidden shape with t', '<pxl-circle hidden r="9" fill="red" rotate="t * 90"></pxl-circle>'], ['shape with t in a hidden group', '<pxl-group hidden><pxl-circle r="9" fill="red" rotate="t * 90"></pxl-circle></pxl-group>'],
+    ['finished clamp(t * 1000, 0, 10)', '<pxl-circle r="clamp(t * 1000, 0, 10)" fill="red"></pxl-circle>'], ['finished tween(0.05) * 10', '<pxl-circle r="tween(0.05) * 10" fill="red"></pxl-circle>'], ["floor(time('s')) clock", `<pxl-text fill="red" text="\${floor(time('s'))}"></pxl-text>`]]) {
+    await scene(`<pxl-stage id="s12" alwaysrender><pxl-layer id="p12l">${html}</pxl-layer></pxl-stage>`, async () => {
+      const s = $('s12'), l = $('p12l'); await frames(10); const a = s.nRenders, b = l.nDraws; await frames(60);
+      log(`P12 in 60 screen frames, ${what}`, `${s.nRenders - a} frames run, ${l.nDraws - b} draws`);
+    });
+  }
+
+  await scene(`<pxl-stage id="s13" alwaysrender><pxl-layer><pxl-circle id="p13c" x="200" y="200" r="60" fill="red"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+    const s = $('s13'); pxl.addReadIds(['p13c']);
+    move(s, 200, 200); await frames(5); const a = pxl.nodes.p13c.isHovered; await wait(300);
+    $('p13c').x = 800; await wait(1500);
+    const b = pxl.nodes.p13c.isHovered; move(s, 201, 200); await frames(3);
+    log('P13 static page: hovered shape moves away (el.x = 800), pointer rests', `isHovered ${a} → ${b} 1.5 s later (expected false) → ${pxl.nodes.p13c.isHovered} after the next pointer move`);
+  });
+  await scene(`<pxl-stage id="s13" alwaysrender><pxl-layer><pxl-circle id="p13c" x="200" y="200" r="60" fill="red"></pxl-circle><pxl-text id="p13tip" hidden="!ref.p13c.isHovered" text="tip"></pxl-text></pxl-layer></pxl-stage>`, async () => {
+    const s = $('s13'); move(s, 200, 200); await frames(5); await wait(300);
+    $('p13c').hidden = true; await wait(1500);
+    log('P13b the hovered shape is hidden, pointer rests: its tooltip', pxl.nodes.p13tip.hidden ? 'disappears' : 'stays visible');
+  });
+
+  const readers = Array.from({ length: 3000 }, (_, i) => `<pxl-circle r="2" fill="red" x="ref.p14v.value + ${i}"></pxl-circle>`).join('');
+  await scene(`<pxl-stage id="s14" alwaysrender><pxl-var id="p14v" value="1"></pxl-var><pxl-layer>${readers}</pxl-layer><pxl-layer><pxl-circle id="p14unread" r="4" fill="red"></pxl-circle><pxl-circle class="noid" r="4" fill="red"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+    let a = nEval; document.querySelector('.noid').remove(); await frames(3); const without = nEval - a;
+    a = nEval; $('p14unread').remove(); await frames(3);
+    log('P14 3,000 readers; evaluations after removing an unrelated shape', `without an id: ${without}; with an id that nobody reads: ${nEval - a}`);
+  });
+
+  for (const n of [500, 2000, 5000]) {
+    const items = Array.from({ length: n }, (_, i) => `<pxl-var id="p15n${i}" value="ref.p15v.value + ${i}"></pxl-var><pxl-circle r="2" x="ref.p15n${i}.value"></pxl-circle>`).join('');
+    await scene(`<pxl-stage id="s15" alwaysrender><pxl-var id="p15v" value="1"></pxl-var><pxl-layer>${items}</pxl-layer><pxl-layer><pxl-group id="p15g"></pxl-group></pxl-layer></pxl-stage>`, async () => {
+      const s = $('s15'); const times = [];
+      for (let i = 0; i < 12; i++) { $('p15g').setAttribute('rotate', `ref.p15v.value * ${i}`); const a = performance.now(); s.scheduler.buildOrder(); times.push(performance.now() - a); await frame(); }
+      times.sort((a, b) => a - b);
+      log(`P15 order rebuild with ${n} sources (a group gets a new expression)`, `${times[6].toFixed(2)} ms (headless, median of 12)`);
+    });
+  }
+
+  // P20 display: none and back
+  await scene(`<div id="p20"><pxl-stage id="s20"><pxl-layer><pxl-circle r="9" x="t" fill="red"></pxl-circle></pxl-layer></pxl-stage></div>`, async () => {
+    const s = $('s20'), d = $('p20'); await wait(200); const c0 = s._clock; d.style.display = 'none'; await wait(1000); const n = s.nRenders; await wait(300); const hiddenRuns = s.nRenders - n; const c1 = s._clock;
+    d.style.display = ''; await wait(300);
+    log('P20 display: none for 1.3 s', `frames while hidden ${hiddenRuns}; clock ${c0.toFixed(2)} → ${c1.toFixed(2)} → ${s._clock.toFixed(2)} 0.3 s after showing`);
+  });
+  window.done = true;
+})();
+</script></body>

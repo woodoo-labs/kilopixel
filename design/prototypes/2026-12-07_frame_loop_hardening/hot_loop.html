@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- Time and garbage per frame, frames by hand. Run by hot_loop_run.js -->
+<meta charset="utf-8"><title>hot loop: time and garbage per frame</title><body>
+<script>document.write(`<script src="${new URLSearchParams(location.search).get('engine')}"><\/script>`);</script>
+<script>
+window.results = [];
+// Frames by hand on a 100 px stage: the engine's JavaScript, hardly any drawing. Needs --js-flags=--expose-gc and precise memory
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const scenes = {
+  '2,000 shapes with t (x, y)': `<pxl-layer>${many(2000, (i) => `<pxl-circle r="2" fill="red" x="sin(t + ${i % 50}) * 400" y="cos(t + ${i % 50}) * 400"></pxl-circle>`)}</pxl-layer>`,
+  '2,000 shapes with t, 3 groups deep': `<pxl-layer><pxl-group><pxl-group><pxl-group>${many(2000, (i) => `<pxl-circle r="2" fill="red" x="sin(t + ${i % 50}) * 400" y="cos(t + ${i % 50}) * 400"></pxl-circle>`)}</pxl-group></pxl-group></pxl-group></pxl-layer>`,
+  '2,000 readers of one variable with t': `<pxl-var id="v" value="t * 10"></pxl-var><pxl-layer>${many(2000, (i) => `<pxl-circle r="2" fill="red" x="ref.v.value + ${i % 50}"></pxl-circle>`)}</pxl-layer>`,
+  '1,000 sources with t, each read once': `<pxl-layer>${many(1000, (i) => `<pxl-circle id="a${i}" r="2" fill="red" x="sin(t) * ${i}"></pxl-circle><pxl-circle r="2" fill="red" x="ref.a${i}.x + 5"></pxl-circle>`)}</pxl-layer>`,
+  '500 gradients that change with t': `<pxl-layer>${many(500, (i) => `<pxl-rect w="9" h="9" fill="linear(t * 10 + ${i % 20}, ['red', 'blue'])"></pxl-rect>`)}</pxl-layer>`,
+  '500 gradients with t that stay equal': `<pxl-layer>${many(500, (i) => `<pxl-rect w="9" h="9" fill="linear(min(t, 0) + ${i % 20}, ['red', 'blue'])"></pxl-rect>`)}</pxl-layer>`,
+  '1,000 springs on their way': `<pxl-var id="v" value="0"></pxl-var><pxl-layer>${many(1000, (i) => `<pxl-circle r="2" fill="red" x="spring(ref.v.value, 500, 0.5)"></pxl-circle>`)}</pxl-layer>`,
+  'hidden group, 1,000 readers inside, 1,000 static shapes beside it': `<pxl-var id="v" value="t * 10"></pxl-var><pxl-layer>${many(1000, (i) => `<pxl-circle r="2" fill="red" x="${i}"></pxl-circle>`)}<pxl-group hidden>${many(1000, (i) => `<pxl-circle r="2" fill="red" x="ref.v.value + ${i % 50}"></pxl-circle>`)}</pxl-group></pxl-layer>`,
+  '1,000 hidden shapes with t': `<pxl-layer>${many(1000, (i) => `<pxl-circle hidden r="2" fill="red" x="sin(t + ${i % 50}) * 400"></pxl-circle>`)}</pxl-layer>`,
+  'a frame with nothing to do': `<pxl-layer><pxl-circle r="5" x="floor(t / 1e9)"></pxl-circle></pxl-layer>`
+};
+const median = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+(async () => {
+  for (const [name, html] of Object.entries(scenes)) {
+    const box = document.createElement('div'); box.style.width = '100px'; document.body.append(box);
+    box.innerHTML = `<pxl-stage id="s" alwaysrender>${html}</pxl-stage>`;
+    const s = box.firstElementChild; s.resize(); s.requestRender = () => {}; // frames only by hand
+    await new Promise((r) => setTimeout(r, 50));
+    if (name.includes('springs')) { s.render(1); document.getElementById('v').value = 1000; }
+    let t = 1; const run = (n) => { for (let i = 0; i < n; i++) s.render(t += 1 / 60); };
+    run(400);
+    const times = [], bytes = [];
+    for (let k = 0; k < 9; k++) { const a = performance.now(); run(60); times.push((performance.now() - a) / 60); await new Promise((r) => setTimeout(r)); }
+    for (let k = 0; k < 7; k++) { gc(); const a = performance.memory.usedJSHeapSize; run(20); bytes.push((performance.memory.usedJSHeapSize - a) / 20); }
+    results.push(`${name}|${median(times).toFixed(3)}|${Math.round(median(bytes))}`);
+    box.remove(); await new Promise((r) => setTimeout(r, 30));
+  }
+  window.done = true;
+})();
+</script></body>

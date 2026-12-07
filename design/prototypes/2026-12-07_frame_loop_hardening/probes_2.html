@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- Hover under a resting pointer, readers that throw, the visibility observer. node run.js probes_2.html -->
+<meta charset="utf-8"><title>probes</title>
+<script>document.write('<script src="' + (new URLSearchParams(location.search).get('engine') || '/dist/pxl.js') + '"></' + 'script>');</script>
+<style>body { margin: 0 } .box { width: 400px }</style>
+<body><script>
+window.results = [];
+const log = (name, text) => results.push(`${name}: ${text}`);
+const errors = []; addEventListener('error', (e) => errors.push(e.message));
+const warnings = []; const realWarn = console.warn; console.warn = (...a) => { warnings.push(a.join(' ')); };
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+const frames = async (n) => { for (let i = 0; i < n; i++) await frame(); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// counters
+const render = pxl.Stage.prototype.render;
+pxl.Stage.prototype.render = function(...a) { this.nRenders = (this.nRenders || 0) + 1; return render.apply(this, a); };
+const draw = pxl.Layer.prototype.drawCanvas;
+pxl.Layer.prototype.drawCanvas = function(u) { if (this.isDirty) this.nDraws = (this.nDraws || 0) + 1; return draw.call(this, u); };
+const evalR = pxl.PxlNode.prototype.evaluateReactive; let nEval = 0;
+pxl.PxlNode.prototype.evaluateReactive = function() { nEval++; return evalR.call(this); };
+const $ = (id) => document.getElementById(id);
+async function scene(html, fn, settle = 10) {
+  const box = document.createElement('div'); box.className = 'box'; document.body.prepend(box); box.innerHTML = html;
+  errors.length = 0; warnings.length = 0;
+  await frames(settle);
+  try { await fn(box); } catch (e) { log('PROBE FAILED', e.stack); }
+  box.remove(); await frames(3);
+}
+const move = (stage, x, y) => { // pointer over the stage, in stage units
+  const r = stage.getBoundingClientRect(), l = stage.querySelector('pxl-layer');
+  const e = { bubbles: true, composed: true, clientX: r.left + x * stage.unit, clientY: r.top + y * stage.unit, pointerType: 'mouse', isPrimary: true };
+  if (!stage.values.isHovered) stage.dispatchEvent(new PointerEvent('pointerenter', { ...e, bubbles: false }));
+  l._canvas.dispatchEvent(new PointerEvent('pointermove', e));
+};
+async function perFrame(stage, n = 30) { const a = stage.nRenders; await frames(n); return ((stage.nRenders - a) / n).toFixed(2); }
+
+(async () => {
+  await wait(300);
+  const tip = '<pxl-text id="tip" hidden="!ref.c.isHovered" text="tip"></pxl-text>';
+  const cases = {
+    'derived x (x="ref.v.value")': ['x="ref.v.value"', 300],
+    'ease() (x="ease(ref.v.value, 0.3)")': ['x="ease(ref.v.value, 0.3)"', 300],
+    'derived hidden': ['x="200" hidden="ref.v.value === 800"', 300],
+  };
+  for (const [what, [attr, pause]] of Object.entries(cases)) {
+    await scene(`<pxl-stage id="s" alwaysrender><pxl-var id="v" value="200"></pxl-var><pxl-layer><pxl-circle id="c" ${attr} y="200" r="60" fill="red"></pxl-circle>${tip}</pxl-layer></pxl-stage>`, async () => {
+      const s = $('s'); move(s, 200, 200); await frames(5); await wait(pause); const a = pxl.nodes.c.isHovered;
+      $('v').value = 800; await wait(1500); const b = pxl.nodes.c.isHovered, shown = !pxl.nodes.tip.hidden; move(s, 201, 200); await frames(3);
+      log(`H hovered shape leaves a resting pointer, ${what}`, `isHovered ${a} → ${b} after 1.5 s, tooltip ${shown ? 'STILL SHOWN' : 'gone'} → ${pxl.nodes.c.isHovered} after the next pointer move`);
+    });
+  }
+  await scene(`<pxl-stage id="s" alwaysrender><pxl-layer><pxl-circle id="c" x="200" y="200" r="60" fill="red"></pxl-circle>${tip}</pxl-layer></pxl-stage>`, async () => {
+    const s = $('s'); move(s, 200, 200); await frames(3); $('c').x = 800; await wait(1500);
+    log('H direct el.x = 800, three frames after the last pointer move', `isHovered ${pxl.nodes.c.isHovered} after 1.5 s, tooltip ${!pxl.nodes.tip.hidden ? 'STILL SHOWN' : 'gone'}`);
+  });
+
+  await scene(`<pxl-stage id="s" alwaysrender><pxl-var id="d"></pxl-var><pxl-layer><pxl-circle id="c" r="5"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+    $('c').setAttribute('x', 'ref.d.value.map((v) => v * 2)[0]'); await frames(3); const e = [...errors]; $('d').value = [7]; await frames(5);
+    log('E setAttribute() that throws on an element without other refs, then the source becomes valid', `${JSON.stringify(e)}; x = ${pxl.nodes.c.x} (expected 14)`);
+  });
+  // the same reader, inserted after the data is there, for comparison; and the spread case: reader above its source in the page
+  await scene(`<pxl-stage id="s" alwaysrender><pxl-layer><pxl-text id="c" text="max \${max(...ref.d.value)}"></pxl-text></pxl-layer></pxl-stage>`, async (box) => {
+    const v = document.createElement('pxl-var'); v.id = 'd'; v.value = [3, 9]; $('s').append(v); await frames(5);
+    log('E reader max(...ref.d.value) connected before its variable', `text ${JSON.stringify(pxl.nodes.c ? pxl.nodes.c.text : 'not registered; ' + $('c').values.text)} (expected "max 9")`);
+  });
+
+  // IntersectionObserver: are several entries ever delivered at once, and does the stage end up wrong?
+  const Real = window.IntersectionObserver; let batches = 0, max = 0, wrong = 0, total = 0;
+  window.IntersectionObserver = class extends Real { constructor(cb, o) { super((entries, ob) => { batches++; max = Math.max(max, entries.length); cb(entries, ob); }, o); } };
+  await scene(`<div id="sc" style="height:300px;overflow:auto"><pxl-stage id="s" ratio="2"><pxl-layer><pxl-circle r="9" x="t" fill="red"></pxl-circle></pxl-layer></pxl-stage><div style="height:2000px"></div></div>`, async () => {
+    const sc = $('sc'), s = $('s'); await wait(300);
+    const busy = (ms) => { const a = performance.now(); while (performance.now() - a < ms); };
+    for (let round = 0; round < 40; round++) {
+      for (let i = 0; i < 2; i++) { await frame(); sc.scrollTop = i % 2 === 0 ? 1500 : 0; busy(60); }
+      await wait(250); total++;
+      if (!s._isVisible) wrong++;
+      sc.scrollTop = 1500; await wait(80); sc.scrollTop = 0; await wait(80); // set right again
+    }
+    log('I scrolled out and back within two slow (60 ms) frames', `${total} rounds; most entries in one delivery: ${max}; stage on screen but stopped: ${wrong}`);
+    const a = s.nRenders;
+  });
+  await scene(`<pxl-stage id="s" ratio="2"><pxl-layer><pxl-circle r="9" x="t" fill="red"></pxl-circle></pxl-layer></pxl-stage>`, async () => {
+    // the delivery the specification allows: two queued entries, out then in
+    const s = $('s'); let cb; window.IntersectionObserver = class { constructor(c) { cb = c; } observe() {} disconnect() {} };
+    s._intersectionObserver.disconnect(); s._intersectionObserver = null; s.observeVisibility(); window.IntersectionObserver = Real;
+    cb([{ isIntersecting: false, intersectionRatio: 0 }, { isIntersecting: true, intersectionRatio: 1 }]); await frames(3); const a = s.nRenders; await frames(20);
+    log('I delivery with two entries (out, in)', `frames in the next 20: ${s.nRenders - a}`);
+  });
+  window.done = true;
+})();
+</script></body>
