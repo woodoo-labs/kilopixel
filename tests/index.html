@@ -3716,12 +3716,35 @@
       withStage(SC_STAGE, (stage) => {
         const base = performance.now();
         stage._frameCallback(base);
-        stage._frameCallback(base + 10000); // out of view or a hidden tab for 10 s
+        stage._frameCallback(base + 10000); // a hidden tab for 10 s
         scExpectX(25, 'after a gap of 10 s');
         stage._frameCallback(base + 9000);
         scExpectX(25, 'a timestamp back in time');
         stage._frameCallback(base + 10100);
         scExpectX(35, '100 ms after the latest timestamp');
+      }));
+
+    test('stage clock: a stage that comes into view goes on where it stopped, also one that drew a frame below the fold', () =>
+      withStage(SC_STAGE, (stage) => {
+        // The observer's reports by hand: a tab in the background gets none
+        const RealObserver = window.IntersectionObserver;
+        let report;
+        window.IntersectionObserver = class { constructor(callback) { report = (isIntersecting) => callback([{ isIntersecting }]); } observe() {} disconnect() {} };
+        try {
+          stage.observeVisibility();
+        } finally {
+          window.IntersectionObserver = RealObserver;
+        }
+        const base = performance.now();
+        report(false);
+        stage._frameCallback(base); // was pending when the report came
+        report(true);
+        stage._frameCallback(base + 10000);
+        scExpectX(0, 'the first frame in view');
+        stage._frameCallback(base + 10050);
+        report(true); // in view already: no pause
+        stage._frameCallback(base + 10100);
+        scExpectX(10, '100 ms later');
       }));
 
     test('stage clock: a steady 1 fps (a throttled window) runs at full speed after its first slow frame; a pause after it adds at most 1 s', () =>
@@ -3748,7 +3771,7 @@
         stage._frameCallback(base); // the window at 0 was drawn by the resize: sleeps until 1
         stage._frameCallback(base + 1000);
         scExpectX(100, 'after the planned sleep of 1 s');
-        stage._frameCallback(base + 6000); // sleeping until 2, then 4 s more out of view
+        stage._frameCallback(base + 6000); // sleeping until 2, then 4 s more in a hidden tab
         scExpectX(225, 'after a gap of 5 s');
       }));
 
@@ -4102,6 +4125,183 @@
         if (text.isMotion || text.call(el('moBall'), 0) !== 'spring(1) 2100' || method.isMotion || method.call(el('moBall'), 0) !== 200) {
           throw new Error(`${text.call(el('moBall'), 0)}, ${method.call(el('moBall'), 0)}`);
         }
+      }));
+
+    // withStage() has drawn frames of its own, so a tween to check is set afterwards and starts in the next frame
+    function moSet(id, attributes) {
+      for (const [name, value] of Object.entries(attributes)) el(id).setAttribute(name, value);
+    }
+
+    test('motion: tween() runs from 0 to 1 once, the same at 30, 60 and 120 fps, and then needs no frames', async () => {
+      for (const fps of [30, 60, 120]) {
+        await withStage(moStage(''), (stage) => {
+          const y = () => pxl.nodes.moBall.y;
+          moSet('moBall', { x: 'tween(0.3) * 100', y: "tween(0.3, 'linear', 0.2) * 100" });
+          moExpect(moX(), 0, 'before the first frame');
+          stage.render(5);
+          moExpect(moX(), 0, 'the first frame');
+          moPlay(stage, 5, 0.1, fps);
+          moExpect(moX(), 70.370370, 'after 0.1 s at ' + fps + ' fps', 1e-5);
+          moExpect(y(), 0, 'during the delay');
+          if (moIsResting(stage)) throw new Error('needs no frame during the delay');
+          moPlay(stage, 5.1, 0.2, fps);
+          moExpect(y(), 100 / 3, 'after the delay', 1e-5);
+          moPlay(stage, 5.3, 0.3, fps);
+          if (moX() !== 100 || y() !== 100 || !moIsResting(stage)) throw new Error('x ' + moX() + ', y ' + y() + ', at rest ' + moIsResting(stage));
+        });
+      }
+    });
+
+    test('motion: tween() of an element added after an idle pause (the clock jumps by 0.25 s) starts at 0', () =>
+      withStage(moStage(''), (stage) => {
+        const base = performance.now();
+        stage._frameCallback(base);
+        stage._frameCallback(base + 16);
+        stage.querySelector('pxl-layer').insertAdjacentHTML('beforeend', `<pxl-circle id="moOther" x="tween(0.3, 'linear') * 300"></pxl-circle>`);
+        stage._frameCallback(base + 5000);
+        moExpect(pxl.nodes.moOther.x, 0, 'the first frame');
+        stage._frameCallback(base + 5020);
+        moExpect(pxl.nodes.moOther.x, 20, '20 ms later', 0.01);
+      }));
+
+    test('motion: tween() keeps its state in a moved element and a new string; after a static value it plays again', () =>
+      withStage(moStage(''), (stage) => {
+        const ball = el('moBall');
+        moSet('moBall', { x: "tween(1, 'linear') * 100" });
+        stage.render(1);
+        moPlay(stage, 1, 0.5);
+        stage.querySelector('pxl-layer').append(ball);
+        moExpect(moX(), 50, 'right after the move');
+        moPlay(stage, 1.5, 0.1);
+        moExpect(moX(), 60, 'goes on after the move');
+        moPlay(stage, 1.6, 1);
+        ball.x = "tween(9, 'linear') * 200";
+        stage.render(3);
+        moExpect(moX(), 200, 'a new string after the end');
+        if (!moIsResting(stage)) throw new Error('a finished tween asks for frames');
+        ball.x = 0;
+        ball.x = "tween(1, 'linear') * 100";
+        stage.render(4);
+        moExpect(moX(), 0, 'after a static value');
+        moPlay(stage, 4, 0.5);
+        moExpect(moX(), 50, 'the second run');
+      }));
+
+    test('motion: tween() beside ease() and a time driver; spring() and tween() take over from each other', () =>
+      withStage(moStage('', 100), (stage) => {
+        const ball = el('moBall'), values = pxl.nodes.moBall;
+        moSet('moBall', { x: "tween(1, 'linear') * ease(ref.moTarget.value, 1, 'linear')", y: "tween(1, 'linear') * 100 + t * 0", r: 'spring(50)' });
+        stage.render(1);
+        moPlay(stage, 1, 0.5);
+        moExpect(moX(), 50, 'x halfway: 0.5 * 100');
+        moExpect(values.y, 50, 'y beside t');
+        moPlay(stage, 1.5, 1);
+        el('moTarget').value = 200;
+        ball.r = "tween(1, 'linear')";
+        stage.render(2.5);
+        moExpect(values.r, 0, 'tween() after spring()');
+        moPlay(stage, 2.5, 0.5);
+        moExpect(moX(), 150, 'x follows its data');
+        moExpect(values.r, 0.5, 'r');
+        ball.r = "ease(1.5, 1, 'linear')";
+        stage.render(3);
+        moExpect(values.r, 0.5, 'ease() after tween()');
+        moPlay(stage, 3, 0.5);
+        moExpect(values.r, 1, 'ease() halfway');
+      }));
+
+    test('motion: tween() with 0, negative, missing and NaN settings ends at 1 and rests; a 0 s tween waits for its delay', () => {
+      const calls = ['tween()', 'tween(0)', 'tween(-1)', 'tween(NaN)', "tween(1, 'out', NaN)", "tween(1, 'linear', -0.25)", "tween(0, 'out', 0.5)"];
+      return withStage('<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer>' +
+        calls.map((call, i) => '<pxl-circle id="moCase' + i + '"></pxl-circle>').join('') + '</pxl-layer></pxl-stage></div>', (stage) => {
+        const x = () => calls.map((call, i) => pxl.nodes['moCase' + i].x).join(' ');
+        calls.forEach((call, i) => moSet('moCase' + i, { x: call }));
+        stage.render(1);
+        if (x() !== '1 1 1 1 1 0.25 0') throw new Error('the first frame: ' + x());
+        stage.render(1.4);
+        if (!x().endsWith(' 0')) throw new Error('before the delay: ' + x());
+        moPlay(stage, 1.4, 1);
+        if (x() !== '1 1 1 1 1 1 1' || !moIsResting(stage)) throw new Error(x() + ', at rest ' + moIsResting(stage));
+      });
+    });
+
+    test('motion: curve() bends a value from 0 to 1, also a static one, and stays at its ends outside', () =>
+      withStage(moStage(`x="curve(ref.moTarget.value, 'in')" y="curve(loop(2), 'linear')" rotate="curve(0.5)"`, 0.5), (stage) => {
+        stage.render(1);
+        moExpect(moX(), 0.125, "'in'");
+        moExpect(pxl.nodes.moBall.y, 0.5, 'a time driver');
+        moExpect(pxl.nodes.moBall.rotate, 0.875, "static, 'out'");
+        for (const name of Object.keys(pxl.CURVES)) {
+          for (const [value, expected] of [[-5, 0], [0, 0], [1, 1], [5, 1]]) moExpect(pxl.scope.curve(value, name), expected, name + ' at ' + value, 1e-12);
+        }
+      }));
+
+    // Nobody reads the ids moUnread and moUnread2: elements that others read are evaluated as sources, also when hidden
+    const moUnreadX = () => pxl.nodes.moUnread.x;
+
+    for (const [what, box] of [
+      ['group with a reactive hidden', '<pxl-layer><pxl-group hidden="!ref.moTarget.value">BALL</pxl-group></pxl-layer>'],
+      ['layer with a reactive hidden', '<pxl-layer hidden="!ref.moTarget.value">BALL</pxl-layer>']
+    ]) {
+      test(`motion: with t in a ${what}, it plays at every opening, and the closed panel comes to rest`, () =>
+        withStage('<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var>' + box.replace('BALL',
+          '<pxl-circle id="moUnread" r="10" x="spring(ref.moTarget.value * 100) + wave(2) * 0" y="t"></pxl-circle>') + '</pxl-stage></div>', (stage) => {
+          let t = 1;
+          const play = (seconds) => { moPlay(stage, t, seconds); t += seconds; };
+          play(0.5);
+          if (!moIsResting(stage)) throw new Error('not at rest before the first opening');
+          for (const opening of [1, 2]) {
+            el('moTarget').value = 1;
+            stage.render(t);
+            moExpect(moUnreadX(), 0, `opening ${opening}, the first frame`);
+            play(0.1);
+            moExpect(moUnreadX(), 42.330212, `opening ${opening}, after 0.1 s`, 1e-5);
+            play(1);
+            if (moIsResting(stage)) throw new Error('t stopped while open');
+            el('moTarget').value = 0;
+            play(0.2);
+            if (!(moUnreadX() < 60 && moUnreadX() !== 0) || moIsResting(stage)) throw new Error(`closing ${opening}: x ${moUnreadX()}, at rest ${moIsResting(stage)}`);
+            play(2);
+            if (moUnreadX() !== 0 || !moIsResting(stage)) throw new Error(`closed ${opening}: x ${moUnreadX()}, at rest ${moIsResting(stage)}`);
+          }
+        }));
+    }
+
+    test('motion: with t, an element hidden halfway arrives unseen, tween() too; one that throws while hidden stops asking for frames', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var><pxl-layer><pxl-group id="moGroup">
+        <pxl-circle id="moUnread" x="ease(ref.moTarget.value * 100, 1, 'linear') + t * 0"></pxl-circle>
+        <pxl-circle id="moUnread2" x="ref.moTarget.value > 1 ? missing.x : follow(ref.moTarget.value) + t * 0"></pxl-circle></pxl-group></pxl-layer></pxl-stage></div>`, (stage) => {
+        stage.render(1);
+        el('moTarget').value = 1;
+        stage.render(1);
+        moPlay(stage, 1, 0.5);
+        moExpect(moUnreadX(), 50, 'halfway');
+        el('moGroup').setAttribute('hidden', '');
+        moPlay(stage, 1.5, 0.25);
+        moExpect(moUnreadX(), 75, 'hidden');
+        moPlay(stage, 1.75, 1);
+        moExpect(moUnreadX(), 100, 'arrived');
+        if (!moIsResting(stage)) throw new Error('not at rest');
+        el('moGroup').insertAdjacentHTML('beforeend', `<pxl-circle id="moTween" x="tween(1, 'linear') * 100 + t * 0"></pxl-circle>`);
+        stage.render(4);
+        moPlay(stage, 4, 0.5);
+        moExpect(pxl.nodes.moTween.x, 50, 'a tween() added while hidden');
+        moPlay(stage, 4.5, 1);
+        el('moTarget').value = 2;
+        const warnings = captureWarnings(() => moPlay(stage, 6, 2));
+        if (warnings.length !== 1 || !moIsResting(stage)) throw new Error(`${warnings.length} warnings, at rest ${moIsResting(stage)}`);
+      }));
+
+    // Stage.runFrame(): the walk has passed the layer when part 3 shows the group; Layer.render() updates only layers the
+    // walk skipped
+    test.known('hidden: a group shown through a ref draws its values with t current in its first frame, also in a layer with other animation', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var><pxl-layer>
+        <pxl-group hidden="!ref.moTarget.value"><pxl-circle id="moUnread" r="10" x="t * 10"></pxl-circle></pxl-group>
+        <pxl-circle r="10" x="t"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
+        stage.render(1);
+        el('moTarget').value = 1;
+        stage.render(6);
+        moExpect(moUnreadX(), 60, 'x at t = 6');
       }));
 
     runTests();

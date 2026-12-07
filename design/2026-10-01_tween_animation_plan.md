@@ -1,6 +1,6 @@
 # Motion Functions: `follow()`, `spring()`, `ease()`, `tween()`
 
-- **Status**: 🟢 **Decided** (2026-12-06, D1–D5 as recommended; steps 1 and 2 built, `tween()` is next)
+- **Status**: 🟢 **Decided** (2026-12-06, D1–D5 as recommended; steps 1 to 3 built, colors are next)
 - **Date**: 2026-10-01, rewritten 2026-12-06
 - **Related**: `design/2026-11-27_release_0_1_plan.md` (B1, R2), `design/done/2026-11-20_evaluation_model_plan.md` (the update phase), `design/done/2026-12-04_stage_clock_plan.md` (`t`), TODO "Play, Pause and Stepping"
 - **Prototype**: `design/prototypes/2026-10-01_tween_animation/` (`index.html`: how they feel; `motion.js`: the math; `check.js` and `gc.js`: the numbers in §4)
@@ -8,7 +8,7 @@
 **Summary:** four functions for expressions. `follow()`, `spring()` and `ease()` move smoothly to a target whenever it
 changes (a click, a hover, the pointer); `tween()` runs 0 → 1 once, when its element appears. They behave the same at
 every frame rate, and a stage whose motions are at rest runs no frames. Build the alpha fix, then the first three, then
-`tween()` (R2), then colors (D3), all for 0.1. Steps 1 and 2 are built (§7). Next: `tween()` and `curve()`.
+`tween()` (R2), then colors (D3), all for 0.1. Steps 1 to 3 are built (§7). Next: colors.
 
 ## 1. The Problem
 
@@ -23,7 +23,7 @@ needs the `t * 0` trick, moves per frame instead of per second, and keeps the fr
 | `follow(target, seconds = 0.3)` | fast first, then slower; 99 % of the way after `seconds` | trailing the pointer, smoothing live data |
 | `spring(target, seconds = 0.5, bounce = 0.3)` | overshoots and settles; keeps its speed when the target changes on the way. `bounce` 0 (no overshoot) to 0.9 | buttons, menus, toggles |
 | `ease(target, seconds = 0.3, curve = 'out')` | exactly `seconds` long, along a curve; a new target starts a new move from the value shown | transitions as in CSS |
-| `tween(seconds, curve = 'out', delay = 0)` | 0 → 1 once, from the element's first evaluation | entrances, staggered chart bars |
+| `tween(seconds, curve = 'out', delay = 0)` | 0 → 1 once, from the element's first frame | entrances, staggered chart bars |
 
 Curves: `'linear'`, `'in'`, `'out'`, `'inOut'` (cubic), `'back'`, `'elastic'`, `'bounce'`.
 
@@ -46,8 +46,8 @@ Curves: `'linear'`, `'in'`, `'out'`, `'inOut'` (cubic), `'back'`, `'elastic'`, `
   that changes in every frame goes through a `<pxl-var>`.) A static value drops the state.
 - **Moving an element in the DOM keeps its state** (a reordered list doesn't play its entrance again); a new element
   starts anew.
-- **Hidden elements move too,** also in a hidden group, like all values that follow refs. With `t` or a time driver in
-  the same expression, the rules for `t` apply: frozen in a hidden group, a frame loop that never stops.
+- **Hidden elements move too,** also in a hidden group, like all values that follow refs. Also with `t` or a time driver
+  in the same expression (§7).
 - `seconds` of 0 or less, or `NaN`, jumps; a `NaN` bounce or delay ends the move at once (it would never come to rest).
   An unknown curve name warns once and uses `'out'`: an error would be thrown while the element connects.
 - `rotate` from 350 to 10 turns back the long way, as in CSS.
@@ -168,8 +168,29 @@ Steps 1 and 2 (2026-12-06), with `examples/test56.html` to try them. Found while
 - **Size:** +3.5 KB (+1 KB gzipped) for these steps, more than the draft suggested; about 85 KB in total with `tween()`
   and colors.
 
+Step 3 (2026-12-07), `tween()` and `curve()`, demos 6 and 7 in `examples/test56.html`: +0.5 KB. Found with demo 6:
+a stage below the fold draws a frame on load, so its clock jumped by 0.25 s when it was scrolled to, and a 0.5 s
+`tween()` started half finished. A stage that comes into view now goes on where it stopped; this changes D1 and D2 of
+`design/done/2026-12-04_stage_clock_plan.md` ("at most 0.25 s in") and holds for `t` too.
+
+**With `t` in a hidden group (2026-12-07):** first built as "the rules for `t` apply: frozen". Then
+`spring(ref.open.value ? 200 : 0) + wave(2) * 20` in a panel jumped to its place at every opening, while the same spring
+without `wave()` played. Now one rule: a motion goes on until it arrives, hidden or not, whatever it is combined with
+(+0.9 KB).
+
+**Considered and not done (2026-12-07):** a `tween()` that starts again each time its element is shown, like a CSS
+animation after `display: none`. A blinking shape would never finish its entrance, a shape hidden while its own
+`tween()` is 0 would never appear, and readers would see the value jump back. `ease(ref.open.value ? 1 : 0)` with the
+variable that shows the group plays at every opening.
+
+**Considered and not done (2026-12-07):** an `ease()` that adds each new target as a move of its own to the running ones,
+instead of starting again. Simulated (0.5 s, `'inOut'`): 155 instead of 1189 units behind a pointer at 600 per second,
+and no stop when a hover ends halfway. It needs a list of running moves per value and turns around a little later. The
+simple rule stays, as in CSS; `follow()` and `spring()` are for moving targets.
+
 ## Log
 
+- 2026-12-07: step 3 built (`tween()`, `curve()`).
 - 2026-12-06: 🟢 Decided: D1–D5 as recommended. Steps 1 and 2 built.
 - 2026-12-06: added edge cases, files, time drivers and the alpha fix, after a check against the engine code.
 - 2026-12-06: rewritten around R2 with `follow()`, `spring()`, `ease()` and a prototype; `tween()` stays in 0.1 as the second step. The old design (`tween()` only, for an engine that has changed since): `git show 3a452c4:design/2026-10-01_tween_animation_plan.md`.

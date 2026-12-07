@@ -107,8 +107,11 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this._order = [];
     this._cycleStart = 0;
     this._builtOrderVersion = -1;
-    // Whether a value on its way (src/motion.js) needs the next frame, and whether one asked for this frame
+    // Motion (src/motion.js): whether a value on its way needs the next frame; whether one in an expression with t is on
+    // its way, which needs the next pass over the readers in case its container gets hidden; and whether either was so
+    // in the last frame
     this.hasMotion = false;
+    this.needsReaderPass = false;
     this._hadMotion = false;
   }
 
@@ -122,8 +125,9 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // Part 1 of the update phase: the sources in their order, sources before readers wherever they are (also hidden).
   // The order is rebuilt first when pxl._orderVersion changed.
   evaluateSources(t) {
-    this._hadMotion = this.hasMotion;
+    this._hadMotion = this.hasMotion || this.needsReaderPass;
     this.hasMotion = false;
+    this.needsReaderPass = false;
     if (this._builtOrderVersion !== pxl._orderVersion) this.buildOrder();
     this.evaluateOrder(t);
   }
@@ -141,8 +145,9 @@ pxl.UpdateScheduler = class UpdateScheduler {
     return this._idsRead.has(id);
   }
 
-  // Called for an element of this stage with reactive values or toLocal() when it connects or its expressions change
-  // (PxlNode.collectSources()). The ids are never removed: a stale one only asks for a frame that finds nothing to do.
+  // Called for an element of this stage with reactive values, toLocal(), or motion and t, when it connects or its
+  // expressions change (PxlNode.collectSources()). The ids are never removed: a stale one only asks for a
+  // frame that finds nothing to do.
   addReader(reader) {
     const ids = reader.sourceIds;
     for (let i = 0; i < ids.length; i++) this._idsRead.add(ids[i]);
@@ -156,19 +161,22 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // They read only sources evaluated before (in part 1, or elements without expressions), so their order doesn't
   // matter. Removed elements, and elements that are no longer readers, are dropped here: removing an element or an
   // expression touches no list.
-  updateReaders() {
+  updateReaders(t) {
     // Nothing that anyone reads has changed since, and nothing moves
     if (this._checkedCounter === pxl._changeCounter && !this._hadMotion) return;
     const readers = this._readers;
     let n = 0;
     for (let i = 0; i < readers.length; i++) {
       const reader = readers[i];
-      if (reader.stage !== this.stage || (reader.reactiveAttributeKeys.length === 0 && !reader.hasToLocal)) {
+      const isReader = reader.reactiveAttributeKeys.length > 0 || reader.hasToLocal || reader.hasTimedMotion;
+      if (reader.stage !== this.stage || !isReader) {
         if (reader.listedIn === this.stage) reader.listedIn = null;
         continue;
       }
       readers[n++] = reader;
-      if (reader.orderStage !== this.stage && reader.isOutOfDate()) reader.updateReactive();
+      if (reader.orderStage === this.stage) continue;
+      if (reader.hasTimedMotion && reader.isInHiddenContainer()) reader.updateHidden(t);
+      if (reader.isOutOfDate()) reader.updateReactive();
     }
     readers.length = n;
     this._checkedCounter = pxl._changeCounter;

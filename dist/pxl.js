@@ -311,8 +311,11 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this._order = [];
     this._cycleStart = 0;
     this._builtOrderVersion = -1;
-    // Whether a value on its way (src/motion.js) needs the next frame, and whether one asked for this frame
+    // Motion (src/motion.js): whether a value on its way needs the next frame; whether one in an expression with t is on
+    // its way, which needs the next pass over the readers in case its container gets hidden; and whether either was so
+    // in the last frame
     this.hasMotion = false;
+    this.needsReaderPass = false;
     this._hadMotion = false;
   }
 
@@ -326,8 +329,9 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // Part 1 of the update phase: the sources in their order, sources before readers wherever they are (also hidden).
   // The order is rebuilt first when pxl._orderVersion changed.
   evaluateSources(t) {
-    this._hadMotion = this.hasMotion;
+    this._hadMotion = this.hasMotion || this.needsReaderPass;
     this.hasMotion = false;
+    this.needsReaderPass = false;
     if (this._builtOrderVersion !== pxl._orderVersion) this.buildOrder();
     this.evaluateOrder(t);
   }
@@ -345,8 +349,9 @@ pxl.UpdateScheduler = class UpdateScheduler {
     return this._idsRead.has(id);
   }
 
-  // Called for an element of this stage with reactive values or toLocal() when it connects or its expressions change
-  // (PxlNode.collectSources()). The ids are never removed: a stale one only asks for a frame that finds nothing to do.
+  // Called for an element of this stage with reactive values, toLocal(), or motion and t, when it connects or its
+  // expressions change (PxlNode.collectSources()). The ids are never removed: a stale one only asks for a
+  // frame that finds nothing to do.
   addReader(reader) {
     const ids = reader.sourceIds;
     for (let i = 0; i < ids.length; i++) this._idsRead.add(ids[i]);
@@ -360,19 +365,22 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // They read only sources evaluated before (in part 1, or elements without expressions), so their order doesn't
   // matter. Removed elements, and elements that are no longer readers, are dropped here: removing an element or an
   // expression touches no list.
-  updateReaders() {
+  updateReaders(t) {
     // Nothing that anyone reads has changed since, and nothing moves
     if (this._checkedCounter === pxl._changeCounter && !this._hadMotion) return;
     const readers = this._readers;
     let n = 0;
     for (let i = 0; i < readers.length; i++) {
       const reader = readers[i];
-      if (reader.stage !== this.stage || (reader.reactiveAttributeKeys.length === 0 && !reader.hasToLocal)) {
+      const isReader = reader.reactiveAttributeKeys.length > 0 || reader.hasToLocal || reader.hasTimedMotion;
+      if (reader.stage !== this.stage || !isReader) {
         if (reader.listedIn === this.stage) reader.listedIn = null;
         continue;
       }
       readers[n++] = reader;
-      if (reader.orderStage !== this.stage && reader.isOutOfDate()) reader.updateReactive();
+      if (reader.orderStage === this.stage) continue;
+      if (reader.hasTimedMotion && reader.isInHiddenContainer()) reader.updateHidden(t);
+      if (reader.isOutOfDate()) reader.updateReactive();
     }
     readers.length = n;
     this._checkedCounter = pxl._changeCounter;
@@ -1032,12 +1040,13 @@ pxl.parseTemplate = function(str) {
 };
 
 // =========================================================================
-// Motion: follow(), spring(), ease()
+// Motion: follow(), spring(), ease(), tween(), curve()
 // =========================================================================
-// Expression functions that move a value to its target whenever the target changes. The compiler turns
-// spring(target) into pxl.spring(0, target): 0 is the number of the call in its expression. The state of each call is a
-// slot of the element (PxlNode.evaluateMotion()), because a compiled function is shared by every element that uses the
-// same string. Design: design/2026-10-01_tween_animation_plan.md
+// follow(), spring() and ease() move a value to its target whenever the target changes; tween() runs from 0 to 1 once,
+// when its element appears. The compiler turns spring(target) into pxl.spring(0, target): 0 is the number of the call in
+// its expression. The state of each call is a slot of the element (PxlNode.evaluateMotion()), because a compiled
+// function is shared by every element that uses the same string. curve() has no state: an ordinary function.
+// Design: design/2026-10-01_tween_animation_plan.md
 
 // The call being evaluated: its element, the slots of its attribute, and whether one of them needs another frame
 pxl._motionElement = null;
@@ -1045,7 +1054,7 @@ pxl._motionSlots = null;
 pxl._isMotionRunning = false;
 
 // Calls that the compiler numbers
-pxl.MOTION_CALL_REGEX = /\b(follow|spring|ease)\s*\(/g;
+pxl.MOTION_CALL_REGEX = /\b(follow|spring|ease|tween)\s*\(/g;
 
 // Progress 0–1 → eased progress
 pxl.CURVES = {
@@ -1077,6 +1086,9 @@ pxl.findCurve = function(name) {
   return pxl.CURVES.out;
 };
 
+// curve(loop(2), 'bounce'). Progress outside 0–1 stays at the ends, where the formulas would run far away
+pxl.scope.curve = (progress, name = 'out') => pxl.findCurve(name)(Math.max(0, Math.min(1, progress)));
+
 // A value this close to its target, as a part of the distance of the move, is at rest. Not a fixed distance: alpha
 // moves by 1, x by 1000.
 pxl.MOTION_REST = 0.001;
@@ -1092,7 +1104,7 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
   const VALUE = 0;
   const TARGET = 1;
   const PREVIOUS = 2; // the target of the last evaluation
-  const KIND = 3;     // 0 follow, 1 spring, 2 ease
+  const KIND = 3;     // 0 follow, 1 spring, 2 ease, 3 tween
   const TIME = 4;     // the stage clock of the last evaluation in a frame; NaN: the move hasn't seen a frame
   const DT = 5;       // seconds since then
   const MOVING = 6;   // 1 while the value is on its way
@@ -1100,7 +1112,7 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
   const SPAN = 8;     // follow, spring: the distance of the move
   const VELOCITY = 9; // spring: units per second
   const FROM = 10;    // ease: the value at the start of the move
-  const ELAPSED = 11; // ease: seconds since then
+  const ELAPSED = 11; // ease: seconds since then; tween: since its first frame
   const SIZE = 12;
 
   const settle = function(slot) {
@@ -1109,7 +1121,23 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
     slot[MOVING] = 0;
   };
 
-  // What the three functions share: the first value, the time step, a new target, the end of a move.
+  // The slot counts as seen from its first frame on; until then it asks for that frame
+  const waitForFrame = function(slot, stage) {
+    if (stage === null) return;
+    if (Number.isNaN(stage.frameTime)) pxl._isMotionRunning = true;
+    else slot[SEEN] = 1;
+  };
+
+  // Time passes only between two frames of a move. A move that starts begins at 0: the first frame after an idle stage
+  // adds up to 0.25 s to its clock, which would skip the first half of most moves.
+  const passTime = function(slot, stage) {
+    const now = stage.frameTime; // NaN outside a frame
+    slot[DT] = slot[MOVING] === 1 && now > slot[TIME] ? now - slot[TIME] : 0;
+    if (now === now) slot[TIME] = now;
+    else if (slot[MOVING] === 0) slot[TIME] = NaN;
+  };
+
+  // What the three functions with a target share: the first value, the time step, a new target, the end of a move.
   // setting: the spring's bounce, the curve of ease
   pxl.moveTo = function(index, kind, target, seconds, setting) {
     if (typeof target === 'boolean') target = target ? 1 : 0;
@@ -1123,8 +1151,6 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
     }
 
     const stage = pxl._motionElement.stage;
-    const now = stage === null ? NaN : stage.frameTime; // NaN outside a frame
-    const isInFrame = now === now;
     slot[PREVIOUS] = slot[TARGET];
     slot[TARGET] = target;
 
@@ -1133,8 +1159,7 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
     if (slot[SEEN] === 0 || stage === null) {
       settle(slot);
       slot[KIND] = kind;
-      if (isInFrame) slot[SEEN] = 1;
-      else if (stage !== null) pxl._isMotionRunning = true;
+      waitForFrame(slot, stage);
       return target;
     }
 
@@ -1146,18 +1171,44 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
       slot[MOVING] = 0;
     }
 
-    // Time passes only between two frames of a move. A move that starts begins at 0: the first frame after an idle
-    // stage adds up to 0.25 s to its clock, which would skip the first half of most moves.
-    slot[DT] = isInFrame && slot[MOVING] === 1 && now > slot[TIME] ? now - slot[TIME] : 0;
-    if (isInFrame) slot[TIME] = now;
-    else if (slot[MOVING] === 0) slot[TIME] = NaN;
-
+    passTime(slot, stage);
     if (!(seconds > 0)) settle(slot); // also NaN
     else if (slot[MOVING] === 1 || slot[PREVIOUS] !== target) {
       if (kind === 0) followStep(slot, seconds);
       else if (kind === 1) springStep(slot, seconds, setting);
       else easeStep(slot, seconds, setting);
       if (slot[MOVING] === 1) pxl._isMotionRunning = true;
+    }
+    return slot[VALUE];
+  };
+
+  // 0 → 1 once, from the element's first frame on. A finished tween stays at 1, whatever its settings become.
+  pxl.tween = function(index, seconds, curve = 'out', delay = 0) {
+    let slot = pxl._motionSlots[index];
+    if (slot === undefined) slot = pxl._motionSlots[index] = new Float64Array(SIZE);
+    if (slot[KIND] !== 3) { // new, or another function in a new string
+      slot.fill(0);
+      slot[KIND] = 3;
+    }
+
+    const stage = pxl._motionElement.stage;
+    if (slot[SEEN] === 0) {
+      waitForFrame(slot, stage);
+      if (slot[SEEN] === 0) return 0;
+      slot[MOVING] = 1;
+      slot[TIME] = stage.frameTime;
+    }
+    if (slot[MOVING] === 0 || stage === null) return slot[VALUE];
+
+    passTime(slot, stage);
+    slot[ELAPSED] += slot[DT];
+    const progress = slot[ELAPSED] < delay ? 0 : seconds > 0 ? (slot[ELAPSED] - delay) / seconds : 1;
+    if (progress < 1) {
+      slot[VALUE] = progress > 0 ? pxl.findCurve(curve)(progress) : 0;
+      pxl._isMotionRunning = true;
+    } else { // also a NaN delay
+      slot[VALUE] = 1;
+      slot[MOVING] = 0;
     }
     return slot[VALUE];
   };
@@ -2376,10 +2427,11 @@ pxl.Stage = class Stage extends HTMLElement {
 
     // The stage clock, t of every expression: seconds since the stage's first draw, advanced by each frame by the real
     // time since the previous one. A gap the stage didn't plan counts at most pxl.MAX_CLOCK_GAP, or as much as a
-    // steady slow rate needs (pxl.MAX_SLOW_FRAME); the sleep it planned (render()) counts in full. No observers or events: whatever stopped the frames only shows as a gap
-    // (design/done/2026-12-04_stage_clock_plan.md).
+    // steady slow rate needs (pxl.MAX_SLOW_FRAME); the sleep it planned (render()) counts in full. Whatever stopped the
+    // frames only shows as a gap, except that a stage coming into view goes on where it stopped (observeVisibility()).
+    // Design: design/done/2026-12-04_stage_clock_plan.md
     this._clock = 0;
-    this._lastFrameTime = -1; // the timestamp (ms) of the last frame, -1 before the first
+    this._lastFrameTime = -1; // the timestamp (ms) of the last frame; -1: the next frame adds no time
     this._plannedWait = 0; // seconds until the wake-up the last render() planned, 0 when it planned none
     this._lastSlowness = 0; // seconds by which the last gap exceeded the planned wait
     this._frameCallback = (now) => {
@@ -2537,8 +2589,13 @@ pxl.Stage = class Stage extends HTMLElement {
   observeVisibility() {
     if (this._intersectionObserver) return;
     this._intersectionObserver = new IntersectionObserver((entries) => {
+      const wasVisible = this._isVisible;
       this._isVisible = entries[0].isIntersecting;
-      if (this._isVisible) this.requestRender();
+      if (!this._isVisible) return;
+      // The time out of view doesn't count, not even pxl.MAX_CLOCK_GAP: a stage below the fold has drawn a frame on
+      // load, and a short tween() would start half finished
+      if (!wasVisible) this._lastFrameTime = -1;
+      this.requestRender();
     });
     this._intersectionObserver.observe(this);
   }
@@ -2696,7 +2753,7 @@ pxl.Stage = class Stage extends HTMLElement {
     }
 
     // Part 3: the reactive values that nobody reads, when a source changed
-    this.scheduler.updateReaders();
+    this.scheduler.updateReaders(t);
 
     // Draw phase: only layers whose pixels are out of date, or whose CSS changed, in their window. Returns whether a
     // layer drew (the monitor's fps).
@@ -2764,7 +2821,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // evaluation of its reactive values. A source with a newer version makes them out of date (isOutOfDate()).
     this.changeVersion = 0;
     this._seenVersion = 0;
-    // The ids the reactive values read, and whether any expression uses toLocal(); collected when the expressions
+    // The ids the reactive values (and those with motion and t) read, and whether any expression uses toLocal(); collected when the expressions
     // change (collectSources()), so the check per frame touches one array instead of every expression
     this.sourceIds = [];
     this.hasToLocal = false;
@@ -2772,6 +2829,10 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // which makes the element out of date in every frame until it arrives
     this._motions = null;
     this._isMoving = false;
+    // Whether an expression has motion and t, and whether such a value is on its way. The walk evaluates it; inside a
+    // hidden container, which the walk skips, updateHidden() does.
+    this.hasTimedMotion = false;
+    this._isTimedMoving = false;
     // Frame in which evaluateAnimations() last ran: a source in the stage's order is evaluated before the walk,
     // which then skips it
     this._evaluatedFrame = -1;
@@ -2926,20 +2987,35 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
   // --- Reactive Values ---
   // Design: design/done/2026-11-20_evaluation_model_plan.md
 
-  // Called on connect and when an expression changes (pxl.expressionsChanged()): collects the ids the reactive values
-  // read, and puts the element in its stage's reader list when it has reactive values or uses toLocal()
+  // Called on connect and when an expression changes (pxl.expressionsChanged()): collects the ids that the reactive
+  // values and those with motion and t read, and puts the element in its stage's reader list when it has any of them or uses
+  // toLocal()
   collectSources() {
     const ids = this.sourceIds;
     ids.length = 0;
     const keys = this.reactiveAttributeKeys;
-    for (let i = 0; i < keys.length; i++) {
-      const sources = this.expressions[keys[i]].sourceIds;
-      for (let j = 0; j < sources.length; j++) {
-        if (!ids.includes(sources[j])) ids.push(sources[j]);
-      }
+    for (let i = 0; i < keys.length; i++) this.addSourceIds(this.expressions[keys[i]]);
+    this.hasTimedMotion = false;
+    const animatedKeys = this.animatedAttributeKeys;
+    for (let i = 0; i < animatedKeys.length; i++) {
+      const fn = this.expressions[animatedKeys[i]];
+      if (!fn.isMotion) continue;
+      this.hasTimedMotion = true;
+      this.addSourceIds(fn);
     }
-    this.hasToLocal = this.anyUsesToLocal(keys) || this.anyUsesToLocal(this.animatedAttributeKeys);
-    if (keys.length > 0 || this.hasToLocal) this.stage?.scheduler.addReader(this);
+    this.hasToLocal = this.anyUsesToLocal(keys) || this.anyUsesToLocal(animatedKeys);
+    if (keys.length > 0 || this.hasToLocal || this.hasTimedMotion) this.stage?.scheduler.addReader(this);
+    if (this.hasTimedMotion) {
+      this._isTimedMoving = true; // the next frame evaluates it, also in a hidden container
+      this.stage?.scheduler.keepMoving();
+    }
+  }
+
+  addSourceIds(fn) {
+    const ids = this.sourceIds;
+    for (let i = 0; i < fn.sourceIds.length; i++) {
+      if (!ids.includes(fn.sourceIds[i])) ids.push(fn.sourceIds[i]);
+    }
   }
 
   anyUsesToLocal(keys) {
@@ -3063,8 +3139,9 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     return fn.isMotion ? this.evaluateMotion(key, fn, t) : fn.call(this, t);
   }
 
-  // An expression with motion calls finds their state in the slots of its attribute. An expression with t is evaluated
-  // in every frame anyway; a reactive one asks for frames until its values arrive.
+  // An expression with motion calls finds their state in the slots of its attribute. A reactive one asks for frames
+  // until its values arrive. One with t is evaluated in every frame anyway; it only notes that it is on its way, in
+  // case its container gets hidden.
   evaluateMotion(key, fn, t) {
     if (this._motions === null) this._motions = {};
     let slots = this._motions[key];
@@ -3073,11 +3150,36 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     pxl._motionSlots = slots;
     pxl._isMotionRunning = false;
     const value = fn.call(this, t);
-    if (pxl._isMotionRunning && !fn.isTimeDependent) {
+    if (!pxl._isMotionRunning) return value;
+    if (fn.isTimeDependent) {
+      this._isTimedMoving = true;
+      this.stage.scheduler.needsReaderPass = true;
+    } else {
       this._isMoving = true;
       this.stage.scheduler.keepMoving();
     }
     return value;
+  }
+
+  // Part 3 of the update phase, for an element with motion and t inside a hidden container: its motion goes on until it
+  // arrives, and starts again when a source changes, as without t (spring(ref.open.value ? 200 : 0) + wave(2) * 20)
+  updateHidden(t) {
+    if (this._evaluatedFrame === pxl._frame || !(this._isTimedMoving || this.isOutOfDate())) return;
+    this._isTimedMoving = false; // set again by evaluateMotion()
+    try {
+      this.evaluateAnimations(t);
+    } catch (error) {
+      this._isTimedMoving = false; // tried again when a source changes
+      this.reportError(error);
+    }
+    if (this._isTimedMoving) this.stage.scheduler.keepMoving();
+  }
+
+  isInHiddenContainer() {
+    for (let p = this.parentContainer; p !== null; p = p.parentContainer) {
+      if (p.values.hidden) return true;
+    }
+    return false;
   }
 
   // The attribute has no motion any more: a later one starts anew

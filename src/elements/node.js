@@ -35,7 +35,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // evaluation of its reactive values. A source with a newer version makes them out of date (isOutOfDate()).
     this.changeVersion = 0;
     this._seenVersion = 0;
-    // The ids the reactive values read, and whether any expression uses toLocal(); collected when the expressions
+    // The ids the reactive values (and those with motion and t) read, and whether any expression uses toLocal(); collected when the expressions
     // change (collectSources()), so the check per frame touches one array instead of every expression
     this.sourceIds = [];
     this.hasToLocal = false;
@@ -43,6 +43,10 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // which makes the element out of date in every frame until it arrives
     this._motions = null;
     this._isMoving = false;
+    // Whether an expression has motion and t, and whether such a value is on its way. The walk evaluates it; inside a
+    // hidden container, which the walk skips, updateHidden() does.
+    this.hasTimedMotion = false;
+    this._isTimedMoving = false;
     // Frame in which evaluateAnimations() last ran: a source in the stage's order is evaluated before the walk,
     // which then skips it
     this._evaluatedFrame = -1;
@@ -197,20 +201,35 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
   // --- Reactive Values ---
   // Design: design/done/2026-11-20_evaluation_model_plan.md
 
-  // Called on connect and when an expression changes (pxl.expressionsChanged()): collects the ids the reactive values
-  // read, and puts the element in its stage's reader list when it has reactive values or uses toLocal()
+  // Called on connect and when an expression changes (pxl.expressionsChanged()): collects the ids that the reactive
+  // values and those with motion and t read, and puts the element in its stage's reader list when it has any of them or uses
+  // toLocal()
   collectSources() {
     const ids = this.sourceIds;
     ids.length = 0;
     const keys = this.reactiveAttributeKeys;
-    for (let i = 0; i < keys.length; i++) {
-      const sources = this.expressions[keys[i]].sourceIds;
-      for (let j = 0; j < sources.length; j++) {
-        if (!ids.includes(sources[j])) ids.push(sources[j]);
-      }
+    for (let i = 0; i < keys.length; i++) this.addSourceIds(this.expressions[keys[i]]);
+    this.hasTimedMotion = false;
+    const animatedKeys = this.animatedAttributeKeys;
+    for (let i = 0; i < animatedKeys.length; i++) {
+      const fn = this.expressions[animatedKeys[i]];
+      if (!fn.isMotion) continue;
+      this.hasTimedMotion = true;
+      this.addSourceIds(fn);
     }
-    this.hasToLocal = this.anyUsesToLocal(keys) || this.anyUsesToLocal(this.animatedAttributeKeys);
-    if (keys.length > 0 || this.hasToLocal) this.stage?.scheduler.addReader(this);
+    this.hasToLocal = this.anyUsesToLocal(keys) || this.anyUsesToLocal(animatedKeys);
+    if (keys.length > 0 || this.hasToLocal || this.hasTimedMotion) this.stage?.scheduler.addReader(this);
+    if (this.hasTimedMotion) {
+      this._isTimedMoving = true; // the next frame evaluates it, also in a hidden container
+      this.stage?.scheduler.keepMoving();
+    }
+  }
+
+  addSourceIds(fn) {
+    const ids = this.sourceIds;
+    for (let i = 0; i < fn.sourceIds.length; i++) {
+      if (!ids.includes(fn.sourceIds[i])) ids.push(fn.sourceIds[i]);
+    }
   }
 
   anyUsesToLocal(keys) {
@@ -334,8 +353,9 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     return fn.isMotion ? this.evaluateMotion(key, fn, t) : fn.call(this, t);
   }
 
-  // An expression with motion calls finds their state in the slots of its attribute. An expression with t is evaluated
-  // in every frame anyway; a reactive one asks for frames until its values arrive.
+  // An expression with motion calls finds their state in the slots of its attribute. A reactive one asks for frames
+  // until its values arrive. One with t is evaluated in every frame anyway; it only notes that it is on its way, in
+  // case its container gets hidden.
   evaluateMotion(key, fn, t) {
     if (this._motions === null) this._motions = {};
     let slots = this._motions[key];
@@ -344,11 +364,36 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     pxl._motionSlots = slots;
     pxl._isMotionRunning = false;
     const value = fn.call(this, t);
-    if (pxl._isMotionRunning && !fn.isTimeDependent) {
+    if (!pxl._isMotionRunning) return value;
+    if (fn.isTimeDependent) {
+      this._isTimedMoving = true;
+      this.stage.scheduler.needsReaderPass = true;
+    } else {
       this._isMoving = true;
       this.stage.scheduler.keepMoving();
     }
     return value;
+  }
+
+  // Part 3 of the update phase, for an element with motion and t inside a hidden container: its motion goes on until it
+  // arrives, and starts again when a source changes, as without t (spring(ref.open.value ? 200 : 0) + wave(2) * 20)
+  updateHidden(t) {
+    if (this._evaluatedFrame === pxl._frame || !(this._isTimedMoving || this.isOutOfDate())) return;
+    this._isTimedMoving = false; // set again by evaluateMotion()
+    try {
+      this.evaluateAnimations(t);
+    } catch (error) {
+      this._isTimedMoving = false; // tried again when a source changes
+      this.reportError(error);
+    }
+    if (this._isTimedMoving) this.stage.scheduler.keepMoving();
+  }
+
+  isInHiddenContainer() {
+    for (let p = this.parentContainer; p !== null; p = p.parentContainer) {
+      if (p.values.hidden) return true;
+    }
+    return false;
   }
 
   // The attribute has no motion any more: a later one starts anew

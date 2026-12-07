@@ -118,10 +118,11 @@ pxl.Stage = class Stage extends HTMLElement {
 
     // The stage clock, t of every expression: seconds since the stage's first draw, advanced by each frame by the real
     // time since the previous one. A gap the stage didn't plan counts at most pxl.MAX_CLOCK_GAP, or as much as a
-    // steady slow rate needs (pxl.MAX_SLOW_FRAME); the sleep it planned (render()) counts in full. No observers or events: whatever stopped the frames only shows as a gap
-    // (design/done/2026-12-04_stage_clock_plan.md).
+    // steady slow rate needs (pxl.MAX_SLOW_FRAME); the sleep it planned (render()) counts in full. Whatever stopped the
+    // frames only shows as a gap, except that a stage coming into view goes on where it stopped (observeVisibility()).
+    // Design: design/done/2026-12-04_stage_clock_plan.md
     this._clock = 0;
-    this._lastFrameTime = -1; // the timestamp (ms) of the last frame, -1 before the first
+    this._lastFrameTime = -1; // the timestamp (ms) of the last frame; -1: the next frame adds no time
     this._plannedWait = 0; // seconds until the wake-up the last render() planned, 0 when it planned none
     this._lastSlowness = 0; // seconds by which the last gap exceeded the planned wait
     this._frameCallback = (now) => {
@@ -279,8 +280,13 @@ pxl.Stage = class Stage extends HTMLElement {
   observeVisibility() {
     if (this._intersectionObserver) return;
     this._intersectionObserver = new IntersectionObserver((entries) => {
+      const wasVisible = this._isVisible;
       this._isVisible = entries[0].isIntersecting;
-      if (this._isVisible) this.requestRender();
+      if (!this._isVisible) return;
+      // The time out of view doesn't count, not even pxl.MAX_CLOCK_GAP: a stage below the fold has drawn a frame on
+      // load, and a short tween() would start half finished
+      if (!wasVisible) this._lastFrameTime = -1;
+      this.requestRender();
     });
     this._intersectionObserver.observe(this);
   }
@@ -438,7 +444,7 @@ pxl.Stage = class Stage extends HTMLElement {
     }
 
     // Part 3: the reactive values that nobody reads, when a source changed
-    this.scheduler.updateReaders();
+    this.scheduler.updateReaders(t);
 
     // Draw phase: only layers whose pixels are out of date, or whose CSS changed, in their window. Returns whether a
     // layer drew (the monitor's fps).

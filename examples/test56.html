@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Test 56 - Motion: follow(), spring(), ease() — Kilopixel</title>
+  <title>Test 56 - Motion: follow(), spring(), ease(), tween(), curve() — Kilopixel</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 900px; color: #1f2937; }
     pxl-stage { border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; overflow: hidden; }
@@ -15,9 +15,9 @@
   <script src="../dist/pxl.min.js"></script>
 </head>
 <body>
-  <!-- follow(), spring() and ease() in the engine (design/2026-10-01_tween_animation_plan.md). The same demos as the
-       plan's prototype, written as markup. The small number in each stage is its fps: 0 when everything is at rest. -->
-  <h1>follow(), spring(), ease()</h1>
+  <!-- The motion functions in the engine (design/2026-10-01_tween_animation_plan.md). Demos 1 to 3 are
+       those of the plan's prototype, written as markup. The small number in each stage is its fps: 0 when everything is at rest. -->
+  <h1>follow(), spring(), ease(), tween(), curve()</h1>
   <div class="controls">
     <label>seconds (demos 1 to 3) <input type="range" min="0.1" max="2" step="0.1" value="0.5" autocomplete="off" oninput="seconds.value = Number(this.value); secondsOut.value = this.value"> <output id="secondsOut">0.5</output></label>
     <label>bounce (only spring(), orange) <input type="range" min="0" max="0.9" step="0.1" value="0.3" autocomplete="off" oninput="bounce.value = Number(this.value); bounceOut.value = this.value"> <output id="bounceOut">0.3</output></label>
@@ -119,8 +119,69 @@
     </pxl-layer>
   </pxl-stage>
 
+  <h2>6. When It Appears: tween()</h2>
+  <p>The bars grow in one after the other, then follow their data with <code>ease()</code>. "New data" also works while they grow. "Play again" makes new elements: a <code>tween()</code> runs once per element.</p>
+  <div class="controls">
+    <button onclick="showBars()">Play again</button>
+    <button onclick="newData()">New data</button>
+    <label>curve <select id="barCurve" autocomplete="off" onchange="showBars()">
+      <option>out</option><option>in</option><option>inOut</option><option>linear</option><option>back</option><option>elastic</option><option>bounce</option>
+    </select></label>
+  </div>
+  <p></p>
+  <pxl-stage id="chart" ratio="1000 / 360">
+    <pxl-layer id="bars"></pxl-layer>
+    <pxl-layer>
+      <pxl-line x1="80" y1="310" x2="920" y2="310" stroke="#9ca3af" strokewidth="2"></pxl-line>
+      <pxl-text x="980" y="25" size="18" align="right" fill="#9ca3af" text="${ref.chart.fps} fps"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <h2>7. The Curves: curve()</h2>
+  <p>Every dot gets the same progress from 0 to 1, bent by its curve. Move the slider, or let <code>loop(3)</code> run it. <code>back</code> and <code>elastic</code> go past the line.</p>
+  <div class="controls">
+    <label><input type="checkbox" checked autocomplete="off" onchange="auto.value = this.checked ? 1 : 0"> loop(3)</label>
+    <label>progress <input type="range" min="0" max="1" step="0.01" value="0" autocomplete="off" oninput="progress.value = Number(this.value)"></label>
+  </div>
+  <p></p>
+  <pxl-stage id="curves" ratio="1000 / 420">
+    <pxl-var id="progress" value="0"></pxl-var>
+    <pxl-var id="auto" value="1"></pxl-var>
+    <!-- The last third of each loop is a pause at 1 -->
+    <pxl-var id="p" value="ref.auto.value ? clamp(loop(3) * 1.5, 0, 1) : ref.progress.value"></pxl-var>
+    <pxl-layer id="curveDots">
+      <pxl-line x1="60" y1="60" x2="940" y2="60" stroke="#e5e7eb" strokewidth="2"></pxl-line>
+      <pxl-line x1="60" y1="320" x2="940" y2="320" stroke="#9ca3af" strokewidth="2"></pxl-line>
+    </pxl-layer>
+  </pxl-stage>
+
   <script>
-    // A grid (25 × 20) that turns into a ring (50 spokes of 10 dots). The dots let clicks through to the rectangle below
+    // Demo 6: the data are variables, so new data moves the bars that are there
+    const BARS = 12;
+    const randomHeight = () => Math.round(60 + Math.random() * 170);
+    for (let i = 0; i < BARS; i++) chart.insertAdjacentHTML('beforeend', `<pxl-var id="data${i}" value="${randomHeight()}"></pxl-var>`);
+    function newData() {
+      for (let i = 0; i < BARS; i++) document.getElementById('data' + i).value = randomHeight();
+    }
+    function showBars() {
+      let html = '';
+      for (let i = 0; i < BARS; i++) {
+        html += `<pxl-rect anchor="bottom" x="${115 + i * 70}" y="310" w="46" fill="hsl(${200 + i * 8}, 75, 55)"
+          h="tween(0.8, '${barCurve.value}', ${(i * 0.08).toFixed(2)}) * ease(ref.data${i}.value, 0.5)"></pxl-rect>`;
+      }
+      bars.innerHTML = html;
+    }
+    showBars();
+
+    // Demo 7: one column per curve
+    ['linear', 'in', 'out', 'inOut', 'back', 'elastic', 'bounce'].forEach((name, i) => {
+      const x = 110 + i * 130;
+      curveDots.insertAdjacentHTML('beforeend', `
+        <pxl-circle x="${x}" y="lerp(60, 320, curve(ref.p.value, '${name}'))" r="18" fill="hsl(${i * 50}, 75, 50)"></pxl-circle>
+        <pxl-text x="${x}" y="395" size="22" fill="#6b7280" text="${name}"></pxl-text>`);
+    });
+
+    // Demo 5: a grid (25 × 20) that turns into a ring (50 spokes of 10 dots). The dots let clicks through to the rectangle below
     let dots = '';
     for (let i = 0; i < 500; i++) {
       const angle = i % 50 / 50 * Math.PI * 2, radius = 75 + Math.floor(i / 50) * 12;

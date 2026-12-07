@@ -1,10 +1,11 @@
 // =========================================================================
-// Motion: follow(), spring(), ease()
+// Motion: follow(), spring(), ease(), tween(), curve()
 // =========================================================================
-// Expression functions that move a value to its target whenever the target changes. The compiler turns
-// spring(target) into pxl.spring(0, target): 0 is the number of the call in its expression. The state of each call is a
-// slot of the element (PxlNode.evaluateMotion()), because a compiled function is shared by every element that uses the
-// same string. Design: design/2026-10-01_tween_animation_plan.md
+// follow(), spring() and ease() move a value to its target whenever the target changes; tween() runs from 0 to 1 once,
+// when its element appears. The compiler turns spring(target) into pxl.spring(0, target): 0 is the number of the call in
+// its expression. The state of each call is a slot of the element (PxlNode.evaluateMotion()), because a compiled
+// function is shared by every element that uses the same string. curve() has no state: an ordinary function.
+// Design: design/2026-10-01_tween_animation_plan.md
 
 // The call being evaluated: its element, the slots of its attribute, and whether one of them needs another frame
 pxl._motionElement = null;
@@ -12,7 +13,7 @@ pxl._motionSlots = null;
 pxl._isMotionRunning = false;
 
 // Calls that the compiler numbers
-pxl.MOTION_CALL_REGEX = /\b(follow|spring|ease)\s*\(/g;
+pxl.MOTION_CALL_REGEX = /\b(follow|spring|ease|tween)\s*\(/g;
 
 // Progress 0–1 → eased progress
 pxl.CURVES = {
@@ -44,6 +45,9 @@ pxl.findCurve = function(name) {
   return pxl.CURVES.out;
 };
 
+// curve(loop(2), 'bounce'). Progress outside 0–1 stays at the ends, where the formulas would run far away
+pxl.scope.curve = (progress, name = 'out') => pxl.findCurve(name)(Math.max(0, Math.min(1, progress)));
+
 // A value this close to its target, as a part of the distance of the move, is at rest. Not a fixed distance: alpha
 // moves by 1, x by 1000.
 pxl.MOTION_REST = 0.001;
@@ -59,7 +63,7 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
   const VALUE = 0;
   const TARGET = 1;
   const PREVIOUS = 2; // the target of the last evaluation
-  const KIND = 3;     // 0 follow, 1 spring, 2 ease
+  const KIND = 3;     // 0 follow, 1 spring, 2 ease, 3 tween
   const TIME = 4;     // the stage clock of the last evaluation in a frame; NaN: the move hasn't seen a frame
   const DT = 5;       // seconds since then
   const MOVING = 6;   // 1 while the value is on its way
@@ -67,7 +71,7 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
   const SPAN = 8;     // follow, spring: the distance of the move
   const VELOCITY = 9; // spring: units per second
   const FROM = 10;    // ease: the value at the start of the move
-  const ELAPSED = 11; // ease: seconds since then
+  const ELAPSED = 11; // ease: seconds since then; tween: since its first frame
   const SIZE = 12;
 
   const settle = function(slot) {
@@ -76,7 +80,23 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
     slot[MOVING] = 0;
   };
 
-  // What the three functions share: the first value, the time step, a new target, the end of a move.
+  // The slot counts as seen from its first frame on; until then it asks for that frame
+  const waitForFrame = function(slot, stage) {
+    if (stage === null) return;
+    if (Number.isNaN(stage.frameTime)) pxl._isMotionRunning = true;
+    else slot[SEEN] = 1;
+  };
+
+  // Time passes only between two frames of a move. A move that starts begins at 0: the first frame after an idle stage
+  // adds up to 0.25 s to its clock, which would skip the first half of most moves.
+  const passTime = function(slot, stage) {
+    const now = stage.frameTime; // NaN outside a frame
+    slot[DT] = slot[MOVING] === 1 && now > slot[TIME] ? now - slot[TIME] : 0;
+    if (now === now) slot[TIME] = now;
+    else if (slot[MOVING] === 0) slot[TIME] = NaN;
+  };
+
+  // What the three functions with a target share: the first value, the time step, a new target, the end of a move.
   // setting: the spring's bounce, the curve of ease
   pxl.moveTo = function(index, kind, target, seconds, setting) {
     if (typeof target === 'boolean') target = target ? 1 : 0;
@@ -90,8 +110,6 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
     }
 
     const stage = pxl._motionElement.stage;
-    const now = stage === null ? NaN : stage.frameTime; // NaN outside a frame
-    const isInFrame = now === now;
     slot[PREVIOUS] = slot[TARGET];
     slot[TARGET] = target;
 
@@ -100,8 +118,7 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
     if (slot[SEEN] === 0 || stage === null) {
       settle(slot);
       slot[KIND] = kind;
-      if (isInFrame) slot[SEEN] = 1;
-      else if (stage !== null) pxl._isMotionRunning = true;
+      waitForFrame(slot, stage);
       return target;
     }
 
@@ -113,18 +130,44 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
       slot[MOVING] = 0;
     }
 
-    // Time passes only between two frames of a move. A move that starts begins at 0: the first frame after an idle
-    // stage adds up to 0.25 s to its clock, which would skip the first half of most moves.
-    slot[DT] = isInFrame && slot[MOVING] === 1 && now > slot[TIME] ? now - slot[TIME] : 0;
-    if (isInFrame) slot[TIME] = now;
-    else if (slot[MOVING] === 0) slot[TIME] = NaN;
-
+    passTime(slot, stage);
     if (!(seconds > 0)) settle(slot); // also NaN
     else if (slot[MOVING] === 1 || slot[PREVIOUS] !== target) {
       if (kind === 0) followStep(slot, seconds);
       else if (kind === 1) springStep(slot, seconds, setting);
       else easeStep(slot, seconds, setting);
       if (slot[MOVING] === 1) pxl._isMotionRunning = true;
+    }
+    return slot[VALUE];
+  };
+
+  // 0 → 1 once, from the element's first frame on. A finished tween stays at 1, whatever its settings become.
+  pxl.tween = function(index, seconds, curve = 'out', delay = 0) {
+    let slot = pxl._motionSlots[index];
+    if (slot === undefined) slot = pxl._motionSlots[index] = new Float64Array(SIZE);
+    if (slot[KIND] !== 3) { // new, or another function in a new string
+      slot.fill(0);
+      slot[KIND] = 3;
+    }
+
+    const stage = pxl._motionElement.stage;
+    if (slot[SEEN] === 0) {
+      waitForFrame(slot, stage);
+      if (slot[SEEN] === 0) return 0;
+      slot[MOVING] = 1;
+      slot[TIME] = stage.frameTime;
+    }
+    if (slot[MOVING] === 0 || stage === null) return slot[VALUE];
+
+    passTime(slot, stage);
+    slot[ELAPSED] += slot[DT];
+    const progress = slot[ELAPSED] < delay ? 0 : seconds > 0 ? (slot[ELAPSED] - delay) / seconds : 1;
+    if (progress < 1) {
+      slot[VALUE] = progress > 0 ? pxl.findCurve(curve)(progress) : 0;
+      pxl._isMotionRunning = true;
+    } else { // also a NaN delay
+      slot[VALUE] = 1;
+      slot[MOVING] = 0;
     }
     return slot[VALUE];
   };

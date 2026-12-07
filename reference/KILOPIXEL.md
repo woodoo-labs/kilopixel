@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~83KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~85KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -86,13 +86,13 @@ Text with digits next to operators, parentheses or brackets looks like code (`la
 | Colors | `rgb(r, g, b)`, `rgba(r, g, b, a)`, `hsl(h, s, l)`, `hsla(h, s, l, a)`: strings; numbers for `s`, `l` get a `%` |
 | Gradients | `linear()`, `radial()`, `conic()`, §5.2 |
 | Filters | `blur()`, `dropShadow()`, `brightness()`, `contrast()`, `hueRotate()`, `invert()`, `saturate()`, `grayscale()`, `sepia()`, `opacity()`, §5.3 |
-| Utilities | `lerp(a, b, f)`, `clamp(v, low, high)`, `map(v, inMin, inMax, outMin, outMax)` |
-| Motion | `follow(target, seconds)`, `spring(target, seconds, bounce)`, `ease(target, seconds, curve)`, §3.8 |
+| Utilities | `lerp(a, b, f)`, `clamp(v, low, high)`, `map(v, inMin, inMax, outMin, outMax)`, `curve(p, name)` §3.8 |
+| Motion | `follow(target, seconds)`, `spring(target, seconds, bounce)`, `ease(target, seconds, curve)`, `tween(seconds, curve, delay)`, §3.8 |
 | References | `ref.<id>.<name>`, `toLocal(ref.<id>, '<property>')` §9 |
 
 ### 3.4 Time Drivers
 
-`t` is the **stage's** time in **seconds**: 0 at the stage's first draw, then the real time between its frames. A stage plays while it is on screen, like an autoplaying video: a gap it didn't plan (out of view, a hidden tab, `display: none`, a long task) adds at most 0.25 s, so an intro (`w="clamp(t * 200, 0, 800)"`) plays when the stage is seen, also a stage below the fold or mounted later. Each stage has its own `t`. A steady slow frame rate is no pause: a throttled window at 1 fps or a heavy page keeps the speed of its motion (a gap counts in full up to 1 s when the one before it was slow too). `t` is for motion; clocks and countdowns that must keep real time use `time()` (a countdown `60 - t` stops while the stage is out of view). Design: `design/done/2026-12-04_stage_clock_plan.md`.
+`t` is the **stage's** time in **seconds**: 0 at the stage's first draw, then the real time between its frames. A stage plays while it is on screen, like an autoplaying video: scrolled out of view and back, it goes on where it stopped, and any other gap it didn't plan (a hidden tab, a long task) adds at most 0.25 s. So an intro (`w="clamp(t * 200, 0, 800)"`, `tween()`) plays from its start when the stage is seen, also a stage below the fold or mounted later. Each stage has its own `t`. A steady slow frame rate is no pause: a throttled window at 1 fps or a heavy page keeps the speed of its motion (a gap counts in full up to 1 s when the one before it was slow too). `t` is for motion; clocks and countdowns that must keep real time use `time()` (a countdown `60 - t` stops while the stage is out of view). Design: `design/done/2026-12-04_stage_clock_plan.md`.
 
 Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale, add to offset (`r="30 + wave(2) * 70"`, `fill="hsl(loop(5) * 360, 80, 50)"`).
 
@@ -154,25 +154,31 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 
 ### 3.8 Motion Functions
 
-They move a value smoothly to its target whenever the target changes: after a click, on hover, behind the pointer. Design: `design/2026-10-01_tween_animation_plan.md`.
+`follow()`, `spring()` and `ease()` move a value smoothly to its target whenever the target changes: after a click, on hover, behind the pointer. `tween()` runs once, when its element appears. Design: `design/2026-10-01_tween_animation_plan.md`.
 
 | Call | Motion |
 |---|---|
 | `follow(target, seconds = 0.3)` | fast first, then slower; 99 % of the way after `seconds` |
 | `spring(target, seconds = 0.5, bounce = 0.3)` | overshoots and settles, a little later than `seconds`; keeps its speed when the target changes on the way. `bounce`: 0 (no overshoot) to 0.9 |
-| `ease(target, seconds = 0.3, curve = 'out')` | exactly `seconds` long; a new target starts a new move from the value shown. Curves: `'linear'`, `'in'`, `'out'`, `'inOut'`, `'back'`, `'elastic'`, `'bounce'`; an unknown name warns once and is `'out'` |
+| `ease(target, seconds = 0.3, curve = 'out')` | exactly `seconds` long; a new target starts a new move from the value shown |
+| `tween(seconds, curve = 'out', delay = 0)` | 0 → 1 once, from the element's first frame on, `delay` seconds later; scale it with `*` or `lerp()` |
+
+**Curves:** `'linear'`, `'in'`, `'out'`, `'inOut'`, `'back'` and `'elastic'` (both go past 1 on the way), `'bounce'`; an unknown name warns once and is `'out'`. `curve(p, name = 'out')` bends a value from 0 to 1 of your own (a driver, `clamp(t - 1, 0, 1)`, a variable). It has no time and no state, and a value outside 0–1 counts as 0 or 1.
 
 ```html
 <pxl-circle id="ball" r="100" fill="red" zoom="spring(ref.ball.isHovered ? 1.3 : 1)"></pxl-circle>
 <pxl-circle r="20" fill="blue" x="follow(ref.main.mouseX)" y="follow(ref.main.mouseY)"></pxl-circle>
 <pxl-text fill="black" text="${round(ease(ref.score.value, 0.5))}"></pxl-text>
+<pxl-rect w="40" fill="teal" h="tween(0.5, 'back', 0.1) * ease(ref.sales.value)"></pxl-rect>           <!-- grows in, then follows its data -->
+<pxl-circle r="20" fill="red" y="lerp(50, 250, curve(loop(2), 'bounce'))"></pxl-circle>               <!-- drops every 2 seconds -->
 ```
 
-- **The first value is taken as it is:** nothing moves on load. At rest, a motion needs no frames.
+- **The first value is taken as it is:** nothing moves on load, except with `tween()`. At rest, a motion needs no frames.
 - **Targets:** numbers and booleans (`true` is 1). Anything else (a color, `undefined` from a `ref` not connected yet) is passed on as it is, and the next number is a first value again.
 - **The state belongs to the element, the attribute and the place of the call in the expression.** A new string on the same attribute goes on from the value shown (`zoom={`spring(${on ? 1.2 : 1})`}` in a framework); a static value ends it. An element moved in the DOM keeps its state. One call inside a loop or `map()` has one state for all rounds.
-- **Hidden elements move too,** also in a hidden group. With `t` or a driver in the same expression, the rules for `t` apply (frozen in a hidden group, a frame loop that doesn't stop).
-- `seconds` of 0, below 0 or `NaN`: no motion, the target at once. `rotate` from 350 to 10 turns back the long way.
+- **`tween()` runs once per element:** a finished one stays at 1, also with a new string. It plays again in a new element, or after a static value. For something that opens and closes, use `ease()` or `spring()`: `ref.open.value ? tween(0.5) : 0` moves only the first time.
+- **Hidden elements move too,** also in a hidden group and with `t` in the same expression: a motion goes on until it arrives. So `<pxl-group hidden="!ref.open.value">` with `zoom="ease(ref.open.value ? 1 : 0)"` on a shape inside plays at every opening; a `tween()` there is over before the group is shown.
+- `seconds` of 0, below 0 or `NaN`: no motion, the target at once (`tween()`: 1, after its delay). A negative delay starts partway. `rotate` from 350 to 10 turns back the long way.
 - In attributes only, not in handlers: a handler changes the target.
 - **With time drivers:** added (`spring(ref.y.value) + wave(2) * 20`), as the size of a wave (`wave(2) * ease(ref.on.value ? 50 : 0, 1)`), or around a driver that steps (`rotate="spring(floor(t) * 6)"`). Not as the duration: `wave(ease(ref.speed.value))` runs through many waves at once, because drivers divide the whole time `t` by it. A target that changes in every frame restarts `ease()` each time: use `follow()` or `spring()`. `follow(loop(4) * 360)` turns all the way back when `loop()` starts again: use `t * 90`.
 
@@ -244,7 +250,7 @@ The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `f
 
 ### 6.3 `<pxl-group>`
 
-The ten transform attributes, `hidden`, the handlers (§8.2); states `isHovered`, `isPressed` (§8.1). Transforms only (§4). A hidden group or layer skips its children: their values that follow `t` stay frozen until it is shown (values that follow other refs keep updating). A hidden shape is still evaluated, so `ref.*` to it stays current.
+The ten transform attributes, `hidden`, the handlers (§8.2); states `isHovered`, `isPressed` (§8.1). Transforms only (§4). A hidden group or layer skips its children: their values that follow `t` stay frozen until it is shown (values that follow other refs keep updating, and motion functions go on until they arrive, §3.8). A hidden shape is still evaluated, so `ref.*` to it stays current.
 
 ## 7. Shapes: Common Attributes
 
