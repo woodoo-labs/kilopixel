@@ -4292,17 +4292,29 @@
         if (warnings.length !== 1 || !moIsResting(stage)) throw new Error(`${warnings.length} warnings, at rest ${moIsResting(stage)}`);
       }));
 
-    // Stage.runFrame(): the walk has passed the layer when part 3 shows the group; Layer.render() updates only layers the
-    // walk skipped
-    test.known('hidden: a group shown through a ref draws its values with t current in its first frame, also in a layer with other animation', () =>
-      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var><pxl-layer>
-        <pxl-group hidden="!ref.moTarget.value"><pxl-circle id="moUnread" r="10" x="t * 10"></pxl-circle></pxl-group>
-        <pxl-circle r="10" x="t"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
-        stage.render(1);
-        el('moTarget').value = 1;
-        stage.render(6);
-        moExpect(moUnreadX(), 60, 'x at t = 6');
-      }));
+    // The walk has passed the layer when part 3 shows the container
+    for (const [what, layer] of [
+      ['a group beside other animation', '<pxl-layer><pxl-group hidden="!ref.moTarget.value">BALL</pxl-group>COUNTER</pxl-layer>'],
+      ['nested groups', '<pxl-layer><pxl-group hidden="!ref.moTarget.value"><pxl-group hidden="!ref.moTarget.value">BALL</pxl-group></pxl-group>COUNTER</pxl-layer>'],
+      ['a layer that is animated itself', '<pxl-layer rotate="t * 0" hidden="!ref.moTarget.value">BALL</pxl-layer><pxl-layer>COUNTER</pxl-layer>']
+    ]) {
+      test(`hidden: ${what}, shown through a ref, draws its values with t current in the first frame; nothing is evaluated twice`, () =>
+        withStage('<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var>' + layer
+          .replace('BALL', '<pxl-circle id="moUnread" r="10" fill="#000" x="t * 10"></pxl-circle>')
+          .replace('COUNTER', '<pxl-circle id="moUnread2" r="10" fill="#000" x="t"></pxl-circle>') + '</pxl-stage></div>', (stage) => {
+          const drawn = [], ball = el('moUnread'), counter = el('moUnread2');
+          ball.draw = function(...args) { drawn.push(this.values.x); pxl.Circle.prototype.draw.apply(this, args); };
+          let evaluations = 0;
+          counter.evaluateExpression = function(key, t) { evaluations++; return pxl.PxlNode.prototype.evaluateExpression.call(this, key, t); };
+          const frame = (value, t) => { el('moTarget').value = value; stage.render(t); };
+          frame(0, 1);
+          frame(1, 6);
+          frame(0, 7);
+          frame(0, 8);
+          frame(1, 9);
+          if (drawn.join() !== '60,90' || evaluations !== 5) throw new Error(`drawn at ${drawn}, ${evaluations} evaluations in 5 frames`);
+        }));
+    }
 
     runTests();
   </script>

@@ -130,6 +130,12 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._animatedFrame = pxl._frame;
   }
 
+  // A reactive hidden showed the layer or a group inside. After the walk (part 3) its children were skipped in this
+  // frame, so the layer counts as not updated and render() updates it first; what was evaluated already is skipped.
+  containerShown() {
+    this._updatedFrame = -1;
+  }
+
   // An element inside became animated without a change to draw (a hidden shape, a variable): the stage walks the
   // layer in the next frame, whose update then finds it animated
   wake() {
@@ -273,8 +279,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   // Draw phase. Returns whether the draw counts for the monitor's fps.
   render(u, t) {
     // Dirty without an update in this frame: a reader evaluated after the walk (part 3) changed the layer, which the
-    // walk didn't visit because nothing in it was animated. If that change showed a hidden group (or the layer), its
-    // values with t were never evaluated: the update runs now, so they draw current and keep the frames coming.
+    // walk didn't visit because nothing in it was animated, or showed a group in it or the layer (containerShown()).
+    // The values with t inside were skipped: the update runs now, so they draw current and keep the frames coming.
     // Values others read are current already (part 1), so evaluating late changes nothing another element sees.
     if (this.isDirty && this._updatedFrame !== pxl._frame && this._failedFrame !== pxl._frame) this.update(t);
     if (this._failedFrame === pxl._frame) return false;

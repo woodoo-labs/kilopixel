@@ -266,6 +266,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       if (this.values[key] !== newVal) {
         this.values[key] = newVal;
         changed = true;
+        if (key === 'hidden' && !newVal && this.childList !== null) this.parentLayer?.containerShown();
         if (this.affectsPixels(key)) pixelsChanged = true;
         if (pxl.isSpatialKey(key)) matrixDirtied = true;
       }
