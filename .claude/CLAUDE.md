@@ -15,7 +15,7 @@ Declarative, reactive HTML5 Canvas engine built on Web Components (`<pxl-stage>`
 | `docs/` | Public documentation site, published by GitHub Pages from `main` on every push (work in progress on `main` is public). Rules: `docs/DOCS_STANDARDS.md` |
 | `design/` | Plans: why something is built the way it is. Open ones in `design/`, parked in `design/ideas/`, closed in `design/done/` and `design/archive/`, prototypes in `design/prototypes/`. Rules: `design/README.md` |
 | `tests/` | Automated tests and the test projects: `tests/CLAUDE.md` |
-| `tools/` | `run_tests.js` (all checks and tests), `check_plans.js`, `check_build.js`, `serve.js` (dev server), `build_types.js` |
+| `tools/` | `run_tests.js` (all checks and tests), `check_plans.js`, `check_build.js`, `serve.js` (dev server), `build_types.js`; helpers: `check_pages.js` (mistakes on docs and example pages), `compare_builds.js` (speed, old build against new), `examples_overview.js`. When they may change: `tools/CLAUDE.md` |
 | `examples/test*.html` | Manual demo and test pages |
 | `scratch/` | Temporary files, gitignored, different on each laptop; may be emptied at any time |
 | `dist/` (also `dist/types/`), `docs/js/pxl.min.js`, `docs/download/*` (also `docs/download/types/`) | **Build output.** Never edit by hand; they are committed. Exception: `docs/download/index.html` is the starter kit source, from which `node build.js` makes the zip |
@@ -44,7 +44,7 @@ The user works on two Windows laptops. When a session starts on a machine that h
 3. If a `package-lock.json` in `tests/types/` or `tests/smoke/<app>/` changed in the pull (or `node_modules` is missing there), run `npm ci` in that folder.
 4. Run `node tools/run_tests.js`; it must end with "All passed." (It starts the dev server itself if needed. The machine needs Chrome or Edge, and Node 22 or later for the fast page sweep; older Node works, the sweep is just slower.)
 
-Only git syncs. `scratch/`, `.claude/worktrees/` and Claude's memory are per machine: rules that must hold on both laptops go in this file (or `src/CLAUDE.md`, `tests/CLAUDE.md`), not in memory.
+Only git syncs. `scratch/`, `.claude/worktrees/` and Claude's memory are per machine: rules that must hold on both laptops go in this file (or `src/CLAUDE.md`, `tests/CLAUDE.md`, `tools/CLAUDE.md`), not in memory.
 
 ## Working Style
 
