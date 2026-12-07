@@ -2,7 +2,7 @@
 
 - **Status**: 🟢 **Decided** (2026-11-27, R1–R5 as recommended, text centered by default; next: plans for A1 and B1, §6)
 - **Date**: 2026-11-27
-- **Related**: `design/TODO.md` (every item below keeps its own entry), `.claude/CLAUDE.md` ("Pre-release", "Commits"), `design/done/2026-11-02_string_literals_in_expressions_plan.md` (today's rules for text in attributes), `design/2026-10-01_tween_animation_plan.md`
+- **Related**: `design/TODO.md` (every item below keeps its own entry), `.claude/CLAUDE.md` ("Pre-release", "Commits"), `design/done/2026-11-02_string_literals_in_expressions_plan.md` (today's rules for text in attributes), `design/done/2026-10-01_tween_animation_plan.md`
 - **Prototype**: `design/prototypes/2026-11-27_release_0_1/text_survey.js` (counts every `text="…"` value and every attribute value with backticks in `docs/`, `examples/`, `tests/`; §4.1)
 
 ---
@@ -37,7 +37,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 
 | # | Item | Why | Note |
 |---|---|---|---|
-| B1 | animation started by events (`design/2026-10-01_tween_animation_plan.md`) | nothing can be animated once after a click today | **decided 2026-11-27** (R2): reactive values first, §5; `follow()`, `spring()` and `ease()` built 2026-12-06, `tween()` 2026-12-07; no colors (D3 there), docs page left |
+| B1 | animation started by events (`design/done/2026-10-01_tween_animation_plan.md`) | nothing can be animated once after a click today | **decided 2026-11-27** (R2): reactive values first, §5; `follow()`, `spring()` and `ease()` built 2026-12-06, `tween()` 2026-12-07; no colors (D3 there), docs page left |
 | B2 | `<pxl-path>` (`design/2026-09-30_path_element_plan.md`) | icons and SVG paths are the first thing many users try | plan exists; its code predates the custom-shape form (`static defaults`, `draw(ctx)` without `u`) |
 | B3 | `<pxl-image>` (TODO item, no plan) | images are a basic need | no plan yet; late loading is analysed in `design/done/2026-11-06_text_box_accuracy_plan.md` §7 |
 | B4 | `maxfps` and per-layer metrics (`design/done/2026-11-12_layer_throttling_plan.md`) | a heavy background layer needn't redraw 60 times per second; the monitor shows the effect per layer | added 2026-11-29; ✅ built 2026-11-29; its docs come with the Stage and Layer pages (C3) |
@@ -129,7 +129,7 @@ Not a win: nothing changes for numbers, colors, gradients and filters (they rare
 
 ## 5. B1 in Detail: Animation Started by Events
 
-`design/2026-10-01_tween_animation_plan.md` specifies `tween(duration, ease, delay)`, which runs once **from page load**. It has no way to start from a click, which is the gap for interaction. The core for that is a function that smooths a reactive value toward its target, with state per attribute:
+`design/done/2026-10-01_tween_animation_plan.md` specifies `tween(duration, ease, delay)`, which runs once **from page load**. It has no way to start from a click, which is the gap for interaction. The core for that is a function that smooths a reactive value toward its target, with state per attribute:
 
 ```html
 <pxl-var id="menu" value="0"></pxl-var>

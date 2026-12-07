@@ -149,7 +149,7 @@ Language §3.7 is the contract. Mechanics (design: `design/done/2026-10-30_frame
 
 ### 4.6 Motion (`src/motion.js`)
 
-Design: `design/2026-10-01_tween_animation_plan.md`. `motion.js` computes values; it asks for no frames. The element, the scheduler and the stage only know that something is still moving.
+Design: `design/done/2026-10-01_tween_animation_plan.md`. `motion.js` computes values; it asks for no frames. The element, the scheduler and the stage only know that something is still moving.
 
 - **State:** compiled functions are shared, so the state of each call is a slot of the element: `_motions[key][number]`, created on first use. `evaluateMotion()` sets `pxl._motionElement` and `pxl._motionSlots` for the call (expressions never evaluate other expressions). A slot is a `Float64Array`, and the steps read the time step and the target from it: numbers in object fields or passed between functions would allocate. `dropMotion(key)` removes the slots when the attribute gets a value without motion.
 - **`pxl.moveTo()`** holds what the functions share: the first value, the time step, a new target. `followStep()`, `springStep()` and `easeStep()` add the formulas. The spring is solved exactly for the time step, so it doesn't depend on the frame rate and is stable after any gap. At rest: within `pxl.MOTION_REST` (1/1000) of the distance of the move, so that it fits `alpha` and `x`.

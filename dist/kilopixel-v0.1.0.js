@@ -1046,7 +1046,7 @@ pxl.parseTemplate = function(str) {
 // when its element appears. The compiler turns spring(target) into pxl.spring(0, target): 0 is the number of the call in
 // its expression. The state of each call is a slot of the element (PxlNode.evaluateMotion()), because a compiled
 // function is shared by every element that uses the same string. curve() has no state: an ordinary function.
-// Design: design/2026-10-01_tween_animation_plan.md
+// Design: design/done/2026-10-01_tween_animation_plan.md
 
 // The call being evaluated: its element, the slots of its attribute, and whether one of them needs another frame
 pxl._motionElement = null;
@@ -2821,8 +2821,9 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // evaluation of its reactive values. A source with a newer version makes them out of date (isOutOfDate()).
     this.changeVersion = 0;
     this._seenVersion = 0;
-    // The ids the reactive values (and those with motion and t) read, and whether any expression uses toLocal(); collected when the expressions
-    // change (collectSources()), so the check per frame touches one array instead of every expression
+    // The ids the reactive values (and those with motion and t) read, and whether any expression uses toLocal();
+    // collected when the expressions change (collectSources()), so the check per frame touches one array instead of
+    // every expression
     this.sourceIds = [];
     this.hasToLocal = false;
     // Motion (src/motion.js): the slots per attribute, created on first use, and whether a reactive value is on its way,
@@ -3132,7 +3133,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
   }
 
   // --- Motion ---
-  // Design: design/2026-10-01_tween_animation_plan.md
+  // Design: design/done/2026-10-01_tween_animation_plan.md
 
   // The value of an attribute's expression; t is 0 for a reactive one, which doesn't read it
   evaluateExpression(key, t) {

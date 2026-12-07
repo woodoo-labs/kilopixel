@@ -154,7 +154,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 
 ### 3.8 Motion Functions
 
-`follow()`, `spring()` and `ease()` move a value smoothly to its target whenever the target changes: after a click, on hover, behind the pointer. `tween()` runs once, when its element appears. Design: `design/2026-10-01_tween_animation_plan.md`.
+`follow()`, `spring()` and `ease()` move a value smoothly to its target whenever the target changes: after a click, on hover, behind the pointer. `tween()` runs once, when its element appears. Design: `design/done/2026-10-01_tween_animation_plan.md`.
 
 | Call | Motion |
 |---|---|

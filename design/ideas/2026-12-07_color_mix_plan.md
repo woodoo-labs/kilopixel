@@ -2,7 +2,7 @@
 
 - **Status**: 💬 **Discussion** (2026-12-07, parked: no extra work for colors for now)
 - **TODO**: none (parked in `design/ideas/`)
-- **Related**: `design/2026-10-01_tween_animation_plan.md` (D3: colors inside the motion functions, not done)
+- **Related**: `design/done/2026-10-01_tween_animation_plan.md` (D3: colors inside the motion functions, not done)
 
 **Summary:** `mix('blue', 'orange', f)` returns the color between two colors, `f` from 0 to 1: `lerp()` for colors. Every
 helper that returns a number can then fade a color, and the motion functions stay functions for numbers. A few lines

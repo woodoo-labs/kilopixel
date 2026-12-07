@@ -10,11 +10,11 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock: built; negative sweep, shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
 - **Decided**: R1–R5 (plan §6). **Next**: decisions on negative sweep (D1–D5) and shape filters in Safari.
 
-## Motion Functions (`follow`, `spring`, `ease`, `tween`)
+## Motion Functions: Docs
 - **Status**: 🟢 **Decided** (built, docs page left)
-- **Plan**: `design/2026-10-01_tween_animation_plan.md`
+- **Plan**: `design/done/2026-10-01_tween_animation_plan.md`
 - `follow()`, `spring()` and `ease()` move smoothly to a target whenever it changes (`zoom="spring(ref.btn.isHovered ? 1.2 : 1)"`); `tween()` runs 0 → 1 once when its element appears; `curve()` bends a value from 0 to 1. To try: `examples/test56.html`.
-- **Next**: the Animation docs page (plan §6). Colors aren't animated (plan D3).
+- **Next**: the Animation docs page, with the traps of plan §2 and color fades through `hsl()` and `rgb()` (plan D3).
 - **Separate and small**: `deg()` / `rad()` helpers (attributes use degrees, Math uses radians).
 
 ## Negative Sweep and Shrinking Arrowheads
@@ -47,7 +47,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Play, Pause and Stepping
 - **Status**: 💬 **Discussion** (no plan yet)
 - Control the stage's clock `t` (`design/done/2026-12-04_stage_clock_plan.md`) like a `<video>`: `paused` on `<pxl-stage>` (attribute and property, so `pxl-on-click="ref.main.paused = !ref.main.paused"` works), a settable time for seeking and stepping forward and backward, maybe a playback rate; pausing for `prefers-reduced-motion`.
-- **Open**: stepping backward only works for values that are functions of `t`, not for state carried between frames (self-references with `t`, `follow()`, `spring()`, `random()`, `time()`): decide with the tween plan. Hover and handlers keep working while paused.
+- **Open**: stepping backward only works for values that are functions of `t`, not for state carried between frames (self-references with `t`, `follow()`, `spring()`, `random()`, `time()`): decide in the plan for this item. Hover and handlers keep working while paused.
 - **Next**: a plan.
 
 ## AI Discoverability (`llms.txt`)

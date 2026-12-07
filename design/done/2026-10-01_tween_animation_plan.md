@@ -1,14 +1,14 @@
 # Motion Functions: `follow()`, `spring()`, `ease()`, `tween()`
 
-- **Status**: 🟢 **Decided** (2026-12-06, D1–D5 as recommended; all functions built, the docs page is next)
+- **Status**: ✅ **Implemented** (2026-12-07, D3 changed: no colors; left: the Animation docs page)
 - **Date**: 2026-10-01, rewritten 2026-12-06
 - **Related**: `design/2026-11-27_release_0_1_plan.md` (B1, R2), `design/done/2026-11-20_evaluation_model_plan.md` (the update phase), `design/done/2026-12-04_stage_clock_plan.md` (`t`), TODO "Play, Pause and Stepping"
 - **Prototype**: `design/prototypes/2026-10-01_tween_animation/` (`index.html`: how they feel; `motion.js`: the math; `check.js` and `gc.js`: the numbers in §4)
 
 **Summary:** four functions for expressions. `follow()`, `spring()` and `ease()` move smoothly to a target whenever it
 changes (a click, a hover, the pointer); `tween()` runs 0 → 1 once, when its element appears. They behave the same at
-every frame rate, and a stage whose motions are at rest runs no frames. Build the alpha fix, then the first three, then
-`tween()` (R2), all for 0.1. All are built (§7); colors aren't animated (D3). Next: the docs page.
+every frame rate, and a stage whose motions are at rest runs no frames. All are
+built (§7), with `curve()` for a progress value of your own; colors aren't animated (D3). Left: the docs page (TODO).
 
 ## 1. The Problem
 
@@ -83,8 +83,7 @@ Three traps, for the reference and the Animation page:
 
 Layers, groups, shapes and variables stay as they are, so custom shapes get motion too. Written once: first value, time
 step, new target and rest for all three target functions (each adds its formula); the curve table; one method
-that evaluates an expression, instead of three places that call it (kept only
-if the hot loop isn't slower).
+that evaluates an expression, instead of three places that call it (kept only if the hot loop isn't slower).
 
 - **Compiler:** a call outside quoted text gets its index (`spring(` → `pxl.spring(0, `). The function is marked
   `isMotion`; without `t` it is classified as reactive, also when it reads no ref (`tween(1)`, `spring(1.2)`).
@@ -155,7 +154,7 @@ two elements; a replaced string keeps its state; a late `ref`; a motion read by 
 **Not in this plan:** `deg()` / `rad()` helpers (a small change of their own), animating an element out before it is
 removed, timelines.
 
-## 7. Built So Far
+## 7. Built (2026-12-07)
 
 Steps 1 and 2 (2026-12-06), with `examples/test56.html` to try them. Found while building:
 
@@ -189,6 +188,7 @@ simple rule stays, as in CSS; `follow()` and `spring()` are for moving targets.
 
 ## Log
 
+- 2026-12-07: ✅ Implemented: all functions built; the docs page stays in the TODO list.
 - 2026-12-07: D3 changed: no colors inside the motion functions; `mix()` parked in `design/ideas/2026-12-07_color_mix_plan.md`.
 - 2026-12-07: step 3 built (`tween()`, `curve()`).
 - 2026-12-06: 🟢 Decided: D1–D5 as recommended. Steps 1 and 2 built.

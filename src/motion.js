@@ -5,7 +5,7 @@
 // when its element appears. The compiler turns spring(target) into pxl.spring(0, target): 0 is the number of the call in
 // its expression. The state of each call is a slot of the element (PxlNode.evaluateMotion()), because a compiled
 // function is shared by every element that uses the same string. curve() has no state: an ordinary function.
-// Design: design/2026-10-01_tween_animation_plan.md
+// Design: design/done/2026-10-01_tween_animation_plan.md
 
 // The call being evaluated: its element, the slots of its attribute, and whether one of them needs another frame
 pxl._motionElement = null;
