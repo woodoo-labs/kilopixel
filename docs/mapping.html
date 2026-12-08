@@ -31,7 +31,7 @@
     <main class="docs-content">
       <div class="docs-inner">
         <h1>Coordinate Mapping</h1>
-        <p class="lead">The <code>toLocal()</code> function maps another shape's position, direction and size into the coordinate space of the shape that reads it. Shapes can follow, connect or copy shapes in other layers and groups of the same stage, however these are moved, rotated or zoomed.</p>
+        <p class="lead">The <code>toLocal()</code> function maps another shape's position, rotation and size into the coordinate space of the shape that reads it. This way, a shape can follow, hit or copy a target in another layer or group of the same stage, however the layers and groups are moved, rotated or zoomed.</p>
 
 
         <!-- ================================================================= -->
@@ -55,7 +55,7 @@
   &lt;/pxl-layer&gt;
 
   &lt;!-- Layer 2, holds the crosshair --&gt;
-  &lt;pxl-layer x="650" y="350"&gt;
+  &lt;pxl-layer x="650" y="400"&gt;
     &lt;pxl-group x="<mark id="sec1CrosshairXCode">toLocal(ref.target, 'x')</mark>" y="<mark id="sec1CrosshairYCode">toLocal(ref.target, 'y')</mark>"&gt;
       &lt;pxl-circle r="20" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
       &lt;pxl-line x1="-30" x2="30" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
@@ -129,7 +129,7 @@
             </pxl-layer>
 
             <!-- Layer 2 With the Crosshair -->
-            <pxl-layer id="sec1Layer2" x="650" y="350">
+            <pxl-layer id="sec1Layer2" x="650" y="400">
               <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#bfdbfe" strokewidth="2" linedash="[5, 5]"></pxl-line>
               <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#bfdbfe" strokewidth="2" linedash="[5, 5]"></pxl-line>
               <pxl-circle x="0" y="0" r="5" fill="#93c5fd"></pxl-circle>
@@ -161,7 +161,7 @@
         <p>Even when the target stands still, the crosshair may have to update: when the crosshair's layer moves, it needs a new <code>x</code> and <code>y</code> to stay on the target. Move or rotate layer 2 below and watch the two values:</p>
         <ul>
           <li><strong>Plain Reference:</strong> <code>ref.target.x</code> and <code>ref.target.y</code> stay at 100 and 150, because they don't depend on layer 2. The crosshair is carried along by its layer.</li>
-          <li><strong>Mapped Reference:</strong> <code>toLocal()</code> is updated automatically whenever layer 2 moves: &minus;287 and &minus;101 at the start, other values after every change. The crosshair stays on the target.</li>
+          <li><strong>Mapped Reference:</strong> <code>toLocal()</code> is updated automatically whenever layer 2 moves: &minus;278 and &minus;151 at the start, other values after every change. The crosshair stays on the target.</li>
         </ul>
         <p>The crosshair itself still turns with its layer, because only its position is mapped. Section 4 maps the rotation. The mapping also works when a layer is zoomed, and for shapes inside groups.</p>
 
@@ -174,7 +174,7 @@
   &lt;/pxl-layer&gt;
 
   &lt;!-- Layer 2, holds the crosshair --&gt;
-  &lt;pxl-layer x="<mark id="sec2Layer2XCode">650</mark>" y="<mark id="sec2Layer2YCode">350</mark>" rotate="<mark id="sec2Layer2RotateCode">-10</mark>"&gt;
+  &lt;pxl-layer x="<mark id="sec2Layer2XCode">650</mark>" y="<mark id="sec2Layer2YCode">400</mark>" rotate="<mark id="sec2Layer2RotateCode">-10</mark>"&gt;
     &lt;pxl-group x="<mark id="sec2CrosshairXCode">toLocal(ref.target, 'x')</mark>" y="<mark id="sec2CrosshairYCode">toLocal(ref.target, 'y')</mark>"&gt;
       &lt;pxl-circle r="20" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
       &lt;pxl-line x1="-30" x2="30" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
@@ -201,8 +201,8 @@
                     oninput="document.getElementById('sec2Layer2').setAttribute('x', this.value); document.getElementById('sec2Layer2XVal').innerText = this.value; document.getElementById('sec2Layer2XCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Layer Center Y</span> <span id="sec2Layer2YVal">350</span></label>
-                  <input type="range" min="0" max="600" step="10" value="350" autocomplete="off" id="sec2Layer2YInput"
+                  <label><span>Layer Center Y</span> <span id="sec2Layer2YVal">400</span></label>
+                  <input type="range" min="0" max="600" step="10" value="400" autocomplete="off" id="sec2Layer2YInput"
                     oninput="document.getElementById('sec2Layer2').setAttribute('y', this.value); document.getElementById('sec2Layer2YVal').innerText = this.value; document.getElementById('sec2Layer2YCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
@@ -241,7 +241,7 @@
             </pxl-layer>
 
             <!-- Layer 2 With the Crosshair -->
-            <pxl-layer id="sec2Layer2" x="650" y="350" rotate="-10">
+            <pxl-layer id="sec2Layer2" x="650" y="400" rotate="-10">
               <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#bfdbfe" strokewidth="2" linedash="[5, 5]"></pxl-line>
               <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#bfdbfe" strokewidth="2" linedash="[5, 5]"></pxl-line>
               <pxl-circle x="0" y="0" r="5" fill="#93c5fd"></pxl-circle>
@@ -270,35 +270,31 @@
         <!-- SECTION 3: CENTER, OFFSET AND TOTAL POSITION                      -->
         <!-- ================================================================= -->
         <h2>3. Center, Offset and Total Position</h2>
-        <p>A shape's <code>x</code> and <code>y</code> are its center (the pivot): <code>rotate</code> and <code>zoom</code> turn and scale the shape around this point. <code>dx</code> and <code>dy</code> then move the drawn shape away from the center. The planet below has <code>dx="150"</code>, so it is drawn at a distance of 150 from its center, and its <code>rotate</code> moves it around the center like an orbit.</p>
-        <p><code>toLocal()</code> can read both points. Its second argument chooses which one:</p>
+        <p>A shape's <code>x</code> and <code>y</code> are its center (the pivot): <code>rotate</code> and <code>zoom</code> turn and scale the shape around this point. <code>dx</code> and <code>dy</code> then move the drawn shape away from the center. The target below has <code>dx="200"</code>, so it is drawn at a distance of 200 from its center, and its <code>rotate</code> moves it around the center like an orbit.</p>
+        <p>The crosshair can aim at both points. The second argument of <code>toLocal()</code> chooses which one:</p>
         <ul>
-          <li><strong>Center:</strong> <code>toLocal(ref.planet, 'x')</code> and <code>toLocal(ref.planet, 'y')</code> return the center. Use them for rings and orbits around the shape.</li>
-          <li><strong>Offset:</strong> <code>toLocal(ref.planet, 'dx')</code> and <code>toLocal(ref.planet, 'dy')</code> return the offset, turned into the reading shape's space.</li>
-          <li><strong>Total Position:</strong> <code>toLocal(ref.planet, 'tx')</code> and <code>toLocal(ref.planet, 'ty')</code> return where the shape is drawn, its total position (center + offset), as the readout shows. Use them for lines that connect to the shape.</li>
+          <li><strong>Center:</strong> <code>'x'</code> and <code>'y'</code> return the center. Use them for rings and orbits around it.</li>
+          <li><strong>Total Position:</strong> <code>'tx'</code> and <code>'ty'</code> return where the shape is drawn (center + offset). Use them to hit the drawn shape or to connect a line to it.</li>
         </ul>
+        <p>The plain references <code>ref.target.tx</code> and <code>ref.target.ty</code> also return the total position, but counted from the center of layer 1: 300 and 100 instead of the mapped &minus;200 and &minus;200. With them, the crosshair misses, as in sections 1 and 2.</p>
+        <p>The offset alone can be mapped as well: <code>'dx'</code> and <code>'dy'</code> return it turned into the crosshair's space.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;pxl-layer x="<mark id="sec3LayerXCode">400</mark>" y="<mark id="sec3LayerYCode">300</mark>" rotate="<mark id="sec3LayerRotateCode">0</mark>"&gt;
-    &lt;!-- Planet, drawn at its offset dx="150" --&gt;
-    &lt;pxl-circle id="planet" x="200" y="0" r="40" fill="#ffedd566" stroke="#f97316" strokewidth="4"
-      dx="<mark id="sec3PlanetDxCode">150</mark>" rotate="<mark id="sec3PlanetRotateCode">0</mark>"&gt;
+  &lt;!-- Layer 1, holds the target --&gt;
+  &lt;pxl-layer x="150" y="150"&gt;
+    &lt;pxl-circle id="target" x="100" y="100" r="40" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      dx="<mark id="sec3TargetDxCode">200</mark>" rotate="<mark id="sec3TargetRotateCode">0</mark>"&gt;
     &lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 
-  &lt;!-- Readers, in an untransformed layer --&gt;
-  &lt;pxl-layer&gt;
-    &lt;!-- Ring, orbit around the center --&gt;
-    &lt;pxl-circle r="<mark id="sec3RingRCode" class="highlight-reactive">ref.planet.dx</mark>" stroke="#3b82f6" strokewidth="4"
-      x="<mark id="sec3RingXCode" class="highlight-reactive">toLocal(ref.planet, 'x')</mark>" y="<mark id="sec3RingYCode" class="highlight-reactive">toLocal(ref.planet, 'y')</mark>"&gt;
-    &lt;/pxl-circle&gt;
-
-    &lt;!-- Line, to the drawn planet --&gt;
-    &lt;pxl-line stroke="#22c55e" strokewidth="4"
-      x1="<mark id="sec3LineX1Code">150</mark>" y1="<mark id="sec3LineY1Code">520</mark>"
-      x2="<mark id="sec3LineX2Code" class="highlight-reactive">toLocal(ref.planet, 'tx')</mark>" y2="<mark id="sec3LineY2Code" class="highlight-reactive">toLocal(ref.planet, 'ty')</mark>"&gt;
-    &lt;/pxl-line&gt;
+  &lt;!-- Layer 2, holds the crosshair --&gt;
+  &lt;pxl-layer x="650" y="450"&gt;
+    &lt;pxl-group x="<mark id="sec3CrosshairXCode">toLocal(ref.target, 'tx')</mark>" y="<mark id="sec3CrosshairYCode">toLocal(ref.target, 'ty')</mark>"&gt;
+      &lt;pxl-circle r="20" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-line x1="-30" x2="30" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-line y1="-30" y2="30" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
+    &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -307,61 +303,43 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3LayerTab')">Layer</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3PlanetTab')">Planet</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3LineTab')">Line</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3TargetTab')">Target</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3CrosshairTab')">Crosshair</button>
               </div>
             </div>
 
-            <!-- Layer Tab -->
-            <div class="tab-content active" id="sec3LayerTab">
+            <!-- Target Tab -->
+            <div class="tab-content" id="sec3TargetTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Center X</span> <span id="sec3LayerXVal">400</span></label>
-                  <input type="range" min="0" max="1000" step="10" value="400" autocomplete="off" id="sec3LayerXInput"
-                    oninput="document.getElementById('sec3Layer').setAttribute('x', this.value); document.getElementById('sec3LayerXVal').innerText = this.value; document.getElementById('sec3LayerXCode').innerText = this.value;" data-mark="sec3LayerXCode, sec3RingXCode, sec3RingYCode, sec3LineX2Code, sec3LineY2Code">
+                  <label><span>Offset X</span> <span id="sec3TargetDxVal">200</span></label>
+                  <input type="range" min="0" max="200" step="10" value="200" autocomplete="off" id="sec3TargetDxInput"
+                    oninput="document.getElementById('sec3Target').setAttribute('dx', this.value); document.getElementById('sec3TargetDxVal').innerText = this.value; document.getElementById('sec3TargetDxCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Center Y</span> <span id="sec3LayerYVal">300</span></label>
-                  <input type="range" min="0" max="600" step="10" value="300" autocomplete="off" id="sec3LayerYInput"
-                    oninput="document.getElementById('sec3Layer').setAttribute('y', this.value); document.getElementById('sec3LayerYVal').innerText = this.value; document.getElementById('sec3LayerYCode').innerText = this.value;" data-mark="sec3LayerYCode, sec3RingXCode, sec3RingYCode, sec3LineX2Code, sec3LineY2Code">
-                </div>
-                <div class="control-group">
-                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec3LayerRotateVal">0°</span></label>
-                  <input type="range" min="-180" max="180" step="5" value="0" autocomplete="off" id="sec3LayerRotateInput"
-                    oninput="document.getElementById('sec3Layer').setAttribute('rotate', this.value); document.getElementById('sec3LayerRotateVal').innerText = this.value + '°'; document.getElementById('sec3LayerRotateCode').innerText = this.value;" data-mark="sec3LayerRotateCode, sec3RingXCode, sec3RingYCode, sec3LineX2Code, sec3LineY2Code">
+                  <label><span>Rotation</span> <span id="sec3TargetRotateVal">0°</span></label>
+                  <input type="range" min="-180" max="180" step="5" value="0" autocomplete="off" id="sec3TargetRotateInput"
+                    oninput="document.getElementById('sec3Target').setAttribute('rotate', this.value); document.getElementById('sec3TargetRotateVal').innerText = this.value + '°'; document.getElementById('sec3TargetRotateCode').innerText = this.value;">
                 </div>
               </div>
             </div>
 
-            <!-- Planet Tab -->
-            <div class="tab-content" id="sec3PlanetTab">
+            <!-- Crosshair Tab -->
+            <div class="tab-content active" id="sec3CrosshairTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Offset X <span class="indicator-dot"></span></span> <span id="sec3PlanetDxVal">150</span></label>
-                  <input type="range" min="0" max="250" step="10" value="150" autocomplete="off" id="sec3PlanetDxInput"
-                    oninput="document.getElementById('sec3Planet').setAttribute('dx', this.value); document.getElementById('sec3PlanetDxVal').innerText = this.value; document.getElementById('sec3PlanetDxCode').innerText = this.value;" data-mark="sec3PlanetDxCode, sec3RingRCode, sec3LineX2Code, sec3LineY2Code">
+                  <label><span>Point <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="sec3Aim(this)">Center</button>
+                    <button class="toggle-btn active" id="sec3PointTotalBtn" onclick="sec3Aim(this)">Total Position</button>
+                  </div>
                 </div>
                 <div class="control-group">
-                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec3PlanetRotateVal">0°</span></label>
-                  <input type="range" min="-180" max="180" step="5" value="0" autocomplete="off" id="sec3PlanetRotateInput"
-                    oninput="document.getElementById('sec3Planet').setAttribute('rotate', this.value); document.getElementById('sec3PlanetRotateVal').innerText = this.value + '°'; document.getElementById('sec3PlanetRotateCode').innerText = this.value;" data-mark="sec3PlanetRotateCode, sec3LineX2Code, sec3LineY2Code">
-                </div>
-              </div>
-            </div>
-
-            <!-- Line Tab -->
-            <div class="tab-content" id="sec3LineTab">
-              <div class="playground-sliders">
-                <div class="control-group">
-                  <label><span>Start X</span> <span id="sec3LineX1Val">150</span></label>
-                  <input type="range" min="0" max="1000" step="10" value="150" autocomplete="off" id="sec3LineX1Input"
-                    oninput="document.getElementById('sec3Line').setAttribute('x1', this.value); document.getElementById('sec3LineX1Val').innerText = this.value; document.getElementById('sec3LineX1Code').innerText = this.value;" data-mark="sec3LineX1Code">
-                </div>
-                <div class="control-group">
-                  <label><span>Start Y</span> <span id="sec3LineY1Val">520</span></label>
-                  <input type="range" min="0" max="600" step="10" value="520" autocomplete="off" id="sec3LineY1Input"
-                    oninput="document.getElementById('sec3Line').setAttribute('y1', this.value); document.getElementById('sec3LineY1Val').innerText = this.value; document.getElementById('sec3LineY1Code').innerText = this.value;" data-mark="sec3LineY1Code">
+                  <label><span>Mapping Mode</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="sec3Aim(this)">ref</button>
+                    <button class="toggle-btn active" id="sec3ModeLocalBtn" onclick="sec3Aim(this)">toLocal()</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -373,56 +351,44 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
             </pxl-layer>
 
-            <!-- Transformed Layer With the Planet -->
-            <pxl-layer id="sec3Layer" x="400" y="300" rotate="0">
-              <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
-              <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
-              <pxl-circle x="0" y="0" r="5" fill="#a78bfa"></pxl-circle>
-              <pxl-text x="-15" y="15" baseline="top" text="Layer Center" size="27" fill="#a78bfa" font="monospace" align="right"></pxl-text>
-
-              <pxl-circle id="sec3Planet" x="200" y="0" dx="150" rotate="0" r="40" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
-
-              <!-- Planet center (step 400) and offset (steps 600 / 700) -->
-              <pxl-line x1="ref.sec3Planet.x" y1="ref.sec3Planet.y" x2="ref.sec3Planet.tx" y2="ref.sec3Planet.ty" stroke="#ea580c" strokewidth="2" linedash="[5, 5]"></pxl-line>
-              <pxl-circle x="ref.sec3Planet.x" y="ref.sec3Planet.y" r="5" fill="#fb923c"></pxl-circle>
-              <pxl-text x="ref.sec3Planet.x" y="ref.sec3Planet.y - 15" baseline="bottom" text="Planet Center" size="27" fill="#fb923c" font="monospace"></pxl-text>
-              <pxl-circle x="ref.sec3Planet.tx" y="ref.sec3Planet.ty" r="5" fill="#c2410c"></pxl-circle>
-              <pxl-text x="ref.sec3Planet.tx + 55" y="ref.sec3Planet.ty" text="Planet" size="27" fill="#c2410c" font="monospace" align="start"></pxl-text>
+            <!-- Layer 1 With the Target -->
+            <pxl-layer id="sec3Layer1" x="150" y="150">
+              <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#fed7aa" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#fed7aa" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-circle x="0" y="0" r="5" fill="#fdba74"></pxl-circle>
+              <pxl-text x="15" y="-15" baseline="bottom" text="Layer 1 Center" size="27" fill="#fdba74" font="monospace" align="start"></pxl-text>
+              <!-- Target center to the layer's axes (center helpers, step 300) -->
+              <pxl-line x1="ref.sec3Target.x" y1="ref.sec3Target.y" x2="ref.sec3Target.x" y2="0" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="ref.sec3Target.x" y1="ref.sec3Target.y" x2="0" y2="ref.sec3Target.y" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-circle id="sec3Target" x="100" y="100" dx="200" rotate="0" r="40" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+              <!-- Target center (step 400) and offset (steps 600 / 700) -->
+              <pxl-line x1="ref.sec3Target.x" y1="ref.sec3Target.y" x2="ref.sec3Target.tx" y2="ref.sec3Target.ty" stroke="#ea580c" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-circle x="ref.sec3Target.x" y="ref.sec3Target.y" r="5" fill="#fb923c"></pxl-circle>
+              <pxl-text x="ref.sec3Target.x" y="ref.sec3Target.y + 38" baseline="top" text="Target Center" size="27" fill="#fb923c" font="monospace" align="center"></pxl-text>
+              <pxl-circle x="ref.sec3Target.tx" y="ref.sec3Target.ty" r="5" fill="#c2410c"></pxl-circle>
+              <pxl-text x="ref.sec3Target.tx" y="ref.sec3Target.ty - 55" baseline="bottom" text="Target Offset" size="27" fill="#c2410c" font="monospace" align="center"></pxl-text>
             </pxl-layer>
 
-            <!-- Readers in an Untransformed Layer -->
+            <!-- Layer 2 With the Crosshair -->
+            <pxl-layer id="sec3Layer2" x="650" y="450">
+              <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#bfdbfe" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#bfdbfe" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-circle x="0" y="0" r="5" fill="#93c5fd"></pxl-circle>
+              <pxl-text x="15" y="-15" baseline="bottom" text="Layer 2 Center" size="27" fill="#93c5fd" font="monospace" align="start"></pxl-text>
+              <!-- Crosshair center to the layer's axes (center helpers, step 300) -->
+              <pxl-line x1="ref.sec3Crosshair.x" y1="ref.sec3Crosshair.y" x2="ref.sec3Crosshair.x" y2="0" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="ref.sec3Crosshair.x" y1="ref.sec3Crosshair.y" x2="0" y2="ref.sec3Crosshair.y" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-group id="sec3Crosshair" x="toLocal(ref.sec3Target, 'tx')" y="toLocal(ref.sec3Target, 'ty')">
+                <pxl-circle r="20" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+                <pxl-line x1="-30" x2="30" stroke="#3b82f6" strokewidth="4"></pxl-line>
+                <pxl-line y1="-30" y2="30" stroke="#3b82f6" strokewidth="4"></pxl-line>
+              </pxl-group>
+            </pxl-layer>
+
+            <!-- Readout: the crosshair's own x and y, in blue 500 like the crosshair -->
             <pxl-layer>
-              <!-- Readout: the planet center's part of the end point (total - layer - offset) -->
-              <pxl-var id="sec3VarCenterX" value="Math.round(toLocal(ref.sec3Planet, 'tx')) - Math.round(toLocal(ref.sec3Layer, 'x')) - Math.round(toLocal(ref.sec3Planet, 'dx'))"></pxl-var>
-              <pxl-var id="sec3VarCenterY" value="Math.round(toLocal(ref.sec3Planet, 'ty')) - Math.round(toLocal(ref.sec3Layer, 'y')) - Math.round(toLocal(ref.sec3Planet, 'dy'))"></pxl-var>
-
-              <!-- Orbit ring around the center (Blue Scheme) -->
-              <pxl-circle id="sec3Ring" x="toLocal(ref.sec3Planet, 'x')" y="toLocal(ref.sec3Planet, 'y')" r="ref.sec3Planet.dx" stroke="#3b82f6" strokewidth="4"></pxl-circle>
-
-              <!-- Line to the drawn planet (Green Scheme) -->
-              <pxl-line id="sec3Line" x1="150" y1="520" x2="toLocal(ref.sec3Planet, 'tx')" y2="toLocal(ref.sec3Planet, 'ty')" stroke="#22c55e" strokewidth="4"></pxl-line>
-              <pxl-circle x="ref.sec3Line.x1" y="ref.sec3Line.y1" r="5" fill="#4ade80"></pxl-circle>
-              <pxl-text x="ref.sec3Line.x1" y="ref.sec3Line.y1 + 15" baseline="top" text="Start Point" size="27" fill="#4ade80" font="monospace"></pxl-text>
-              <pxl-circle x="ref.sec3Line.x2" y="ref.sec3Line.y2" r="5" fill="#4ade80"></pxl-circle>
-
-              <!-- Readout: mapped end point = layer (violet 400) + planet center (orange 400) + offset (orange 700, like the "Planet" label), in the line's space -->
-              <pxl-text x="410" y="490" baseline="bottom" size="27" font="monospace" fill="#64748b" text="In the Line's Space:" align="start"></pxl-text>
-              <pxl-text x="410" y="530" baseline="bottom" size="27" font="monospace" fill="#64748b" text="Mapped x2:" align="start"></pxl-text>
-              <pxl-text x="655" y="530" baseline="bottom" size="27" font="monospace" fill="#22c55e" align="right" text="${Math.round(toLocal(ref.sec3Planet, 'tx'))}"></pxl-text>
-              <pxl-text x="672" y="530" baseline="bottom" size="27" font="monospace" fill="#64748b" text="=" align="start"></pxl-text>
-              <pxl-text x="760" y="530" baseline="bottom" size="27" font="monospace" fill="#a78bfa" align="right" text="${Math.round(toLocal(ref.sec3Layer, 'x'))}"></pxl-text>
-              <pxl-text x="777" y="530" baseline="bottom" size="27" font="monospace" fill="#64748b" text="${ref.sec3VarCenterX.value < 0 ? '-' : '+'}" align="start"></pxl-text>
-              <pxl-text x="865" y="530" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${Math.abs(ref.sec3VarCenterX.value)}"></pxl-text>
-              <pxl-text x="882" y="530" baseline="bottom" size="27" font="monospace" fill="#64748b" text="${Math.round(toLocal(ref.sec3Planet, 'dx')) < 0 ? '-' : '+'}" align="start"></pxl-text>
-              <pxl-text x="970" y="530" baseline="bottom" size="27" font="monospace" fill="#c2410c" align="right" text="${Math.abs(Math.round(toLocal(ref.sec3Planet, 'dx')))}"></pxl-text>
-              <pxl-text x="410" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" text="Mapped y2:" align="start"></pxl-text>
-              <pxl-text x="655" y="570" baseline="bottom" size="27" font="monospace" fill="#22c55e" align="right" text="${Math.round(toLocal(ref.sec3Planet, 'ty'))}"></pxl-text>
-              <pxl-text x="672" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" text="=" align="start"></pxl-text>
-              <pxl-text x="760" y="570" baseline="bottom" size="27" font="monospace" fill="#a78bfa" align="right" text="${Math.round(toLocal(ref.sec3Layer, 'y'))}"></pxl-text>
-              <pxl-text x="777" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" text="${ref.sec3VarCenterY.value < 0 ? '-' : '+'}" align="start"></pxl-text>
-              <pxl-text x="865" y="570" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${Math.abs(ref.sec3VarCenterY.value)}"></pxl-text>
-              <pxl-text x="882" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" text="${Math.round(toLocal(ref.sec3Planet, 'dy')) < 0 ? '-' : '+'}" align="start"></pxl-text>
-              <pxl-text x="970" y="570" baseline="bottom" size="27" font="monospace" fill="#c2410c" align="right" text="${Math.abs(Math.round(toLocal(ref.sec3Planet, 'dy')))}"></pxl-text>
+              <pxl-text x="690" y="70" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair x: ${Math.round(ref.sec3Crosshair.x)}"></pxl-text>
+              <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${Math.round(ref.sec3Crosshair.y)}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -432,25 +398,37 @@
         <!-- SECTION 4: ROTATION                                               -->
         <!-- ================================================================= -->
         <h2>4. Rotation</h2>
-        <p>A shape's rotation (<code>rotate</code>) turns it inside its parent. When the parent layer and group are rotated as well, the rotations add up: the pointer below points in the direction of both angles plus its own. <code>ref.pointer.rotate</code> still returns only the pointer's own value.</p>
-        <p><code>toLocal(ref.pointer, 'rotate')</code> returns the pointer's total rotation in degrees, seen from the reading shape's space. The needle uses it as its own <code>rotate</code>, so it points the same way as the pointer, although it sits in another layer.</p>
+        <p>A shape's rotation (<code>rotate</code>) turns it inside its parent. When the parent group and layer are rotated as well, the rotations add up: the pointer below has <code>rotate="40"</code>, its group 30 and its layer 20, so it is drawn at 90 degrees. The needle and the crosshair sit in another layer and copy the pointer's rotation. The crosshair turns around the pointer's center and aims at its tip. Its position is always mapped, as in section 1; Mapping Mode changes only the rotation:</p>
+        <ul>
+          <li><strong>Plain Reference:</strong> <code>ref.pointer.rotate</code> returns only the pointer's own 40. The needle points in another direction, and the crosshair misses the tip.</li>
+          <li><strong>Mapped Reference:</strong> <code>toLocal(ref.pointer, 'rotate')</code> returns the total rotation in degrees, seen from the reading shape's space: 90. The needle points the same way as the pointer, and the crosshair hits the tip.</li>
+        </ul>
+        <p>The mapped rotation is always between &minus;180 and 180. A total of 195 is returned as &minus;165, which is the same direction.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;pxl-layer x="<mark id="sec4LayerXCode">250</mark>" y="<mark id="sec4LayerYCode">300</mark>" rotate="<mark id="sec4LayerRotateCode">0</mark>"&gt;
-    &lt;pxl-group x="<mark id="sec4GroupXCode">150</mark>" y="<mark id="sec4GroupYCode">-100</mark>" rotate="<mark id="sec4GroupRotateCode">0</mark>"&gt;
-      &lt;!-- Left: Pointer, in a group in a rotated layer --&gt;
-      &lt;pxl-line id="pointer" x2="100" stroke="#f97316" strokewidth="4" arrowend="auto"
-        x="<mark id="sec4PointerXCode">100</mark>" y="<mark id="sec4PointerYCode">50</mark>" rotate="<mark id="sec4PointerRotateCode">90</mark>"&gt;
+  &lt;pxl-layer x="<mark id="sec4LayerXCode">250</mark>" y="<mark id="sec4LayerYCode">250</mark>" rotate="<mark id="sec4LayerRotateCode">20</mark>"&gt;
+    &lt;pxl-group x="<mark id="sec4GroupXCode">150</mark>" y="<mark id="sec4GroupYCode">-100</mark>" rotate="<mark id="sec4GroupRotateCode">30</mark>"&gt;
+      &lt;!-- Pointer, in a rotated group in a rotated layer --&gt;
+      &lt;pxl-line id="pointer" x2="150" stroke="#f97316" strokewidth="4" arrowend="auto"
+        x="<mark id="sec4PointerXCode">130</mark>" y="<mark id="sec4PointerYCode">0</mark>" rotate="<mark id="sec4PointerRotateCode">40</mark>"&gt;
       &lt;/pxl-line&gt;
     &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 
   &lt;pxl-layer&gt;
-    &lt;!-- Right: Needle, copies the rotation --&gt;
+    &lt;!-- Needle, copies only the rotation --&gt;
     &lt;pxl-line x="850" y="150" x1="-50" x2="50" stroke="#3b82f6" strokewidth="4" arrowend="auto"
-      rotate="<mark id="sec4NeedleRotateCode" class="highlight-reactive">toLocal(ref.pointer, 'rotate')</mark>"&gt;
+      rotate="<mark id="sec4NeedleRotateCode">toLocal(ref.pointer, 'rotate')</mark>"&gt;
     &lt;/pxl-line&gt;
+
+    &lt;!-- Crosshair, turns around the pointer's center at a distance of 150 --&gt;
+    &lt;pxl-group x="toLocal(ref.pointer, 'x')" y="toLocal(ref.pointer, 'y')" dx="150"
+      rotate="<mark id="sec4CrosshairRotateCode">toLocal(ref.pointer, 'rotate')</mark>"&gt;
+      &lt;pxl-circle r="20" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-line x1="-30" x2="30" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-line y1="-30" y2="30" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
+    &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -462,6 +440,7 @@
                 <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4LayerTab')">Layer</button>
                 <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec4GroupTab')">Group</button>
                 <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec4PointerTab')">Pointer</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec4CrosshairTab')">Crosshair</button>
               </div>
             </div>
 
@@ -474,14 +453,14 @@
                     oninput="document.getElementById('sec4Layer').setAttribute('x', this.value); document.getElementById('sec4LayerXVal').innerText = this.value; document.getElementById('sec4LayerXCode').innerText = this.value;" data-mark="sec4LayerXCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Center Y</span> <span id="sec4LayerYVal">300</span></label>
-                  <input type="range" min="0" max="600" step="10" value="300" autocomplete="off" id="sec4LayerYInput"
+                  <label><span>Center Y</span> <span id="sec4LayerYVal">250</span></label>
+                  <input type="range" min="0" max="600" step="10" value="250" autocomplete="off" id="sec4LayerYInput"
                     oninput="document.getElementById('sec4Layer').setAttribute('y', this.value); document.getElementById('sec4LayerYVal').innerText = this.value; document.getElementById('sec4LayerYCode').innerText = this.value;" data-mark="sec4LayerYCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec4LayerRotateVal">0°</span></label>
-                  <input type="range" min="-180" max="180" step="5" value="0" autocomplete="off" id="sec4LayerRotateInput"
-                    oninput="document.getElementById('sec4Layer').setAttribute('rotate', this.value); document.getElementById('sec4LayerRotateVal').innerText = this.value + '°'; document.getElementById('sec4LayerRotateCode').innerText = this.value;" data-mark="sec4LayerRotateCode, sec4NeedleRotateCode">
+                  <label><span>Rotation</span> <span id="sec4LayerRotateVal">20°</span></label>
+                  <input type="range" min="-180" max="180" step="5" value="20" autocomplete="off" id="sec4LayerRotateInput"
+                    oninput="document.getElementById('sec4Layer').setAttribute('rotate', this.value); document.getElementById('sec4LayerRotateVal').innerText = this.value + '°'; document.getElementById('sec4LayerRotateCode').innerText = this.value;" data-mark="sec4LayerRotateCode">
                 </div>
               </div>
             </div>
@@ -500,9 +479,9 @@
                     oninput="document.getElementById('sec4Group').setAttribute('y', this.value); document.getElementById('sec4GroupYVal').innerText = this.value; document.getElementById('sec4GroupYCode').innerText = this.value;" data-mark="sec4GroupYCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec4GroupRotateVal">0°</span></label>
-                  <input type="range" min="-180" max="180" step="5" value="0" autocomplete="off" id="sec4GroupRotateInput"
-                    oninput="document.getElementById('sec4Group').setAttribute('rotate', this.value); document.getElementById('sec4GroupRotateVal').innerText = this.value + '°'; document.getElementById('sec4GroupRotateCode').innerText = this.value;" data-mark="sec4GroupRotateCode, sec4NeedleRotateCode">
+                  <label><span>Rotation</span> <span id="sec4GroupRotateVal">30°</span></label>
+                  <input type="range" min="-180" max="180" step="5" value="30" autocomplete="off" id="sec4GroupRotateInput"
+                    oninput="document.getElementById('sec4Group').setAttribute('rotate', this.value); document.getElementById('sec4GroupRotateVal').innerText = this.value + '°'; document.getElementById('sec4GroupRotateCode').innerText = this.value;" data-mark="sec4GroupRotateCode">
                 </div>
               </div>
             </div>
@@ -511,19 +490,32 @@
             <div class="tab-content" id="sec4PointerTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Center X</span> <span id="sec4PointerXVal">100</span></label>
-                  <input type="range" min="-300" max="300" step="10" value="100" autocomplete="off" id="sec4PointerXInput"
+                  <label><span>Center X</span> <span id="sec4PointerXVal">130</span></label>
+                  <input type="range" min="-300" max="300" step="10" value="130" autocomplete="off" id="sec4PointerXInput"
                     oninput="document.getElementById('sec4Pointer').setAttribute('x', this.value); document.getElementById('sec4PointerXVal').innerText = this.value; document.getElementById('sec4PointerXCode').innerText = this.value;" data-mark="sec4PointerXCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Center Y</span> <span id="sec4PointerYVal">50</span></label>
-                  <input type="range" min="-200" max="200" step="10" value="50" autocomplete="off" id="sec4PointerYInput"
+                  <label><span>Center Y</span> <span id="sec4PointerYVal">0</span></label>
+                  <input type="range" min="-200" max="200" step="10" value="0" autocomplete="off" id="sec4PointerYInput"
                     oninput="document.getElementById('sec4Pointer').setAttribute('y', this.value); document.getElementById('sec4PointerYVal').innerText = this.value; document.getElementById('sec4PointerYCode').innerText = this.value;" data-mark="sec4PointerYCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Rotation</span> <span id="sec4PointerRotateVal">90°</span></label>
-                  <input type="range" min="-180" max="180" step="5" value="90" autocomplete="off" id="sec4PointerRotateInput"
-                    oninput="document.getElementById('sec4Pointer').setAttribute('rotate', this.value); document.getElementById('sec4PointerRotateVal').innerText = this.value + '°'; document.getElementById('sec4PointerRotateCode').innerText = this.value;" data-mark="sec4PointerRotateCode, sec4NeedleRotateCode">
+                  <label><span>Rotation</span> <span id="sec4PointerRotateVal">40°</span></label>
+                  <input type="range" min="-180" max="180" step="5" value="40" autocomplete="off" id="sec4PointerRotateInput"
+                    oninput="document.getElementById('sec4Pointer').setAttribute('rotate', this.value); document.getElementById('sec4PointerRotateVal').innerText = this.value + '°'; document.getElementById('sec4PointerRotateCode').innerText = this.value;" data-mark="sec4PointerRotateCode">
+                </div>
+              </div>
+            </div>
+
+            <!-- Crosshair Tab -->
+            <div class="tab-content" id="sec4CrosshairTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Mapping Mode <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec4Needle').setAttribute('rotate', 'ref.sec4Pointer.rotate'); document.getElementById('sec4Crosshair').setAttribute('rotate', 'ref.sec4Pointer.rotate'); document.getElementById('sec4Sum').setAttribute('hidden', 'true'); pxlDocs.updateToggle(this, null, 'sec4NeedleRotateCode', 'ref.pointer.rotate'); pxlDocs.updateToggle(this, null, 'sec4CrosshairRotateCode', 'ref.pointer.rotate');">ref</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec4Needle').setAttribute('rotate', 'toLocal(ref.sec4Pointer, \'rotate\')'); document.getElementById('sec4Crosshair').setAttribute('rotate', 'toLocal(ref.sec4Pointer, \'rotate\')'); document.getElementById('sec4Sum').setAttribute('hidden', 'false'); pxlDocs.updateToggle(this, null, 'sec4NeedleRotateCode', 'toLocal(ref.pointer, \'rotate\')'); pxlDocs.updateToggle(this, null, 'sec4CrosshairRotateCode', 'toLocal(ref.pointer, \'rotate\')');">toLocal()</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -536,46 +528,55 @@
             </pxl-layer>
 
             <!-- Rotated Layer With the Group and the Pointer -->
-            <pxl-layer id="sec4Layer" x="250" y="300" rotate="0">
+            <pxl-layer id="sec4Layer" x="250" y="250" rotate="20">
               <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
               <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
-              <pxl-circle x="0" y="0" r="5" fill="#a78bfa"></pxl-circle>
-              <pxl-text x="-15" y="-15" baseline="bottom" text="Layer Center" size="27" fill="#a78bfa" font="monospace" align="right"></pxl-text>
+              <pxl-circle id="sec4LayerCenter" x="0" y="0" r="5" fill="#a78bfa"></pxl-circle>
 
               <!-- Layer center to group center (center helper 300) and the group center (300, two-layer colors) -->
               <pxl-line x2="ref.sec4Group.x" y2="ref.sec4Group.y" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
               <pxl-circle x="ref.sec4Group.x" y="ref.sec4Group.y" r="5" fill="#fdba74"></pxl-circle>
 
-              <pxl-group id="sec4Group" x="150" y="-100" rotate="0">
-                <pxl-text x="0" y="-15" baseline="bottom" text="Group Center" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-group id="sec4Group" x="150" y="-100" rotate="30">
                 <pxl-line x2="ref.sec4Pointer.x" y2="ref.sec4Pointer.y" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+                <pxl-line id="sec4Pointer" x="130" y="0" x2="150" rotate="40" stroke="#f97316" strokewidth="4" arrowend="auto"></pxl-line>
                 <pxl-circle x="ref.sec4Pointer.x" y="ref.sec4Pointer.y" r="5" fill="#fb923c"></pxl-circle>
-
-                <pxl-line id="sec4Pointer" x="100" y="50" x2="100" rotate="90" stroke="#f97316" strokewidth="4" arrowend="auto"></pxl-line>
-                <!-- Label past the arrow's tip, across the arrow: turned 90° less than the pointer, so the offset dy runs along the arrow -->
-                <pxl-text x="ref.sec4Pointer.x" y="ref.sec4Pointer.y" dy="ref.sec4Pointer.x2 + 15" rotate="ref.sec4Pointer.rotate - 90" baseline="top" text="Pointer" size="27" fill="#fb923c" font="monospace"></pxl-text>
               </pxl-group>
             </pxl-layer>
 
-            <!-- Needle in an Untransformed Layer (Blue Scheme) -->
+            <!-- Untransformed Layer With the Needle and the Crosshair (Blue Scheme) -->
             <pxl-layer>
-              <!-- Dial (center helper, step 300) -->
-              <pxl-circle x="850" y="150" r="100" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <!-- Labels of the rotated layer, mapped so that they stay upright -->
+              <pxl-text x="toLocal(ref.sec4LayerCenter, 'x') - 15" y="toLocal(ref.sec4LayerCenter, 'y') - 15" baseline="bottom" text="Layer Center" size="27" fill="#a78bfa" font="monospace" align="right"></pxl-text>
+              <pxl-text x="toLocal(ref.sec4Group, 'x')" y="toLocal(ref.sec4Group, 'y') - 15" baseline="bottom" text="Group Center" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="toLocal(ref.sec4Pointer, 'x') - 20" y="toLocal(ref.sec4Pointer, 'y') + 15" text="Pointer" size="27" fill="#fb923c" font="monospace" align="right"></pxl-text>
+
+              <!-- Needle on its dial (center helper, step 300) -->
+              <pxl-circle x="850" y="150" r="70" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-circle>
               <pxl-line id="sec4Needle" x="850" y="150" x1="-50" x2="50" rotate="toLocal(ref.sec4Pointer, 'rotate')" stroke="#3b82f6" strokewidth="4" arrowend="auto"></pxl-line>
               <pxl-circle x="850" y="150" r="5" fill="#60a5fa"></pxl-circle>
-              <pxl-text x="850" y="35" baseline="bottom" text="Needle" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="850" y="65" baseline="bottom" text="Needle" size="27" fill="#60a5fa" font="monospace"></pxl-text>
 
-              <!-- Readout: total rotation = layer (violet 400) + group (orange 300) + pointer (orange 400); total in blue 500 like the needle.
+              <!-- Crosshair with its offset line (step 600) -->
+              <pxl-line x1="ref.sec4Crosshair.x" y1="ref.sec4Crosshair.y" x2="ref.sec4Crosshair.tx" y2="ref.sec4Crosshair.ty" stroke="#2563eb" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-group id="sec4Crosshair" x="toLocal(ref.sec4Pointer, 'x')" y="toLocal(ref.sec4Pointer, 'y')" dx="150" rotate="toLocal(ref.sec4Pointer, 'rotate')">
+                <pxl-circle r="20" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+                <pxl-line x1="-30" x2="30" stroke="#3b82f6" strokewidth="4"></pxl-line>
+                <pxl-line y1="-30" y2="30" stroke="#3b82f6" strokewidth="4"></pxl-line>
+              </pxl-group>
+
+              <!-- Readout, toLocal(): total = layer (violet 400) + group (orange 300) + pointer (orange 400); ref: the pointer's value only (sec4Sum hidden).
                    The raw sum, not toLocal's value: toLocal wraps to -180..180, so 300 would show as -60 next to 120 + 90 + 90. -->
-              <pxl-text x="375" y="530" baseline="bottom" size="27" font="monospace" fill="#64748b" text="In the Needle's Space:" align="start"></pxl-text>
-              <pxl-text x="375" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" text="Mapped rotate:" align="start"></pxl-text>
-              <pxl-text x="680" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="right" text="${ref.sec4Layer.rotate + ref.sec4Group.rotate + ref.sec4Pointer.rotate}"></pxl-text>
-              <pxl-text x="697" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" text="=" align="start"></pxl-text>
-              <pxl-text x="780" y="570" baseline="bottom" size="27" font="monospace" fill="#a78bfa" align="right" text="${ref.sec4Layer.rotate}"></pxl-text>
-              <pxl-text x="797" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" text="${ref.sec4Group.rotate < 0 ? '-' : '+'}" align="start"></pxl-text>
-              <pxl-text x="875" y="570" baseline="bottom" size="27" font="monospace" fill="#fdba74" align="right" text="${Math.abs(ref.sec4Group.rotate)}"></pxl-text>
-              <pxl-text x="892" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" text="${ref.sec4Pointer.rotate < 0 ? '-' : '+'}" align="start"></pxl-text>
-              <pxl-text x="970" y="570" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${Math.abs(ref.sec4Pointer.rotate)}"></pxl-text>
+              <pxl-text x="375" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec4Sum.hidden ? 'Plain rotate:' : 'Total rotate:'}"></pxl-text>
+              <pxl-text x="680" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="right" text="${ref.sec4Sum.hidden ? ref.sec4Pointer.rotate : ref.sec4Layer.rotate + ref.sec4Group.rotate + ref.sec4Pointer.rotate}"></pxl-text>
+              <pxl-text x="697" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="="></pxl-text>
+              <pxl-text x="ref.sec4Sum.hidden ? 780 : 970" y="570" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${ref.sec4Sum.hidden ? ref.sec4Pointer.rotate : Math.abs(ref.sec4Pointer.rotate)}"></pxl-text>
+              <pxl-group id="sec4Sum" hidden="false">
+                <pxl-text x="780" y="570" baseline="bottom" size="27" font="monospace" fill="#a78bfa" align="right" text="${ref.sec4Layer.rotate}"></pxl-text>
+                <pxl-text x="797" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec4Group.rotate < 0 ? '-' : '+'}"></pxl-text>
+                <pxl-text x="875" y="570" baseline="bottom" size="27" font="monospace" fill="#fdba74" align="right" text="${Math.abs(ref.sec4Group.rotate)}"></pxl-text>
+                <pxl-text x="892" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec4Pointer.rotate < 0 ? '-' : '+'}"></pxl-text>
+              </pxl-group>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -803,5 +804,22 @@
   <!-- Prism Syntax Highlighting -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
+
+  <script>
+    // Section 3: the crosshair's x and y depend on two toggles, the point (Center or Total Position) and the mapping mode
+    function sec3Aim(btn) {
+      pxlDocs.updateToggle(btn);
+      const isTotal = document.getElementById('sec3PointTotalBtn').classList.contains('active');
+      const isMapped = document.getElementById('sec3ModeLocalBtn').classList.contains('active');
+      ['x', 'y'].forEach(axis => {
+        const name = isTotal ? 't' + axis : axis;
+        const expression = id => isMapped ? `toLocal(ref.${id}, '${name}')` : `ref.${id}.${name}`;
+        document.getElementById('sec3Crosshair').setAttribute(axis, expression('sec3Target'));
+        const codeId = 'sec3Crosshair' + axis.toUpperCase() + 'Code';
+        document.getElementById(codeId).innerText = expression('target');
+        pxlDocs.flashMark(codeId);
+      });
+    }
+  </script>
 </body>
 </html>
