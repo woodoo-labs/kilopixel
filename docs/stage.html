@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stage | Kilopixel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/docs.css">
+
+  <!-- Prism Syntax Highlighting -->
+  <link href="https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-ghcolors.min.css" rel="stylesheet" />
+
+  <!-- Import our custom layout elements and interactive framework -->
+  <script src="js/layout.js"></script>
+  <script src="js/docs.js"></script>
+  <!-- Kilopixel Engine -->
+  <script src="js/pxl.min.js"></script>
+</head>
+<body>
+
+  <!-- Centralized Header -->
+  <docs-header></docs-header>
+
+  <div class="layout-container">
+
+    <!-- Centralized Sidebar -->
+    <docs-sidebar></docs-sidebar>
+
+    <!-- Main Content Area -->
+    <main class="docs-content">
+      <div class="docs-inner">
+        <h1>Stage</h1>
+        <p class="lead">The stage (<code>&lt;pxl-stage&gt;</code>) is the root element of every scene: a box on the page that holds the layers. It sets the coordinate system, 1000 wide at any size, runs the frames, and reports the pointer's position and its own performance.</p>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 1: WIDTH 1000                                             -->
+        <!-- ================================================================= -->
+        <h2>1. Width 1000</h2>
+        <p><strong>Kilopixel has no units.</strong> Every stage is 1000 wide, whatever its size on the page, and every position and size is a plain number in this width. Divided by 10, a number is a percentage of the stage's current width: <code>x="500"</code> is always the middle, a radius (<code>r</code>) of 200 is 20 % of the width, and a <code>strokewidth</code> of 10 is 1 %. Write the numbers without units: <code>x="500"</code>, not <code>x="500px"</code>. When the stage gets smaller, the whole drawing shrinks with it, lines and text included, and every number stays the same.</p>
+        <p>A stage is as wide as its parent element. Set a width on its parent, and the stage fills it, or set one on the stage itself. Its height follows from its <code>ratio</code>. Only the stage's size on the page has a unit: its CSS width, in pixels or any other CSS unit. In the demo below, the slider sets this CSS width, and the numbers inside the stage stay the same.</p>
+
+        <!-- Declarative HTML markup above stage: one snippet per CSS Width On mode, the other one hidden -->
+        <pre id="sec1ParentSnippet"><code class="language-html">&lt;style&gt;
+  .card { width: <mark id="sec1ParentWidthCode">800px</mark>; }
+&lt;/style&gt;
+
+&lt;!-- Parent, with a CSS width --&gt;
+&lt;div class="card"&gt;
+  &lt;pxl-stage ratio="5 / 3"&gt;
+    &lt;pxl-layer&gt;
+      &lt;!-- Circle, radius 20 % of the width --&gt;
+      &lt;pxl-circle x="500" y="320" r="200" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+&lt;/div&gt;</code></pre>
+        <pre id="sec1StageSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
+  pxl-stage { width: <mark id="sec1StageWidthCode">800px</mark>; }
+&lt;/style&gt;
+
+&lt;!-- Stage, with a CSS width --&gt;
+&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Circle, radius 20 % of the width --&gt;
+    &lt;pxl-circle x="500" y="320" r="200" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1StageTab')">Stage</button>
+              </div>
+            </div>
+
+            <!-- Stage Tab -->
+            <div class="tab-content active" id="sec1StageTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>CSS Width <span class="indicator-dot"></span></span> <span id="sec1StageWidthVal">800px</span></label>
+                  <input type="range" min="100" max="800" step="10" value="800" autocomplete="off" id="sec1StageWidthInput"
+                    oninput="sec1SetWidth(this.value)" data-mark="sec1ParentWidthCode, sec1StageWidthCode">
+                </div>
+                <div class="control-group">
+                  <label><span>CSS Width On</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="sec1SetWidthOn(this, 'parent')">Parent</button>
+                    <button class="toggle-btn" onclick="sec1SetWidthOn(this, 'stage')">Stage</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 1 Stage in its parent: the slider sets the CSS width of one of them (CSS Width On); max-width keeps both
+               inside the column on small screens -->
+          <div id="sec1Parent" style="width: 800px; max-width: 100%; margin: 0 auto;">
+            <pxl-stage id="sec1Stage" ratio="5 / 3" class="demo-stage" style="max-width: 100%; margin: 0 auto;">
+              <!-- Var1: the stage's CSS width in pixels, written by sec1SetWidth() -->
+              <pxl-var id="sec1Var1" value="800"></pxl-var>
+
+              <pxl-layer>
+                <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+                <!-- Stage width (Sky Scheme) -->
+                <pxl-line x1="0" y1="50" x2="1000" y2="50" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
+                <pxl-text x="500" y="65" baseline="top" text="width = 1000 (at any CSS width)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
+
+                <!-- Radius helper (Orange 300) -->
+                <pxl-line x1="500" y1="320" x2="700" y2="320" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+                <pxl-text x="720" y="320" align="start" text="r = 200 (20 %)" size="27" fill="#fdba74" font="monospace"></pxl-text>
+
+                <!-- Circle (Orange Scheme), outline only -->
+                <pxl-circle x="500" y="320" r="200" stroke="#f97316" strokewidth="4"></pxl-circle>
+
+                <!-- Center dot and label -->
+                <pxl-circle x="500" y="320" r="6" fill="#fb923c"></pxl-circle>
+                <pxl-text x="500" y="340" baseline="top" text="x = 500" size="27" fill="#fdba74" font="monospace"></pxl-text>
+
+                <!-- CSS width (Sky 300): the same width, measured in pixels on the page -->
+                <pxl-line x1="0" y1="545" x2="1000" y2="545" stroke="#7dd3fc" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
+                <pxl-text x="500" y="560" baseline="top" text="CSS width = ${ref.sec1Var1.value}px" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
+              </pxl-layer>
+            </pxl-stage>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Prism Syntax Highlighting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
+
+  <script>
+    // Section 1: the slider sets the CSS width of the parent or of the stage (CSS Width On); the other one goes back to its
+    // default. On a narrow screen max-width keeps both inside the column, so the readout and the snippets show the
+    // width the element really has.
+    let sec1WidthOn = 'parent';
+
+    function sec1SetWidth(value) {
+      const parent = document.getElementById('sec1Parent');
+      const stage = document.getElementById('sec1Stage');
+      const target = sec1WidthOn === 'parent' ? parent : stage;
+      (target === parent ? stage : parent).style.width = '';
+      target.style.width = value + 'px';
+      const pixels = Math.round(stage.getBoundingClientRect().width);
+      document.getElementById('sec1Var1').setAttribute('value', pixels);
+      const width = Math.round(target.getBoundingClientRect().width) + 'px';
+      document.getElementById('sec1StageWidthVal').innerText = width;
+      document.getElementById('sec1ParentWidthCode').innerText = width;
+      document.getElementById('sec1StageWidthCode').innerText = width;
+    }
+
+    function sec1SetWidthOn(btn, on) {
+      pxlDocs.updateToggle(btn);
+      sec1WidthOn = on;
+      document.getElementById('sec1ParentSnippet').style.display = on === 'parent' ? '' : 'none';
+      document.getElementById('sec1StageSnippet').style.display = on === 'stage' ? '' : 'none';
+      sec1SetWidth(document.getElementById('sec1StageWidthInput').value);
+      pxlDocs.flashMark(on === 'parent' ? 'sec1ParentWidthCode' : 'sec1StageWidthCode');
+    }
+
+    sec1SetWidth(document.getElementById('sec1StageWidthInput').value);
+  </script>
+</body>
+</html>

@@ -59,7 +59,7 @@ class DocsSidebar extends HTMLElement {
         <div class="sidebar-section">
           <div class="sidebar-title">Canvas &amp; Containers</div>
           <ul>
-            <li><span class="sidebar-soon" title="Coming soon">Stage</span></li>
+            <li><a href="stage.html" class="${currentPath === 'stage.html' ? 'active' : ''}">Stage</a></li>
             <li><span class="sidebar-soon" title="Coming soon">Layer</span></li>
             <li><span class="sidebar-soon" title="Coming soon">Group</span></li>
           </ul>
