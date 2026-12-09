@@ -37,7 +37,7 @@
         <!-- SECTION 1: WIDTH 1000                                             -->
         <!-- ================================================================= -->
         <h2>1. Width 1000</h2>
-        <p><strong>Kilopixel has no units.</strong> Every stage is 1000 wide, whatever its size on the page, and every position and size is a plain number in this width. Divided by 10, a number is a percentage of the stage's current width: <code>x="500"</code> is always the middle, a radius (<code>r</code>) of 200 is 20 % of the width, and a <code>strokewidth</code> of 10 is 1 %. Write the numbers without units: <code>x="500"</code>, not <code>x="500px"</code>. When the stage gets smaller, the whole drawing shrinks with it, lines and text included, and every number stays the same.</p>
+        <p><strong>Kilopixel has no units.</strong> Every stage is 1000 wide, whatever its size on the page, and every position and size is a plain number in this width. Divided by 10, a number is a percentage of the stage's current width: <code>x="500"</code> is always the middle, a radius (<code>r</code>) of 150 is 15 % of the width, and a <code>strokewidth</code> of 10 is 1 %. Write the numbers without units: <code>x="500"</code>, not <code>x="500px"</code>. When the stage gets smaller, the whole drawing shrinks with it, lines and text included, and every number stays the same.</p>
         <p>A stage is as wide as its parent element. Set a width on its parent, and the stage fills it, or set one on the stage itself. Its height follows from its <code>ratio</code>. Only the stage's size on the page has a unit: its CSS width, in pixels or any other CSS unit. In the demo below, the slider sets this CSS width, and the numbers inside the stage stay the same.</p>
 
         <!-- Declarative HTML markup above stage: one snippet per CSS Width On mode, the other one hidden -->
@@ -49,8 +49,8 @@
 &lt;div class="card"&gt;
   &lt;pxl-stage ratio="5 / 3"&gt;
     &lt;pxl-layer&gt;
-      &lt;!-- Circle, radius 20 % of the width --&gt;
-      &lt;pxl-circle x="500" y="320" r="200" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+      &lt;!-- Circle, radius 15 % of the width --&gt;
+      &lt;pxl-circle x="500" y="400" r="150" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
 &lt;/div&gt;</code></pre>
@@ -61,8 +61,8 @@
 &lt;!-- Stage, with a CSS width --&gt;
 &lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Circle, radius 20 % of the width --&gt;
-    &lt;pxl-circle x="500" y="320" r="200" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+    &lt;!-- Circle, radius 15 % of the width --&gt;
+    &lt;pxl-circle x="500" y="400" r="150" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -104,24 +104,24 @@
               <pxl-layer>
                 <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-                <!-- Stage width (Sky Scheme) -->
-                <pxl-line x1="0" y1="50" x2="1000" y2="50" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
-                <pxl-text x="500" y="65" baseline="top" text="width = 1000 (at any CSS width)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
+                <!-- CSS width (Sky 300): the width on the page, in pixels -->
+                <pxl-line x1="0" y1="100" x2="1000" y2="100" stroke="#7dd3fc" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
+                <pxl-text x="500" y="85" baseline="bottom" text="CSS width = ${ref.sec1Var1.value}px" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
+
+                <!-- Stage width (Sky Scheme): the same width, always 1000 -->
+                <pxl-line x1="0" y1="200" x2="1000" y2="200" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
+                <pxl-text x="500" y="185" baseline="bottom" text="Stage width = 1000 (at any CSS width)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
 
                 <!-- Radius helper (Orange 300) -->
-                <pxl-line x1="500" y1="320" x2="700" y2="320" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
-                <pxl-text x="720" y="320" align="start" text="r = 200 (20 %)" size="27" fill="#fdba74" font="monospace"></pxl-text>
+                <pxl-line x1="500" y1="400" x2="650" y2="400" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+                <pxl-text x="665" y="400" align="start" text="r = 150 (15 %)" size="27" fill="#fdba74" font="monospace"></pxl-text>
 
                 <!-- Circle (Orange Scheme), outline only -->
-                <pxl-circle x="500" y="320" r="200" stroke="#f97316" strokewidth="4"></pxl-circle>
+                <pxl-circle x="500" y="400" r="150" stroke="#f97316" strokewidth="4"></pxl-circle>
 
                 <!-- Center dot and label -->
-                <pxl-circle x="500" y="320" r="6" fill="#fb923c"></pxl-circle>
-                <pxl-text x="500" y="340" baseline="top" text="x = 500" size="27" fill="#fdba74" font="monospace"></pxl-text>
-
-                <!-- CSS width (Sky 300): the same width, measured in pixels on the page -->
-                <pxl-line x1="0" y1="545" x2="1000" y2="545" stroke="#7dd3fc" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
-                <pxl-text x="500" y="560" baseline="top" text="CSS width = ${ref.sec1Var1.value}px" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
+                <pxl-circle x="500" y="400" r="6" fill="#fb923c"></pxl-circle>
+                <pxl-text x="500" y="415" baseline="top" text="x = 500" size="27" fill="#fdba74" font="monospace"></pxl-text>
               </pxl-layer>
             </pxl-stage>
           </div>
