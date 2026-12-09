@@ -586,39 +586,35 @@
         <!-- SECTION 5: ZOOM                                                   -->
         <!-- ================================================================= -->
         <h2>5. Zoom</h2>
-        <p>A shape's uniform scale (<code>zoom</code>) resizes it inside its parent. When the layer is zoomed as well, the factors multiply: the planet below is drawn 2 × 1.2 = 2.4 times its size. The two rings sit in another layer and should surround the planet, 15 units larger than its radius. Only one of them fits:</p>
+        <p>A shape's uniform scale (<code>zoom</code>) resizes it inside its parent. When the parent layer is zoomed as well, the factors multiply: the target below has <code>zoom="1.2"</code> and its layer 2, so it is drawn 2 × 1.2 = 2.4 times its size. The crosshair sits in another layer and copies the target's zoom, so that its lines end exactly at the target's edge. Its position is always mapped, as in section 1; Mapping Mode changes only the zoom:</p>
         <ul>
-          <li><strong>Grey Ring:</strong> <code>ref.planet.zoom</code> returns only the planet's own value, 1.2. The zoom of the layer is missing, so the ring has the wrong size.</li>
-          <li><strong>Blue Ring:</strong> <code>toLocal(ref.planet, 'zoom')</code> returns the planet's total zoom, seen from the ring's space: 2.4. The ring fits at any zoom.</li>
+          <li><strong>Plain Reference:</strong> <code>ref.target.zoom</code> returns only the target's own 1.2. The zoom of the layer is missing, so the crosshair has the wrong size: here it is too small.</li>
+          <li><strong>Mapped Reference:</strong> <code>toLocal(ref.target, 'zoom')</code> returns the total zoom, seen from the crosshair's space: 2.4. The crosshair fits the target at any zoom.</li>
         </ul>
-        <p>With a layer zoom of 1, both rings are the same. Zoomed groups between the layer and the planet are included in the total as well.</p>
+        <p>With a layer zoom of 1, both values are the same. Zoomed groups between the layer and the target are included in the total as well.</p>
 
         <div class="callout-info">
           <p class="callout-title">Stretched Shapes</p>
-          <p class="callout-body">When something along the way is stretched (<code>scalex</code> and <code>scaley</code> differ), a single zoom can't describe the size. <code>'zoom'</code> then returns the average factor, and <code>toLocal(ref.planet, 'scalex')</code> and <code>toLocal(ref.planet, 'scaley')</code> return the width and height factors.</p>
+          <p class="callout-body">When something along the way is stretched (<code>scalex</code> and <code>scaley</code> differ), a single zoom can't describe the size. <code>'zoom'</code> then returns the average factor, and <code>toLocal(ref.target, 'scalex')</code> and <code>toLocal(ref.target, 'scaley')</code> return the width and height factors.</p>
         </div>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;pxl-layer x="300" y="300" zoom="<mark id="sec5LayerZoomCode">2</mark>"&gt;
-    &lt;!-- Planet, in a zoomed layer --&gt;
-    &lt;pxl-circle id="planet" fill="#ffedd566" stroke="#f97316" strokewidth="4"
-      x="150" r="50" zoom="<mark id="sec5PlanetZoomCode">1.2</mark>"&gt;
+  &lt;!-- Layer 1, zoomed, holds the target --&gt;
+  &lt;pxl-layer x="300" y="250" zoom="<mark id="sec5LayerZoomCode">2</mark>"&gt;
+    &lt;pxl-circle id="target" x="150" r="40" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      zoom="<mark id="sec5TargetZoomCode">1.2</mark>"&gt;
     &lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 
+  &lt;!-- Layer 2, holds the crosshair --&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Grey ring, reads the planet's own zoom --&gt;
-    &lt;pxl-circle stroke="#94a3b8" strokewidth="4" linedash="[10, 8]"
-      x="<mark id="sec5GreyXCode" class="highlight-reactive">toLocal(ref.planet, 'x')</mark>" y="toLocal(ref.planet, 'y')"
-      r="<mark id="sec5GreyRCode" class="highlight-reactive">ref.planet.r * ref.planet.zoom + 15</mark>"&gt;
-    &lt;/pxl-circle&gt;
-
-    &lt;!-- Blue ring, maps the planet's total zoom --&gt;
-    &lt;pxl-circle stroke="#3b82f6" strokewidth="4"
-      x="<mark id="sec5BlueXCode" class="highlight-reactive">toLocal(ref.planet, 'x')</mark>" y="toLocal(ref.planet, 'y')"
-      r="<mark id="sec5BlueRCode" class="highlight-reactive">ref.planet.r * toLocal(ref.planet, 'zoom') + 15</mark>"&gt;
-    &lt;/pxl-circle&gt;
+    &lt;pxl-group x="toLocal(ref.target, 'x')" y="toLocal(ref.target, 'y')"
+      zoom="<mark id="sec5CrosshairZoomCode">toLocal(ref.target, 'zoom')</mark>"&gt;
+      &lt;pxl-circle r="20" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-line x1="-40" x2="40" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-line y1="-40" y2="40" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
+    &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -627,22 +623,36 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5ZoomTab')">Zoom</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5TargetTab')">Target</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec5CrosshairTab')">Crosshair</button>
               </div>
             </div>
 
-            <!-- Zoom Tab -->
-            <div class="tab-content active" id="sec5ZoomTab">
+            <!-- Target Tab -->
+            <div class="tab-content active" id="sec5TargetTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Layer Zoom <span class="indicator-dot"></span></span> <span id="sec5LayerZoomVal">2</span></label>
-                  <input type="range" min="0.5" max="2" step="0.1" value="2" autocomplete="off" id="sec5LayerZoomInput"
-                    oninput="document.getElementById('sec5Layer').setAttribute('zoom', this.value); document.getElementById('sec5LayerZoomVal').innerText = this.value; document.getElementById('sec5LayerZoomCode').innerText = this.value;" data-mark="sec5LayerZoomCode, sec5GreyXCode, sec5BlueXCode, sec5BlueRCode">
+                  <label><span>Layer Zoom</span> <span id="sec5LayerZoomVal">2</span></label>
+                  <input type="range" min="0.6" max="2.5" step="0.1" value="2" autocomplete="off" id="sec5LayerZoomInput"
+                    oninput="document.getElementById('sec5Layer').setAttribute('zoom', this.value); document.getElementById('sec5LayerZoomVal').innerText = this.value; document.getElementById('sec5LayerZoomCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Planet Zoom <span class="indicator-dot"></span></span> <span id="sec5PlanetZoomVal">1.2</span></label>
-                  <input type="range" min="0.5" max="1.5" step="0.1" value="1.2" autocomplete="off" id="sec5PlanetZoomInput"
-                    oninput="document.getElementById('sec5Planet').setAttribute('zoom', this.value); document.getElementById('sec5PlanetZoomVal').innerText = this.value; document.getElementById('sec5PlanetZoomCode').innerText = this.value;" data-mark="sec5PlanetZoomCode, sec5GreyRCode, sec5BlueRCode">
+                  <label><span>Target Zoom</span> <span id="sec5TargetZoomVal">1.2</span></label>
+                  <input type="range" min="0.5" max="1.5" step="0.1" value="1.2" autocomplete="off" id="sec5TargetZoomInput"
+                    oninput="document.getElementById('sec5Target').setAttribute('zoom', this.value); document.getElementById('sec5TargetZoomVal').innerText = this.value; document.getElementById('sec5TargetZoomCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Crosshair Tab -->
+            <div class="tab-content" id="sec5CrosshairTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Mapping Mode <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec5Crosshair').setAttribute('zoom', 'ref.sec5Target.zoom'); document.getElementById('sec5Product').setAttribute('hidden', 'true'); pxlDocs.updateToggle(this, null, 'sec5CrosshairZoomCode', 'ref.target.zoom');">ref</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5Crosshair').setAttribute('zoom', 'toLocal(ref.sec5Target, \'zoom\')'); document.getElementById('sec5Product').setAttribute('hidden', 'false'); pxlDocs.updateToggle(this, null, 'sec5CrosshairZoomCode', 'toLocal(ref.target, \'zoom\')');">toLocal()</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -654,26 +664,37 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
             </pxl-layer>
 
-            <!-- Zoomed Layer With the Planet -->
-            <!-- Helper lines and the dot undo the zoom of their layer, so they keep their size -->
-            <pxl-layer id="sec5Layer" x="300" y="300" zoom="2">
-              <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#cbd5e1" strokewidth="2 / ref.sec5Layer.zoom" linedash="[5, 5]"></pxl-line>
-              <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#cbd5e1" strokewidth="2 / ref.sec5Layer.zoom" linedash="[5, 5]"></pxl-line>
-              <pxl-circle x="0" y="0" r="5 / ref.sec5Layer.zoom" fill="#a78bfa"></pxl-circle>
-              <pxl-circle id="sec5Planet" x="150" r="50" zoom="1.2" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+            <!-- Axes and center of the zoomed layer, drawn in a layer without zoom so that they keep their size -->
+            <pxl-layer x="300" y="250">
+              <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-circle x="0" y="0" r="5" fill="#a78bfa"></pxl-circle>
+              <pxl-text x="-15" y="-15" baseline="bottom" text="Layer Center" size="27" fill="#a78bfa" font="monospace" align="right"></pxl-text>
             </pxl-layer>
 
-            <!-- Rings in an Untransformed Layer: Grey (Own Zoom) and Blue (Total Zoom) -->
+            <!-- Zoomed Layer With the Target -->
+            <pxl-layer id="sec5Layer" x="300" y="250" zoom="2">
+              <pxl-circle id="sec5Target" x="150" r="40" zoom="1.2" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+            </pxl-layer>
+
+            <!-- Untransformed Layer With the Crosshair -->
             <pxl-layer>
-              <pxl-circle id="sec5Grey" x="toLocal(ref.sec5Planet, 'x')" y="toLocal(ref.sec5Planet, 'y')" r="ref.sec5Planet.r * ref.sec5Planet.zoom + 15" stroke="#94a3b8" strokewidth="4" linedash="[10, 8]"></pxl-circle>
-              <pxl-circle id="sec5Blue" x="toLocal(ref.sec5Planet, 'x')" y="toLocal(ref.sec5Planet, 'y')" r="ref.sec5Planet.r * toLocal(ref.sec5Planet, 'zoom') + 15" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+              <pxl-group id="sec5Crosshair" x="toLocal(ref.sec5Target, 'x')" y="toLocal(ref.sec5Target, 'y')" zoom="toLocal(ref.sec5Target, 'zoom')">
+                <pxl-circle r="20" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+                <pxl-line x1="-40" x2="40" stroke="#3b82f6" strokewidth="4"></pxl-line>
+                <pxl-line y1="-40" y2="40" stroke="#3b82f6" strokewidth="4"></pxl-line>
+              </pxl-group>
+              <pxl-text x="ref.sec5Crosshair.x" y="ref.sec5Crosshair.y + 42 * Math.max(ref.sec5Crosshair.zoom, toLocal(ref.sec5Target, 'zoom')) + 15" baseline="top" text="Target" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
-              <pxl-text x="285" y="285" baseline="bottom" text="Layer Center" size="27" fill="#a78bfa" font="monospace" align="right"></pxl-text>
-              <pxl-text x="ref.sec5Blue.x" y="ref.sec5Blue.y - Math.max(ref.sec5Grey.r, ref.sec5Blue.r) - 15" baseline="bottom" text="Planet" size="27" fill="#fb923c" font="monospace"></pxl-text>
-
-              <!-- Readout: both values in the color of their ring -->
-              <pxl-text x="480" y="530" baseline="bottom" size="27" font="monospace" fill="#94a3b8" align="start" text="ref.planet.zoom:             ${ref.sec5Planet.zoom}"></pxl-text>
-              <pxl-text x="480" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="toLocal(ref.planet, 'zoom'): ${Math.round(toLocal(ref.sec5Planet, 'zoom') * 100) / 100}"></pxl-text>
+              <!-- Readout, toLocal(): total = layer (violet 400) × target (orange 400); ref: the target's value only (sec5Product hidden) -->
+              <pxl-text x="375" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec5Product.hidden ? 'Plain zoom:' : 'Total zoom:'}"></pxl-text>
+              <pxl-text x="680" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="right" text="${Math.round(ref.sec5Crosshair.zoom * 100) / 100}"></pxl-text>
+              <pxl-text x="697" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="="></pxl-text>
+              <pxl-text x="ref.sec5Product.hidden ? 780 : 875" y="570" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${ref.sec5Target.zoom}"></pxl-text>
+              <pxl-group id="sec5Product" hidden="false">
+                <pxl-text x="780" y="570" baseline="bottom" size="27" font="monospace" fill="#a78bfa" align="right" text="${ref.sec5Layer.zoom}"></pxl-text>
+                <pxl-text x="797" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="×"></pxl-text>
+              </pxl-group>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -683,14 +704,18 @@
         <!-- SECTION 6: COPYING A WHOLE FRAME                                  -->
         <!-- ================================================================= -->
         <h2>6. Copying a Whole Frame</h2>
-        <p>Rotation and zoom are enough as long as nothing along the way is stretched, skewed or mirrored. Below, a card is turned inside a stretched layer. This makes it lean, although no element sets a skew. A selection frame in another layer should surround the card exactly. The demo shows the same card four times, and each frame copies more values with <code>toLocal()</code>:</p>
+        <p>Rotation and zoom are enough as long as nothing along the way is stretched, skewed or mirrored. Below, the target is turned by 30 degrees inside a layer with <code>scalex="1.6"</code>. This makes it lean, although no element sets a skew. The crosshair sits in another layer and should fit the target exactly: its lines end at the target's edges. Its position is always mapped, as in section 1; Mapping Mode changes the other four values:</p>
         <ul>
-          <li><strong>Center:</strong> <code>'x'</code> and <code>'y'</code> place the frame on the card, as in section 1.</li>
-          <li><strong>Rotation:</strong> <code>'rotate'</code> turns the frame, so its top edge runs in the same direction as the card's.</li>
-          <li><strong>Width and Height:</strong> <code>'scalex'</code> and <code>'scaley'</code> stretch the frame to the card's size.</li>
-          <li><strong>Lean:</strong> <code>'skewx'</code> tilts the sides of the frame. Now it fits.</li>
+          <li><strong>Plain Reference:</strong> <code>ref.target.rotate</code> returns 30, and the other values are the target's own defaults: no skew and a scale of 1. The stretched layer is missing, so the crosshair has the wrong direction and shape.</li>
+          <li><strong>Mapped Reference:</strong> <code>toLocal()</code> returns the values of the target as it is drawn. The crosshair fits, however the layer is stretched and the target is turned.</li>
         </ul>
-        <p>These six values describe every frame. The frame's own <code>zoom</code> stays free: <code>zoom="1.2"</code> draws it 1.2 times as large as the card. The code shows the last of the four.</p>
+        <p>Each of the four values does one part of the work:</p>
+        <ul>
+          <li><strong>Rotation:</strong> <code>'rotate'</code> turns the crosshair, so its long line runs in the same direction as the target's long edges.</li>
+          <li><strong>Width and Height:</strong> <code>'scalex'</code> and <code>'scaley'</code> stretch the crosshair to the target's size.</li>
+          <li><strong>Lean:</strong> <code>'skewx'</code> tilts the short line, so it runs in the same direction as the target's short edges.</li>
+        </ul>
+        <p>Together with <code>'x'</code> and <code>'y'</code>, these values describe every frame. The crosshair's own <code>zoom</code> stays free: <code>zoom="1.2"</code> would draw it 1.2 times as large, for example as a selection frame around the target.</p>
 
         <div class="callout-info">
           <p class="callout-title">Zoom Multiplies the Scale</p>
@@ -698,26 +723,28 @@
         </div>
 
         <div class="callout-info">
-          <p class="callout-title">Cards With an Offset</p>
-          <p class="callout-body">If the card has an offset (<code>dx</code>, <code>dy</code>), map <code>'tx'</code> and <code>'ty'</code> instead of <code>'x'</code> and <code>'y'</code>. The frame then sits on the drawn card and needs no offset of its own.</p>
+          <p class="callout-title">Targets With an Offset</p>
+          <p class="callout-body">If the target has an offset (<code>dx</code>, <code>dy</code>), map <code>'tx'</code> and <code>'ty'</code> instead of <code>'x'</code> and <code>'y'</code>. The crosshair then sits on the drawn target and needs no offset of its own.</p>
         </div>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;pxl-layer x="750" y="440" scalex="<mark id="sec6LayerScalexCode">1.6</mark>"&gt;
-    &lt;!-- Bottom Right: Card, in a stretched layer --&gt;
-    &lt;pxl-rect id="card" fill="#ffedd566" stroke="#f97316" strokewidth="4"
-      w="120" h="80" rotate="<mark id="sec6CardRotateCode">30</mark>"&gt;
+  &lt;!-- Layer 1, stretched, holds the target --&gt;
+  &lt;pxl-layer x="300" y="250" scalex="<mark id="sec6LayerScalexCode">1.6</mark>"&gt;
+    &lt;pxl-rect id="target" x="150" w="160" h="100" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      rotate="<mark id="sec6TargetRotateCode">30</mark>"&gt;
     &lt;/pxl-rect&gt;
   &lt;/pxl-layer&gt;
 
+  &lt;!-- Layer 2, holds the crosshair --&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Bottom Right: Frame, copies all six values --&gt;
-    &lt;pxl-rect w="120" h="80" zoom="1.2" stroke="#3b82f6" strokewidth="4"
-      x="toLocal(ref.card, 'x')" y="toLocal(ref.card, 'y')"
-      rotate="<mark id="sec6FrameRotateCode" class="highlight-reactive">toLocal(ref.card, 'rotate')</mark>" skewx="<mark id="sec6FrameSkewxCode" class="highlight-reactive">toLocal(ref.card, 'skewx')</mark>"
-      scalex="<mark id="sec6FrameScalexCode" class="highlight-reactive">toLocal(ref.card, 'scalex')</mark>" scaley="<mark id="sec6FrameScaleyCode" class="highlight-reactive">toLocal(ref.card, 'scaley')</mark>"&gt;
-    &lt;/pxl-rect&gt;
+    &lt;pxl-group x="toLocal(ref.target, 'x')" y="toLocal(ref.target, 'y')"
+      rotate="<mark id="sec6CrosshairRotateCode">toLocal(ref.target, 'rotate')</mark>" skewx="<mark id="sec6CrosshairSkewxCode">toLocal(ref.target, 'skewx')</mark>"
+      scalex="<mark id="sec6CrosshairScalexCode">toLocal(ref.target, 'scalex')</mark>" scaley="<mark id="sec6CrosshairScaleyCode">toLocal(ref.target, 'scaley')</mark>"&gt;
+      &lt;pxl-rect w="80" h="50" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-line x1="-80" x2="80" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-line y1="-50" y2="50" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-line&gt;
+    &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -726,22 +753,36 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6TransformTab')">Transform</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6TargetTab')">Target</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec6CrosshairTab')">Crosshair</button>
               </div>
             </div>
 
-            <!-- Transform Tab -->
-            <div class="tab-content active" id="sec6TransformTab">
+            <!-- Target Tab -->
+            <div class="tab-content active" id="sec6TargetTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Layer Scale X <span class="indicator-dot"></span></span> <span id="sec6LayerScalexVal">1.6</span></label>
-                  <input type="range" min="0.5" max="1.8" step="0.1" value="1.6" autocomplete="off" id="sec6LayerScalexInput"
-                    oninput="document.getElementById('sec6Layer4').setAttribute('scalex', this.value); document.getElementById('sec6LayerScalexVal').innerText = this.value; document.getElementById('sec6LayerScalexCode').innerText = this.value;" data-mark="sec6LayerScalexCode, sec6FrameRotateCode, sec6FrameSkewxCode, sec6FrameScalexCode, sec6FrameScaleyCode">
+                  <label><span>Layer Scale X</span> <span id="sec6LayerScalexVal">1.6</span></label>
+                  <input type="range" min="0.5" max="2" step="0.1" value="1.6" autocomplete="off" id="sec6LayerScalexInput"
+                    oninput="document.getElementById('sec6Layer').setAttribute('scalex', this.value); document.getElementById('sec6LayerScalexVal').innerText = this.value; document.getElementById('sec6LayerScalexCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Card Rotation <span class="indicator-dot"></span></span> <span id="sec6CardRotateVal">30°</span></label>
-                  <input type="range" min="-180" max="180" step="5" value="30" autocomplete="off" id="sec6CardRotateInput"
-                    oninput="document.getElementById('sec6Card4').setAttribute('rotate', this.value); document.getElementById('sec6CardRotateVal').innerText = this.value + '°'; document.getElementById('sec6CardRotateCode').innerText = this.value;" data-mark="sec6CardRotateCode, sec6FrameRotateCode, sec6FrameSkewxCode, sec6FrameScalexCode, sec6FrameScaleyCode">
+                  <label><span>Target Rotation</span> <span id="sec6TargetRotateVal">30°</span></label>
+                  <input type="range" min="-180" max="180" step="5" value="30" autocomplete="off" id="sec6TargetRotateInput"
+                    oninput="document.getElementById('sec6Target').setAttribute('rotate', this.value); document.getElementById('sec6TargetRotateVal').innerText = this.value + '°'; document.getElementById('sec6TargetRotateCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Crosshair Tab -->
+            <div class="tab-content" id="sec6CrosshairTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Mapping Mode <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="sec6Map(this, false)">ref</button>
+                    <button class="toggle-btn active" onclick="sec6Map(this, true)">toLocal()</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -753,44 +794,35 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
             </pxl-layer>
 
-            <!-- Four Stretched Layers With the Same Card -->
-            <!-- The controls change the card at the bottom right, the other three follow it -->
-            <pxl-layer id="sec6Layer4" x="750" y="440" scalex="1.6">
-              <pxl-rect id="sec6Card4" w="120" h="80" rotate="30" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
-            </pxl-layer>
-            <pxl-layer id="sec6Layer1" x="250" y="170" scalex="ref.sec6Layer4.scalex">
-              <pxl-rect id="sec6Card1" w="120" h="80" rotate="ref.sec6Card4.rotate" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
-            </pxl-layer>
-            <pxl-layer id="sec6Layer2" x="750" y="170" scalex="ref.sec6Layer4.scalex">
-              <pxl-rect id="sec6Card2" w="120" h="80" rotate="ref.sec6Card4.rotate" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
-            </pxl-layer>
-            <pxl-layer id="sec6Layer3" x="250" y="440" scalex="ref.sec6Layer4.scalex">
-              <pxl-rect id="sec6Card3" w="120" h="80" rotate="ref.sec6Card4.rotate" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
+            <!-- Axes and center of the stretched layer, drawn in a layer without scale so that they keep their shape -->
+            <pxl-layer x="300" y="250">
+              <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-circle x="0" y="0" r="5" fill="#a78bfa"></pxl-circle>
+              <pxl-text x="-15" y="-15" baseline="bottom" text="Layer Center" size="27" fill="#a78bfa" font="monospace" align="right"></pxl-text>
             </pxl-layer>
 
-            <!-- Frames in an Untransformed Layer (Blue Scheme) -->
+            <!-- Stretched Layer With the Target -->
+            <pxl-layer id="sec6Layer" x="300" y="250" scalex="1.6">
+              <pxl-rect id="sec6Target" x="150" w="160" h="100" rotate="30" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
+            </pxl-layer>
+
+            <!-- Untransformed Layer With the Crosshair -->
             <pxl-layer>
-              <pxl-text x="500" y="30" text="Copied With toLocal()" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-group id="sec6Crosshair" x="toLocal(ref.sec6Target, 'x')" y="toLocal(ref.sec6Target, 'y')"
+                rotate="toLocal(ref.sec6Target, 'rotate')" skewx="toLocal(ref.sec6Target, 'skewx')" scalex="toLocal(ref.sec6Target, 'scalex')" scaley="toLocal(ref.sec6Target, 'scaley')">
+                <pxl-rect w="80" h="50" stroke="#3b82f6" strokewidth="4"></pxl-rect>
+                <pxl-line x1="-80" x2="80" stroke="#3b82f6" strokewidth="4"></pxl-line>
+                <pxl-line y1="-50" y2="50" stroke="#3b82f6" strokewidth="4"></pxl-line>
+              </pxl-group>
+              <!-- Label below the lowest corner of the turned target -->
+              <pxl-text x="ref.sec6Crosshair.x" y="ref.sec6Crosshair.y + 80 * Math.abs(Math.sin(ref.sec6Target.rotate * Math.PI / 180)) + 50 * Math.abs(Math.cos(ref.sec6Target.rotate * Math.PI / 180)) + 15" baseline="top" text="Target" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
-              <!-- Top Left: Center Only -->
-              <pxl-rect id="sec6Frame1" w="120" h="80" zoom="1.2" stroke="#3b82f6" strokewidth="4"
-                x="toLocal(ref.sec6Card1, 'x')" y="toLocal(ref.sec6Card1, 'y')"></pxl-rect>
-              <pxl-text x="250" y="300" text="'x', 'y'" size="27" fill="#60a5fa" font="monospace"></pxl-text>
-
-              <!-- Top Right: Rotation Added -->
-              <pxl-rect id="sec6Frame2" w="120" h="80" zoom="1.2" stroke="#3b82f6" strokewidth="4"
-                x="toLocal(ref.sec6Card2, 'x')" y="toLocal(ref.sec6Card2, 'y')" rotate="toLocal(ref.sec6Card2, 'rotate')"></pxl-rect>
-              <pxl-text x="750" y="300" text="+ 'rotate'" size="27" fill="#60a5fa" font="monospace"></pxl-text>
-
-              <!-- Bottom Left: Width and Height Added -->
-              <pxl-rect id="sec6Frame3" w="120" h="80" zoom="1.2" stroke="#3b82f6" strokewidth="4"
-                x="toLocal(ref.sec6Card3, 'x')" y="toLocal(ref.sec6Card3, 'y')" rotate="toLocal(ref.sec6Card3, 'rotate')" scalex="toLocal(ref.sec6Card3, 'scalex')" scaley="toLocal(ref.sec6Card3, 'scaley')"></pxl-rect>
-              <pxl-text x="250" y="570" text="+ 'scalex', 'scaley'" size="27" fill="#60a5fa" font="monospace"></pxl-text>
-
-              <!-- Bottom Right: Lean Added -->
-              <pxl-rect id="sec6Frame4" w="120" h="80" zoom="1.2" stroke="#3b82f6" strokewidth="4"
-                x="toLocal(ref.sec6Card4, 'x')" y="toLocal(ref.sec6Card4, 'y')" rotate="toLocal(ref.sec6Card4, 'rotate')" skewx="toLocal(ref.sec6Card4, 'skewx')" scalex="toLocal(ref.sec6Card4, 'scalex')" scaley="toLocal(ref.sec6Card4, 'scaley')"></pxl-rect>
-              <pxl-text x="750" y="570" text="+ 'skewx'" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+              <!-- Readout: the crosshair's own values, in blue 500 like the crosshair -->
+              <pxl-text x="640" y="450" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair rotate: ${Math.round(ref.sec6Crosshair.rotate)}"></pxl-text>
+              <pxl-text x="640" y="490" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair skewx: ${Math.round(ref.sec6Crosshair.skewx)}"></pxl-text>
+              <pxl-text x="640" y="530" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair scalex: ${Math.round(ref.sec6Crosshair.scalex * 100) / 100}"></pxl-text>
+              <pxl-text x="640" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair scaley: ${Math.round(ref.sec6Crosshair.scaley * 100) / 100}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -816,6 +848,18 @@
         const expression = id => isMapped ? `toLocal(ref.${id}, '${name}')` : `ref.${id}.${name}`;
         document.getElementById('sec3Crosshair').setAttribute(axis, expression('sec3Target'));
         const codeId = 'sec3Crosshair' + axis.toUpperCase() + 'Code';
+        document.getElementById(codeId).innerText = expression('target');
+        pxlDocs.flashMark(codeId);
+      });
+    }
+
+    // Section 6: the mapping mode sets four of the crosshair's values at once
+    function sec6Map(btn, isMapped) {
+      pxlDocs.updateToggle(btn);
+      ['rotate', 'skewx', 'scalex', 'scaley'].forEach(name => {
+        const expression = id => isMapped ? `toLocal(ref.${id}, '${name}')` : `ref.${id}.${name}`;
+        document.getElementById('sec6Crosshair').setAttribute(name, expression('sec6Target'));
+        const codeId = 'sec6Crosshair' + name[0].toUpperCase() + name.slice(1) + 'Code';
         document.getElementById(codeId).innerText = expression('target');
         pxlDocs.flashMark(codeId);
       });
