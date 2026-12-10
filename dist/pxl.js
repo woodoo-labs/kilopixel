@@ -785,7 +785,7 @@ pxl.rewriteExpression = function(str, isHandler = false) {
 
 // Gives each motion call (src/motion.js) its number: spring( → pxl.spring(0, . The number finds the state of the call
 // on the element, also when a condition skips other calls. parts come from pxl.splitStringLiterals(); returns whether
-// there are any. A method of that name (ref.a.follow() is left alone.
+// there are any. A method of that name (ref.a.follow()) is left alone.
 pxl.numberMotionCalls = function(parts) {
   let count = 0;
   for (let i = 0; i < parts.length; i += 2) {
@@ -3764,7 +3764,6 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     // Runtime state written by the interaction engine, read as ref.<id>.isHovered: values, but not attributes
     this.values.isHovered = false;
     this.values.isPressed = false;
-
 
     // Reused by getBoundingBox() every frame
     this.boundingBox = { left: 0, right: 0, top: 0, bottom: 0 };

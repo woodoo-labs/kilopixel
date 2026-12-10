@@ -3,7 +3,7 @@
 - **Status**: 🟡 **Proposed** (2026-11-16, direction and head behavior chosen with the prototype; D1–D5 open)
 - **Date**: 2026-11-16
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (its D9, "insets longer than the path", is replaced by §3.2), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero, `sweep="sin(t) * 90"`), `design/ideas/2026-10-15_arrowcap_arrowjoin_plan.md` (arrowhead look), `design/done/2026-11-15_testing_plan.md` §15 (where this was found), TODO "Arrowheads Docs Page" (`docs/arrows.html`, "Rules & Edge Cases")
-- **Target Implementation**: `src/graphics.js` (`pxl.arcEndRadians`), `src/elements/shapes/circle.js`, `src/elements/shapes/ellipse.js`, `src/elements/shape.js` (`resolveArrow`), `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
+- **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `pxl.ArcShape`: `drawArc()`, `aimArcArrow()`), `src/elements/shape.js` (`resolveArrow`), `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
 - **Prototype**: `design/prototypes/2026-11-16_negative_sweep_arrowheads/index.html` (real `<pxl-circle>` / `<pxl-ellipse>` arcs: today's behavior B and the variants A1 / A2 side by side, animated through zero and at fixed sweeps; `?endOnly` for a single arrowhead; A2 for ellipses by arc length and by `r × |sweep|`). It loads `/dist/pxl.min.js`: column B shows today's behavior only until this plan is built; the engine it was made with is commit `7d12daf` (`git show 7d12daf:dist/pxl.js`)
 
 ---
@@ -47,7 +47,7 @@ For ellipses, A2 measures the **arc length along the curve**. `r × |sweep|` wit
 - In code: the end angle is `start + s · sweep` with `s = anticlockwise ? −1 : 1`, and the arc is drawn in the direction of the sign of `s · sweep` (the `anticlockwise` argument of `ctx.arc()` / `ctx.ellipse()` becomes `s · sweep < 0`). One place for circle and ellipse: `pxl.arcEndRadians()` returns the end and the direction.
 - **`end`** (absolute angle, D1): keeps today's meaning, "from `start` to `end` in the arc's direction" (clockwise unless `anticlockwise`), so `start="0" end="270"` stays three quarters.
 - `|sweep| ≥ 360` stays a full turn (`pxl.isFullTurn`, already on the absolute difference).
-- Arrowheads: `travel` (`circle.js`, `ellipse.js`) follows the drawn direction instead of `anticlockwise` alone, so the heads point along the arc as it is drawn.
+- Arrowheads: `travel` (`ArcShape.drawArc()`, `arc.js`) follows the drawn direction instead of `anticlockwise` alone, so the heads point along the arc as it is drawn.
 
 ### 3.2 Heads Shrink While the Path Is Shorter Than Them
 
@@ -110,16 +110,17 @@ Pages that rely on a negative sweep drawing the long way: none known (to check i
 ## 8. Steps
 
 1. Search docs and examples for negative sweeps and `anticlockwise` (pages whose look changes).
-2. §3.1 direction in `pxl.arcEndRadians()`, `circle.js`, `ellipse.js`; render tests; KILOPIXEL.md and the circle / ellipse docs.
+2. §3.1 direction in `pxl.arcEndRadians()` and `ArcShape.drawArc()` (`arc.js`); render tests; KILOPIXEL.md and the circle / ellipse docs.
 3. §3.2 / §3.3 shrinking in `resolveArrow()` and the four shapes; render and unit tests; measure the ellipse cost against the frame budget (`examples/benchmark.html` or a bench in the prototype folder).
 4. `docs/arrows.html` rules section.
 
 ## Log
 
-- 2026-11-28: circle and ellipse now share `pxl.ArcShape` (`src/elements/shapes/arc.js`): `drawArc()`, `aimArcArrow()` and `parameterOffset()` live there; this plan's references to `circle.js` / `ellipse.js` describe the old split.
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
-- 2026-11-28: `src/graphics.js` is gone (`design/done/2026-11-28_engine_restructure_plan.md` phase 3): transform, compositing and isolation helpers are in `src/compositing.js`, arc angles in `src/elements/shapes/arc.js`, arrow and line dash helpers in `src/elements/shape.js`, the points parser in `src/elements/shapes/polyline.js`; names stay. References to `graphics.js` here describe the old layout.
+- 2026-12-10: file references (Target Implementation, §3.1, §8) updated to `src/elements/shapes/arc.js`.
+- 2026-11-28: circle and ellipse now share `pxl.ArcShape` (`src/elements/shapes/arc.js`): `drawArc()`, `aimArcArrow()` and `parameterOffset()` live there.
+- 2026-11-28: `src/graphics.js` is gone (`design/done/2026-11-28_engine_restructure_plan.md` phase 3): transform, compositing and isolation helpers are in `src/compositing.js`, arc angles in `src/elements/shapes/arc.js`, arrow and line dash helpers in `src/elements/shape.js`, the points parser in `src/elements/shapes/polyline.js`; names stay.
 - 2026-11-22: `design/done/2026-11-20_custom_shapes_plan.md` phase 2 built: the layer scales by the unit once, and the shapes and their helpers (`applyStyle(ctx)`, `applyStrokeState(ctx)`, `createGradient(ctx, value, slot)`, `resolveArrow(rec, value)`, `drawArrows(ctx, a, b)`, `applyTransformState(ctx, values)`) take no `u`; code here with `u` is the old form.
 - 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (2026-11-16, direction and head behavior chosen with the prototype: the sign of `sweep` is the direction, heads shrink while the path is shorter than them, ellipses measure the arc length; D1–D5 open)

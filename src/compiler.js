@@ -151,7 +151,7 @@ pxl.rewriteExpression = function(str, isHandler = false) {
 
 // Gives each motion call (src/motion.js) its number: spring( → pxl.spring(0, . The number finds the state of the call
 // on the element, also when a condition skips other calls. parts come from pxl.splitStringLiterals(); returns whether
-// there are any. A method of that name (ref.a.follow() is left alone.
+// there are any. A method of that name (ref.a.follow()) is left alone.
 pxl.numberMotionCalls = function(parts) {
   let count = 0;
   for (let i = 0; i < parts.length; i += 2) {

@@ -49,7 +49,6 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     this.values.isHovered = false;
     this.values.isPressed = false;
 
-
     // Reused by getBoundingBox() every frame
     this.boundingBox = { left: 0, right: 0, top: 0, bottom: 0 };
 
