@@ -165,7 +165,19 @@
       pxlDocs.flashMark(on === 'parent' ? 'sec1ParentWidthCode' : 'sec1StageWidthCode');
     }
 
-    sec1SetWidth(document.getElementById('sec1StageWidthInput').value);
+    // The slider's max follows the space the demo has (800px, or less on a narrow screen), so its whole track
+    // changes the width. Runs on page load and when the window is resized.
+    function sec1FitSlider() {
+      const slider = document.getElementById('sec1StageWidthInput');
+      const column = document.getElementById('sec1Parent').parentElement;
+      const style = getComputedStyle(column);
+      const space = column.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      slider.max = Math.max(100, Math.min(800, Math.floor(space / 10) * 10));
+      sec1SetWidth(slider.value);
+    }
+
+    sec1FitSlider();
+    window.addEventListener('resize', sec1FitSlider);
   </script>
 </body>
 </html>
