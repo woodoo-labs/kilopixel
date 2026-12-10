@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Thousand Wide: pictures made with Kilopixel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Martian+Mono:wdth,wght@75..112.5,300..600&display=swap">
+  <link rel="stylesheet" href="gallery.css">
+  <script src="../../dist/pxl.min.js"></script>
+</head>
+<body>
+
+  <main class="room" id="room">
+    <header class="sign">A Thousand Wide</header>
+
+    <div class="hang">
+      <figure class="picture" id="picture" aria-labelledby="title">
+        <div class="ruler" id="ruler" aria-hidden="true">
+          <svg viewBox="0 0 1000 10" preserveAspectRatio="none"><path id="ticks"></path></svg>
+          <div class="marker" id="marker"><span></span></div>
+        </div>
+        <div class="canvas" id="canvas"></div>
+      </figure>
+    </div>
+
+    <section class="label" aria-live="polite">
+      <h1 id="title"></h1>
+      <p id="text"></p>
+      <p class="hint" id="hint"></p>
+      <pre class="key"><code id="key"></code></pre>
+      <p class="facts"><span id="facts"></span> <button type="button" class="link" id="openMarkup">Read the markup</button></p>
+    </section>
+
+    <nav class="walk" aria-label="Pictures">
+      <button type="button" id="prev" aria-label="Previous picture"><svg viewBox="0 0 24 24"><path d="M21 12H4M10 5l-7 7 7 7"/></svg></button>
+      <button type="button" id="next" aria-label="Next picture"><svg viewBox="0 0 24 24"><path d="M3 12h17M14 5l7 7-7 7"/></svg></button>
+      <button type="button" id="openIndex">All pictures</button>
+      <span id="count"></span>
+    </nav>
+  </main>
+
+  <section class="index" id="index" hidden aria-label="All pictures">
+    <header class="sign">A Thousand Wide <button type="button" id="closeIndex">Back to the picture</button></header>
+    <div class="salon" id="salon"></div>
+  </section>
+
+  <dialog class="markup" id="markup" aria-label="Markup of this picture">
+    <header><span id="markupSize"></span><button type="button" id="copyMarkup">Copy</button><button type="button" id="closeMarkup">Close</button></header>
+    <pre tabindex="0"><code id="markupCode"></code></pre>
+  </dialog>
+
+  <script src="gallery.js"></script>
+  <script src="pictures/one-kilopixel.js"></script>
+  <script src="pictures/window-seat.js"></script>
+  <script src="pictures/network.js"></script>
+  <script src="pictures/elastic.js"></script>
+  <script src="pictures/daylight.js"></script>
+  <script src="pictures/strings.js"></script>
+  <script src="pictures/departures.js"></script>
+  <script src="pictures/quarter-turns.js"></script>
+  <script src="pictures/luck.js"></script>
+  <script src="pictures/forty-eight-hands.js"></script>
+  <script src="pictures/island.js"></script>
+  <script src="pictures/evenings-data.js"></script>
+  <script src="pictures/evenings.js"></script>
+  <script src="pictures/lava.js"></script>
+  <script>gallery.open();</script>
+</body>
+</html>

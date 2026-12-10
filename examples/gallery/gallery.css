@@ -1,0 +1,116 @@
+/* A Thousand Wide. Every picture is 1000 units wide on every screen: the ruler above it is the one ornament.
+   The wall takes its two colors from the picture that hangs on it (--wall, --ink, set by gallery.js). */
+
+* { margin: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+:root {
+  --wall: #ddd;
+  --ink: #111;
+  --soft: color-mix(in oklab, var(--ink) 74%, var(--wall));
+  --line: color-mix(in oklab, var(--ink) 28%, var(--wall));
+  --edge: clamp(16px, 2.4vw, 40px);
+  --sans: 'Archivo', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Martian Mono', ui-monospace, Consolas, monospace;
+}
+
+html { background: var(--wall); transition: background-color 0.5s; }
+body { color: var(--ink); font: 400 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+
+button {
+  font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 0;
+  min-height: 44px; padding: 0 14px; cursor: pointer; white-space: nowrap;
+}
+button:hover { background: var(--ink); color: var(--wall); border-color: var(--ink); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ---- The room: wall text on the left, the picture on the right ---- */
+
+.room {
+  height: 100dvh; min-height: 520px; padding: var(--edge);
+  display: grid; gap: 0 calc(var(--edge) * 1.25);
+  grid-template: "sign hang" auto "label hang" 1fr "walk hang" auto / minmax(248px, 21vw) minmax(0, 1fr);
+}
+
+.sign { grid-area: sign; font-weight: 640; font-stretch: 125%; font-size: 15px; line-height: 1.2; }
+
+.label { grid-area: label; align-self: end; padding-block: 24px; min-width: 0; }
+.label h1 { font-size: clamp(30px, 3.1vw, 54px); line-height: 0.98; font-weight: 780; font-stretch: 125%; letter-spacing: -0.02em; text-wrap: balance; }
+.label p { margin-top: 14px; max-width: 38ch; text-wrap: pretty; }
+.label .hint { font-weight: 640; }
+.key { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font: 400 12px/1.65 var(--mono); font-stretch: 75%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.label .facts { margin-top: 14px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+
+.walk { grid-area: walk; display: flex; gap: 8px; font-size: 15px; }
+.walk svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 2; }
+#count { align-self: center; margin-left: 6px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.link { min-height: 0; padding: 0; border: 0; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+.link:hover { background: none; color: var(--ink); text-decoration-thickness: 2px; }
+
+.hang { grid-area: hang; container-type: size; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.picture { --ruler: 34px; width: min(100cqw, (100cqh - var(--ruler)) * var(--ratio)); view-transition-name: picture; }
+.canvas { background: var(--wall); }
+.canvas pxl-stage { touch-action: pan-y; -webkit-user-select: none; user-select: none; overflow: hidden; }
+
+/* ---- The ruler: the picture's own units, whatever its size in pixels ---- */
+
+.ruler { position: relative; height: var(--ruler); font: 400 10px/1 var(--mono); font-stretch: 75%; color: var(--soft); }
+.ruler svg { position: absolute; inset: auto 0 4px; width: 100%; height: 9px; display: block; overflow: visible; }
+.ruler path { fill: none; stroke: var(--soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ruler i { position: absolute; bottom: 18px; font-style: normal; transform: translateX(-50%); }
+.ruler i:first-of-type { transform: none; }
+.ruler i:last-of-type { transform: translateX(-100%); }
+.marker { position: absolute; left: 0; bottom: 0; width: 0; height: 100%; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.marker::before { content: ''; position: absolute; left: 0; bottom: 0; width: 2px; height: 17px; margin-left: -1px; background: var(--ink); }
+.marker span { position: absolute; bottom: 15px; left: 0; transform: translateX(-50%); padding: 3px 5px; background: var(--ink); color: var(--wall); }
+.marker.on { opacity: 1; }
+
+/* ---- All pictures: still images, so nothing runs behind or beside the open picture ---- */
+
+.index { padding: var(--edge); }
+.index .sign { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.index .sign button { font-size: 15px; font-weight: 400; font-stretch: 100%; }
+.salon { display: flex; flex-wrap: wrap; gap: 28px 20px; margin-top: 28px; }
+.salon::after { content: ''; flex: 1000 1 0; }
+.salon a { flex: calc(var(--ratio) * 100) 1 calc(var(--ratio) * 210px); max-width: calc(var(--ratio) * 330px); color: inherit; text-decoration: none; font-weight: 640; }
+.salon img { display: block; width: 100%; aspect-ratio: var(--ratio); margin-bottom: 8px; background: var(--line); }
+.salon a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.salon a[aria-current] img { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+/* ---- The markup of the open picture ---- */
+
+.markup { margin: auto 0 0 auto; width: min(760px, 100vw); height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: #17171c; color: #f1f1f4; }
+.markup[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.markup::backdrop { background: rgb(0 0 0 / 0.35); }
+.markup header { display: flex; align-items: center; gap: 8px; padding: 12px 20px; }
+.markup header span { flex: 1; }
+.markup button { border-color: #62626c; }
+.markup button:hover { background: #f1f1f4; color: #17171c; }
+.markup pre { overflow: auto; padding: 8px 20px 24px; font: 400 12px/1.6 var(--mono); font-stretch: 75%; white-space: pre; }
+.markup :focus-visible { outline-color: #f1f1f4; outline-offset: -3px; }
+
+/* ---- Upright screens: the picture first, the text below it ---- */
+
+@media (max-width: 820px), (max-aspect-ratio: 1 / 1) {
+  .room { height: auto; min-height: 100dvh; padding-bottom: 0; grid-template: "sign" auto "hang" auto "label" 1fr "walk" auto / minmax(0, 1fr); }
+  .hang { container-type: inline-size; margin-top: 14px; }
+  .picture { width: min(100cqw, 72dvh * var(--ratio)); }
+  .label { align-self: start; padding-block: 20px; }
+  .label p { max-width: 60ch; }
+  .walk { position: sticky; bottom: 0; margin-inline: calc(var(--edge) * -1); padding: 10px var(--edge) max(10px, env(safe-area-inset-bottom)); background: var(--wall); transition: background-color 0.5s; }
+  .walk button:not(:has(svg)) { flex: 1; padding: 0 8px; }
+}
+
+/* ---- Walking along the wall: the old picture leaves as a still image, so only one is ever live ---- */
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; }
+::view-transition-group(picture) { animation: none; }
+::view-transition-old(picture) { animation: leave 0.4s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
+::view-transition-new(picture) { animation: arrive 0.5s 0.12s cubic-bezier(0.1, 0.7, 0.2, 1) both; }
+@keyframes leave { to { translate: calc(var(--step, 1) * -60vw) 0; opacity: 0; } }
+@keyframes arrive { from { translate: calc(var(--step, 1) * 60vw) 0; opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html, .walk, .marker { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

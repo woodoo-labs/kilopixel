@@ -1,0 +1,120 @@
+/* Nothing but Tags. No script: the rooms are sections that snap, and every Kilopixel tag prints itself as code. */
+
+* { margin: 0; box-sizing: border-box; }
+
+:root { --bar: 48px; --edge: clamp(16px, 2.6vw, 44px); --type: 'Recursive', ui-monospace, Consolas, monospace; }
+
+html { scroll-snap-type: y mandatory; scroll-padding: 0; background: #16161b; }
+body { font: 400 16px/1.5 var(--type); font-variation-settings: 'MONO' 0, 'CASL' 1; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+/* ---- The bar: a link for every picture, named by the number of its tags ---- */
+
+.bar { position: fixed; z-index: 2; inset: 0 0 auto; height: var(--bar); padding-inline: var(--edge); display: flex; align-items: center; justify-content: space-between; gap: 24px; background: #16161b; color: #f3f3f6; white-space: nowrap; }
+.bar h1 { font-size: 17px; font-weight: 800; }
+.bar nav { display: flex; align-items: center; scroll-target-group: auto; overflow-x: auto; scrollbar-width: none; }
+.bar span { margin-right: 10px; color: #b4b4be; }
+.bar a { min-width: 38px; line-height: var(--bar); text-align: center; text-decoration: none; }
+.bar a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bar a:target-current { background: #f3f3f6; color: #16161b; font-weight: 700; }
+
+/* ---- A room: title, picture, and the code of the picture beside it ---- */
+
+.room { height: 100dvh; min-height: 480px; overflow: clip; scroll-snap-align: start; scroll-snap-stop: always; container-type: inline-size; background: var(--wall); color: var(--ink); }
+.hang {
+  --gap: clamp(20px, 2.4cqw, 40px);
+  --room: 100cqw - 2 * var(--edge) - var(--gap);
+  --w: min(var(--room) - clamp(380px, 33cqw, 640px), (100dvh - var(--bar) - 176px) * 4 / 3);
+  --code: calc(var(--room) - var(--w));
+  --fit: calc((100dvh - 246px) / var(--lines) / 1.4); /* --lines: how many lines this picture's code has */
+  --print: clamp(8px, var(--fit), 17px);
+  height: 100%; padding: calc(var(--bar) + 26px) var(--edge) 24px;
+}
+.hang header { display: grid; grid-template-columns: minmax(0, var(--w)) var(--code); column-gap: var(--gap); align-items: end; height: 100px; padding-bottom: 20px; }
+.hang h2 { font-size: clamp(34px, 4.6cqw, 68px); line-height: 0.95; font-weight: 900; letter-spacing: -0.025em; white-space: nowrap; }
+.hang p { max-width: 60ch; text-wrap: pretty; line-height: 1.4; }
+
+pxl-stage { width: var(--w); min-height: 0; touch-action: pan-y; }
+
+/* ---- Every tag prints itself ----
+   Shapes are display: none by default. As display: contents they still have no box, but their ::before has one: it
+   stands in the layer's flow and is moved to the right of the picture. The layer keeps its box (the engine measures the
+   pointer in it), so a picture has one layer. */
+
+pxl-group, pxl-var, pxl-rect, pxl-circle, pxl-ellipse, pxl-line, pxl-polyline, pxl-text, pxl-grid { display: contents; }
+
+pxl-stage, pxl-stage * {
+  --id: ; --value: ; --ratio-text: ; --x: ; --y: ; --dx: ; --dy: ; --rotate: ; --zoom: ; --scalex: ; --scaley: ; --skewx: ; --skewy: ; --r: ; --ir: ; --rx: ; --ry: ;
+  --start: ; --sweep: ; --anchor: ; --w-text: ; --h: ; --r1: ; --r2: ; --r3: ; --r4: ; --x1: ; --y1: ; --x2: ; --y2: ; --step: ; --points: ; --smooth: ; --closed: ;
+  --text: ; --size: ; --font: ; --weight: ; --align: ; --baseline: ; --maxwidth: ; --lineheight: ; --fill: ; --stroke: ; --strokewidth: ; --linecap: ; --linejoin: ; --linedash: ; --dashoffset: ;
+  --alpha: ; --blend: ; --mask: ; --filter: ; --shadowcolor: ; --shadowblur: ; --shadowy: ; --hidden: ;
+}
+pxl-stage, pxl-stage * {
+  &[id] { --id: ' id="' attr(id) '"'; } &[value] { --value: ' value="' attr(value) '"'; } &[ratio] { --ratio-text: ' ratio="' attr(ratio) '"'; }
+  &[x] { --x: ' x="' attr(x) '"'; } &[y] { --y: ' y="' attr(y) '"'; } &[dx] { --dx: ' dx="' attr(dx) '"'; } &[dy] { --dy: ' dy="' attr(dy) '"'; }
+  &[rotate] { --rotate: ' rotate="' attr(rotate) '"'; } &[zoom] { --zoom: ' zoom="' attr(zoom) '"'; }
+  &[scalex] { --scalex: ' scalex="' attr(scalex) '"'; } &[scaley] { --scaley: ' scaley="' attr(scaley) '"'; }
+  &[skewx] { --skewx: ' skewx="' attr(skewx) '"'; } &[skewy] { --skewy: ' skewy="' attr(skewy) '"'; }
+  &[r] { --r: ' r="' attr(r) '"'; } &[ir] { --ir: ' ir="' attr(ir) '"'; } &[rx] { --rx: ' rx="' attr(rx) '"'; } &[ry] { --ry: ' ry="' attr(ry) '"'; }
+  &[start] { --start: ' start="' attr(start) '"'; } &[sweep] { --sweep: ' sweep="' attr(sweep) '"'; } &[anchor] { --anchor: ' anchor="' attr(anchor) '"'; }
+  &[w] { --w-text: ' w="' attr(w) '"'; } &[h] { --h: ' h="' attr(h) '"'; }
+  &[r1] { --r1: ' r1="' attr(r1) '"'; } &[r2] { --r2: ' r2="' attr(r2) '"'; } &[r3] { --r3: ' r3="' attr(r3) '"'; } &[r4] { --r4: ' r4="' attr(r4) '"'; }
+  &[x1] { --x1: ' x1="' attr(x1) '"'; } &[y1] { --y1: ' y1="' attr(y1) '"'; } &[x2] { --x2: ' x2="' attr(x2) '"'; } &[y2] { --y2: ' y2="' attr(y2) '"'; }
+  &[step] { --step: ' step="' attr(step) '"'; } &[points] { --points: ' points="' attr(points) '"'; } &[smooth] { --smooth: ' smooth="' attr(smooth) '"'; } &[smooth=''] { --smooth: ' smooth'; } &[closed] { --closed: ' closed'; }
+  &[text] { --text: ' text="' attr(text) '"'; } &[size] { --size: ' size="' attr(size) '"'; } &[font] { --font: ' font="' attr(font) '"'; } &[weight] { --weight: ' weight="' attr(weight) '"'; }
+  &[align] { --align: ' align="' attr(align) '"'; } &[baseline] { --baseline: ' baseline="' attr(baseline) '"'; } &[maxwidth] { --maxwidth: ' maxwidth="' attr(maxwidth) '"'; } &[lineheight] { --lineheight: ' lineheight="' attr(lineheight) '"'; }
+  &[fill] { --fill: ' fill="' attr(fill) '"'; } &[stroke] { --stroke: ' stroke="' attr(stroke) '"'; } &[strokewidth] { --strokewidth: ' strokewidth="' attr(strokewidth) '"'; }
+  &[linecap] { --linecap: ' linecap="' attr(linecap) '"'; } &[linejoin] { --linejoin: ' linejoin="' attr(linejoin) '"'; }
+  &[linedash] { --linedash: ' linedash="' attr(linedash) '"'; } &[dashoffset] { --dashoffset: ' dashoffset="' attr(dashoffset) '"'; }
+  &[alpha] { --alpha: ' alpha="' attr(alpha) '"'; } &[blend] { --blend: ' blend="' attr(blend) '"'; } &[mask] { --mask: ' mask="' attr(mask) '"'; } &[filter] { --filter: ' filter="' attr(filter) '"'; }
+  &[shadowcolor] { --shadowcolor: ' shadowcolor="' attr(shadowcolor) '"'; } &[shadowblur] { --shadowblur: ' shadowblur="' attr(shadowblur) '"'; } &[shadowy] { --shadowy: ' shadowy="' attr(shadowy) '"'; }
+  &[hidden] { --hidden: ' hidden="' attr(hidden) '"'; }
+}
+
+pxl-stage::before, pxl-stage *::before {
+  content: '<' var(--tag) var(--id) var(--value) var(--ratio-text) var(--anchor) var(--x) var(--y) var(--dx) var(--dy) var(--rotate) var(--zoom) var(--scalex) var(--scaley) var(--skewx) var(--skewy)
+    var(--r) var(--ir) var(--rx) var(--ry) var(--start) var(--sweep) var(--w-text) var(--h) var(--r1) var(--r2) var(--r3) var(--r4) var(--x1) var(--y1) var(--x2) var(--y2) var(--step) var(--points) var(--smooth) var(--closed)
+    var(--text) var(--size) var(--font) var(--weight) var(--align) var(--baseline) var(--maxwidth) var(--lineheight) var(--fill) var(--stroke) var(--strokewidth) var(--linecap) var(--linejoin) var(--linedash) var(--dashoffset)
+    var(--alpha) var(--blend) var(--mask) var(--filter) var(--shadowcolor) var(--shadowblur) var(--shadowy) var(--hidden) '>';
+  display: block; box-sizing: border-box; position: relative; left: calc(var(--w) + var(--gap)); width: var(--code);
+  padding-left: calc(var(--depth) * 1.1ch + 2ch + 12px); text-indent: -2ch;
+  font: 400 var(--print)/1.4 var(--type); font-variation-settings: 'MONO' 1, 'CASL' 1; overflow-wrap: anywhere; text-align: left;
+  pointer-events: none;
+}
+pxl-stage { --tag: 'pxl-stage'; --depth: 0; }
+pxl-var { --tag: 'pxl-var'; } pxl-layer { --tag: 'pxl-layer'; } pxl-group { --tag: 'pxl-group'; } pxl-rect { --tag: 'pxl-rect'; } pxl-circle { --tag: 'pxl-circle'; }
+pxl-ellipse { --tag: 'pxl-ellipse'; } pxl-line { --tag: 'pxl-line'; } pxl-polyline { --tag: 'pxl-polyline'; } pxl-text { --tag: 'pxl-text'; } pxl-grid { --tag: 'pxl-grid'; }
+pxl-layer { --depth: 1; } pxl-layer::before { margin-top: 1.4em; } /* below the line of the stage */
+ pxl-layer > * { --depth: 2; } pxl-group > * { --depth: 3; } pxl-group pxl-group > * { --depth: 4; }
+
+/* A swatch in the tag's own color, where CSS can read a color from an attribute */
+pxl-layer *::before {
+  background: linear-gradient(attr(fill type(<color>), attr(stroke type(<color>), transparent)) 0 0) 0 0.36em / 7px 0.8em no-repeat;
+}
+
+pxl-layer::after {
+  content: var(--tags) ' tags, printed here by CSS. Closing tags left out.';
+  display: block; position: relative; left: calc(var(--w) + var(--gap) + 12px); width: var(--code); margin-top: 10px;
+  font: 700 14px/1.4 var(--type); font-variation-settings: 'MONO' 0, 'CASL' 1; pointer-events: none;
+}
+
+/* ---- Narrow or upright screens: the picture without its code ---- */
+
+@media (max-width: 1199px), (max-aspect-ratio: 1 / 1) {
+  .hang { --w: min(100cqw - 2 * var(--edge), (100dvh - var(--bar) - 220px) * 4 / 3); display: flex; flex-direction: column; justify-content: center; gap: 18px; padding-inline: max(var(--edge), (100cqw - var(--w)) / 2); }
+  .hang header { display: contents; }
+  .hang h2 { font-size: clamp(34px, 10cqw, 68px); white-space: normal; }
+  .hang p { order: 2; }
+  .hang pxl-stage { order: 1; }
+  .bar span { display: none; }
+  pxl-stage::before, pxl-stage *::before, pxl-layer::after { display: none; }
+}
+@media (max-width: 600px) {
+  :root { --bar: 78px; }
+  .bar { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; }
+  .bar a { flex: 1; min-width: 0; line-height: 40px; }
+}
+
+/* Wide, low windows: the code has more room beside the picture and breaks into fewer lines */
+@media (min-aspect-ratio: 19 / 10) and (min-width: 1200px) { .hang { --print: clamp(8px, max(var(--fit), min(var(--fit) * 1.28, var(--code) / 74)), 17px); } }
