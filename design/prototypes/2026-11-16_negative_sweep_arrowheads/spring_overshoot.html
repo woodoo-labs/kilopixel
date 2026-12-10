@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!-- design/2026-11-16_negative_sweep_arrowheads_plan.md §1: a pie whose sweep springs back to 0 overshoots below 0, and
+     today's engine then draws the long way: an almost full pie. "Measure" renders 2 s of frames by hand (60 per second)
+     and reports how far and how long the sweep goes below 0. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spring Overshoot Through a Sweep of 0</title>
+<script src="/dist/pxl.min.js"></script>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; color: #0f172a; }
+  p { margin: 0 0 12px; max-width: 700px; }
+  pxl-stage { max-width: 400px; border: 1px solid #e2e8f0; }
+  pre { background: #f8fafc; padding: 8px; max-width: 700px; }
+  button { margin: 0 8px 12px 0; }
+</style>
+</head>
+<body>
+<p><code>sweep="spring(ref.progress.value)"</code> on a pie. Click "To 0" and watch: the pie shrinks, then flashes
+almost full for about a third of a second while the spring overshoots below 0 (until the negative sweep plan is built).</p>
+<button onclick="document.getElementById('progress').value = 0">To 0</button>
+<button onclick="document.getElementById('progress').value = 90">To 90</button>
+<button onclick="measure()">Measure</button>
+<pxl-stage id="stage" ratio="1">
+  <pxl-var id="progress" value="90"></pxl-var>
+  <pxl-layer>
+    <pxl-circle id="pie" x="500" y="500" r="400" start="-90" pie="true"
+      fill="#dbeafe" stroke="#3b82f6" strokewidth="8" sweep="spring(ref.progress.value)"></pxl-circle>
+  </pxl-layer>
+</pxl-stage>
+<pre id="readout">Measure: 2 s of frames rendered by hand after the value goes from 90 to 0 (on a stage of its own)</pre>
+
+<script>
+// On a stage of its own, removed afterwards: frames rendered by hand move its clock, which the visible pie must keep
+function measure() {
+  document.body.insertAdjacentHTML('beforeend', `
+    <pxl-stage id="measureStage" ratio="1" style="position: absolute; left: -10000px; width: 100px">
+      <pxl-var id="measureProgress" value="90"></pxl-var>
+      <pxl-layer>
+        <pxl-circle id="measurePie" r="400" start="-90" pie="true" fill="#dbeafe" sweep="spring(ref.measureProgress.value)"></pxl-circle>
+      </pxl-layer>
+    </pxl-stage>`);
+  const stage = document.getElementById('measureStage');
+  const pie = document.getElementById('measurePie');
+  // At rest at 90 first, then to 0; frames at 60 per second, all in this task (no real frame between)
+  let t = 0;
+  for (let i = 0; i < 60; i++) stage.render(t += 1 / 60);
+  document.getElementById('measureProgress').value = 0;
+  let min = Infinity, below = 0;
+  for (let i = 0; i < 120; i++) {
+    stage.render(t += 1 / 60);
+    if (pie.sweep < min) min = pie.sweep;
+    if (pie.sweep < 0) below++;
+  }
+  stage.remove();
+  document.getElementById('readout').textContent =
+    `lowest sweep ${min.toFixed(2)}°: drawn today as ${(360 + min).toFixed(1)}° (the long way)\n` +
+    `below 0 for ${below} frames, ${(below / 60).toFixed(2)} s`;
+}
+</script>
+</body>
+</html>

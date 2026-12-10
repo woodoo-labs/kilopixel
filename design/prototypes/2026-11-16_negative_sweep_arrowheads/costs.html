@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<!-- design/2026-11-16_negative_sweep_arrowheads_plan.md §9: costs.
+     "Frames": translucent arrows animated by the stage's own loop, 2 s per row: today, isolated (D6 b) and with the
+     shaft clipped out of the heads (D6 c, a copy of Line.draw() with the clip). Needs the tab in view (a hidden tab
+     gets no frames); about 30 s. Engine CPU = the time of Layer.render() per frame.
+     "Math": the new per-frame math of §3.2 / §3.3 in ns per call. "Canvas": what the canvas draws for zero-length paths,
+     and the seam of the clip. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Negative Sweep Plan: Costs</title>
+<script src="/dist/pxl.min.js"></script>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; color: #0f172a; }
+  pre { background: #f8fafc; padding: 8px; max-width: 800px; }
+  button { margin-right: 8px; }
+  #host { width: 800px; }
+</style>
+</head>
+<body>
+<button onclick="runFrames()">Frames</button>
+<button onclick="runMath()">Math</button>
+<button onclick="runCanvas()">Canvas</button>
+<pre id="out">Pick a measurement.</pre>
+<div id="host"></div>
+<canvas id="zero" width="300" height="80" hidden></canvas>
+<script>
+const out = document.getElementById('out');
+const log = (s) => { out.textContent += s + '\n'; };
+const host = document.getElementById('host');
+
+// --- D6 (b): alpha < 1 on a shape with arrowheads isolates it ---
+const originalNeedsIsolation = pxl.Shape.prototype.needsIsolation;
+function setIsolation(on) {
+  pxl.Shape.prototype.needsIsolation = on
+    ? function() { return originalNeedsIsolation.call(this) || (this.values.alpha < 1 && this.hasArrowheads()); }
+    : originalNeedsIsolation;
+}
+
+// --- D6 (c): Line.draw() with the shaft clipped out of the heads when alpha < 1 ---
+const originalLineDraw = pxl.Line.prototype.draw;
+function clipDraw(ctx) {
+  const v = this.values;
+  if (!(v.alpha < 1)) return originalLineDraw.call(this, ctx);
+  const { x1: sx, y1: sy, x2: ex, y2: ey, arrowstart, arrowend } = v;
+  const a = this._arrowStart, b = this._arrowEnd;
+  const stroked = this.isStroked();
+  const hasStart = stroked && this.resolveArrow(a, arrowstart);
+  const hasEnd = stroked && this.resolveArrow(b, arrowend);
+  if (!hasStart && !hasEnd) return originalLineDraw.call(this, ctx);
+  let length = 0;
+  if (hasStart) length = this.aimArrow(a, sx, sy, sx - ex, sy - ey);
+  if (hasEnd) length = this.aimArrow(b, ex, ey, ex - sx, ey - sy);
+  const startInset = hasStart ? a.inset : 0, endInset = hasEnd ? b.inset : 0;
+  if (startInset + endInset < length) {
+    const dx = (ex - sx) / length, dy = (ey - sy) / length;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-1e5, -1e5, 2e5, 2e5);
+    if (hasStart) this.traceArrow(ctx, a, false);
+    if (hasEnd) this.traceArrow(ctx, b, false);
+    ctx.clip('evenodd');
+    ctx.beginPath();
+    ctx.moveTo(sx + dx * startInset, sy + dy * startInset);
+    ctx.lineTo(ex - dx * endInset, ey - dy * endInset);
+    this.applyStyle(ctx);
+    ctx.restore();
+  }
+  this.applyStrokeState(ctx);
+  this.drawArrows(ctx, a, b);
+}
+function setClip(on) { pxl.Line.prototype.draw = on ? clipDraw : originalLineDraw; }
+
+// --- Frames ---
+// n rotating lines with a head, in a grid; the stage runs its own loop
+function buildStage(n, alpha) {
+  const cols = Math.ceil(Math.sqrt(n * 1.6)), rows = Math.ceil(n / cols);
+  const dx = 1000 / cols, dy = 600 / rows, r = Math.min(dx, dy) * 0.4;
+  let html = '<pxl-stage ratio="1000 / 600"><pxl-layer>';
+  for (let i = 0; i < n; i++) {
+    const cx = (i % cols + 0.5) * dx, cy = (Math.floor(i / cols) + 0.5) * dy;
+    html += `<pxl-line x1="${cx}" y1="${cy}" x2="${cx} + cos(t * 2 + ${i}) * ${r}" y2="${cy} + sin(t * 2 + ${i}) * ${r}"` +
+            ` stroke="#2563eb" strokewidth="${Math.max(1, r / 8).toFixed(1)}" arrowend="auto" alpha="${alpha}"></pxl-line>`;
+  }
+  host.innerHTML = html + '</pxl-layer></pxl-stage>';
+}
+
+const originalLayerRender = pxl.Layer.prototype.render;
+let layerTime = 0;
+pxl.Layer.prototype.render = function(u, t) {
+  const t0 = performance.now();
+  originalLayerRender.call(this, u, t);
+  layerTime += performance.now() - t0;
+};
+
+async function measureFrames(n, mode) {
+  setIsolation(mode === 'isolated');
+  setClip(mode === 'clip');
+  buildStage(n, 0.5);
+  await new Promise(r => setTimeout(r, 300));
+  layerTime = 0;
+  let frames = 0, running = true;
+  const count = () => { frames++; if (running) requestAnimationFrame(count); };
+  requestAnimationFrame(count);
+  const t0 = performance.now();
+  await new Promise(r => setTimeout(r, 2000));
+  running = false;
+  const seconds = (performance.now() - t0) / 1000;
+  setIsolation(false);
+  setClip(false);
+  host.innerHTML = '';
+  return `${(frames / seconds).toFixed(0)} fps, ${(layerTime / Math.max(1, frames)).toFixed(2)} ms`;
+}
+
+async function runFrames() {
+  out.textContent = `DPR ${devicePixelRatio}, stage 800 CSS px wide, alpha 0.5; fps, engine CPU per frame\n`;
+  if (document.hidden) log('(the tab is hidden: no frames, numbers are meaningless)');
+  log('arrows | today | isolated (D6 b) | clip (D6 c)');
+  for (const n of [1, 20, 100, 500]) {
+    const row = [];
+    for (const mode of ['today', 'isolated', 'clip']) row.push(await measureFrames(n, mode));
+    log(`${String(n).padStart(6)} | ${row.join(' | ')}`);
+  }
+}
+
+// --- Math: ns per call ---
+function ellipseArcLength(rx, ry, from, delta, need) {
+  const step = delta / 8;
+  let x0 = rx * Math.cos(from), y0 = ry * Math.sin(from), sum = 0;
+  for (let i = 1; i <= 8; i++) {
+    const a = from + step * i, x1 = rx * Math.cos(a), y1 = ry * Math.sin(a);
+    const ddx = x1 - x0, ddy = y1 - y0;
+    sum += Math.sqrt(ddx * ddx + ddy * ddy);
+    if (sum > need) return sum;
+    x0 = x1; y0 = y1;
+  }
+  return sum;
+}
+// Today's ArcShape.parameterOffset() on an ellipse: run 4 times per frame for an ellipse with two heads
+function bisect(rx, ry, radians, inward, distance) {
+  const cos = Math.cos(radians), sin = Math.sin(radians);
+  let lo = 0, hi = Math.PI;
+  for (let i = 0; i < 12; i++) {
+    const mid = (lo + hi) / 2, target = radians + inward * mid;
+    const x = rx * (Math.cos(target) - cos), y = ry * (Math.sin(target) - sin);
+    if (x * x + y * y > distance * distance) hi = mid; else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
+const points = new Float64Array(2000);
+for (let i = 0; i < 1000; i++) { points[2 * i] = i * 0.9; points[2 * i + 1] = Math.sin(i / 10) * 40; }
+function polylineLength(need) {
+  let sum = 0;
+  for (let i = 2; i < points.length; i += 2) {
+    const ddx = points[i] - points[i - 2], ddy = points[i + 1] - points[i - 1];
+    sum += Math.sqrt(ddx * ddx + ddy * ddy);
+    if (sum > need) return sum;
+  }
+  return sum;
+}
+function nsPerCall(calls, fn) {
+  let sink = 0;
+  const t0 = performance.now();
+  for (let i = 0; i < calls; i++) sink += fn(i);
+  return [(performance.now() - t0) * 1e6 / calls, sink];
+}
+function runMath() {
+  out.textContent = 'ns per call:\n';
+  const rows = [
+    ['ellipse chord sum, 8 steps (short arc, no early exit)', 2e6, (i) => ellipseArcLength(130, 40, i * 1e-6, 0.35, 1e9)],
+    ['ellipse chord sum, long arc (early exit)', 2e6, (i) => ellipseArcLength(130, 40, i * 1e-6, 2, 76)],
+    ['today: one 12-step bisection (4 per ellipse with two heads)', 2e6, (i) => bisect(130, 40, i * 1e-6, 1, 38)],
+    ['polyline length, 1,000 points, no early exit', 2e4, (i) => polylineLength(1e9 + i)],
+    ['polyline length, early exit at 76', 2e6, (i) => polylineLength(76 + (i & 1))]
+  ];
+  for (const [name, calls, fn] of rows) log(`  ${name.padEnd(62)} ${nsPerCall(calls, fn)[0].toFixed(0)}`);
+}
+
+// --- Canvas: zero-length paths and the seam of the clip ---
+function zeroLength() {
+  const ctx = document.getElementById('zero').getContext('2d', { willReadFrequently: true });
+  ctx.lineWidth = 20; ctx.lineCap = 'round'; ctx.strokeStyle = '#000';
+  ctx.beginPath(); ctx.arc(50, 40, 30, 1, 1, false); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(150, 40); ctx.lineTo(150, 40); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(250, 40, 30, 10, 0, 1, 1, false); ctx.stroke();
+  const alpha = (x, y) => ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data[3];
+  log('zero-length paths, round cap, width 20: alpha at the point (0 = nothing drawn)');
+  log(`  arc with sweep 0: ${alpha(50 + 30 * Math.cos(1), 40 + 30 * Math.sin(1))}, ` +
+      `moveTo / lineTo to the same point: ${alpha(150, 40)}, ` +
+      `ellipse with sweep 0: ${alpha(250 + 30 * Math.cos(1), 40 + 10 * Math.sin(1))}`);
+}
+
+// Alpha (0–255) along the axis of a clipped translucent arrow, 12 units before to 12 after the head's base
+async function seam() {
+  setClip(true);
+  host.innerHTML = `<pxl-stage id="seamStage" ratio="1000 / 300"><pxl-layer id="seamLayer">
+    <pxl-line x1="40" y1="100.3" x2="400" y2="100.3" stroke="#f97316" strokewidth="16" alpha="0.5" arrowend="80"></pxl-line>
+    <pxl-line x1="500" y1="50" x2="500 + cos(PI / 6) * 360" y2="50 + sin(PI / 6) * 360" stroke="#f97316" strokewidth="16"
+      alpha="0.5" arrowend="80"></pxl-line>
+  </pxl-layer></pxl-stage>`;
+  await new Promise(r => setTimeout(r, 300));
+  const stage = document.getElementById('seamStage'), layer = document.getElementById('seamLayer');
+  stage.render(1);
+  const canvas = layer._canvas, k = stage.unit * layer.dpr;
+  const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  const alpha = (x, y) => pixels[(Math.round(y * k) * canvas.width + Math.round(x * k)) * 4 + 3];
+  const len = 80 * Math.cos(Math.PI / 6), c30 = Math.cos(Math.PI / 6), s30 = 0.5;
+  const scan = (x0, y0, ux, uy) => {
+    let min = 255, max = 0;
+    for (let d = -12; d <= 12; d += 0.5 / k) {
+      const a = alpha(x0 + ux * d, y0 + uy * d);
+      if (a < min) min = a;
+      if (a > max) max = a;
+    }
+    return `min ${min}, max ${max}`;
+  };
+  log('seam of the clip, alpha along the axis around the head\'s base (128 = no seam):');
+  log(`  straight: ${scan(400 - len, 100.3, 1, 0)}; at 30°: ${scan(500 + c30 * (360 - len), 50 + s30 * (360 - len), c30, s30)}`);
+  setClip(false);
+}
+
+async function runCanvas() {
+  out.textContent = '';
+  zeroLength();
+  await seam();
+}
+</script>
+</body>
+</html>

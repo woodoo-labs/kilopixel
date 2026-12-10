@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- design/2026-11-16_negative_sweep_arrowheads_plan.md §3.4: a filled head darkens a translucent stroke where the shaft
+     runs into it. The readout measures the canvas pixels; the SVG below shows what SVG markers do. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Translucent Strokes Under Arrowheads</title>
+<script src="/dist/pxl.min.js"></script>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; color: #0f172a; }
+  h2 { font-size: 16px; margin: 20px 0 4px; }
+  p { margin: 0 0 12px; max-width: 800px; }
+  pxl-stage, svg { display: block; max-width: 900px; width: 100%; border: 1px solid #e2e8f0; }
+  pre { background: #f8fafc; padding: 8px; max-width: 884px; }
+</style>
+</head>
+<body>
+<h2>Kilopixel</h2>
+<p>Rows: an opaque stroke (reference), <code>stroke="rgba(…, 0.5)"</code>, <code>alpha="0.5"</code>, translucent arcs and
+polylines. Columns: filled head with a butt cap, filled head with a round cap, chevron (<code>arrowstyle="line"</code>).</p>
+<pxl-stage id="stage" ratio="1000 / 640">
+  <pxl-layer id="layer">
+    <pxl-text x="170" y="30" size="22" fill="#334155" text="filled, butt"></pxl-text>
+    <pxl-text x="500" y="30" size="22" fill="#334155" text="filled, round"></pxl-text>
+    <pxl-text x="830" y="30" size="22" fill="#334155" text="line (chevron)"></pxl-text>
+
+    <pxl-line x1="40" y1="110" x2="300" y2="110" stroke="#f97316" strokewidth="16" arrowend="80"></pxl-line>
+    <pxl-line x1="370" y1="110" x2="630" y2="110" stroke="#f97316" strokewidth="16" linecap="round" arrowend="80"></pxl-line>
+    <pxl-line x1="700" y1="110" x2="960" y2="110" stroke="#f97316" strokewidth="16" arrowend="80" arrowstyle="line"></pxl-line>
+
+    <pxl-line x1="40" y1="250" x2="300" y2="250" stroke="rgba(249, 115, 22, 0.5)" strokewidth="16" arrowend="80"></pxl-line>
+    <pxl-line x1="370" y1="250" x2="630" y2="250" stroke="rgba(249, 115, 22, 0.5)" strokewidth="16" linecap="round" arrowend="80"></pxl-line>
+    <pxl-line x1="700" y1="250" x2="960" y2="250" stroke="rgba(249, 115, 22, 0.5)" strokewidth="16" arrowend="80" arrowstyle="line"></pxl-line>
+
+    <pxl-line x1="40" y1="390" x2="300" y2="390" stroke="#f97316" strokewidth="16" alpha="0.5" arrowend="80"></pxl-line>
+    <pxl-line x1="370" y1="390" x2="630" y2="390" stroke="#f97316" strokewidth="16" linecap="round" alpha="0.5" arrowend="80"></pxl-line>
+    <pxl-line x1="700" y1="390" x2="960" y2="390" stroke="#f97316" strokewidth="16" alpha="0.5" arrowend="80" arrowstyle="line"></pxl-line>
+
+    <pxl-circle x="170" y="640" r="140" start="-150" sweep="120" stroke="rgba(59, 130, 246, 0.5)" strokewidth="16" arrowend="80"></pxl-circle>
+    <pxl-polyline points="370,580; 500,510; 630,580" stroke="rgba(59, 130, 246, 0.5)" strokewidth="16" arrowstart="80" arrowend="80"></pxl-polyline>
+    <pxl-polyline points="700,510; 830,580; 960,510" stroke="rgba(59, 130, 246, 0.5)" strokewidth="16" linejoin="round" arrowend="80" arrowstyle="line"></pxl-polyline>
+  </pxl-layer>
+</pxl-stage>
+<pre id="readout">measuring…</pre>
+
+<h2>SVG</h2>
+<p>A marker with <code>fill="context-stroke"</code>. Top: an <code>rgba(…, 0.5)</code> stroke: the path runs under the
+head to its tip, a darker band through the whole head. Bottom: <code>opacity="0.5"</code> on the element: the element and its marker are composited
+as one, nothing shows.</p>
+<svg viewBox="0 0 1000 200">
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"></path>
+    </marker>
+  </defs>
+  <line x1="40" y1="60" x2="300" y2="60" stroke="rgba(249, 115, 22, 0.5)" stroke-width="16" marker-end="url(#head)"></line>
+  <line x1="40" y1="150" x2="300" y2="150" stroke="#f97316" stroke-width="16" opacity="0.5" marker-end="url(#head)"></line>
+</svg>
+
+<script>
+// Alpha (0–255) of the layer canvas at stage coordinates, along the middle of the butt-cap arrows (rows 2 and 3):
+// on the shaft alone, where the shaft runs under the head, and in the head alone (the head is 80 × cos 30° ≈ 69 long,
+// the shaft ends about 42 behind the tip)
+function measure() {
+  const stage = document.getElementById('stage');
+  const layer = document.getElementById('layer');
+  const canvas = layer._canvas;
+  const k = stage.unit * layer.dpr;
+  // One read of the whole canvas: several small reads make Chrome warn (willReadFrequently)
+  const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  const alpha = (x, y) => pixels[(Math.round(y * k) * canvas.width + Math.round(x * k)) * 4 + 3];
+  const row = (y) => `shaft ${alpha(200, y)}, shaft under head ${alpha(250, y)}, head alone ${alpha(290, y)}`;
+  document.getElementById('readout').textContent =
+    `opaque         ${row(110)}\nrgba(…, 0.5)   ${row(250)}\nalpha="0.5"    ${row(390)}`;
+}
+requestAnimationFrame(() => requestAnimationFrame(measure));
+</script>
+</body>
+</html>

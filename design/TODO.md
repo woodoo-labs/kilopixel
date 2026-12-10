@@ -8,7 +8,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-27_release_0_1_plan.md`
 - What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock: built; negative sweep, shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
-- **Decided**: R1–R5 (plan §6). **Next**: decisions on negative sweep (D1–D5) and shape filters in Safari.
+- **Decided**: R1–R5 (plan §6). **Next**: decisions on negative sweep (D1–D7) and shape filters in Safari.
 
 ## Frame Loop Hardening (Animation, Reactivity, Visibility)
 - **Status**: 🟡 **Proposed**
@@ -19,8 +19,8 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Negative Sweep and Shrinking Arrowheads
 - **Status**: 🟡 **Proposed**
 - **Plan**: `design/2026-11-16_negative_sweep_arrowheads_plan.md`
-- The sign of `sweep` is the direction (today `sweep="-90"` draws three quarters); arrowheads shrink on paths shorter than them; ellipses measure the arc length.
-- **Open**: D1–D5 (plan §7).
+- The sign of `sweep` is the direction (today `sweep="-90"` draws three quarters, and a `spring()` sweep going back to 0 flashes an almost full pie); arrowheads shrink on paths shorter than them; ellipses measure the arc length; translucent strokes darken where the shaft runs under a head.
+- **Open**: D1–D7 (plan §7); costs measured (plan §9). **Next**: the decisions, then the prototype rows for caps and chevrons (D7).
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)
