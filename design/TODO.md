@@ -38,6 +38,12 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - PNG, JPEG, WebP and complex SVGs through `ctx.drawImage()`, with `contain` / `cover` fitting and anchors.
 - **Notes**: images that arrive late (what to draw before loading, the box before the size is known, one image per `src`, failed loads): `design/done/2026-11-06_text_box_accuracy_plan.md` §7.
 
+## Docs: Stage, Layer, Group
+- **Status**: 🟢 **Decided**
+- **Plan**: `design/2026-12-11_canvas_containers_docs_plan.md`
+- Each page teaches what its element owns; shapes in snippets only where they read the element's values. Stage page: coordinate system, then size on the page, without a shape; the lead names stage, layers, shapes once.
+- **Decided**: D1–D3 (plan §7). Stage sections 1 and 2 built. **Next**: Stage sections 3–8 (plan §4), then Layer and Group.
+
 ## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
 - **Status**: 🟢 **Decided** (engine built; the docs are left, D5)
 - **Plan**: `design/done/2026-11-12_layer_throttling_plan.md`
