@@ -4,6 +4,8 @@
      shaft clipped out of the heads (D6 c) and in one stroke() (D6 d, as in one_stroke.html); copies of Line.draw().
      The last row: 500 lines of stroke width 2 with heads of 20, four nested triangles for (d). Needs the tab
      in view (a hidden tab gets no frames); about 50 s. Engine CPU = the time of Layer.render() per frame.
+     "Arcs": the same for circle arcs, today and isolated. An isolated arc composites the box of its whole circle, so
+     this compares large arcs with the lines above; about 50 s.
      "Math": the new per-frame math of §3.2 / §3.3 in ns per call. "Canvas": what the canvas draws for zero-length paths,
      and the seam of the clip. -->
 <html lang="en">
@@ -20,6 +22,7 @@
 </head>
 <body>
 <button onclick="runFrames()">Frames</button>
+<button onclick="runArcs()">Arcs</button>
 <button onclick="runMath()">Math</button>
 <button onclick="runCanvas()">Canvas</button>
 <pre id="out">Pick a measurement.</pre>
@@ -140,10 +143,25 @@ pxl.Layer.prototype.render = function(u, t) {
   layerTime += performance.now() - t0;
 };
 
-async function measureFrames(n, mode, thin) {
+// n rotating arcs of radius r with a head, stroke width 8, sweep 90: a large radius all on the stage's center, a
+// small one in a grid like the lines
+function buildArcStage(n, alpha, r) {
+  const cols = Math.ceil(Math.sqrt(n * 1.6)), rows = Math.ceil(n / cols);
+  const dx = 1000 / cols, dy = 600 / rows;
+  let html = '<pxl-stage ratio="1000 / 600"><pxl-layer>';
+  for (let i = 0; i < n; i++) {
+    const cx = r >= 200 ? 500 : (i % cols + 0.5) * dx, cy = r >= 200 ? 300 : (Math.floor(i / cols) + 0.5) * dy;
+    html += `<pxl-circle x="${cx}" y="${cy}" r="${r}" start="t * 60 + ${i * 37}" sweep="90" stroke="#2563eb"` +
+            ` strokewidth="8" arrowend="auto" alpha="${alpha}"></pxl-circle>`;
+  }
+  host.innerHTML = html + '</pxl-layer></pxl-stage>';
+}
+
+// build() fills the host with the stage to measure
+async function measureFrames(mode, build) {
   setIsolation(mode === 'isolated');
   setDraw(mode);
-  buildStage(n, 0.5, thin);
+  build();
   await new Promise(r => setTimeout(r, 300));
   layerTime = 0;
   let frames = 0, running = true;
@@ -165,9 +183,26 @@ async function runFrames() {
   log('arrows | today | isolated (D6 b) | clip (D6 c) | one stroke (D6 d)');
   for (const [n, thin] of [[1, false], [20, false], [100, false], [500, false], [500, true]]) {
     const row = [];
-    for (const mode of ['today', 'isolated', 'clip', 'one']) row.push(await measureFrames(n, mode, thin));
+    for (const mode of ['today', 'isolated', 'clip', 'one']) row.push(await measureFrames(mode, () => buildStage(n, 0.5, thin)));
     log(`${(n + (thin ? ' thin' : '')).padStart(8)} | ${row.join(' | ')}`);
   }
+}
+
+async function runArcs() {
+  out.textContent = `DPR ${devicePixelRatio}, stage 800 CSS px wide, alpha 0.5; fps, engine CPU per frame\n`;
+  if (document.hidden) log('(the tab is hidden: no frames, numbers are meaningless)');
+  log('shapes | today | isolated (D6 b)');
+  const rows = [
+    ['20 lines', () => buildStage(20, 0.5, false)], ['100 lines', () => buildStage(100, 0.5, false)],
+    ['1 arc, r 250', () => buildArcStage(1, 0.5, 250)], ['20 arcs, r 250', () => buildArcStage(20, 0.5, 250)],
+    ['20 arcs, r 60', () => buildArcStage(20, 0.5, 60)], ['100 arcs, r 60', () => buildArcStage(100, 0.5, 60)]
+  ];
+  for (const [name, build] of rows) {
+    const row = [];
+    for (const mode of ['today', 'isolated']) row.push(await measureFrames(mode, build));
+    log(`${name.padStart(15)} | ${row.join(' | ')}`);
+  }
+  log('done');
 }
 
 // --- Math: ns per call ---

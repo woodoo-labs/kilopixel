@@ -3,8 +3,8 @@
 - **Status**: 🟢 **Decided** (2026-12-11, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; next: build, §9)
 - **Date**: 2026-11-16
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the head geometry; its D9, "insets longer than the path: heads only", stays), `design/done/2026-11-01_isolated_shape_compositing_plan.md` §6.1 (`alpha` isn't isolated; §2.2 makes arrows the exception), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero), `design/done/2026-11-15_testing_plan.md` §15 (where the negative sweep was found), TODO "Arrowheads Docs Page" ("Rules & Edge Cases")
-- **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `ArcShape.drawArc()`), `src/elements/shape.js` (`needsIsolation()`, `hasArrowheads()`, `applyLineDash()`), `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `reference/ENGINE.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
-- **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show today's engine until this plan is built): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
+- **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `ArcShape.drawArc()`), `src/elements/shape.js` (`needsIsolation()`, `hasArrowheads()`, `applyLineDash()`), `src/elements/shapes/circle.js`, `src/elements/shapes/ellipse.js`, `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `reference/ENGINE.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
+- **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show today's engine until this plan is built): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, lines and arcs, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
 
 Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Next: build, §9.
 
@@ -61,6 +61,18 @@ The spring row is how most pages will meet it: every `spring()` sweep that retur
 
   Many translucent arrows go on a layer with `alpha`: CSS on its canvas, composited once, exact and free. The docs say so.
 
+- **Arcs:** an isolated arc composites the box of its whole circle, not only the arc. `costs.html` "Arcs" compares them with the lines above, run in headless Chrome, which draws in software: the times are several times those of the table above, only the comparison counts.
+
+  | Headless, software drawing | Today | Isolated | Isolation per shape |
+  |---|---|---|---|
+  | 20 lines (as above) | 0.30 ms | 8.66 ms | 0.42 ms |
+  | 100 lines | 1.53 ms | 59.9 ms | 0.58 ms |
+  | 20 arcs, radius 250 | 0.42 ms | 16.2 ms | 0.79 ms |
+  | 20 arcs, radius 60 | 0.44 ms | 13.6 ms | 0.66 ms |
+  | 100 arcs, radius 60 | 1.43 ms | 75.2 ms | 0.74 ms |
+
+  An arc costs 1.3–1.9 times a line. The cost is mostly per isolated shape: a box six times larger (radius 250 against 60) adds about 20 %.
+
 ### 2.3 Dashes Keep Their Place
 
 - **Rule:** the dash pattern of a shaft starts as on the same path without heads. `applyLineDash()` adds the length the start head cuts off to `dashoffset`; each shape sets that number in `draw()` (0 without a start head).
@@ -72,7 +84,8 @@ The spring row is how most pages will meet it: every `spring()` sweep that retur
 
 - **Rule (D2 a):** an end segment shorter than half the stroke width counts as zero-length, as a segment under 0.01 does today (`isSamePoint()`): the head sits on the last point kept and is aimed from there as today. Straight and smooth polylines alike, since both start from the first and last point kept.
 - Measured with the fix imitated by leaving the near point out (`dashes_alpha_ends.html`): 0° (straight) and −1.6° (smooth, the curve's own bend) instead of −90°.
-- The head moves to the point kept: less than half a stroke width from the written end, and only when the last segment is that short (D2).
+- The head moves to the point kept: less than half a stroke width from the written end, and only when the last segment is that short (D2). Neighbouring points are compared, as today, so the end segment kept is at least half a stroke width long; several tiny segments in a row move the head by their sum.
+- **Free ends:** a smooth curve treats the first and last point kept as free ends: `loadSegment()` takes them as bounds instead of the path's ends, so a skipped point is never a neighbour. Otherwise the handle at the head would bend towards the skipped point, 0.025 to the side (the prototype left the point out, which has the same effect). Without arrowheads the bounds are the path's ends, as today.
 
 ### 2.5 Short Paths
 
@@ -162,21 +175,32 @@ Each step its own commit with its tests and reference changes, all before 0.1:
 
 ## 10. Costs
 
-Per frame, only for shapes that use the part (a frame has 16.7 ms):
+Per frame, only when the layer redraws (an animated layer every frame, a static one when something changes; a frame has 16.7 ms):
 
-| New work | Cost |
-|---|---|
-| Direction (§2.1) | one comparison |
-| Isolation (§2.2) | only arrows with `alpha` below 1: the table in §2.2 |
-| Dash offset (§2.3) | one addition; a circle one multiplication |
-| Polyline ends (§2.4) | today's loop with another threshold |
+| New work | Per frame | Allocations |
+|---|---|---|
+| Direction (§2.1) | one negation in `pxl.arcEndRadians()`, one comparison in `drawArc()`; hit tests run `draw()` again, so they follow | none |
+| Isolation (§2.2) | `needsIsolation()` reads `alpha` first, so an opaque shape pays one comparison and only a translucent one asks `hasArrowheads()`; the isolated drawing: the tables in §2.2 | none: the one scratch canvas, the shape's own box object |
+| Dash offset (§2.3) | one addition in `applyLineDash()`; each shape writes one number field, created in the `Shape` constructor (one hidden class); a circle one multiplication | none |
+| Polyline ends (§2.4) | the loop that skips end points compares squared distances with half the stroke width instead of 0.01; it runs only with arrowheads, usually once per end; the bounds in `loadSegment()` replace today's checks | none |
 
-No allocations: the direction comes from a sign, the dash length is a number field, isolation reuses the one scratch canvas. Size: about 20 lines of code, about 0.3 KB of `pxl.min.js`; tests about 120 lines, docs about 60.
+Size, estimated 2026-12-11:
+
+| Step | Engine lines (code and comments) | `pxl.min.js` |
+|---|---|---|
+| §2.1 direction | about 4 | about +40 bytes |
+| §2.2 isolation, `hasArrowheads()` in the arc shapes and the polyline (rings need the inner radii of `circle.js` and `ellipse.js`) | about 15 | about +350 bytes |
+| §2.3 dashes | about 10 | about +130 bytes |
+| §2.4 polyline ends | about 6 | about +110 bytes |
+| Together | about 35, 20 of them code | about +0.6 KB, gzipped about +0.2 KB |
+
+`pxl.min.js` is 86,750 bytes (~85KB in `docs/installation.html` and `reference/KILOPIXEL.md`) and stays ~85KB up to 87,552 bytes; gzipped 25.9 KB, ~26KB stays. Tests about 150 lines, docs about 80, references about 15.
 
 ## Log
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-11: performance and allocations checked against the code: §2.2 isolated arcs measured (`costs.html` "Arcs"); §2.4 free ends of a smooth curve; §10 per fix and the size estimate (about +0.6 KB).
 - 2026-12-11: 🟢 Decided: D1 (keep `end`) and D2 (a), as recommended.
 - 2026-12-11: `examples/test26.html` and `examples/test27.html` checked: §2.2 `hasArrowheads()` follows the open-paths rule; §3 their large, overlapping and gradient heads; §4 their §6 arcs; §5, §7, §9 to match.
 - 2026-12-11: rewritten with the decisions of 2026-12-11: shrinking dropped (old §3.2, §3.3, D2–D4, D7), old D5 accepted, old D6 decided as isolation for `alpha` (§2.2); dashes (§2.3) and polyline ends (§2.4, new D2) added with `dashes_alpha_ends.html`; the clip, one stroke and one rule for every shape in §7.
