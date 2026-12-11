@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test 57 - Arrowheads: Every Shape, Before and After — Kilopixel</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px auto; padding: 0 16px; max-width: 900px; color: #1f2937; }
+    pxl-stage { border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; overflow: hidden; }
+    h2 { margin: 32px 0 4px; font-size: 20px; }
+    p { margin: 4px 0 10px; }
+    .changes { color: #b45309; }
+  </style>
+  <script src="../dist/pxl.min.js"></script>
+</head>
+<body>
+  <!-- Arrowheads on lines, polylines, circles and ellipses: the cases of test24 to test27, test37 and docs/arrows.html,
+       plus those of design/2026-11-16_negative_sweep_arrowheads_plan.md. Sections 1 to 5 and 10 must look the same with
+       every engine change; sections 6 to 9 change when that plan is built. Everything but section 11 is static, so two
+       engines can be compared pixel by pixel: tools/compare.html?page=examples/test57.html -->
+  <h1>Arrowheads: Every Shape</h1>
+  <p>The arrowhead cases of test24 to test27, test37 and the Arrowheads docs page, and those of the negative sweep plan.
+    Sections marked "changes" look different once that plan is built; all others must stay as they are.
+    <a href="../tools/compare.html?page=examples/test57.html">Compare two engines</a> (needs the dev server).</p>
+
+  <!-- ================================================================= -->
+  <h2>1. Caps: the Tip Ends Where the Plain Path Ends</h2>
+  <p>Grey: the same path without arrowheads, 40 below. The tip reaches the dashed line exactly as far as the grey
+    cap does (docs/arrows.html section 3, test24 section 1).</p>
+  <pxl-stage id="caps" ratio="1000 / 640">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-line x1="800" y1="20" x2="800" y2="620" stroke="#cbd5e1" strokewidth="2" linedash="[6, 6]"></pxl-line>
+
+      <pxl-text x="40" y="70" align="start" text="line, butt, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="70" x2="800" y2="70" dy="40" stroke="#cbd5e1" strokewidth="16" linecap="butt"></pxl-line>
+      <pxl-line x1="330" y1="70" x2="800" y2="70" stroke="#f97316" strokewidth="16" linecap="butt" arrowend="60"></pxl-line>
+
+      <pxl-text x="40" y="190" align="start" text="line, square, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="190" x2="800" y2="190" dy="40" stroke="#cbd5e1" strokewidth="16" linecap="square"></pxl-line>
+      <pxl-line x1="330" y1="190" x2="800" y2="190" stroke="#3b82f6" strokewidth="16" linecap="square" arrowend="60"></pxl-line>
+
+      <pxl-text x="40" y="310" align="start" text="line, round, chevron" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="310" x2="800" y2="310" dy="40" stroke="#cbd5e1" strokewidth="16" linecap="round"></pxl-line>
+      <pxl-line x1="330" y1="310" x2="800" y2="310" stroke="#22c55e" strokewidth="16" linecap="round" linejoin="round"
+        arrowend="60" arrowstyle="line"></pxl-line>
+
+      <pxl-text x="40" y="440" align="start" text="ellipse, round, chevron" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-ellipse x="800" y="560" rx="470" ry="120" start="180" sweep="90" dy="40" stroke="#cbd5e1" strokewidth="16"
+        linecap="round"></pxl-ellipse>
+      <pxl-ellipse x="800" y="560" rx="470" ry="120" start="180" sweep="90" stroke="#a855f7" strokewidth="16"
+        linecap="round" linejoin="round" arrowend="60" arrowstyle="line"></pxl-ellipse>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2>2. Joins and Polylines</h2>
+  <p>Chevrons with the three joins (docs/arrows.html section 4), and polylines with heads at both ends
+    (test25 section 1).</p>
+  <pxl-stage id="joins" ratio="1000 / 790">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+      <pxl-text x="40" y="80" align="start" text="linejoin=miter" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,115; 370,45; 410,115; 450,45; 490,115; 800,80" stroke="#f97316" strokewidth="16"
+        linejoin="miter" arrowend="60" arrowstyle="line"></pxl-polyline>
+      <pxl-text x="40" y="200" align="start" text="linejoin=bevel" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,235; 370,165; 410,235; 450,165; 490,235; 800,200" stroke="#3b82f6" strokewidth="16"
+        linejoin="bevel" arrowend="60" arrowstyle="line"></pxl-polyline>
+      <pxl-text x="40" y="320" align="start" text="linejoin=round" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,355; 370,285; 410,355; 450,285; 490,355; 800,320" stroke="#22c55e" strokewidth="16"
+        linejoin="round" arrowend="60" arrowstyle="line"></pxl-polyline>
+
+      <pxl-polyline points="100,460; 300,410; 500,460; 700,410; 900,460" stroke="#c026d3" strokewidth="20"
+        linecap="butt" arrowstart="auto" arrowend="auto"></pxl-polyline>
+      <pxl-text x="500" y="502" text="linecap=butt, filled, auto" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="100,580; 300,530; 500,580; 700,530; 900,580" stroke="#0284c7" strokewidth="20"
+        linecap="square" arrowstart="auto" arrowend="auto"></pxl-polyline>
+      <pxl-text x="500" y="622" text="linecap=square, filled, auto" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="100,700; 300,650; 500,700; 700,650; 900,700" stroke="#059669" strokewidth="20"
+        linecap="round" linejoin="round" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-polyline>
+      <pxl-text x="500" y="742" text="linecap=round, chevron, auto" size="20" fill="#64748b" font="monospace"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2>3. Sizes: 'auto' at Stroke Width 2, 8, 20 and 40</h2>
+  <p>'auto' is 3.6 × the stroke width (test24 sections 2 and 3, test26 and test27 sections 1 and 2). At stroke width 40
+    the heads on the curves are longer than the radius and overlap each other: accepted, the plan's section 3.</p>
+  <pxl-stage id="sizes" ratio="1000 / 1650">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-text x="125" y="30" text="stroke 2" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="375" y="30" text="stroke 8" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="625" y="30" text="stroke 20" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="875" y="30" text="stroke 40" size="20" fill="#64748b" font="monospace"></pxl-text>
+
+      <pxl-text x="20" y="70" align="start" text="line, square, filled" size="18" fill="#94a3b8" font="monospace"></pxl-text>
+      <pxl-line x1="20" y1="125" x2="220" y2="125" stroke="#059669" strokewidth="2" linecap="square" arrowend="auto"></pxl-line>
+      <pxl-line x1="270" y1="125" x2="470" y2="125" stroke="#0d9488" strokewidth="8" linecap="square" arrowend="auto"></pxl-line>
+      <pxl-line x1="520" y1="125" x2="720" y2="125" stroke="#0891b2" strokewidth="20" linecap="square" arrowend="auto"></pxl-line>
+      <pxl-line x1="770" y1="125" x2="970" y2="125" stroke="#2563eb" strokewidth="40" linecap="square" arrowend="auto"></pxl-line>
+
+      <pxl-text x="20" y="230" align="start" text="line, round, chevron" size="18" fill="#94a3b8" font="monospace"></pxl-text>
+      <pxl-line x1="20" y1="310" x2="220" y2="310" stroke="#9333ea" strokewidth="2" linecap="round" linejoin="round" arrowend="auto" arrowstyle="line"></pxl-line>
+      <pxl-line x1="270" y1="310" x2="470" y2="310" stroke="#c026d3" strokewidth="8" linecap="round" linejoin="round" arrowend="auto" arrowstyle="line"></pxl-line>
+      <pxl-line x1="520" y1="310" x2="720" y2="310" stroke="#db2777" strokewidth="20" linecap="round" linejoin="round" arrowend="auto" arrowstyle="line"></pxl-line>
+      <pxl-line x1="770" y1="310" x2="970" y2="310" stroke="#e11d48" strokewidth="40" linecap="round" linejoin="round" arrowend="auto" arrowstyle="line"></pxl-line>
+
+      <pxl-text x="20" y="450" align="start" text="circle r 80, filled" size="18" fill="#94a3b8" font="monospace"></pxl-text>
+      <pxl-circle x="85" y="610" r="80" start="-90" sweep="180" stroke="#059669" strokewidth="2" arrowstart="auto" arrowend="auto"></pxl-circle>
+      <pxl-circle x="335" y="610" r="80" start="-90" sweep="180" stroke="#0d9488" strokewidth="8" arrowstart="auto" arrowend="auto"></pxl-circle>
+      <pxl-circle x="585" y="610" r="80" start="-90" sweep="180" stroke="#0891b2" strokewidth="20" arrowstart="auto" arrowend="auto"></pxl-circle>
+      <pxl-circle x="835" y="610" r="80" start="-90" sweep="180" stroke="#2563eb" strokewidth="40" arrowstart="auto" arrowend="auto"></pxl-circle>
+
+      <pxl-text x="20" y="770" align="start" text="circle r 80, chevron" size="18" fill="#94a3b8" font="monospace"></pxl-text>
+      <pxl-circle x="165" y="930" r="80" start="90" sweep="180" stroke="#9333ea" strokewidth="2" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-circle>
+      <pxl-circle x="415" y="930" r="80" start="90" sweep="180" stroke="#c026d3" strokewidth="8" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-circle>
+      <pxl-circle x="665" y="930" r="80" start="90" sweep="180" stroke="#db2777" strokewidth="20" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-circle>
+      <pxl-circle x="915" y="930" r="80" start="90" sweep="180" stroke="#e11d48" strokewidth="40" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-circle>
+
+      <pxl-text x="20" y="1090" align="start" text="ellipse 100 × 60, filled (ends on the flat sides)" size="18" fill="#94a3b8" font="monospace"></pxl-text>
+      <pxl-ellipse x="75" y="1220" rx="100" ry="60" start="-90" sweep="180" stroke="#059669" strokewidth="2" arrowstart="auto" arrowend="auto"></pxl-ellipse>
+      <pxl-ellipse x="325" y="1220" rx="100" ry="60" start="-90" sweep="180" stroke="#0d9488" strokewidth="8" arrowstart="auto" arrowend="auto"></pxl-ellipse>
+      <pxl-ellipse x="575" y="1220" rx="100" ry="60" start="-90" sweep="180" stroke="#0891b2" strokewidth="20" arrowstart="auto" arrowend="auto"></pxl-ellipse>
+      <pxl-ellipse x="825" y="1220" rx="100" ry="60" start="-90" sweep="180" stroke="#2563eb" strokewidth="40" arrowstart="auto" arrowend="auto"></pxl-ellipse>
+
+      <pxl-text x="20" y="1350" align="start" text="ellipse 60 × 100, chevron (ends on the pointed sides)" size="18" fill="#94a3b8" font="monospace"></pxl-text>
+      <pxl-ellipse x="165" y="1510" rx="60" ry="100" start="90" sweep="180" stroke="#9333ea" strokewidth="2" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-ellipse>
+      <pxl-ellipse x="415" y="1510" rx="60" ry="100" start="90" sweep="180" stroke="#c026d3" strokewidth="8" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-ellipse>
+      <pxl-ellipse x="665" y="1510" rx="60" ry="100" start="90" sweep="180" stroke="#db2777" strokewidth="20" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-ellipse>
+      <pxl-ellipse x="915" y="1510" rx="60" ry="100" start="90" sweep="180" stroke="#e11d48" strokewidth="40" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-ellipse>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2>4. Extremes</h2>
+  <p>Large heads on thin strokes, small heads on thick strokes, two sizes on one line (test24, test26 and test27
+    section 4). On the flat ellipse the heads of 100 are longer than the curve's radius at its pointed ends (24):
+    they lie beside the arc. Accepted.</p>
+  <pxl-stage id="extremes" ratio="1000 / 700">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-text x="40" y="70" align="start" text="stroke 2, head 80" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="420" y1="70" x2="920" y2="70" stroke="#ca8a04" strokewidth="2" linecap="square" arrowend="80"></pxl-line>
+      <pxl-text x="40" y="150" align="start" text="stroke 30, chevron 15" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="420" y1="150" x2="920" y2="150" stroke="#eab308" strokewidth="30" linecap="round" linejoin="round"
+        arrowend="15" arrowstyle="line"></pxl-line>
+      <pxl-text x="40" y="230" align="start" text="stroke 10, heads 15 and 60" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="420" y1="230" x2="920" y2="230" stroke="#f59e0b" strokewidth="10" linecap="square" arrowstart="15"
+        arrowend="60"></pxl-line>
+
+      <pxl-circle x="140" y="480" r="100" start="180" sweep="180" stroke="#ca8a04" strokewidth="2" arrowstart="100" arrowend="100"></pxl-circle>
+      <pxl-circle x="390" y="430" r="90" start="0" sweep="180" stroke="#eab308" strokewidth="40" arrowstart="15" arrowend="15"
+        arrowstyle="line"></pxl-circle>
+      <pxl-ellipse x="650" y="480" rx="130" ry="56" start="180" sweep="180" stroke="#ca8a04" strokewidth="2" arrowstart="100" arrowend="100"></pxl-ellipse>
+      <pxl-ellipse x="890" y="440" rx="50" ry="120" start="0" sweep="180" stroke="#eab308" strokewidth="40" arrowstart="15"
+        arrowend="15" arrowstyle="line"></pxl-ellipse>
+      <pxl-text x="140" y="650" text="r 100, heads 100" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="390" y="650" text="stroke 40, 15" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="650" y="650" text="130 × 56, heads 100" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="890" y="650" text="stroke 40, 15" size="18" fill="#64748b" font="monospace"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2>5. Smooth Polylines and Open Arcs</h2>
+  <p>The first demo of docs/arrows.html, and smooth polylines with heads at both ends (test25 section 2).</p>
+  <pxl-stage id="smooth" ratio="1000 / 800">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-circle x="260" y="220" r="120" start="135" sweep="270" stroke="#f97316" strokewidth="10" arrowstart="auto"
+        arrowend="auto"></pxl-circle>
+      <pxl-polyline points="550,220; 650,140; 750,300; 850,220" smooth="1" stroke="#3b82f6" strokewidth="6"
+        arrowend="35"></pxl-polyline>
+      <pxl-polyline points="100,470; 300,620; 500,420; 700,620; 900,470" smooth="true" stroke="#8b5cf6" strokewidth="12"
+        linecap="round" arrowstart="auto" arrowend="auto"></pxl-polyline>
+      <pxl-polyline points="100,600; 300,750; 500,550; 700,750; 900,600" smooth="0.5" stroke="#f43f5e" strokewidth="12"
+        linecap="round" linejoin="round" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-polyline>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2 class="changes">6. Negative Sweep and anticlockwise (changes)</h2>
+  <p>Today a negative <code>sweep</code>, or <code>anticlockwise</code>, draws the rest of the circle, and
+    <code>sweep="-20"</code> with heads shows the two heads and no arc. After the plan (section 2.1): each arc covers exactly
+    |sweep| degrees, negative goes anticlockwise, <code>anticlockwise</code> mirrors the direction; <code>end</code>
+    stays as it is (right column, first row). The last two in row 3 are from test37.</p>
+  <pxl-stage id="sweep" ratio="1000 / 870">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-circle x="125" y="150" r="85" pie="true" start="0" sweep="-90" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+      <pxl-circle x="375" y="150" r="85" pie="true" start="0" sweep="90" anticlockwise="true" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+      <pxl-circle x="625" y="150" r="85" pie="true" start="0" sweep="-90" anticlockwise="true" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+      <pxl-circle x="875" y="150" r="85" pie="true" start="0" end="270" fill="#e2e8f0" stroke="#64748b" strokewidth="4"></pxl-circle>
+      <pxl-text x="125" y="270" text="sweep=-90" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="375" y="270" text="90, anticlockwise" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="625" y="270" text="-90, anticlockwise" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="875" y="270" text="end=270 (same)" size="18" fill="#64748b" font="monospace"></pxl-text>
+
+      <pxl-circle x="125" y="440" r="90" start="0" sweep="-20" stroke="#f97316" strokewidth="8" arrowstart="44" arrowend="44"></pxl-circle>
+      <pxl-circle x="375" y="440" r="90" start="0" sweep="-120" stroke="#f97316" strokewidth="8" arrowstart="auto" arrowend="auto"></pxl-circle>
+      <pxl-circle x="625" y="440" r="90" start="0" sweep="120" anticlockwise="true" stroke="#f97316" strokewidth="8" arrowstart="auto"
+        arrowend="auto"></pxl-circle>
+      <pxl-ellipse x="870" y="440" rx="95" ry="65" start="0" sweep="-120" stroke="#a855f7" strokewidth="8" arrowstart="auto"
+        arrowend="auto" arrowstyle="line"></pxl-ellipse>
+      <pxl-text x="125" y="570" text="-20, heads 44" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="375" y="570" text="sweep=-120" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="625" y="570" text="120, anticlockwise" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="875" y="570" text="ellipse, -120" size="18" fill="#64748b" font="monospace"></pxl-text>
+
+      <pxl-ellipse x="125" y="720" rx="100" ry="65" pie="true" start="0" sweep="-90" fill="#f3e8ff" stroke="#a855f7" strokewidth="4"></pxl-ellipse>
+      <pxl-circle x="375" y="720" r="85" ir="45" start="0" sweep="-90" fill="#dcfce7" stroke="#22c55e" strokewidth="4"></pxl-circle>
+      <pxl-circle x="625" y="720" r="85" pie="true" start="-90" sweep="-135" fill="#fee2e2" stroke="#ef4444" strokewidth="4"></pxl-circle>
+      <pxl-circle x="875" y="720" r="85" start="0" sweep="120" anticlockwise="true" stroke="#0ea5e9" strokewidth="10"></pxl-circle>
+      <pxl-text x="125" y="840" text="ellipse pie, -90" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="375" y="840" text="ring, -90" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="625" y="840" text="start -90, -135" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="875" y="840" text="120, anticlockwise" size="18" fill="#64748b" font="monospace"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2 class="changes">7. Translucent Arrows (changes)</h2>
+  <p>Today the head is filled over the end of the shaft, so with <code>alpha="0.5"</code> that overlap is darker.
+    After the plan (section 2.2) an arrow with <code>alpha</code> below 1 is drawn isolated and comes out even. A
+    translucent color (rows 4 to 6) and a gradient that fades to transparent (last arc, test27 section 6) keep the
+    darker overlap.</p>
+  <pxl-stage id="translucent" ratio="1000 / 830">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-text x="40" y="60" align="start" text="alpha 0.5, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="60" x2="900" y2="60" stroke="#2563eb" strokewidth="16" alpha="0.5" arrowend="60"></pxl-line>
+      <pxl-text x="40" y="130" align="start" text="alpha 0.5, chevron" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="130" x2="900" y2="130" stroke="#2563eb" strokewidth="16" alpha="0.5" arrowend="60"
+        arrowstyle="line"></pxl-line>
+      <pxl-text x="40" y="200" align="start" text="alpha 0.5, dashed" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="200" x2="900" y2="200" stroke="#2563eb" strokewidth="16" alpha="0.5" linedash="[30, 16]"
+        arrowstart="60" arrowend="60"></pxl-line>
+
+      <pxl-text x="40" y="290" align="start" text="rgba 0.5, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="290" x2="900" y2="290" stroke="rgba(37, 99, 235, 0.5)" strokewidth="16" arrowend="60"></pxl-line>
+      <pxl-text x="40" y="360" align="start" text="rgba 0.5, chevron" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="360" x2="900" y2="360" stroke="rgba(37, 99, 235, 0.5)" strokewidth="16" arrowend="60"
+        arrowstyle="line"></pxl-line>
+      <pxl-text x="40" y="430" align="start" text="rgba 0.5, dashed" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="430" x2="900" y2="430" stroke="rgba(37, 99, 235, 0.5)" strokewidth="16" linedash="[30, 16]"
+        arrowstart="60" arrowend="60"></pxl-line>
+
+      <pxl-circle x="160" y="680" r="110" start="200" sweep="140" stroke="#f97316" strokewidth="16" alpha="0.5"
+        arrowstart="auto" arrowend="auto"></pxl-circle>
+      <pxl-polyline points="330,700; 390,590; 450,700; 510,590" stroke="#22c55e" strokewidth="14" linejoin="round"
+        alpha="0.5" arrowend="50" arrowstyle="line"></pxl-polyline>
+      <pxl-ellipse x="770" y="720" rx="180" ry="130" start="200" sweep="140" stroke="linear(0, ['#0ea5e9', 'rgba(14, 165, 233, 0)'])"
+        strokewidth="12" arrowstart="40" arrowend="40"></pxl-ellipse>
+      <pxl-text x="160" y="790" text="arc, alpha 0.5" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="420" y="790" text="polyline, alpha 0.5" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="770" y="790" text="gradient to transparent" size="18" fill="#64748b" font="monospace"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2 class="changes">8. Dashed Arrows (changes)</h2>
+  <p>Grey: the same path without heads, 34 below. Today a start head shifts every dash by the length it cuts off
+    (about 15 here). After the plan (section 2.3) the dashes lie where the grey ones are. The second line has only an
+    end head and must not change. Bottom right: the dotted arcs of test37.</p>
+  <pxl-stage id="dashes" ratio="1000 / 900">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-text x="40" y="60" align="start" text="line, both heads" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="60" x2="900" y2="60" dy="34" stroke="#cbd5e1" strokewidth="8" linedash="[24, 14]"></pxl-line>
+      <pxl-line x1="330" y1="60" x2="900" y2="60" stroke="#f97316" strokewidth="8" linedash="[24, 14]" arrowstart="auto"
+        arrowend="auto"></pxl-line>
+      <pxl-text x="40" y="170" align="start" text="line, end head (same)" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-line x1="330" y1="170" x2="900" y2="170" dy="34" stroke="#cbd5e1" strokewidth="8" linedash="[24, 14]"></pxl-line>
+      <pxl-line x1="330" y1="170" x2="900" y2="170" stroke="#64748b" strokewidth="8" linedash="[24, 14]" arrowend="auto"></pxl-line>
+      <pxl-text x="40" y="280" align="start" text="polyline, start head" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,300; 450,250; 570,300; 690,250; 900,280" dy="34" stroke="#cbd5e1" strokewidth="8"
+        linedash="[24, 14]"></pxl-polyline>
+      <pxl-polyline points="330,300; 450,250; 570,300; 690,250; 900,280" stroke="#3b82f6" strokewidth="8" linedash="[24, 14]"
+        arrowstart="auto"></pxl-polyline>
+      <pxl-text x="40" y="410" align="start" text="smooth, start head" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,430; 450,370; 570,440; 690,370; 900,410" smooth="1" dy="34" stroke="#cbd5e1" strokewidth="8"
+        linedash="[24, 14]"></pxl-polyline>
+      <pxl-polyline points="330,430; 450,370; 570,440; 690,370; 900,410" smooth="1" stroke="#22c55e" strokewidth="8"
+        linedash="[24, 14]" arrowstart="auto"></pxl-polyline>
+
+      <pxl-circle x="190" y="720" r="140" start="200" sweep="140" dy="34" stroke="#cbd5e1" strokewidth="8" linedash="[24, 14]"></pxl-circle>
+      <pxl-circle x="190" y="720" r="140" start="200" sweep="140" stroke="#f97316" strokewidth="8" linedash="[24, 14]"
+        arrowstart="auto" arrowend="auto"></pxl-circle>
+      <pxl-ellipse x="520" y="720" rx="160" ry="110" start="200" sweep="140" dy="34" stroke="#cbd5e1" strokewidth="8"
+        linedash="[24, 14]"></pxl-ellipse>
+      <pxl-ellipse x="520" y="720" rx="160" ry="110" start="200" sweep="140" stroke="#a855f7" strokewidth="8" linedash="[24, 14]"
+        arrowstart="auto" arrowend="auto"></pxl-ellipse>
+      <pxl-circle x="840" y="700" r="110" start="200" sweep="140" stroke="#06b6d4" strokewidth="3" linedash="[2, 6]"
+        arrowend="auto"></pxl-circle>
+      <pxl-circle x="840" y="700" r="75" start="220" sweep="100" stroke="#ec4899" strokewidth="3" linedash="[2, 6]"
+        arrowend="auto" arrowstyle="line"></pxl-circle>
+      <pxl-text x="190" y="860" text="circle, both heads" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="520" y="860" text="ellipse, both heads" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="840" y="860" text="dotted (test37)" size="18" fill="#64748b" font="monospace"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2 class="changes">9. Polyline Ends Closer Than Half the Stroke (changes)</h2>
+  <p>Each polyline ends (or starts) with a point 0.025 away from the one before, up or down. Today the head points
+    along that tiny segment, straight up or down. After the plan (section 2.4) such a segment is skipped and the head
+    follows the line.</p>
+  <pxl-stage id="ends" ratio="1000 / 440">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-text x="40" y="70" align="start" text="straight, end, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,70; 600,70; 900,70; 900,69.975" stroke="#f97316" strokewidth="10" arrowend="40"></pxl-polyline>
+      <pxl-text x="40" y="170" align="start" text="straight, end, chevron" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,170; 600,170; 900,170; 900,169.975" stroke="#3b82f6" strokewidth="10" arrowend="40"
+        arrowstyle="line"></pxl-polyline>
+      <pxl-text x="40" y="270" align="start" text="smooth, end, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,290; 480,240; 630,270; 900,270; 900,269.975" smooth="1" stroke="#22c55e" strokewidth="10"
+        arrowend="40"></pxl-polyline>
+      <pxl-text x="40" y="370" align="start" text="straight, start, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,370.025; 330,370; 900,370" stroke="#a855f7" strokewidth="10" arrowstart="40"></pxl-polyline>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2>10. Closed Shapes Never Show Heads</h2>
+  <p>All five have <code>arrowstart</code> and <code>arrowend</code>, and draw no heads (test25 section 3, test26 and
+    test27 section 5). The pie and the ring also have <code>alpha="0.5"</code>: the plan must not isolate them, so
+    their fill and stroke still overlap as without the arrow attributes.</p>
+  <pxl-stage id="closed" ratio="1000 / 360">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-polyline points="40,250; 110,90; 180,250" closed="true" stroke="#14b8a6" strokewidth="10" linejoin="round"
+        fill="rgba(20, 184, 166, 0.2)" arrowstart="auto" arrowend="auto"></pxl-polyline>
+      <pxl-polyline points="300,90; 380,170; 300,250; 220,170" closed="true" smooth="true" stroke="#eab308" strokewidth="10"
+        fill="rgba(234, 179, 8, 0.2)" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-polyline>
+      <pxl-circle x="500" y="170" r="80" pie="true" start="-45" sweep="270" fill="#ec4899" stroke="#9d174d" strokewidth="8"
+        alpha="0.5" arrowstart="30" arrowend="30"></pxl-circle>
+      <pxl-circle x="700" y="170" r="80" ir="40" start="135" sweep="180" fill="#a855f7" stroke="#581c87" strokewidth="8"
+        alpha="0.5" arrowstart="30" arrowend="30" arrowstyle="line"></pxl-circle>
+      <pxl-circle x="890" y="190" r="80" start="200" sweep="140" closed="true" stroke="#0ea5e9" strokewidth="8"
+        arrowstart="auto" arrowend="auto"></pxl-circle>
+      <pxl-text x="110" y="310" text="closed polyline" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="300" y="310" text="closed, smooth" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="500" y="310" text="pie, alpha 0.5" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="700" y="310" text="ring, alpha 0.5" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="890" y="310" text="closed arc" size="18" fill="#64748b" font="monospace"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2 class="changes">11. Animated (changes)</h2>
+  <p>From left: a pie whose sweep swings through 0 (today it jumps to a full circle at -1°); test26's pulsing sweep;
+    test26's anticlockwise chevrons (the pulse reverses with the plan); a spring that returns to 0 every 4 seconds
+    (today an almost full pie flashes while it overshoots below 0).</p>
+  <pxl-stage id="animated" ratio="1000 / 400">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-circle x="125" y="170" r="90" pie="true" start="-90" sweep="sin(t) * 90" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+      <pxl-circle x="375" y="170" r="90" start="0" sweep="90 + sin(t * 2) * 80" stroke="#f59e0b" strokewidth="15" arrowend="auto"></pxl-circle>
+      <pxl-circle x="625" y="170" r="90" start="-t * 100" sweep="180 + wave(2) * 90" anticlockwise="true" stroke="#10b981"
+        strokewidth="8" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-circle>
+      <pxl-circle x="875" y="170" r="90" pie="true" start="-90" sweep="spring(floor(t / 2) % 2 * 90)" fill="#fee2e2"
+        stroke="#ef4444" strokewidth="4"></pxl-circle>
+      <pxl-text x="125" y="320" text="sin(t) * 90" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="375" y="320" text="90 + sin(2t) * 80" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="625" y="320" text="anticlockwise" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="875" y="320" text="spring() to 0 and 90" size="18" fill="#64748b" font="monospace"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+</body>
+</html>
