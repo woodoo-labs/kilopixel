@@ -11,9 +11,10 @@ Options and details are in the comment at the top of each file; this page says w
 | `check_build.js` | check | the build output matches `src/`, sizes in the docs; part of `run_tests.js` |
 | `check_plans.js` | check | plans, TODO and references follow `design/README.md` |
 | `build_types.js` | build | the TypeScript definitions; run by `build.js` |
-| `serve.js` | build | the dev server |
+| `serve.js` | build | the dev server; `/@<commit>/<page>` runs a page on the engine built at that commit |
 | `check_pages.js` | helper | lists mistakes the engine accepts silently on docs and example pages (unknown attributes, a `ref` to a missing id). Run it after writing or changing a docs page |
 | `compare_builds.js` | helper | the speed of an old build against the new one, on any page. Use it instead of writing a new benchmark runner |
+| `compare.html` | helper | a page in the browser, served by `serve.js`: one page with an old engine and the new one, side by side, and the stages whose pixels differ. For checking what an engine change changes on screen (`examples/test57.html` for arrowheads) |
 | `examples_overview.js` | helper | a page for sorting the examples (keep / gallery / delete). For the parked examples cleanup; delete it when that is done |
 
 ## When They May Change

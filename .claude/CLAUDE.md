@@ -15,7 +15,7 @@ Declarative, reactive HTML5 Canvas engine built on Web Components (`<pxl-stage>`
 | `docs/` | Public documentation site, published by GitHub Pages from `main` on every push (work in progress on `main` is public). Rules: `docs/DOCS_STANDARDS.md` |
 | `design/` | Plans: why something is built the way it is. Open ones in `design/`, parked in `design/ideas/`, closed in `design/done/` and `design/archive/`, prototypes in `design/prototypes/`. Rules: `design/README.md` |
 | `tests/` | Automated tests and the test projects: `tests/CLAUDE.md` |
-| `tools/` | `run_tests.js` (all checks and tests), `check_plans.js`, `check_build.js`, `serve.js` (dev server), `build_types.js`; helpers: `check_pages.js` (mistakes on docs and example pages), `compare_builds.js` (speed, old build against new), `examples_overview.js`. When they may change: `tools/CLAUDE.md` |
+| `tools/` | `run_tests.js` (all checks and tests), `check_plans.js`, `check_build.js`, `serve.js` (dev server), `build_types.js`; helpers: `check_pages.js` (mistakes on docs and example pages), `compare_builds.js` (speed, old build against new), `compare.html` (pixels, old engine against new, in the browser), `examples_overview.js`. When they may change: `tools/CLAUDE.md` |
 | `examples/test*.html` | Manual demo and test pages |
 | `scratch/` | Temporary files, gitignored, different on each laptop; may be emptied at any time |
 | `dist/` (also `dist/types/`), `docs/js/pxl.min.js`, `docs/download/*` (also `docs/download/types/`) | **Build output.** Never edit by hand; they are committed. Exception: `docs/download/index.html` is the starter kit source, from which `node build.js` makes the zip |

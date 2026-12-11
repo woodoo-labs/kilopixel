@@ -1,8 +1,11 @@
 // Minimal static file server for local development (no dependencies).
 // Usage: node tools/serve.js  → serves the repo root on http://localhost:8124 (/ redirects to /docs/)
+// /@<commit>/<path> serves the same page on the engine built at that commit, e.g. /@HEAD/examples/test57.html
+// (tools/compare.html shows both side by side).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { execFile } = require('child_process');
 
 const PORT = 8124;
 const root = path.resolve(__dirname, '..');
@@ -16,6 +19,22 @@ http.createServer((req, res) => {
   let urlPath = decodeURIComponent(req.url.split('?')[0]);
   // Redirect (not rewrite) so relative links in the docs resolve against /docs/
   if (urlPath === '/') { res.writeHead(302, { Location: '/docs/' }); res.end(); return; }
+  // /@<commit>/<path>: the file on disk, but the engine bundle (pxl.js, pxl.min.js) as built at that commit. Relative
+  // script paths keep the prefix: ../dist/pxl.min.js from /@HEAD/examples/ is /@HEAD/dist/pxl.min.js. Pages that load
+  // /dist/pxl.min.js (the prototypes) get today's engine.
+  const atCommit = urlPath.match(/^\/@([\w.~^]+)(\/.*)$/);
+  if (atCommit) {
+    const [, commit, rest] = atCommit;
+    if (/\/pxl(\.min)?\.js$/.test(rest)) {
+      execFile('git', ['show', `${commit}:${rest.slice(1)}`], { cwd: root, encoding: 'buffer', maxBuffer: 1 << 26 }, (err, data) => {
+        if (err) { res.writeHead(404); res.end(`Not in git at ${commit}: ${rest}`); return; }
+        res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' });
+        res.end(data);
+      });
+      return;
+    }
+    urlPath = rest;
+  }
   if (urlPath.endsWith('/')) urlPath += 'index.html';
 
   const filePath = path.join(root, urlPath);

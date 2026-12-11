@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compare Two Engines — Kilopixel</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1f2937; }
+    header { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #d1d5db; }
+    form { display: flex; gap: 8px; align-items: center; }
+    input, button { font: inherit; }
+    input[name="page"] { width: 20em; }
+    input[name="before"] { width: 7em; }
+    #status { color: #475569; }
+    .frames { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 82vh; padding: 8px; box-sizing: border-box; }
+    .frames.flip { grid-template-columns: 1fr; }
+    .frames.flip figure { grid-area: 1 / 1; }
+    .frames.flip.showBefore #afterFigure { visibility: hidden; }
+    figure { margin: 0; display: flex; flex-direction: column; min-height: 0; background: #fff; }
+    figcaption { font-size: 14px; padding: 2px 0 4px; color: #475569; }
+    iframe { flex: 1; width: 100%; border: 1px solid #d1d5db; box-sizing: border-box; }
+    #results { padding: 0 12px 40px; }
+    #results h3 { margin: 24px 0 4px; font-size: 16px; }
+    #results canvas { display: block; max-width: 100%; border: 1px solid #d1d5db; cursor: pointer; }
+    .same { color: #15803d; }
+    .differs { color: #be185d; }
+  </style>
+</head>
+<body>
+  <!-- One page twice, side by side: left with the engine built at a commit, right with the engine on disk (dist/).
+       The left one loads through the dev server's /@<commit>/ prefix, so it needs `node tools/serve.js`.
+       Usage: http://localhost:8124/tools/compare.html?page=examples/test57.html&before=HEAD
+       page: a page with relative script paths (examples, docs; default examples/test57.html). before: a commit, HEAD,
+       HEAD~3 (default HEAD); its engine must know everything the page uses. After loading, every stage of both is
+       drawn at t = 0 and compared (layer canvases on white; layer alpha, blend and filter left out): the stages that
+       differ are listed below the frames, the differing pixels in magenta. window.compareResult has the counts. -->
+  <header>
+    <form id="form">
+      <label>page <input name="page" autocomplete="off"></label>
+      <label>before <input name="before" autocomplete="off"></label>
+      <button>Open</button>
+    </form>
+    <label><input type="checkbox" id="flip" autocomplete="off"> flip (space switches)</label>
+    <button id="diffButton" type="button">Diff the stages</button>
+    <span id="status">Loading…</span>
+  </header>
+  <div class="frames" id="frames">
+    <figure id="beforeFigure"><figcaption id="beforeCaption"></figcaption><iframe id="beforeFrame" title="before"></iframe></figure>
+    <figure id="afterFigure"><figcaption>After: the engine on disk (dist/)</figcaption><iframe id="afterFrame" title="after"></iframe></figure>
+  </div>
+  <section id="results"></section>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const page = (params.get('page') || 'examples/test57.html').replace(/^\/+/, '');
+    const before = params.get('before') || 'HEAD';
+    const form = document.getElementById('form');
+    form.page.value = page;
+    form.before.value = before;
+    document.getElementById('beforeCaption').textContent = `Before: the engine of ${before} (git)`;
+
+    const frames = document.getElementById('frames');
+    const beforeFrame = document.getElementById('beforeFrame');
+    const afterFrame = document.getElementById('afterFrame');
+    const status = document.getElementById('status');
+    const results = document.getElementById('results');
+
+    // --- Two frames that scroll together ---
+    let loaded = 0;
+    function onFrameLoad(frame, other) {
+      const win = frame.contentWindow;
+      win.addEventListener('scroll', () => {
+        const target = other.contentWindow;
+        if (Math.abs(target.scrollY - win.scrollY) > 1) target.scrollTo(win.scrollX, win.scrollY);
+      });
+      win.addEventListener('keydown', onKey);
+      if (++loaded === 2) setTimeout(diffStages, 800); // the stages settle (fonts, first frames)
+    }
+    beforeFrame.addEventListener('load', () => onFrameLoad(beforeFrame, afterFrame));
+    afterFrame.addEventListener('load', () => onFrameLoad(afterFrame, beforeFrame));
+    beforeFrame.src = `/@${encodeURIComponent(before)}/${page}`;
+    afterFrame.src = `/${page}`;
+
+    // --- Flip: both frames in one place, space shows the other ---
+    const flip = document.getElementById('flip');
+    flip.addEventListener('change', () => frames.classList.toggle('flip', flip.checked));
+    function onKey(event) {
+      if (event.code !== 'Space' || !flip.checked) return;
+      event.preventDefault();
+      frames.classList.toggle('showBefore');
+    }
+    window.addEventListener('keydown', onKey);
+
+    // --- Diff: every stage of both frames drawn at t = 0, layer canvases composited on white ---
+    document.getElementById('diffButton').addEventListener('click', diffStages);
+
+    function stagePixels(stage) {
+      stage.render(0); // the same time in both frames, also for animated layers
+      const layers = [...stage.querySelectorAll('pxl-layer')].map((layer) => (layer.shadowRoot || layer).querySelector('canvas'));
+      const w = layers[0]?.width || 0, h = layers[0]?.height || 0;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      for (const layer of layers) ctx.drawImage(layer, 0, 0);
+      return ctx.getImageData(0, 0, w, h);
+    }
+
+    function diffStages() {
+      results.textContent = '';
+      const a = [...beforeFrame.contentDocument.querySelectorAll('pxl-stage')];
+      const b = [...afterFrame.contentDocument.querySelectorAll('pxl-stage')];
+      if (!beforeFrame.contentWindow.pxl) { status.textContent = `The engine of "${before}" did not load: is it a commit, and is the dev server tools/serve.js?`; return; }
+      if (a.length !== b.length) { status.textContent = `Different numbers of stages: ${a.length} before, ${b.length} after.`; return; }
+      const differing = [];
+      window.compareResult = [];
+      for (let i = 0; i < b.length; i++) {
+        const name = b[i].id || `stage ${i + 1}`;
+        const pa = stagePixels(a[i]), pb = stagePixels(b[i]);
+        const entry = { name, changed: 0, total: pb.width * pb.height };
+        window.compareResult.push(entry);
+        if (pa.width !== pb.width || pa.height !== pb.height) { entry.changed = -1; differing.push(name); results.append(note(`${name}: different sizes`, 'differs')); continue; }
+        const diff = new ImageData(pb.width, pb.height);
+        const d = diff.data, x = pa.data, y = pb.data;
+        for (let p = 0; p < d.length; p += 4) {
+          const delta = Math.max(Math.abs(x[p] - y[p]), Math.abs(x[p + 1] - y[p + 1]), Math.abs(x[p + 2] - y[p + 2]));
+          if (delta > 2) {
+            entry.changed++;
+            d[p] = 236; d[p + 1] = 0; d[p + 2] = 140; d[p + 3] = 255;
+          } else {
+            // The unchanged picture, faded
+            d[p] = 255 - (255 - y[p]) * 0.2; d[p + 1] = 255 - (255 - y[p + 1]) * 0.2; d[p + 2] = 255 - (255 - y[p + 2]) * 0.2; d[p + 3] = 255;
+          }
+        }
+        if (entry.changed > 0) {
+          differing.push(name);
+          showResult(entry, [diff, pa, pb]);
+        }
+      }
+      const same = window.compareResult.filter((e) => e.changed === 0).map((e) => e.name);
+      if (same.length > 0) results.append(note(`The same: ${same.join(', ')}`, 'same'));
+      status.textContent = differing.length === 0
+        ? `All ${b.length} stages are the same.`
+        : `${differing.length} of ${b.length} stages differ: ${differing.join(', ')} (below the frames).`;
+    }
+
+    function note(text, className) {
+      const heading = document.createElement('h3');
+      heading.className = className;
+      heading.textContent = text;
+      return heading;
+    }
+
+    // A stage that differs: the differing pixels, a click shows before, after, the differing pixels again
+    function showResult(entry, images) {
+      const views = ['differing pixels', 'before', 'after'];
+      const heading = note('', 'differs');
+      const text = `${entry.changed.toLocaleString('en')} pixels differ (${(entry.changed / entry.total * 100).toFixed(2)} %)`;
+      const canvas = document.createElement('canvas');
+      canvas.width = images[0].width;
+      canvas.height = images[0].height;
+      canvas.style.width = `${images[0].width / devicePixelRatio}px`;
+      let view = 0;
+      const show = () => {
+        canvas.getContext('2d').putImageData(images[view], 0, 0);
+        heading.textContent = `${entry.name}: ${text}, showing ${views[view]} (click the picture to switch)`;
+      };
+      canvas.addEventListener('click', () => { view = (view + 1) % 3; show(); });
+      show();
+      results.append(heading, canvas);
+    }
+  </script>
+</body>
+</html>
