@@ -41,7 +41,7 @@
         <p class="callout-body"><strong>Unitless Values:</strong> Because Kilopixel uses a logical coordinate space, all spatial attributes (<code>x</code>, <code>y</code>, <code>w</code>, <code>r</code>, <code>strokewidth</code>, etc.) accept pure, unitless numbers. You should never append <code>px</code>, <code>em</code>, or <code>%</code> to your values (e.g., write <code>x="500"</code>, not <code>x="500px"</code>).</p>
       </div>
 
-      <p>A <code>&lt;pxl-stage&gt;</code> has a CSS <code>width</code> of <code>100%</code>, so it fills the width of its parent element. To change the size of the stage on the page, change the width of its parent.</p>
+      <p>A <code>&lt;pxl-stage&gt;</code> is as wide as its parent element, and its height follows from its <code>ratio</code>. To change its size on the page, set a CSS width on the parent or on the stage itself. Details on the <a href="stage.html">Stage</a> page.</p>
 
       <p>In the example below, try moving the ratio slider to see how the coordinate system adapts: the logical width remains <strong>fixed at 1000</strong> across all formats, while the height is dynamically computed from the <code>ratio</code> attribute.</p>
 
