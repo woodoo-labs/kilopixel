@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<!-- design/2026-11-16_negative_sweep_arrowheads_plan.md §9: costs.
-     "Frames": translucent arrows animated by the stage's own loop, 2 s per row: today, isolated (D6 b) and with the
-     shaft clipped out of the heads (D6 c, a copy of Line.draw() with the clip). Needs the tab in view (a hidden tab
-     gets no frames); about 30 s. Engine CPU = the time of Layer.render() per frame.
+<!-- design/2026-11-16_negative_sweep_arrowheads_plan.md §2.2 (isolation, old D6 b) and §7 (the dropped options and the shrinking math): costs.
+     "Frames": translucent arrows animated by the stage's own loop, 2 s per cell: today, isolated (D6 b), with the
+     shaft clipped out of the heads (D6 c) and in one stroke() (D6 d, as in one_stroke.html); copies of Line.draw().
+     The last row: 500 lines of stroke width 2 with heads of 20, four nested triangles for (d). Needs the tab
+     in view (a hidden tab gets no frames); about 50 s. Engine CPU = the time of Layer.render() per frame.
      "Math": the new per-frame math of §3.2 / §3.3 in ns per call. "Canvas": what the canvas draws for zero-length paths,
      and the seam of the clip. -->
 <html lang="en">
@@ -69,18 +70,64 @@ function clipDraw(ctx) {
   this.applyStrokeState(ctx);
   this.drawArrows(ctx, a, b);
 }
-function setClip(on) { pxl.Line.prototype.draw = on ? clipDraw : originalLineDraw; }
+// --- D6 (d): shaft and heads in one stroke() when alpha < 1, as in one_stroke.html ---
+const COS30 = Math.cos(Math.PI / 6);
+function traceSolidHead(ctx, rec, w) {
+  const { size, tipX, tipY, dirX, dirY } = rec;
+  const cx = size * dirX * COS30, cy = size * dirY * COS30, sx = size * dirX * 0.5, sy = size * dirY * 0.5;
+  const w1x = tipX - cx - sy, w1y = tipY - cy + sx, w2x = tipX - cx + sy, w2y = tipY - cy - sx;
+  const mx = (tipX + w1x + w2x) / 3, my = (tipY + w1y + w2y) / 3;
+  const r = size / (2 * Math.sqrt(3));
+  for (let rho = r - w / 2; ; rho -= w * 0.9) {
+    const f = Math.max(rho, w * 0.05) / r;
+    ctx.moveTo(mx + (tipX - mx) * f, my + (tipY - my) * f);
+    ctx.lineTo(mx + (w1x - mx) * f, my + (w1y - my) * f);
+    ctx.lineTo(mx + (w2x - mx) * f, my + (w2y - my) * f);
+    ctx.closePath();
+    if (rho <= w * 0.05) break;
+  }
+}
+function oneDraw(ctx) {
+  const v = this.values;
+  if (!(v.alpha < 1)) return originalLineDraw.call(this, ctx);
+  const { x1: sx, y1: sy, x2: ex, y2: ey, arrowstart, arrowend, strokewidth } = v;
+  const a = this._arrowStart, b = this._arrowEnd;
+  const stroked = this.isStroked();
+  const hasStart = stroked && this.resolveArrow(a, arrowstart);
+  const hasEnd = stroked && this.resolveArrow(b, arrowend);
+  if (!hasStart && !hasEnd) return originalLineDraw.call(this, ctx);
+  let length = 0;
+  if (hasStart) length = this.aimArrow(a, sx, sy, sx - ex, sy - ey);
+  if (hasEnd) length = this.aimArrow(b, ex, ey, ex - sx, ey - sy);
+  const startInset = hasStart ? a.inset : 0, endInset = hasEnd ? b.inset : 0;
+  const dx = (ex - sx) / length, dy = (ey - sy) / length;
+  ctx.beginPath();
+  ctx.moveTo(sx + dx * startInset, sy + dy * startInset);
+  ctx.lineTo(ex - dx * endInset, ey - dy * endInset);
+  if (hasStart) traceSolidHead(ctx, a, strokewidth);
+  if (hasEnd) traceSolidHead(ctx, b, strokewidth);
+  this.applyStrokeState(ctx);
+  ctx.lineJoin = 'miter';
+  if (ctx.miterLimit < 4) ctx.miterLimit = 4;
+  ctx.stroke();
+}
+
+function setDraw(mode) {
+  pxl.Line.prototype.draw = mode === 'clip' ? clipDraw : mode === 'one' ? oneDraw : originalLineDraw;
+}
 
 // --- Frames ---
-// n rotating lines with a head, in a grid; the stage runs its own loop
-function buildStage(n, alpha) {
+// n rotating lines with a head, in a grid; the stage runs its own loop. `thin`: stroke width 2 and a head of 20, four
+// nested triangles for (d). Not thinner: a stroke under one device pixel takes the browser's faster hairline path.
+function buildStage(n, alpha, thin) {
   const cols = Math.ceil(Math.sqrt(n * 1.6)), rows = Math.ceil(n / cols);
   const dx = 1000 / cols, dy = 600 / rows, r = Math.min(dx, dy) * 0.4;
+  const strokewidth = thin ? 2 : Math.max(1, r / 8).toFixed(1), head = thin ? 20 : 'auto';
   let html = '<pxl-stage ratio="1000 / 600"><pxl-layer>';
   for (let i = 0; i < n; i++) {
     const cx = (i % cols + 0.5) * dx, cy = (Math.floor(i / cols) + 0.5) * dy;
     html += `<pxl-line x1="${cx}" y1="${cy}" x2="${cx} + cos(t * 2 + ${i}) * ${r}" y2="${cy} + sin(t * 2 + ${i}) * ${r}"` +
-            ` stroke="#2563eb" strokewidth="${Math.max(1, r / 8).toFixed(1)}" arrowend="auto" alpha="${alpha}"></pxl-line>`;
+            ` stroke="#2563eb" strokewidth="${strokewidth}" arrowend="${head}" alpha="${alpha}"></pxl-line>`;
   }
   host.innerHTML = html + '</pxl-layer></pxl-stage>';
 }
@@ -93,10 +140,10 @@ pxl.Layer.prototype.render = function(u, t) {
   layerTime += performance.now() - t0;
 };
 
-async function measureFrames(n, mode) {
+async function measureFrames(n, mode, thin) {
   setIsolation(mode === 'isolated');
-  setClip(mode === 'clip');
-  buildStage(n, 0.5);
+  setDraw(mode);
+  buildStage(n, 0.5, thin);
   await new Promise(r => setTimeout(r, 300));
   layerTime = 0;
   let frames = 0, running = true;
@@ -107,7 +154,7 @@ async function measureFrames(n, mode) {
   running = false;
   const seconds = (performance.now() - t0) / 1000;
   setIsolation(false);
-  setClip(false);
+  setDraw('today');
   host.innerHTML = '';
   return `${(frames / seconds).toFixed(0)} fps, ${(layerTime / Math.max(1, frames)).toFixed(2)} ms`;
 }
@@ -115,11 +162,11 @@ async function measureFrames(n, mode) {
 async function runFrames() {
   out.textContent = `DPR ${devicePixelRatio}, stage 800 CSS px wide, alpha 0.5; fps, engine CPU per frame\n`;
   if (document.hidden) log('(the tab is hidden: no frames, numbers are meaningless)');
-  log('arrows | today | isolated (D6 b) | clip (D6 c)');
-  for (const n of [1, 20, 100, 500]) {
+  log('arrows | today | isolated (D6 b) | clip (D6 c) | one stroke (D6 d)');
+  for (const [n, thin] of [[1, false], [20, false], [100, false], [500, false], [500, true]]) {
     const row = [];
-    for (const mode of ['today', 'isolated', 'clip']) row.push(await measureFrames(n, mode));
-    log(`${String(n).padStart(6)} | ${row.join(' | ')}`);
+    for (const mode of ['today', 'isolated', 'clip', 'one']) row.push(await measureFrames(n, mode, thin));
+    log(`${(n + (thin ? ' thin' : '')).padStart(8)} | ${row.join(' | ')}`);
   }
 }
 
@@ -192,7 +239,7 @@ function zeroLength() {
 
 // Alpha (0–255) along the axis of a clipped translucent arrow, 12 units before to 12 after the head's base
 async function seam() {
-  setClip(true);
+  setDraw('clip');
   host.innerHTML = `<pxl-stage id="seamStage" ratio="1000 / 300"><pxl-layer id="seamLayer">
     <pxl-line x1="40" y1="100.3" x2="400" y2="100.3" stroke="#f97316" strokewidth="16" alpha="0.5" arrowend="80"></pxl-line>
     <pxl-line x1="500" y1="50" x2="500 + cos(PI / 6) * 360" y2="50 + sin(PI / 6) * 360" stroke="#f97316" strokewidth="16"
@@ -216,7 +263,7 @@ async function seam() {
   };
   log('seam of the clip, alpha along the axis around the head\'s base (128 = no seam):');
   log(`  straight: ${scan(400 - len, 100.3, 1, 0)}; at 30°: ${scan(500 + c30 * (360 - len), 50 + s30 * (360 - len), c30, s30)}`);
-  setClip(false);
+  setDraw('today');
 }
 
 async function runCanvas() {

@@ -1,123 +1,95 @@
-# Negative Sweep and Arrowheads That Shrink on Short Paths
+# Negative Sweep, Translucent and Dashed Arrowheads
 
-- **Status**: 🟡 **Proposed** (2026-12-11, direction and head behavior chosen with the prototype, costs measured; D1–D7 open)
+- **Status**: 🟢 **Decided** (2026-12-11, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; next: build, §9)
 - **Date**: 2026-11-16
-- **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (its D9, "insets longer than the path", is replaced by §3.2), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero, `sweep="sin(t) * 90"`), `design/ideas/2026-10-15_arrowcap_arrowjoin_plan.md` (arrowhead look), `design/done/2026-11-15_testing_plan.md` §15 (where this was found), TODO "Arrowheads Docs Page" (`docs/arrows.html`, "Rules & Edge Cases")
-- **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `pxl.ArcShape`: `drawArc()`, `aimArcArrow()`), `src/elements/shape.js` (`resolveArrow`; the clip of §3.4), `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
-- **Prototype**: `design/prototypes/2026-11-16_negative_sweep_arrowheads/index.html` (real `<pxl-circle>` / `<pxl-ellipse>` arcs: today's behavior B and the variants A1 / A2 side by side, animated through zero and at fixed sweeps; `?endOnly` for a single arrowhead; A2 for ellipses by arc length and by `r × |sweep|`). It loads `/dist/pxl.min.js`: column B shows today's behavior only until this plan is built; the engine it was made with is commit `7d12daf` (`git show 7d12daf:dist/pxl.js`). `spring_overshoot.html`: a `spring()` sweep going back to 0, measured (§1). `translucent_heads.html`: translucent strokes under the heads, measured, with SVG markers for comparison (§3.4). `shrink_caps.html`: caps and chevrons while the heads shrink (§3.5, D7). `costs.html`: frame rates for D6, the new per-frame math, zero-length paths and the seam of the clip (§3.4, §9)
+- **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the head geometry; its D9, "insets longer than the path: heads only", stays), `design/done/2026-11-01_isolated_shape_compositing_plan.md` §6.1 (`alpha` isn't isolated; §2.2 makes arrows the exception), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero), `design/done/2026-11-15_testing_plan.md` §15 (where the negative sweep was found), TODO "Arrowheads Docs Page" ("Rules & Edge Cases")
+- **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `ArcShape.drawArc()`), `src/elements/shape.js` (`needsIsolation()`, `hasArrowheads()`, `applyLineDash()`), `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `reference/ENGINE.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
+- **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show today's engine until this plan is built): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
+
+Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Next: build, §9.
 
 ---
 
 ## 1. Today
 
-A negative `sweep`, or a positive one with `anticlockwise`, makes `ctx.arc()` / `ctx.ellipse()` go the long way round: the arc runs from `start` to the end angle in the given direction, and an end "behind" the start is reached after almost a full turn. Measured 2026-11-16 (testing plan §15 and the prototype):
+**Negative sweep.** A negative `sweep`, or a positive one with `anticlockwise`, makes `ctx.arc()` / `ctx.ellipse()` go the long way round: the arc runs from `start` to the end angle in the given direction, and an end "behind" the start is reached after almost a full turn. Measured 2026-11-16 (testing plan §15 and `index.html`):
 
 | Markup | Expected by a reader | Drawn |
 |---|---|---|
 | `pie="true" start="0" sweep="-90"` | a quarter going up | three quarters (all but the upper right) |
 | `pie="true" start="0" sweep="90" anticlockwise="true"` | a quarter going up | three quarters (all but the lower right) |
 | `sweep="sin(t) * 90"` with a stroke | an arc that shrinks to 0 and grows on the other side | at −1° the arc jumps to 359° |
-| `sweep="-20" stroke arrowend="44"` (circle) | a short arc going up with a head | **two floating heads, no arc**: the "too short" check (unified plan D9) compares the heads with `|sweep|` = 20°, the canvas would draw 340°, so the shaft is skipped |
-| `sweep="-60"` with arrowheads | a short arc going up | a 300° arc with heads |
-| `docs/circle.html` §5, sweep slider at −40 (commit `bdfaa14`) | — | a 320° arc |
-| `pie="true" sweep="spring(ref.progress.value)"`, the value set from 90 to 0 (2026-12-11, `spring_overshoot.html`) | the pie shrinks to nothing | the spring overshoots to −4.1°: **for 0.35 s (21 frames at 60 fps) an almost full pie** (356°), then nothing |
+| `sweep="-20" stroke arrowend="44"` (circle) | a short arc going up with a head | **two floating heads, no arc**: the "too short" check compares the heads with `|sweep|` = 20°, the canvas would draw 340°, so the shaft is skipped |
+| `pie="true" sweep="spring(ref.progress.value)"`, the value set from 90 to 0 (`spring_overshoot.html`) | the pie shrinks to nothing | the spring overshoots to −4.1°: **for 0.35 s (21 frames at 60 fps) an almost full pie** (356°), then nothing |
 
 The spring row is how most pages will meet it: every `spring()` sweep that returns to 0 (a progress pie, a gauge) overshoots below 0, and the flash looks like a bug in `spring()`.
 
-Two more problems, also with positive sweeps:
+**Arrowheads**, measured 2026-12-11 (`dashes_alpha_ends.html`, `translucent_heads.html`):
 
-- **Full-size heads on a short arc** overlap each other (a bow tie at both ends, a star with two heads) and flip 180° in one frame when an animated sweep crosses zero; with a single `arrowend` the flip is obvious (prototype, A1).
-- **Ellipses, pointed end:** `start` and `sweep` are parameter angles, so near the pointed end of a thin ellipse a sweep covers little curve (130 × 40, 20° from `start="0"`: 16 units). A full-size head (38 long) is longer than the arc and sticks out beside the curve, even for a positive sweep.
+| Case | Today |
+|---|---|
+| `alpha="0.5"` or `stroke="rgba(…, 0.5)"` | the shaft's end lies inside the head (so no seam shows between them), and the head is filled after the shaft is stroked: the overlap is painted twice, alpha 191–192 instead of 128 (of 255). Filled heads, chevrons and dashed lines alike |
+| A dashed line with a start head | the pattern starts where the shaft is shortened, so every dash lies 15.0 units off the same line without heads (`'auto'` head, stroke width 8, dash `[24, 14]`); an end head moves nothing |
+| A polyline whose last point lies 0.025 from the one before | the head points along that tiny segment: straight up (−90°) on a line going right, straight and smooth polylines alike |
 
-## 2. Decided With the Prototype (2026-11-16)
+## 2. Design
 
-Three ways compared on real engine arcs (prototype):
+### 2.1 Direction of an Arc
 
-| | Direction | Heads | Through zero |
-|---|---|---|---|
-| B (today) | canvas: the long way | full size | jumps to almost a full turn; floating heads |
-| A1 | the sign of `sweep` | full size | the short way, but the heads flip 180° in one frame |
-| **A2 (chosen)** | the sign of `sweep` | **shrink while the path is shorter than the heads** | the heads shrink to nothing at 0° and grow again pointing the other way: no visible jump |
-
-For ellipses, A2 measures the **arc length along the curve**. `r × |sweep|` with the mean radius was compared and rejected: for a 300 × 20 ellipse at a 20° sweep it is 2.8× too long at the pointed end (heads stick out again) and 0.54× too short on the flat side (heads shrink without need); 130 × 40: 1.82× and 0.67×.
-
-## 3. Design
-
-### 3.1 Direction of an Arc
-
-- **`sweep` is a signed span:** positive = clockwise (the canvas direction, y down), negative = anticlockwise. The arc always covers `|sweep|` degrees (up to a full turn), never the complement.
+- **`sweep` is a signed span:** positive = clockwise (the canvas direction, y down), negative = anticlockwise. The arc always covers `|sweep|` degrees (up to a full turn), never the complement. For every circle and ellipse: pies, rings, arcs, with or without arrowheads.
 - **`anticlockwise` mirrors the sweep:** `sweep="90" anticlockwise="true"` is a quarter going anticlockwise; `sweep="-90" anticlockwise="true"` a quarter going clockwise.
-- In code: the end angle is `start + s · sweep` with `s = anticlockwise ? −1 : 1`, and the arc is drawn in the direction of the sign of `s · sweep` (the `anticlockwise` argument of `ctx.arc()` / `ctx.ellipse()` becomes `s · sweep < 0`). `pxl.arcEndRadians(startRadians, end, sweep, anticlockwise)` still returns one number, the end; `drawArc()` derives the direction in one line: with `sweep`, `endRadians < startRadians`; with `end`, `anticlockwise`. Returning the end and the direction together would allocate an object in every frame (§9).
+- In code: the end angle is `start + s · sweep` with `s = anticlockwise ? −1 : 1`, and the arc is drawn in the direction of the sign of `s · sweep` (the `anticlockwise` argument of `ctx.arc()` / `ctx.ellipse()` becomes `s · sweep < 0`). `pxl.arcEndRadians()` still returns one number, the end; `drawArc()` derives the direction in one line: with `sweep`, `endRadians < startRadians`; with `end`, `anticlockwise`. Returning both would allocate an object in every frame.
 - **`end`** (absolute angle, D1): keeps today's meaning, "from `start` to `end` in the arc's direction" (clockwise unless `anticlockwise`), so `start="0" end="270"` stays three quarters.
 - `|sweep| ≥ 360` stays a full turn (`pxl.isFullTurn`, already on the absolute difference).
-- Arrowheads: `travel` (`ArcShape.drawArc()`, `arc.js`) follows the drawn direction instead of `anticlockwise` alone, so the heads point along the arc as it is drawn.
+- Arrowheads: `travel` in `drawArc()` follows the drawn direction instead of `anticlockwise` alone, so the heads point along the arc as it is drawn. The "too short" check then compares the heads with the arc that is drawn, and the floating heads of §1 can't happen.
 
-### 3.2 Heads Shrink While the Path Is Shorter Than Them
+### 2.2 Translucent Arrows: Isolation for `alpha`
 
-- **Rule:** with `need` = the sum of the head lengths (`size × cos 30°`) of the heads present (one or two) and `length` = the length of the path as drawn, both heads are scaled by `k = min(1, length / need)`. At `length ≥ need` nothing changes; below it, the heads get smaller with the path and vanish at 0.
-- **Replaces D9** of the unified arrowhead plan ("insets longer than the path: skip the shaft, draw the heads full size"): with the heads scaled down, the insets fit the path, so the floating heads of §1 can't happen. The "too short" branches stay as a safety net (float rounding).
-- **Order in each shape's `draw()`:** the sizes of the heads present (`pxl.arrowSize()`, `'auto'` = `strokewidth × 3.6` included), then `length`, then `k`, then `resolveArrow(rec, size)` with the size already scaled (today `resolveArrow(rec, value)` reads the size from the attribute value). The polyline finds its first and last distinct points before the length, as today.
-- **What scales:** `k` scales `size`, so the head's `len`. The parts that come from the stroke width don't scale: a filled head's `tipAdvance` (the cap's extension) and the shaft's least depth inside the head, a chevron's `inset` and `tipAdvance` (the join's extension). With butt caps and filled heads everything still shrinks to nothing; with round or square caps and with chevrons a part about one stroke width large vanishes in one frame (§3.5, D7).
-- **What doesn't follow `k`, on purpose:** `hasArrowheads()` (isolation, `drawsMoreThanOnce()`) and `hitPadding()` keep the full sizes, an upper bound, so a shrinking arrow never switches isolation on or off between frames.
-- **Path length per shape** (measured costs in §9):
+- **Rule:** `needsIsolation()` is also true for a shape with `hasArrowheads()` and `alpha` between 0 and 1 (at 0 or below nothing shows). Such a shape draws opaque into the scratch canvas, within its box, and goes onto the layer once with its `alpha`, as shapes with `mask`, `blend`, `filter` or a shadow already do. The overlap is painted once: alpha 128 everywhere for filled heads, chevrons and dashed lines (`dashes_alpha_ends.html`, isolation switched on there with a neutral filter).
+- **Only arrows:** a shape with fill and stroke has the same kind of overlap (the inner half of the stroke lies over the fill); for it the decision of the isolation plan §6.1 stays (not isolated).
+- **Translucent colors** (`stroke="rgba(…, 0.5)"`) keep the overlap: the color is translucent in every draw call, isolated or not. Like SVG, where `opacity` composites a path and its markers once and `stroke-opacity` doesn't. The docs name `alpha` for a translucent arrow.
+- `hasArrowheads()` reads the attribute sizes, so an arrow doesn't switch isolation on and off between frames; a fade to `alpha="1"` switches it off at 1, where both look the same.
+- **`hasArrowheads()` follows the open-paths rule:** false for `pie`, `closed`, rings and closed polylines, which draw no heads. Today it checks only the sizes and the stroke, so such a shape with `arrowstart` / `arrowend` counts as drawing more than once (`examples/test26.html` and `examples/test27.html` §5 have a pie and a ring with both). Today that only costs time (a stroke-only pie with a shadow is isolated for nothing); with the rule above a translucent pie would also be isolated, and its fill and stroke would overlap differently from the same pie without the attributes. The shapes ask the same condition in `draw()`, so the two can't disagree.
+- **Cost** (`costs.html`, rotating lines with one `'auto'` head each, alpha 0.5, DPR 1):
 
-  | Shape | `length` | Cost per frame |
+  | Translucent arrows | Today (painted twice) | Isolated |
   |---|---|---|
-  | `<pxl-circle>` | `r × |Δ angle|` | one multiplication |
-  | `<pxl-ellipse>` | chord sum along the arc (§3.3) | 0 to 1 µs |
-  | `<pxl-line>` | the line's length (computed today for the direction, moved before `resolveArrow()`) | none |
-  | `<pxl-polyline>` | D2: the whole path, stopping as soon as it exceeds `need` | 0.1 µs; 2–6 µs for 1,000 points that all lie within `need` |
+  | 1 | 60 fps, 0.18 ms | 60 fps, 0.46 ms |
+  | 20 | 60 fps, 0.41 ms | 60 fps, 1.92 ms |
+  | 100 | 60 fps, 1.46 ms | 49 fps, 3.26 ms |
+  | 500 | 60 fps, 2.09 ms | 10 fps, 14.1 ms |
 
-- **Both arrow styles** (`filled`, `line`) use the same factor.
+  Many translucent arrows go on a layer with `alpha`: CSS on its canvas, composited once, exact and free. The docs say so.
 
-### 3.3 Ellipse Arc Length
+### 2.3 Dashes Keep Their Place
 
-- Sum of chords along the arc, from `start` to the end angle in `n = 8` steps: measured 2026-11-16 against 4,096 steps, the error on arcs shorter than typical heads is at most 0.12 % (130 × 40 and 300 × 20, 20° from either end); 0.16 % at 90°, 1.4 % at 270°, where the heads don't shrink anyway.
-- **Early exit:** the sum stops as soon as it exceeds `need`; a long arc costs one or two steps.
-- **Shortcut:** the straight distance between the arc's two end points is never longer than the arc; when it already exceeds `need`, `k = 1` without the sum (one `cos` / `sin` pair per end). The sum runs only for arcs whose ends are close: short arcs, and arcs near a full turn (there the early exit stops it).
-- No allocations (a loop over local numbers, like `parameterOffset()`). Cost: 0.8–1.1 µs for all 8 steps, 0.4–0.5 µs with the early exit; today's ellipse with two heads already runs four 12-step bisections, 1–1.5 µs each (§9).
+- **Rule:** the dash pattern of a shaft starts as on the same path without heads. `applyLineDash()` adds the length the start head cuts off to `dashoffset`; each shape sets that number in `draw()` (0 without a start head).
+- **The length cut off:** a line and a straight polyline: the start trim (exact); a circle: radius × the trimmed angle (exact); an ellipse and a smooth polyline: the start head's inset, a straight distance (shorter than the curve by about 1 % when it is half the curve's radius, less below).
+- Measured with the fix imitated by `dashoffset` (`dashes_alpha_ends.html`): the dashes lie 0.0 units off the line without heads (today 15.0).
+- Chevrons stay solid on dashed strokes. An end head changes nothing: the pattern runs from the start. A path shorter than both heads draws no shaft, so no dashes.
 
-### 3.4 Translucent Strokes Under the Heads
+### 2.4 Polyline Ends
 
-Found 2026-12-11 (`translucent_heads.html`); independent of the sign of `sweep`, on every shape with heads. The shaft's visible end lies inside a filled head, at least 0.6 × the head length behind the tip (`pxl.ARROW_K_DEPTH`), so no seam shows between them; the heads are filled after the shaft is stroked. A translucent stroke paints that overlap twice. Alpha of the pixels (0–255), butt cap, along the middle of the arrow:
+- **Rule (D2 a):** an end segment shorter than half the stroke width counts as zero-length, as a segment under 0.01 does today (`isSamePoint()`): the head sits on the last point kept and is aimed from there as today. Straight and smooth polylines alike, since both start from the first and last point kept.
+- Measured with the fix imitated by leaving the near point out (`dashes_alpha_ends.html`): 0° (straight) and −1.6° (smooth, the curve's own bend) instead of −90°.
+- The head moves to the point kept: less than half a stroke width from the written end, and only when the last segment is that short (D2).
 
-| Stroke | Shaft | Shaft under the head | Head alone |
-|---|---|---|---|
-| opaque | 255 | 255 | 255 |
-| `stroke="rgba(…, 0.5)"` | 128 | **192** | 128 |
-| `alpha="0.5"` | 128 | **192** | 128 |
+### 2.5 Short Paths
 
-Round caps show the same band; chevrons (`arrowstyle="line"`, the shaft ends inside the chevron's join) a darker spot at the tip. SVG has both behaviors: with a translucent stroke color the path runs under the marker to its tip (a darker band through the whole head); `opacity` on the element composites the element and its markers as one, and nothing shows.
+Heads keep their full size. A path shorter than both heads' insets shows only the heads, as today (unified arrowhead plan D9); with §2.1 that check measures the arc that is drawn. When an animated sweep crosses zero, a head turns round in one frame.
 
-Options (D6):
-
-- **(a) Accept and document.** Many translucent arrows can go on a layer of their own with `alpha` there: a layer's `alpha` is CSS on its canvas, composited once, exact and free. True for every option below.
-- **(b) Isolate `alpha` < 1 on a shape with arrowheads** (`needsIsolation()`), like SVG `opacity`: exact for `alpha`, chevrons included; does nothing for translucent colors. The decision of `design/done/2026-11-01_isolated_shape_compositing_plan.md` §6.1 (`alpha` not isolated) would stay for shapes without heads.
-- **(c) Clip the shaft out of the heads** when the arrow is translucent: before the shaft is stroked, `save()`, a clip of a large rectangle minus the heads (`'evenodd'`), the shaft, `restore()`, the stroke state again, then the heads. Works for `alpha` and for translucent colors. Translucent means `alpha` < 1 or a translucent stroke color; the color is checked once per `stroke` value (the canvas normalizes an opaque color to `#rrggbb` and a translucent one to `rgba(…)`; reading `ctx.strokeStyle` creates a string, so only when the value changes); a gradient stroke counts as translucent. It leaves a thin seam where the two antialiased edges meet at the head's base, the reason the shaft overlaps today.
-
-Measured 2026-12-11 (`costs.html`, this laptop, DPR 1, alpha 0.5, rotating lines with one head each; fps and engine CPU per frame):
-
-| Arrows | Today | (b) isolated | (c) clip |
-|---|---|---|---|
-| 1 | 60 fps, 0.20 ms | 60 fps, 0.55 ms | 60 fps, 0.24 ms |
-| 20 | 60 fps, 0.48 ms | 60 fps, 1.81 ms | 59 fps, 0.53 ms |
-| 100 | 60 fps, 1.52 ms | **48 fps**, 3.28 ms | 60 fps, 0.97 ms |
-| 500 | 60 fps, 1.95 ms | **10 fps**, 14.9 ms | **40 fps**, 2.56 ms |
-
-Seam of (c): along the arrow's axis the alpha dips to 113 (straight) and 108 (at 30°) instead of 128 on a line about one pixel wide; not visible at normal size, unlike today's band of 192 over 40 % of the head. Opaque arrows don't pay for (c): they draw as today.
-
-### 3.5 Edge Cases
+## 3. Edge Cases
 
 | Case | Behavior | |
 |---|---|---|
-| Caps and chevrons while shrinking (`shrink_caps.html`: a line, stroke width 14, two heads of 44 scaled by hand as A2 would) | Filled heads with butt caps shrink to nothing without a jump (the prototype of §2 tested only these). Round and square caps: when the insets meet, the shaft's last stub with its caps vanishes in one frame (165 and 196 square units at lengths 14 and 24, about one stroke width squared). Chevrons: the join keeps a blob of 58–191 square units until the length is exactly 0 | D7 |
-| Heads narrower than the stroke at the end of the shrink (`size × k` < `strokewidth`; for `'auto'` heads `k` < 0.28) | Today's rule for small heads applies: the shaft ends at the head's base and is wider than it, a short stub with small tips, then nothing. Continuous; looks odd only with thick strokes | D7 rows |
-| Zero length (`sweep="0"`, a line from a point to itself, a polyline whose points coincide) | `k = 0`, so the shape draws as without heads. The canvas draws nothing for a zero-length path, round caps included (measured, `costs.html`): nothing appears. Today a zero-length line draws two full heads pointing right (the fallback direction) | test |
-| `NaN` (a `ref` that isn't ready) | Nothing drawn and no error, as today: the canvas ignores `NaN` coordinates, whatever `k` becomes | test |
-| Overshoot below 0 (`spring()`, curves `'back'` and `'elastic'`) | A sliver of up to a few degrees on the other side of `start` until the motion settles; `sweep="max(0, spring(…))"` clamps it | docs |
-| Bounding box | Circle and ellipse use the whole shape, so gradients, hit boxes and isolation boxes don't depend on the direction | — |
-| Dashes on a shrinking arrow | The dash pattern starts at the trimmed shaft, so it slides while the heads shrink; only on paths shorter than the heads | accept |
-| Clip (D6 c) with overlapping heads (a polyline that turns back) | `'evenodd'` lets the shaft through where both heads overlap; two clips (one per head) would fix it at a higher GPU cost | accept |
+| Overshoot below 0 (`spring()`, curves `'back'` and `'elastic'`) | a sliver of up to a few degrees on the other side of `start` until the motion settles; `sweep="max(0, spring(…))"` clamps it | docs |
+| A head longer than the curve's radius (a small circle; an ellipse 130 × 40 ending just past its pointed end, where the curve turns on a radius of `ry² / rx` ≈ 12 under a head 38 long) | the head is aimed along the chord over its own length, so it lies across the turn and the shaft runs beside it. Any rule looks odd there. On the demo pages: `examples/test26.html` §1 and §2 at stroke width 40 (head 124.7 long on radius 80), `examples/test27.html` §2 at stroke width 20 and 40 (62.4 and 124.7 on radius 36) and §4 (86.6 on radius 26: the heads lie flat beside the arc) | accept; docs: keep heads shorter than the radius |
+| Two heads that overlap each other while the shaft still draws (`examples/test26.html` §1 and §2, `examples/test27.html` §1, at stroke width 40: heads 124.7 long, arc ends 120–160 apart) | drawn as they are; shrinking on short paths wouldn't have changed it, the arcs are long enough | accept |
+| A stroke gradient that fades to transparent (`examples/test27.html` §6) | a translucent color: where the gradient is half transparent the overlap under a head is painted twice, alpha 198–200 instead of 134–137 (measured on a copy, not kept); isolation doesn't change it | accept; docs |
+| Zero length (`sweep="0"`, a line from a point to itself) | as today: heads in the fallback direction | accept |
+| `NaN` (a `ref` that isn't ready) | nothing drawn and no error, as today | test |
+| A translucent arrow that also has a shadow or filter | isolated already; no change | — |
+| Bounding box | circle and ellipse use the whole shape, so gradients, hit boxes and isolation boxes don't depend on the direction | — |
 
 ## 4. Behavior After the Change
 
@@ -126,12 +98,11 @@ Seam of (c): along the arrow's axis the alpha dips to 113 (straight) and 108 (at
 | `sweep="-90"` (pie) | three quarters | a quarter going up |
 | `sweep="90" anticlockwise="true"` (pie) | three quarters | a quarter going up |
 | `start="0" end="270"` | three quarters | unchanged |
-| `sweep="sin(t) * 90"` with `arrowend` | jumps to 359°; the head flips | shrinks, turns around at 0 invisibly, grows |
-| `sweep="spring(…)"` (pie) going back to 0 | an almost full pie for 0.35 s | shrinks to 0, a sliver of up to 4° on the other side of `start` while the spring overshoots, then nothing |
-| `alpha="0.5"` or `stroke="rgba(…, 0.5)"` with arrowheads (D6, option c) | a darker band where the shaft runs under a head | even, with a faint seam at the head's base |
-| `sweep="-20"` with arrowheads | two floating heads | a 20° arc with small heads |
-| `<pxl-line>` whose end passes through its start | full-size heads flip | heads shrink to nothing and turn around |
-| an arc or line longer than its heads | — | unchanged |
+| `sweep="spring(…)"` (pie) going back to 0 | an almost full pie for 0.35 s | shrinks to 0, a sliver of up to 4° while the spring overshoots, then nothing |
+| `sweep="-20"` with arrowheads | two floating heads | a 20° arc with its heads |
+| `alpha="0.5"` with arrowheads | darker where the shaft runs under a head | even |
+| `linedash` with `arrowstart` | dashes moved by the start trim | dashes where the line without heads has them |
+| polyline ending in a segment shorter than half the stroke width | head along that segment | head along the segment before |
 
 Pages that rely on today's direction (found 2026-12-11; step 1 searches the rest):
 
@@ -139,85 +110,83 @@ Pages that rely on today's direction (found 2026-12-11; step 1 searches the rest
 |---|---|---|---|
 | `examples/test37.html` line 186 | `start="glide(8) * 360" sweep="120" anticlockwise="true"` (a faint ring) | 240° | 120° anticlockwise |
 | `examples/test37.html` line 192 | `start="-90" sweep="-ref.energy.value * 1.8"` (the red pie of the energy gauge, energy 50–100) | 180°–270° clockwise from the top: all but the wedge left of the top | that wedge: 90°–180° anticlockwise from the top |
+| `examples/test26.html` line 100, `examples/test27.html` line 81 | `sweep="180 + wave(2) * 90" anticlockwise="true"` (§6, the middle arc with chevrons) | 360° − sweep: shrinks from 180° to 90° while the sweep grows | grows from 180° to 270° anticlockwise: the pulse reversed |
 
 `docs/circle.html` §5 lets the slider reach −40, which then shows the intended behavior.
 
 ## 5. Tests
 
-- `tests/render.html` (testing plan §15, open question there): negative sweep and `anticlockwise` for circle and ellipse (pie quarters), `end` unchanged; arrowheads on short arcs (tip on the arc end, head smaller than full size, no floating head); a line through zero length.
-- `tests/unit.html`: `pxl.arcEndRadians()` with sign and `anticlockwise`; the ellipse arc length against a fine chord sum; the scale factor at `length = 0`, `need / 2`, `need`, `2 × need`.
-- Continuity: an arc animated through zero (`stage.render(t)` at t just before and after the crossing): the head size goes to 0 from both sides.
-- Spring: a pie with `sweep="spring(…)"` going back to 0, frames rendered by hand as in `spring_overshoot.html`: no frame covers more than its `|sweep|`.
-- §3.4 (D6): `alpha="0.5"` and `stroke="rgba(…, 0.5)"`, with a filled head and with a chevron: the pixel where the shaft runs under the head has the alpha of the head alone; an opaque arrow draws the same pixels as today.
-- §3.5: zero length (a circle with `sweep="0"`, a line from a point to itself: no pixels); `NaN` sweep (no pixels, no error); caps and chevrons through zero length with the rule D7 decides (no drop larger than the shrink itself, as measured in `shrink_caps.html`).
+- `tests/render.html`: negative sweep and `anticlockwise` for circle and ellipse (pie quarters), `end` unchanged; a stroked arc with `sweep="-20"` and heads draws its arc; a pie with `sweep="spring(…)"` going back to 0, frames rendered by hand as in `spring_overshoot.html`: no frame covers more than its `|sweep|`.
+- `alpha="0.5"` with a filled head, a chevron and a dashed line: the highest alpha along the arrow is 128; `stroke="rgba(…, 0.5)"` unchanged; an opaque arrow isn't isolated (`needsIsolation()` false); a pie, a ring and a closed polyline with `arrowstart` and `alpha="0.5"` aren't isolated (`hasArrowheads()` false).
+- A dashed line, a circle arc and a straight polyline with a start head: the dashes lie where the same shape without heads has them.
+- Straight and smooth polylines whose last point lies 0.025 from the one before: the head points along the segment before.
+- `tests/unit.html`: `pxl.arcEndRadians()` with sign and `anticlockwise`; zero length and `NaN` sweep draw nothing wrong and throw nothing.
 
 ## 6. Docs
 
-- `docs/circle.html`, `docs/ellipse.html`: `sweep` text and the API reference ("signed: negative goes anticlockwise"), `anticlockwise` ("mirrors the sweep"); a short example with a negative sweep; an overshooting `spring()` shows a sliver on the other side, `max(0, …)` clamps it.
-- `docs/arrows.html` "Rules & Edge Cases": heads shrink on paths shorter than them; translucent arrows (D6), and many of them on a layer with `alpha`.
-- `reference/KILOPIXEL.md`: Circle and Ellipse "Drawing Logic", Arrowhead System "Rules & Limits" (replace "If a path is shorter than both insets combined, only the heads are drawn").
+- `docs/circle.html`, `docs/ellipse.html`: `sweep` ("signed: negative goes anticlockwise") and `anticlockwise` ("mirrors the sweep") in the text and the API reference; a short example with a negative sweep; an overshooting `spring()` shows a sliver on the other side, `max(0, …)` clamps it.
+- `docs/arrows.html` "Rules & Edge Cases": `alpha` makes a translucent arrow even, a translucent color (also a gradient to transparent) shows the overlap, many translucent arrows go on a layer with `alpha`; dashes lie as on the path without heads, chevrons stay solid; short paths show only the heads; keep heads shorter than a curve's radius; polyline end segments shorter than half the stroke width are skipped.
+- `reference/KILOPIXEL.md` (Circle and Ellipse "Drawing Logic", §10 Arrowheads) and `reference/ENGINE.md` (§6.2 Isolation, Arrowheads).
 
-## 7. Open Decisions
+## 7. Dropped
 
-| | Question | Recommended |
+Weighed and dropped on 2026-12-11; the prototypes stay as the record.
+
+| Option | Why not |
+|---|---|
+| Heads shrink while the path is shorter than them (old §3.2, with the ellipse's arc length, §3.3; `index.html` column A2, `shrink_caps.html`) | not needed: short paths keep today's rule (§2.5); it would have added a path length per shape and its own edge cases (caps and chevrons vanishing in one frame) |
+| Clip the shaft out of the heads when the arrow is translucent (`translucent_clip.html`) | leaves a visible seam where the shaft's and the head's antialiased edges meet: alpha 103–112 instead of 128 across the head's base, at stroke widths 10 and 28 (`one_stroke.html`); it works for translucent colors too, but the seam is the reason the shaft overlaps today |
+| Stroke shaft and heads in one call (a filled head as nested triangles; `one_stroke.html`, `costs.html`) | even for `alpha` and translucent colors, but needs the old drawing for dashed strokes, round or bevel polyline joins with filled heads and heads under √3 × the stroke width, and more GPU work than the clip; isolation is one condition and covers every case |
+| Limit a head's length on tight turns (old D5) | the size would follow the curve: on a thin ellipse it changes fast near the tips, and on a radius smaller than the head needs it ends about as wide as the stroke (`examples/test27.html` §2: radius 36, stroke width 40, head 41.6 wide); accepted (§3) |
+| One rule for every shape: the head replaces the path's last head length, the shaft bends into it (tried in a scratch page, not kept) | fixes rare polyline cases (noisy data, very short last segments) and chevrons on curves smaller than them, but changes all four shapes; §2.4 fixes the one clearly wrong result |
+
+## 8. Decisions
+
+Decided 2026-12-11, both as recommended.
+
+| | Question | Decided |
 |---|---|---|
 | D1 | `end` with `anticlockwise`: keep "from start to end in the arc's direction" (today) or make `end` also take the short way? | Keep: `end` is an absolute angle, "go until this angle" is its meaning; only `sweep` is a span |
-| D2 | Polyline `length` for §3.2: the whole path, or each end's segment for its head? | The whole path (straight segments between the points; for `smooth` the same chords, a close enough estimate): heads shrink only when the whole polyline is shorter than them; a short last segment keeps today's clamp |
-| D3 | Shrink threshold: the heads' lengths (as in the prototype) or the insets (where the shaft disappears)? | The heads' lengths: the prototype looked right with it, and it doesn't depend on `linecap` |
-| D4 | Build the direction (§3.1) and the shrinking (§3.2) in one change or two? | Two commits, direction first: it changes pies and fills too, the shrinking only arrows |
-| D5 | Heads on tight turns (seen in the prototype 2026-11-16, unrelated to the sign of `sweep`): an ellipse 130 × 40 from `start="90"` with `sweep="120"` ends just past the pointed end, where the curve turns on a radius of `ry² / rx` ≈ 12 while the head is 38 long. The head is aimed along the chord over its own length (unified arrowhead plan), so it lies across the tip and the trimmed shaft seems to run under it. Exists today; A2 doesn't change it (the arc is long, the head keeps its size). Options: accept it, or limit the head length to a multiple of the curve's radius at the end (a formula for ellipses), which makes a head shrink and grow as it moves around the tip | Accept it for now: a corner case of ellipses that are thin compared with the head; a size that changes along the tip could look like the jumps A2 removes. Revisit with a prototype row if a real page shows it |
-| D6 | Translucent strokes under the heads (§3.4): (a) accept, (b) isolate `alpha` on shapes with heads, or (c) clip the shaft out of the heads? | (c): fixes `alpha` and translucent colors; 100 translucent arrows stay at 60 fps, 500 drop to 40 fps (today 60), opaque arrows are unchanged. Not (b): 500 arrows drop to 10 fps, 100 to 48. The docs name the layer's `alpha` for many translucent arrows. Independent of D1–D5, its own commit; not needed for 0.1 (it changes no behavior pages rely on) |
-| D7 | Caps and chevrons on shrinking arrows (§3.5): with round or square caps the shaft's last stub vanishes in one frame; a chevron keeps a blob about one stroke width large until the length is 0 | Decide with prototype rows before building §3.2 (filled × butt / round / square, chevron × miter / round / bevel, thick strokes). Candidates: shrink the stroke-width parts with `k` too (the caps' and joins' extensions in `resolveArrow()`, and the chevron's line width while `k` < 1); or accept, since a path without heads also has a stroke-width stub that vanishes only at length 0 |
+| D2 | Polyline ends: (a) skip end segments shorter than half the stroke width, so the head sits on the last point kept (§2.4), or (b) keep the head on the written end and take only its direction from the first point at least half a stroke width away? | (a): one threshold in today's skipping, straight and smooth alike, and the head moves by less than half a stroke width only where the last segment is that short. (b) keeps the tip exact but helps only straight polylines without more code: a smooth curve aims and trims within its last segment, the short one |
 
-## 8. Steps
+## 9. Steps
+
+Each step its own commit with its tests and reference changes, all before 0.1:
 
 1. Search docs and examples for negative sweeps and `anticlockwise` (pages whose look changes).
-2. §3.1 direction in `pxl.arcEndRadians()` and `ArcShape.drawArc()` (`arc.js`); render tests; KILOPIXEL.md and the circle / ellipse docs.
-3. D7: prototype rows for caps and chevrons (`shrink_caps.html`), and the decision.
-4. §3.2 / §3.3 shrinking in `resolveArrow()` and the four shapes, in the order of §3.2; render and unit tests; check the costs of §9 again in `costs.html` ("Math").
-5. §3.4 as D6 decides: the clip in `shape.js`, called by the four shapes before the shaft; render test; ENGINE.md §6.4, KILOPIXEL.md Arrowhead System "Rules & Limits"; `costs.html` ("Frames") with the real build.
-6. `docs/arrows.html` rules section.
+2. §2.1 direction in `pxl.arcEndRadians()` and `ArcShape.drawArc()`; KILOPIXEL.md, the circle and ellipse docs.
+3. §2.2 isolation in `needsIsolation()`, `hasArrowheads()` with the open-paths rule; ENGINE.md §6.2, KILOPIXEL.md §10.
+4. §2.3 dashes in `applyLineDash()` and the four shapes; KILOPIXEL.md §10, ENGINE.md Arrowheads.
+5. §2.4 polyline ends in `polyline.js`; KILOPIXEL.md §10.
+6. `docs/arrows.html` "Rules & Edge Cases" (§6).
 
-## 9. Costs
+## 10. Costs
 
-Measured 2026-12-11 in `costs.html` (this laptop, DPR 1). D6's frame rates are in §3.4.
-
-**Per frame**, only for shapes with arrowheads (circle, ellipse, line, polyline); a frame has 16.7 ms:
+Per frame, only for shapes that use the part (a frame has 16.7 ms):
 
 | New work | Cost |
 |---|---|
-| Direction (§3.1) | one comparison |
-| Circle length | one multiplication |
-| Line length | none (moved, not added) |
-| Polyline length with early exit | 0.1 µs; 2–6 µs for 1,000 points that all lie within `need` |
-| Ellipse chord sum (§3.3) | 0 with the shortcut; 0.4–1.1 µs otherwise (today's ellipse with two heads: 4–6 µs for its bisections) |
-| Clip (D6 c) | only translucent arrows: `save()`, a clip path, `restore()`, the stroke state again |
+| Direction (§2.1) | one comparison |
+| Isolation (§2.2) | only arrows with `alpha` below 1: the table in §2.2 |
+| Dash offset (§2.3) | one addition; a circle one multiplication |
+| Polyline ends (§2.4) | today's loop with another threshold |
 
-1,000 ellipses with heads, the most expensive shape, add about 1 ms; the polyline's worst case needs a polyline whose 1,000 points all lie within its heads' length.
-
-**No allocations** in a frame: the direction comes from the sign (§3.1), `k` and the scaled size are numbers, the arrow records are reused, the lengths loop over local numbers and `_flatCache`. `save()` / `restore()` and `clip()` create no JavaScript objects; reading `ctx.strokeStyle` creates a string, so the translucency check runs only when `stroke` changes.
-
-**Size** (estimate, from 86,750 bytes of `pxl.min.js` for 3,773 lines of source code without comments: about 23 bytes per line):
-
-| Part | Source lines (code) | Minified |
-|---|---|---|
-| §3.1 direction | ~5 (3) | ~0.1 KB |
-| §3.2 / §3.3 shrinking, lengths, order in four shapes | ~60 (40) | ~0.9 KB |
-| §3.4 clip and the translucency check | ~30 (20) | ~0.45 KB |
-| D7 | depends on the rule | — |
-| **Total** | **~95 (65), ~15 changed** | **~1.5 KB**: `pxl.min.js` ~84.7 → ~86.2 KB, gzipped ~25.9 → ~26.4 KB |
-
-Tests about 150 lines (`tests/render.html`, `tests/unit.html`), docs about 80.
+No allocations: the direction comes from a sign, the dash length is a number field, isolation reuses the one scratch canvas. Size: about 20 lines of code, about 0.3 KB of `pxl.min.js`; tests about 120 lines, docs about 60.
 
 ## Log
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-11: 🟢 Decided: D1 (keep `end`) and D2 (a), as recommended.
+- 2026-12-11: `examples/test26.html` and `examples/test27.html` checked: §2.2 `hasArrowheads()` follows the open-paths rule; §3 their large, overlapping and gradient heads; §4 their §6 arcs; §5, §7, §9 to match.
+- 2026-12-11: rewritten with the decisions of 2026-12-11: shrinking dropped (old §3.2, §3.3, D2–D4, D7), old D5 accepted, old D6 decided as isolation for `alpha` (§2.2); dashes (§2.3) and polyline ends (§2.4, new D2) added with `dashes_alpha_ends.html`; the clip, one stroke and one rule for every shape in §7.
+- 2026-12-11: §3.4 option (d), shaft and heads in one stroke (`one_stroke.html`), recommended for D6; the seam of (c) is visible at wide strokes (the text said it wasn't); frame rates of (d) in `costs.html`; §3.5, §4, §5, §8 step 5, §9 to match.
+- 2026-12-11: trimmed to what 0.1 needs: D7 recommends accepting (its prototype step is gone), D6 and step 5 after 0.1; §3.4 the chevron's cut-out for the clip (`translucent_clip.html`); §5, §6, §9 to match.
 - 2026-12-11: costs and edge cases (`costs.html`, `shrink_caps.html`): §3.1 direction without an allocation; §3.2 order and what scales; §3.3 end-point shortcut; §3.4 D6 recommends the clip instead of isolation (measured); §3.5 edge cases with D7; §5, §6, §8 (new step 3), §9 costs and size.
 - 2026-12-11: §1 spring overshoot (`spring_overshoot.html`); §3.4 translucent strokes under the heads with D6 (`translucent_heads.html`); §4, §5, §6, §8 step 4 to match; §4 two arcs of `examples/test37.html` that change.
 - 2026-12-10: file references (Target Implementation, §3.1, §8) updated to `src/elements/shapes/arc.js`.
 - 2026-11-28: circle and ellipse now share `pxl.ArcShape` (`src/elements/shapes/arc.js`): `drawArc()`, `aimArcArrow()` and `parameterOffset()` live there.
 - 2026-11-28: `src/graphics.js` is gone (`design/done/2026-11-28_engine_restructure_plan.md` phase 3): transform, compositing and isolation helpers are in `src/compositing.js`, arc angles in `src/elements/shapes/arc.js`, arrow and line dash helpers in `src/elements/shape.js`, the points parser in `src/elements/shapes/polyline.js`; names stay.
-- 2026-11-22: `design/done/2026-11-20_custom_shapes_plan.md` phase 2 built: the layer scales by the unit once, and the shapes and their helpers (`applyStyle(ctx)`, `applyStrokeState(ctx)`, `createGradient(ctx, value, slot)`, `resolveArrow(rec, value)`, `drawArrows(ctx, a, b)`, `applyTransformState(ctx, values)`) take no `u`; code here with `u` is the old form.
+- 2026-11-22: `design/done/2026-11-20_custom_shapes_plan.md` phase 2 built: the layer scales by the unit once, and the shapes and their helpers take no `u`; code here with `u` is the old form.
 - 2026-11-20: `reference/KILOPIXEL.md` was split into `reference/KILOPIXEL.md` (language) and `reference/ENGINE.md` (engine); section names in this plan refer to the old single file.
 - Status line until 2026-11-20: 🟡 **Proposed** (2026-11-16, direction and head behavior chosen with the prototype: the sign of `sweep` is the direction, heads shrink while the path is shorter than them, ellipses measure the arc length; D1–D5 open)

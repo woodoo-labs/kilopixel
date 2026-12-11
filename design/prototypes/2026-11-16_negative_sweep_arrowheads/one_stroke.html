@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<!-- design/2026-11-16_negative_sweep_arrowheads_plan.md §7 (dropped: one stroke, old D6 d): translucent arrows today, clipped (c) and
+     drawn in one stroke() (d). The canvas strokes all subpaths of one stroke() call as one area, so nothing in it is
+     painted twice and no edge lies between its parts. Chevron: the V joins the shaft's path. Filled head: nested
+     triangles stroked with the line's width and miter joins; the outermost ends on the head's outline. Demo patches of
+     Line.draw(). The readout: the alpha of the inside pixels of each arrow, and opaque arrows drawn both ways compared. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>One Stroke Arrows</title>
+<script src="/dist/pxl.min.js"></script>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; color: #0f172a; }
+  pxl-stage { max-width: 1000px; border: 1px solid #e2e8f0; }
+  pre { background: #f8fafc; padding: 8px; }
+</style>
+</head>
+<body>
+<pxl-stage id="stage" ratio="1000 / 530">
+  <pxl-layer id="layer">
+    <pxl-text x="40" y="30" size="22" fill="#334155" text="today"></pxl-text>
+    <pxl-text x="370" y="30" size="22" fill="#334155" text="clip (c)"></pxl-text>
+    <pxl-text x="700" y="30" size="22" fill="#334155" text="one stroke (d)"></pxl-text>
+    <pxl-line x1="40" y1="110" x2="300" y2="110" stroke="#ea580c" strokewidth="28" arrowend="130" alpha="0.5"></pxl-line>
+    <pxl-line data-mode="clip" x1="370" y1="110" x2="630" y2="110" stroke="#ea580c" strokewidth="28" arrowend="130" alpha="0.5"></pxl-line>
+    <pxl-line data-mode="one" x1="700" y1="110" x2="960" y2="110" stroke="#ea580c" strokewidth="28" arrowend="130" alpha="0.5"></pxl-line>
+
+    <pxl-line x1="40" y1="260" x2="300" y2="260" stroke="#ea580c" strokewidth="28" arrowend="130" alpha="0.5" arrowstyle="line"></pxl-line>
+    <pxl-line data-mode="clip" x1="370" y1="260" x2="630" y2="260" stroke="#ea580c" strokewidth="28" arrowend="130" alpha="0.5" arrowstyle="line"></pxl-line>
+    <pxl-line data-mode="one" x1="700" y1="260" x2="960" y2="260" stroke="#ea580c" strokewidth="28" arrowend="130" alpha="0.5" arrowstyle="line"></pxl-line>
+
+    <!-- slanted, thinner stroke, both heads, 'auto' size, a translucent color instead of alpha -->
+    <pxl-line x1="40" y1="490" x2="300" y2="390" stroke="rgba(37, 99, 235, 0.5)" strokewidth="10" arrowstart="auto" arrowend="auto"></pxl-line>
+    <pxl-line data-mode="clip" x1="370" y1="490" x2="630" y2="390" stroke="rgba(37, 99, 235, 0.5)" strokewidth="10" arrowstart="auto" arrowend="auto"></pxl-line>
+    <pxl-line data-mode="one" x1="700" y1="490" x2="960" y2="390" stroke="rgba(37, 99, 235, 0.5)" strokewidth="10" arrowstart="auto" arrowend="auto"></pxl-line>
+  </pxl-layer>
+</pxl-stage>
+<pre id="out">measuring…</pre>
+
+<!-- Opaque arrows, drawn today and in one stroke, compared pixel by pixel -->
+<pxl-stage id="compare" ratio="1000 / 400" style="width: 1000px">
+  <pxl-layer id="compareLayer">
+    <pxl-line class="compare" x1="60" y1="330" x2="420" y2="90" stroke="#000" strokewidth="28" arrowstart="130" arrowend="130"></pxl-line>
+    <pxl-line class="compare" x1="520" y1="330" x2="940" y2="120" stroke="#000" strokewidth="14" arrowend="auto" arrowstyle="line"></pxl-line>
+    <pxl-line class="compare" x1="560" y1="60" x2="940" y2="60" stroke="#000" strokewidth="6" arrowstart="auto" arrowend="auto" linecap="round"></pxl-line>
+  </pxl-layer>
+</pxl-stage>
+
+<script>
+const COS30 = Math.cos(Math.PI / 6);
+
+function resolveLine(el) {
+  const v = el.values;
+  const a = el._arrowStart, b = el._arrowEnd;
+  const stroked = el.isStroked();
+  const hasStart = stroked && el.resolveArrow(a, v.arrowstart);
+  const hasEnd = stroked && el.resolveArrow(b, v.arrowend);
+  let length = 0;
+  if (hasStart) length = el.aimArrow(a, v.x1, v.y1, v.x1 - v.x2, v.y1 - v.y2);
+  if (hasEnd) length = el.aimArrow(b, v.x2, v.y2, v.x2 - v.x1, v.y2 - v.y1);
+  return { a, b, hasStart, hasEnd, length };
+}
+
+// --- (c) clip, as in translucent_clip.html ---
+function traceChevronCover(ctx, rec, sw) {
+  const { tipX, tipY, dirX, dirY } = rec, px = -dirY, py = dirX;
+  const back = sw + sw * Math.sqrt(3), front = 2 * sw;
+  ctx.moveTo(tipX - dirX * sw, tipY - dirY * sw);
+  ctx.lineTo(tipX - dirX * back + px * sw, tipY - dirY * back + py * sw);
+  ctx.lineTo(tipX + dirX * front + px * sw, tipY + dirY * front + py * sw);
+  ctx.lineTo(tipX + dirX * front - px * sw, tipY + dirY * front - py * sw);
+  ctx.lineTo(tipX - dirX * back - px * sw, tipY - dirY * back - py * sw);
+  ctx.closePath();
+}
+function clipDraw(ctx) {
+  const v = this.values, { a, b, hasStart, hasEnd, length } = resolveLine(this);
+  const isChevron = v.arrowstyle === 'line';
+  const startInset = hasStart ? a.inset : 0, endInset = hasEnd ? b.inset : 0;
+  const dx = (v.x2 - v.x1) / length, dy = (v.y2 - v.y1) / length;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-1e5, -1e5, 2e5, 2e5);
+  if (hasStart) isChevron ? traceChevronCover(ctx, a, v.strokewidth) : this.traceArrow(ctx, a, false);
+  if (hasEnd) isChevron ? traceChevronCover(ctx, b, v.strokewidth) : this.traceArrow(ctx, b, false);
+  ctx.clip('evenodd');
+  ctx.beginPath();
+  ctx.moveTo(v.x1 + dx * startInset, v.y1 + dy * startInset);
+  ctx.lineTo(v.x2 - dx * endInset, v.y2 - dy * endInset);
+  this.applyStyle(ctx);
+  ctx.restore();
+  this.applyStrokeState(ctx);
+  this.drawArrows(ctx, a, b);
+}
+
+// --- (d) one stroke ---
+// A filled equilateral head as nested triangles around its center, each stroked with the line's width w and miter
+// joins: a triangle with inradius rho covers the band from rho - w/2 to rho + w/2, so the outermost one (rho = r - w/2)
+// ends exactly on the head's outline (a 60° miter reaches the offset corner), and the inner ones fill the rest.
+// Needs r > w/2, a head side above about 1.7 × w; smaller heads would come out too large.
+function traceSolidHead(ctx, rec, w) {
+  const { size, tipX, tipY, dirX, dirY } = rec;
+  const cx = size * dirX * COS30, cy = size * dirY * COS30, sx = size * dirX * 0.5, sy = size * dirY * 0.5;
+  const w1x = tipX - cx - sy, w1y = tipY - cy + sx, w2x = tipX - cx + sy, w2y = tipY - cy - sx;
+  const mx = (tipX + w1x + w2x) / 3, my = (tipY + w1y + w2y) / 3;
+  const r = size / (2 * Math.sqrt(3));
+  for (let rho = r - w / 2; ; rho -= w * 0.9) {
+    const f = Math.max(rho, w * 0.05) / r;
+    ctx.moveTo(mx + (tipX - mx) * f, my + (tipY - my) * f);
+    ctx.lineTo(mx + (w1x - mx) * f, my + (w1y - my) * f);
+    ctx.lineTo(mx + (w2x - mx) * f, my + (w2y - my) * f);
+    ctx.closePath();
+    if (rho <= w * 0.05) break;
+  }
+}
+function oneDraw(ctx) {
+  const v = this.values, { a, b, hasStart, hasEnd, length } = resolveLine(this);
+  const isChevron = v.arrowstyle === 'line';
+  const startInset = hasStart ? a.inset : 0, endInset = hasEnd ? b.inset : 0;
+  const dx = (v.x2 - v.x1) / length, dy = (v.y2 - v.y1) / length;
+  ctx.beginPath();
+  ctx.moveTo(v.x1 + dx * startInset, v.y1 + dy * startInset);
+  ctx.lineTo(v.x2 - dx * endInset, v.y2 - dy * endInset);
+  if (hasStart) isChevron ? this.traceArrow(ctx, a, true) : traceSolidHead(ctx, a, v.strokewidth);
+  if (hasEnd) isChevron ? this.traceArrow(ctx, b, true) : traceSolidHead(ctx, b, v.strokewidth);
+  this.applyStrokeState(ctx);
+  if (!isChevron) ctx.lineJoin = 'miter';
+  if (ctx.miterLimit < 4) ctx.miterLimit = 4;
+  ctx.stroke();
+}
+
+for (const el of document.querySelectorAll('[data-mode]')) el.draw = el.dataset.mode === 'clip' ? clipDraw : oneDraw;
+
+// --- Readout ---
+// Inside pixels: those whose 8 neighbours are drawn too (alpha ≥ 100), so the soft outer edges don't count. A seam
+// shows as a low minimum, an overlap painted twice as a high maximum; 128–128 is even.
+function insideRange(px, W, k, x0, y0, x1, y1) {
+  const at = (x, y) => px[(y * W + x) * 4 + 3];
+  let min = 255, max = 0;
+  for (let y = Math.round(y0 * k); y <= Math.round(y1 * k); y++) {
+    for (let x = Math.round(x0 * k); x <= Math.round(x1 * k); x++) {
+      let inside = true;
+      for (let j = -1; j <= 1 && inside; j++) for (let i = -1; i <= 1; i++) if (at(x + i, y + j) < 100) { inside = false; break; }
+      if (!inside) continue;
+      const a = at(x, y);
+      if (a < min) min = a;
+      if (a > max) max = a;
+    }
+  }
+  return `${min}–${max}`;
+}
+
+// The opaque arrows drawn today, then in one stroke (a new stroke color makes the layer redraw). Each result is copied
+// into a probe canvas made for reading, read once: reading the layer's own canvas several times would make Chrome
+// warn and move it from the GPU to software drawing, which antialiases differently.
+function compareOpaque() {
+  const stage = document.getElementById('compare'), canvas = document.getElementById('compareLayer')._canvas;
+  const W = canvas.width, H = canvas.height;
+  const probe = document.createElement('canvas');
+  probe.width = W;
+  probe.height = 2 * H;
+  const probeCtx = probe.getContext('2d', { willReadFrequently: true });
+  const lines = document.querySelectorAll('.compare');
+  const draw = (fn, color, t, y) => {
+    for (const el of lines) { el.draw = fn; el.stroke = color; }
+    stage.render(t);
+    probeCtx.drawImage(canvas, 0, y);
+  };
+  draw(pxl.Line.prototype.draw, '#000001', 1, 0);
+  draw(oneDraw, '#000002', 2, H);
+  const px = probeCtx.getImageData(0, 0, W, 2 * H).data;
+  const today = (x, y) => px[(y * W + x) * 4 + 3], one = (x, y) => px[((y + H) * W + x) * 4 + 3];
+  let maxDiff = 0, differ = 0, inside = 0, sumToday = 0, sumOne = 0;
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const a = today(x, y), b = one(x, y), d = Math.abs(a - b);
+      sumToday += a;
+      sumOne += b;
+      if (d <= 8) continue;
+      differ++;
+      if (d > maxDiff) maxDiff = d;
+      // Inside: today's pixel and its 8 neighbours fully drawn, so a difference there is a hole, not an outline
+      let full = true;
+      for (let j = -1; j <= 1 && full; j++) for (let i = -1; i <= 1; i++) if (today(x + i, y + j) < 255) { full = false; break; }
+      if (full) inside++;
+    }
+  }
+  return `opaque arrows, today against one stroke: ${differ} of ${W * H} pixels differ by more than 8 (at most ` +
+         `${maxDiff}), ${inside} of them inside a shape; drawn area ${Math.round(sumToday / 255)} and ` +
+         `${Math.round(sumOne / 255)} pixels`;
+}
+
+function measure() {
+  const stage = document.getElementById('stage'), layer = document.getElementById('layer');
+  const canvas = layer._canvas, k = stage.unit * layer.dpr;
+  stage.render(1);   // also in a hidden tab, which gets no frames of its own
+  const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  const rows = [['filled, 28', 40, 50, 300, 178], ['chevron, 28', 40, 185, 300, 345], ['slanted, 10', 30, 360, 310, 520]];
+  const cols = [['today', 0], ['clip', 330], ['one stroke', 660]];
+  const lines = ['alpha of the inside pixels (min–max); 128–128 = even, no seam, no overlap'];
+  for (const [name, x0, y0, x1, y1] of rows) {
+    lines.push(`${name.padEnd(12)} ` +
+      cols.map(([c, dx]) => `${c}: ${insideRange(px, canvas.width, k, x0 + dx, y0, x1 + dx, y1)}`).join('   '));
+  }
+  lines.push(compareOpaque());
+  document.getElementById('out').textContent = lines.join('\n');
+}
+setTimeout(measure, 500);
+</script>
+</body>
+</html>

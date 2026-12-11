@@ -26,7 +26,7 @@ The rule for the scope follows from that:
 |---|---|---|---|
 | A1 | Text as a template | `text` read as a template where only `${…}` is code, instead of today's guessing between text and code | **built 2026-11-27**: `design/done/2026-11-27_text_template_plan.md` |
 | A2 | Default text alignment (with A1) | keep `start` / `alphabetic`, or `center` / `middle` like every other shape | **built 2026-11-27: `center` / `middle`** (R3), with A1; moves every label that relies on the default by about 14 px |
-| A3 | negative sweep (`design/2026-11-16_negative_sweep_arrowheads_plan.md`) | the sign of `sweep` becomes the direction (today `sweep="-90"` draws three quarters) | 🟡, D1–D5 with recommendations and a prototype |
+| A3 | negative sweep (`design/2026-11-16_negative_sweep_arrowheads_plan.md`) | the sign of `sweep` becomes the direction (today `sweep="-90"` draws three quarters) | **decided 2026-12-11** (D1, D2 there), with translucent and dashed arrowheads; to build |
 | A4 | shape filters in Safari (TODO item, no plan) | a fallback for `blur()` / `dropShadow()` on shapes, or a documented limit | 💬 |
 | A5 | Release policy | what changes on release day (R5, §6) | **decided 2026-11-27** (R5); applied on release day |
 | A6 | Stage clock | `t` counts from the stage's first draw, and a gap the stage didn't plan (out of view, hidden tab) adds at most 0.25 s, instead of counting from page load | **built 2026-12-04**: `design/done/2026-12-04_stage_clock_plan.md`; B1 and B5 build on it |

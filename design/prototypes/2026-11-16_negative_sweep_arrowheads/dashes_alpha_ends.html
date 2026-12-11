@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashed, Translucent and Polyline-End Arrowheads</title>
+<!--
+  Plan: design/2026-11-16_negative_sweep_arrowheads_plan.md (§1, §2.2, §2.3, §2.4).
+  Today's engine, with each fix imitated by hand on a copy of the arrow:
+  - Dashes: every dashed arrow has a grey reference below it, the same line without heads. The fix is imitated with
+    dashoffset = the start head's trim (the arrow record's inset). The numbers compare where the dashes start.
+  - alpha 0.5: the fix (isolation) is imitated with a neutral filter, which switches isolation on today. The numbers
+    are the lowest and highest alpha along the middle of each arrow.
+  - Polyline ends: the last point lies 0.025 from the one before. The fix is imitated by leaving that point out (the
+    direction then comes from the point before, as it would with "at least half a stroke width away").
+  Reads the layer's pixels once, through a copy (repeated reads move a canvas to software drawing).
+-->
+<script src="/dist/pxl.min.js"></script>
+<style>
+  body { font: 13px system-ui, sans-serif; margin: 12px; color: #334155; }
+  pxl-stage { display: block; max-width: 1000px; border: 1px solid #e2e8f0; }
+  pre { background: #f8fafc; padding: 8px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<p>Left: dashes (colour: arrow, grey: the same line without heads). Right: <code>alpha="0.5"</code>, today and isolated.
+  Bottom: polyline ends, today and with the near point left out.</p>
+<pxl-stage id="stage" ratio="1000 / 760">
+  <pxl-layer id="layer">
+    <pxl-text x="40" y="40" text="dashes [24, 14], stroke 8, start head" size="22" fill="#64748b" align="start"></pxl-text>
+    <pxl-text x="40" y="80" text="today" size="18" fill="#94a3b8" align="start"></pxl-text>
+    <pxl-line id="dashToday" x1="60" y1="110" x2="460" y2="110" stroke="#2563eb" strokewidth="8" linedash="[24, 14]" arrowstart="auto"></pxl-line>
+    <pxl-line id="dashRefA" x1="60" y1="130" x2="460" y2="130" stroke="#cbd5e1" strokewidth="8" linedash="[24, 14]"></pxl-line>
+    <pxl-text x="40" y="180" text="dash offset + the start trim" size="18" fill="#94a3b8" align="start"></pxl-text>
+    <pxl-line id="dashFixed" x1="60" y1="210" x2="460" y2="210" stroke="#16a34a" strokewidth="8" linedash="[24, 14]" arrowstart="auto"></pxl-line>
+    <pxl-line id="dashRefB" x1="60" y1="230" x2="460" y2="230" stroke="#cbd5e1" strokewidth="8" linedash="[24, 14]"></pxl-line>
+    <pxl-text x="40" y="280" text="end head only (today)" size="18" fill="#94a3b8" align="start"></pxl-text>
+    <pxl-line id="dashEnd" x1="60" y1="310" x2="460" y2="310" stroke="#9333ea" strokewidth="8" linedash="[24, 14]" arrowend="auto"></pxl-line>
+    <pxl-line id="dashRefC" x1="60" y1="330" x2="460" y2="330" stroke="#cbd5e1" strokewidth="8" linedash="[24, 14]"></pxl-line>
+
+    <pxl-text x="540" y="40" text="alpha 0.5, stroke 14" size="22" fill="#64748b" align="start"></pxl-text>
+    <pxl-text x="540" y="80" text="today: filled, chevron, dashed" size="18" fill="#94a3b8" align="start"></pxl-text>
+    <pxl-line id="alphaFilled" x1="560" y1="110" x2="940" y2="110" stroke="#2563eb" strokewidth="14" alpha="0.5" arrowstart="auto" arrowend="auto"></pxl-line>
+    <pxl-line id="alphaChevron" x1="560" y1="160" x2="940" y2="160" stroke="#2563eb" strokewidth="14" alpha="0.5" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-line>
+    <pxl-line id="alphaDashed" x1="560" y1="210" x2="940" y2="210" stroke="#2563eb" strokewidth="14" alpha="0.5" linedash="[30, 16]" arrowstart="auto" arrowend="auto"></pxl-line>
+    <pxl-text x="540" y="260" text="isolated" size="18" fill="#94a3b8" align="start"></pxl-text>
+    <pxl-line id="isoFilled" x1="560" y1="290" x2="940" y2="290" stroke="#2563eb" strokewidth="14" alpha="0.5" filter="brightness(1)" arrowstart="auto" arrowend="auto"></pxl-line>
+    <pxl-line id="isoChevron" x1="560" y1="340" x2="940" y2="340" stroke="#2563eb" strokewidth="14" alpha="0.5" filter="brightness(1)" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-line>
+    <pxl-line id="isoDashed" x1="560" y1="390" x2="940" y2="390" stroke="#2563eb" strokewidth="14" alpha="0.5" filter="brightness(1)" linedash="[30, 16]" arrowstart="auto" arrowend="auto"></pxl-line>
+
+    <pxl-text x="40" y="440" text="polyline ends: the last point 0.025 above the one before, stroke 8" size="22" fill="#64748b" align="start"></pxl-text>
+    <pxl-text x="40" y="480" text="straight: today / without the near point" size="18" fill="#94a3b8" align="start"></pxl-text>
+    <pxl-polyline id="endToday" points="60,560; 300,560; 400,560; 400,559.975" stroke="#ea580c" strokewidth="8" arrowend="auto"></pxl-polyline>
+    <pxl-polyline id="endFixed" points="60,640; 300,640; 400,640" stroke="#ea580c" strokewidth="8" arrowend="auto"></pxl-polyline>
+    <pxl-text x="540" y="480" text="smooth: today / without the near point" size="18" fill="#94a3b8" align="start"></pxl-text>
+    <pxl-polyline id="smoothToday" points="560,580; 700,540; 840,560; 900,560; 900,559.975" smooth="1" stroke="#ea580c" strokewidth="8" arrowend="auto"></pxl-polyline>
+    <pxl-polyline id="smoothFixed" points="560,680; 700,640; 840,660; 900,660" smooth="1" stroke="#ea580c" strokewidth="8" arrowend="auto"></pxl-polyline>
+  </pxl-layer>
+</pxl-stage>
+<pre id="out">measuring…</pre>
+<script>
+  const $ = (id) => document.getElementById(id);
+  // The fix for dashes, imitated: the pattern starts by the start head's trim later, as on the line without heads
+  function applyDashFix() {
+    const el = $('dashFixed');
+    el.dashoffset = el._arrowStart.inset;
+  }
+
+  function measure() {
+    const canvas = $('layer')._canvas;
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const g = copy.getContext('2d', { willReadFrequently: true });
+    g.drawImage(canvas, 0, 0);
+    const W = copy.width, k = W / 1000, data = g.getImageData(0, 0, W, copy.height).data;
+    const alphaAt = (x, y) => data[(Math.round(y * k) * W + Math.round(x * k)) * 4 + 3];
+
+    // Painted runs along y between x0 and x1, in units
+    const runs = (y, x0, x1) => {
+      const out = [];
+      let on = false, s = 0;
+      for (let x = x0; x <= x1; x += 1 / k) {
+        const a = alphaAt(x, y) > 128;
+        if (a && !on) { on = true; s = x; }
+        if (!a && on) { on = false; out.push([s, x]); }
+      }
+      return out;
+    };
+    // How far the dash starts of an arrow lie from the nearest dash start of its reference, between the heads
+    const shift = (y, yRef) => {
+      const a = runs(y, 40, 480).filter(r => r[0] > 100 && r[1] < 420).map(r => r[0]);
+      const ref = runs(yRef, 40, 480).map(r => r[0]);
+      const d = a.map(x => Math.min(...ref.map(r => Math.abs(r - x))));
+      return `${a.length} dashes, off by ${Math.min(...d).toFixed(1)}–${Math.max(...d).toFixed(1)} units`;
+    };
+    // The highest alpha along the middle of an arrow: where shaft and head overlap, if they do
+    const highest = (y) => {
+      let hi = 0;
+      for (let x = 565; x <= 935; x += 0.5) hi = Math.max(hi, alphaAt(x, y));
+      return hi;
+    };
+    const dir = (id) => {
+      const r = $(id)._arrowEnd;
+      return `(${r.dirX.toFixed(3)}, ${r.dirY.toFixed(3)}), ${(Math.atan2(r.dirY, r.dirX) * 180 / Math.PI).toFixed(1)}°`;
+    };
+
+    $('out').textContent = [
+      `Device pixels per unit: ${k.toFixed(2)} (a wider window measures finer)`,
+      '',
+      'Dash starts against the line without heads (0 = same place):',
+      `  start head, today:               ${shift(110, 130)}`,
+      `  start head, offset + start trim: ${shift(210, 230)}  (trim ${$('dashFixed')._arrowStart.inset.toFixed(2)})`,
+      `  end head only, today:            ${shift(310, 330)}`,
+      '',
+      'Highest alpha along the middle (0–255; 128 = alpha 0.5, more = painted twice):',
+      `  filled:  today ${highest(110)}, isolated ${highest(290)}`,
+      `  chevron: today ${highest(160)}, isolated ${highest(340)}`,
+      `  dashed:  today ${highest(210)}, isolated ${highest(390)}`,
+      '',
+      'Direction of the end head (x, y), angle (0° = right, -90° = up):',
+      `  straight, today: ${dir('endToday')};  without the near point: ${dir('endFixed')}`,
+      `  smooth, today:   ${dir('smoothToday')};  without the near point: ${dir('smoothFixed')}`,
+    ].join('\n');
+  }
+
+  // The trim is known after the first frame; measure after the next
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      applyDashFix();
+      setTimeout(measure, 300);
+    }, 300);
+  });
+</script>
+</body>
+</html>

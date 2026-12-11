@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- design/2026-11-16_negative_sweep_arrowheads_plan.md §7 (dropped: the clip, old D6 c): translucent arrows today and with the shaft
+     clipped out of their heads, filled heads and chevrons; section 1 shows the overlap in two colors, section 4 a fade.
+     The clip is a patch of Line.draw() on the elements marked data-clip. The readout measures the alpha along the
+     middle of each half-transparent arrow. -->
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Translucent Arrows: Today and Clipped</title>
+<script src="/dist/pxl.min.js"></script>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; color: #0f172a; }
+  pxl-stage { max-width: 900px; border: 1px solid #e2e8f0; }
+  pre { background: #f8fafc; padding: 8px; max-width: 884px; }
+</style>
+</head>
+<body>
+<pxl-stage id="stage" ratio="1000 / 760">
+  <pxl-layer id="layer">
+    <!-- 1. How an arrow is drawn: the line (blue) and the head (orange), both half transparent -->
+    <pxl-text x="500" y="28" size="24" fill="#0f172a" text="1. How it is drawn: the line (blue) runs into the head (orange)"></pxl-text>
+    <pxl-line id="xrayFilled" x1="60" y1="100" x2="440" y2="100" stroke="rgba(37, 99, 235, 0.5)" strokewidth="28" arrowend="130"></pxl-line>
+    <pxl-line id="xrayChevron" x1="560" y1="100" x2="940" y2="100" stroke="rgba(37, 99, 235, 0.5)" strokewidth="28" arrowend="130" arrowstyle="line"></pxl-line>
+
+    <!-- 2. Filled heads -->
+    <pxl-text x="180" y="200" size="22" fill="#334155" text="opaque"></pxl-text>
+    <pxl-text x="500" y="200" size="22" fill="#334155" text="alpha 0.5, today"></pxl-text>
+    <pxl-text x="820" y="200" size="22" fill="#334155" text="alpha 0.5, clipped"></pxl-text>
+    <pxl-line x1="40" y1="270" x2="320" y2="270" stroke="#ea580c" strokewidth="28" arrowend="130"></pxl-line>
+    <pxl-line id="filledToday" x1="360" y1="270" x2="640" y2="270" stroke="#ea580c" strokewidth="28" arrowend="130" alpha="0.5"></pxl-line>
+    <pxl-line id="filledClip" data-clip x1="680" y1="270" x2="960" y2="270" stroke="#ea580c" strokewidth="28" arrowend="130" alpha="0.5"></pxl-line>
+
+    <!-- 3. Chevrons -->
+    <pxl-line x1="40" y1="420" x2="320" y2="420" stroke="#ea580c" strokewidth="28" arrowend="130" arrowstyle="line"></pxl-line>
+    <pxl-line id="chevronToday" x1="360" y1="420" x2="640" y2="420" stroke="#ea580c" strokewidth="28" arrowend="130" arrowstyle="line" alpha="0.5"></pxl-line>
+    <pxl-line id="chevronClip" data-clip x1="680" y1="420" x2="960" y2="420" stroke="#ea580c" strokewidth="28" arrowend="130" arrowstyle="line" alpha="0.5"></pxl-line>
+
+    <!-- 4. A fade, where users meet it: alpha animated -->
+    <pxl-text x="500" y="540" size="22" fill="#334155" text="fading in and out (alpha = wave(3)): today, clipped"></pxl-text>
+    <pxl-line x1="80" y1="640" x2="460" y2="640" stroke="#2563eb" strokewidth="28" arrowend="130" alpha="wave(3)"></pxl-line>
+    <pxl-line data-clip x1="540" y1="640" x2="920" y2="640" stroke="#2563eb" strokewidth="28" arrowend="130" alpha="wave(3)"></pxl-line>
+  </pxl-layer>
+</pxl-stage>
+<pre id="readout">measuring…</pre>
+
+<script>
+// --- Section 1: the heads in another color than the line (demo only) ---
+function colorHeads(id) {
+  document.getElementById(id).drawArrows = function(ctx, a, b) {
+    ctx.strokeStyle = 'rgba(234, 88, 12, 0.5)';
+    pxl.Line.prototype.drawArrows.call(this, ctx, a, b);
+  };
+}
+colorHeads('xrayFilled');
+colorHeads('xrayChevron');
+
+// --- The clip: the shaft is stroked with the heads cut out, then the heads are drawn as today ---
+// Filled head: its triangle. Chevron: the area in front of the inner edges of its arms (they meet one stroke width
+// behind the chevron's corner), where the arms cover the line.
+function traceChevronCover(ctx, rec, sw) {
+  const { tipX, tipY, dirX, dirY } = rec;     // tip = the chevron's corner, dir = pointing out of the path
+  const px = -dirY, py = dirX;
+  const w = sw, back = sw + w * Math.sqrt(3), front = 2 * sw;
+  ctx.moveTo(tipX - dirX * sw, tipY - dirY * sw);
+  ctx.lineTo(tipX - dirX * back + px * w, tipY - dirY * back + py * w);
+  ctx.lineTo(tipX + dirX * front + px * w, tipY + dirY * front + py * w);
+  ctx.lineTo(tipX + dirX * front - px * w, tipY + dirY * front - py * w);
+  ctx.lineTo(tipX - dirX * back - px * w, tipY - dirY * back - py * w);
+  ctx.closePath();
+}
+
+function clipDraw(ctx) {
+  const v = this.values;
+  const { x1: sx, y1: sy, x2: ex, y2: ey, arrowstart, arrowend, strokewidth } = v;
+  const a = this._arrowStart, b = this._arrowEnd;
+  const stroked = this.isStroked();
+  const hasStart = stroked && this.resolveArrow(a, arrowstart);
+  const hasEnd = stroked && this.resolveArrow(b, arrowend);
+  if (!hasStart && !hasEnd) return pxl.Line.prototype.draw.call(this, ctx);
+  let length = 0;
+  if (hasStart) length = this.aimArrow(a, sx, sy, sx - ex, sy - ey);
+  if (hasEnd) length = this.aimArrow(b, ex, ey, ex - sx, ey - sy);
+  const startInset = hasStart ? a.inset : 0, endInset = hasEnd ? b.inset : 0;
+  const isChevron = v.arrowstyle === 'line';
+  if (startInset + endInset < length) {
+    const dx = (ex - sx) / length, dy = (ey - sy) / length;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-1e5, -1e5, 2e5, 2e5);
+    if (hasStart) isChevron ? traceChevronCover(ctx, a, strokewidth) : this.traceArrow(ctx, a, false);
+    if (hasEnd) isChevron ? traceChevronCover(ctx, b, strokewidth) : this.traceArrow(ctx, b, false);
+    ctx.clip('evenodd');
+    ctx.beginPath();
+    ctx.moveTo(sx + dx * startInset, sy + dy * startInset);
+    ctx.lineTo(ex - dx * endInset, ey - dy * endInset);
+    this.applyStyle(ctx);
+    ctx.restore();
+  }
+  this.applyStrokeState(ctx);
+  this.drawArrows(ctx, a, b);
+}
+for (const el of document.querySelectorAll('[data-clip]')) el.draw = clipDraw;
+
+// --- Readout: alpha (0–255) along the middle of the half-transparent arrows, from the line into the head ---
+function measure() {
+  const stage = document.getElementById('stage'), layer = document.getElementById('layer');
+  const canvas = layer._canvas, k = stage.unit * layer.dpr;
+  const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  const alpha = (x, y) => pixels[(Math.round(y * k) * canvas.width + Math.round(x * k)) * 4 + 3];
+  const row = (x2, y) => {
+    let min = 255, max = 0;
+    for (let x = x2 - 200; x <= x2 - 6; x += 1 / k) {
+      const a = alpha(x, y);
+      if (a < min) min = a;
+      if (a > max) max = a;
+    }
+    return `${min}–${max}`;
+  };
+  document.getElementById('readout').textContent =
+    'alpha along the middle of each half-transparent arrow, from its line into its head (128 = even)\n' +
+    `filled:  today ${row(640, 270)}, clipped ${row(960, 270)}\n` +
+    `chevron: today ${row(640, 420)}, clipped ${row(960, 420)}`;
+}
+requestAnimationFrame(() => requestAnimationFrame(measure));
+</script>
+</body>
+</html>
