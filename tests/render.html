@@ -307,10 +307,9 @@
         if (wrong.length) throw new Error(`highest alpha (expected 128): ${wrong.join(', ')}`);
       }));
 
-    // A start head shortens the shaft; the dashes keep the places they have on the same path without heads. Compares a
-    // box around the path without heads with the same box around its copy with a start head, moved by (dx, dy), leaving
-    // out the pixels within `skip` of the start (sx, sy), where the head is: the share of painted pixels that differ.
-    function dashMismatch(layer, [x0, y0, x1, y1], dx, dy, [sx, sy, skip]) {
+    // The share of painted pixels that differ between a box and the same box moved by (dx, dy), leaving out the pixels
+    // within `skip` of (sx, sy)
+    function mismatch(layer, [x0, y0, x1, y1], dx, dy, [sx, sy, skip] = [0, 0, 0]) {
       const k = layer.stage.unit * layer.dpr, w = Math.round((x1 - x0) * k), h = Math.round((y1 - y0) * k);
       const a = layer._ctx.getImageData(Math.round(x0 * k), Math.round(y0 * k), w, h).data;
       const b = layer._ctx.getImageData(Math.round((x0 + dx) * k), Math.round((y0 + dy) * k), w, h).data;
@@ -333,14 +332,16 @@
       if (wrong.length) throw new Error(`painted pixels that differ: ${wrong.map(([n, s]) => `${n} ${(s * 100).toFixed(1)} %`).join(', ')}`);
     }
 
+    // A start head shortens the shaft; the dashes keep the places they have on the same path without heads: each path
+    // without heads against its copy with a start head, leaving out the start, where the head is
     test('arrowheads: a start head keeps the dashes where they are without it (line with dashoffset, polyline)', () =>
       draw(`<pxl-line x1="100" y1="100" x2="900" y2="100" ${DASHED} dashoffset="10"></pxl-line>
         <pxl-line x1="100" y1="180" x2="900" y2="180" ${DASHED} dashoffset="10" arrowstart="auto"></pxl-line>
         <pxl-polyline points="100,260; 500,330; 900,260" ${DASHED}></pxl-polyline>
         <pxl-polyline points="100,400; 500,470; 900,400" ${DASHED} arrowstart="auto"></pxl-polyline>`, (layer) => {
         checkMismatch({
-          line: dashMismatch(layer, [90, 85, 910, 115], 0, 80, [100, 100, 40]),
-          polyline: dashMismatch(layer, [90, 245, 910, 345], 0, 140, [100, 260, 40])
+          line: mismatch(layer, [90, 85, 910, 115], 0, 80, [100, 100, 40]),
+          polyline: mismatch(layer, [90, 245, 910, 345], 0, 140, [100, 260, 40])
         }, 0.01);
       }));
 
@@ -356,11 +357,44 @@
         <pxl-polyline points="500,410; 620,480; 740,410; 860,480; 980,410" smooth="true" ${DASHED} arrowstart="auto"></pxl-polyline>`,
       (layer) => {
         checkMismatch({
-          ellipse: dashMismatch(layer, [10, 10, 430, 230], 500, 0, [420, 120, 40]),
-          circle: dashMismatch(layer, [10, 245, 230, 465], 250, 0, [220, 355, 40]),
-          smooth: dashMismatch(layer, [490, 245, 990, 345], 0, 150, [500, 260, 40])
+          ellipse: mismatch(layer, [10, 10, 430, 230], 500, 0, [420, 120, 40]),
+          circle: mismatch(layer, [10, 245, 230, 465], 250, 0, [220, 355, 40]),
+          smooth: mismatch(layer, [490, 245, 990, 345], 0, 150, [500, 260, 40])
         }, 0.04);
       }));
+
+    // A polyline end segment shorter than half the stroke width is skipped at a head, so the head follows the line: the
+    // polyline draws as without that point, a smooth one too (the point kept is a free end, so the skipped one bends
+    // nothing). Each against its copy without the point, 80 or 100 below. Without the skipping they differ by 12 to
+    // 29 %, a smooth one without the free end by 20 %; a GPU canvas rasterizes the copy of a curve a few pixels apart.
+    const ARROW = 'stroke="#000" strokewidth="10"';
+    test('arrowheads: a polyline skips end segments shorter than half the stroke at a head (straight, smooth, start)', () =>
+      draw(`<pxl-polyline points="100,60; 800,60; 800,60.025" ${ARROW} arrowend="40"></pxl-polyline>
+        <pxl-polyline points="100,140; 800,140" ${ARROW} arrowend="40"></pxl-polyline>
+        <pxl-polyline points="100,260; 300,210; 500,260; 800,260; 800,264" smooth="true" ${ARROW} arrowend="40"></pxl-polyline>
+        <pxl-polyline points="100,360; 300,310; 500,360; 800,360" smooth="true" ${ARROW} arrowend="40"></pxl-polyline>
+        <pxl-polyline points="100,463; 100,460; 800,460" ${ARROW} arrowstart="40"></pxl-polyline>
+        <pxl-polyline points="100,540; 800,540" ${ARROW} arrowstart="40"></pxl-polyline>`, (layer) => {
+        checkMismatch({
+          straight: mismatch(layer, [60, 30, 840, 90], 0, 80),
+          smooth: mismatch(layer, [60, 190, 840, 300], 0, 100),
+          start: mismatch(layer, [60, 430, 840, 490], 0, 80)
+        }, 0.01);
+      }));
+
+    // The segments skipped add up to less than half the stroke width, and the last segment left is never skipped: dense
+    // points and a 2-point arrow 3 long keep their heads (moved back by less than half the stroke width)
+    test('arrowheads: a polyline keeps longer end segments; dense points and a short 2-point arrow keep their heads', () => {
+      const dense = Array.from({ length: 201 }, (_, i) => `${200 + i * 3},250`).join('; ');
+      return draw(`<pxl-polyline points="100,100; 700,100; 700,106" ${ARROW} arrowend="40"></pxl-polyline>
+        <pxl-polyline points="${dense}" ${ARROW} arrowstart="40" arrowend="40"></pxl-polyline>
+        <pxl-polyline points="500,450; 503,450" ${ARROW} arrowend="40"></pxl-polyline>`, (layer) =>
+        expectInk(layer, [
+          [688, 76, true], [712, 76, true],                                       // the head points down the last 6
+          [230, 262, true], [230, 238, true], [770, 262, true], [770, 238, true], // dense: tips at 203 and 797
+          [478, 460, true], [478, 440, true]                                      // 2 points 3 apart
+        ]));
+    });
 
     test('polyline: an open polyline strokes its segments; closed with a fill makes a polygon', () =>
       draw(`<pxl-polyline points="50,100; 250,500; 450,100" stroke="#000" strokewidth="10"></pxl-polyline>

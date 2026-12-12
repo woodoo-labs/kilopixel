@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~85KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~86KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -367,7 +367,8 @@ On `<pxl-line>`, `<pxl-polyline>`, `<pxl-circle>`, `<pxl-ellipse>`: `arrowstart`
 - The stroke under a head is shortened so it never shows beside or in front of it; a dashed stroke keeps the dashes of the same path without heads (a start head doesn't move them). Chevrons follow the shape's `linejoin` and stay sharp with a low `miterlimit`; they are always solid, also on dashed strokes. Heads use the stroke's color or gradient.
 - **Translucent arrows:** the shaft ends inside its head (so no seam shows), and `alpha` between 0 and 1 draws the arrow as one unit (isolated, §4), so it comes out even. A translucent color (`rgba(…)`, a gradient to transparent) is translucent in each draw call: the overlap under a head shows darker. Each translucent arrow costs an isolated draw; for many, `alpha` on their layer is cheaper (one CSS opacity, §1).
 - **Open, stroked paths only:** ignored with `pie`, `closed`, rings (`ir`, `irx` / `iry`), closed polylines, and without `stroke` (or `strokewidth="0"`). A full 360° sweep with arrows stays an open arc.
-- A path shorter than both shortenings shows only the heads. A 2-point polyline is straight even with `smooth`; polyline heads skip zero-length end segments (none if all points are equal).
+- A path shorter than both shortenings shows only the heads. A 2-point polyline is straight even with `smooth`.
+- Polyline heads skip short end segments, so a tiny last step (noisy data) doesn't turn them: up to half the stroke width in all, never the last segment left. The head sits on the last point kept, where a smooth curve ends freely. No heads if all points are equal.
 - Geometry and formulas: `reference/ENGINE.md` "Arrowheads".
 
 ## 11. Shapes

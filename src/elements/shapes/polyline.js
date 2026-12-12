@@ -154,7 +154,9 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     let hasStart = canHaveArrows && this.resolveArrow(arrowStart, arrowstart);
     let hasEnd = canHaveArrows && this.resolveArrow(arrowEnd, arrowend);
 
-    // Arrows sit on the first / last point with a distinct neighbour: zero-length end segments are skipped
+    // Arrows sit on the first / last point with a distinct neighbour: zero-length end segments are skipped. At a head,
+    // short end segments are skipped too, up to half the stroke width in all, so a tiny last step (noisy data) doesn't
+    // turn it sideways; never the last segment left, so dense points and short arrows keep their heads.
     let first = 0, last = len - 1;
     if (hasStart || hasEnd) {
       while (first < last && this.isSamePoint(first, first + 1)) first++;
@@ -163,6 +165,15 @@ pxl.Polyline = class Polyline extends pxl.Shape {
         hasStart = hasEnd = false;
         first = 0;
         last = len - 1;
+      }
+      const limit = this.values.strokewidth / 2;
+      for (let sum = 0; hasStart && first < last - 1; first++) {
+        sum += this.pointDistance(first, first + 1);
+        if (sum >= limit) break;
+      }
+      for (let sum = 0; hasEnd && last > first + 1; last--) {
+        sum += this.pointDistance(last, last - 1);
+        if (sum >= limit) break;
       }
     }
 
@@ -254,7 +265,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     // First segment, trimmed from the front
     if (hasStart) {
       const a = this._arrowStart;
-      this.loadSegment(from, len, closed, k3);
+      this.loadSegment(from, first, last, closed, k3);
       // Direction: chord from the curve point one head length in, back to the start
       this.splitSegment(this.trimParameter(a.len, false));
       this.aimArrow(a, segment[0], segment[1], segment[0] - split[4], segment[1] - split[5]);
@@ -269,14 +280,14 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     // Hot loop: the same segment loader as the arrow trimming, so both always agree
     const end = hasEnd ? to - 1 : to;
     for (let i = from; i < end; i++) {
-      this.loadSegment(i, len, closed, k3);
+      this.loadSegment(i, first, last, closed, k3);
       ctx.bezierCurveTo(segment[2], segment[3], segment[4], segment[5], segment[6], segment[7]);
     }
 
     // Last segment, trimmed from the back
     if (hasEnd) {
       const b = this._arrowEnd;
-      this.loadSegment(to - 1, len, closed, k3);
+      this.loadSegment(to - 1, first, last, closed, k3);
       this.splitSegment(this.trimParameter(b.len, true));
       this.aimArrow(b, segment[6], segment[7], segment[6] - split[4], segment[7] - split[5]);
       this.splitSegment(this.trimParameter(b.inset, true));
@@ -287,11 +298,13 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     return hasStart ? this._arrowStart.inset : 0;
   }
 
-  // Loads segment i (point A = i to point B = i + 1) as a cubic Bézier into this._segment.
-  // Centripetal handles (D3 curveCatmullRom), scaled by k3 = smooth / 3. On a closed path neighbours wrap around;
-  // on an open path a missing neighbour (free end) counts as a zero-length side: no handle.
-  loadSegment(i, len, closed, k3) {
+  // Loads segment i (point A = i to point B = i + 1) of the curve through points first..last as a cubic Bézier into
+  // this._segment. Centripetal handles (D3 curveCatmullRom), scaled by k3 = smooth / 3. On a closed path (always all
+  // points) neighbours wrap around; on an open path a missing neighbour (free end) counts as a zero-length side: no
+  // handle. End points skipped for arrows (draw()) are outside first..last, so they are never neighbours.
+  loadSegment(i, first, last, closed, k3) {
     const pts = this._flatCache, segment = this._segment;
+    const len = last + 1;
     const a = i, b = closed ? (i + 1) % len : i + 1;
     const p = closed ? (a - 1 + len) % len : a - 1;   // neighbour before A
     const q = closed ? (b + 1) % len : b + 1;         // neighbour after B
@@ -301,11 +314,11 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     const dAB = Math.sqrt(abx * abx + aby * aby), rAB = Math.sqrt(dAB);
 
     let pax = 0, pay = 0, dPA = 0, bqx = 0, bqy = 0, dBQ = 0;
-    if (p >= 0) {
+    if (p >= first) {
       pax = ax - pts[p * 2]; pay = ay - pts[p * 2 + 1];
       dPA = Math.sqrt(pax * pax + pay * pay);
     }
-    if (q < len) {
+    if (q <= last) {
       bqx = pts[q * 2] - bx; bqy = pts[q * 2 + 1] - by;
       dBQ = Math.sqrt(bqx * bqx + bqy * bqy);
     }
@@ -343,8 +356,9 @@ pxl.Polyline = class Polyline extends pxl.Shape {
 
   // A smooth curve can leave the box of its points, but each Bézier segment stays inside the box of its four control
   // points: the hit box adds the handles (also for smooth > 1 or < 0, and closed paths). Arrow trims only shorten
-  // the curve, and arrowheads are in hitPadding(). From the current values, like getBoundingBox(), so a shape
-  // changed with setAttribute() is hit at its new place.
+  // the curve, end points skipped for arrows (draw()) only take a handle away (a free end), and arrowheads are in
+  // hitPadding(). From the current values, like getBoundingBox(), so a shape changed with setAttribute() is hit at
+  // its new place.
   getHitBox() {
     const smooth = this.values.smooth;
     if (smooth === false || smooth === null || this._pointCount < 6) return this.getBoundingBox();
@@ -366,7 +380,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     const k3 = (typeof smooth === 'number' ? smooth : 1) / 3;
     const count = closed ? len : len - 1;
     for (let i = 0; i < count; i++) {
-      this.loadSegment(i, len, closed, k3);
+      this.loadSegment(i, 0, len - 1, closed, k3);
       for (let j = 2; j < 6; j += 2) {
         if (segment[j] < minX) minX = segment[j];
         if (segment[j] > maxX) maxX = segment[j];
@@ -385,6 +399,12 @@ pxl.Polyline = class Polyline extends pxl.Shape {
   isSamePoint(i, j) {
     const pts = this._flatCache;
     return Math.abs(pts[i * 2] - pts[j * 2]) < 0.01 && Math.abs(pts[i * 2 + 1] - pts[j * 2 + 1]) < 0.01;
+  }
+
+  pointDistance(i, j) {
+    const pts = this._flatCache;
+    const dx = pts[i * 2] - pts[j * 2], dy = pts[i * 2 + 1] - pts[j * 2 + 1];
+    return Math.sqrt(dx * dx + dy * dy);
   }
 
   // de Casteljau split of this._segment at t. Left part: p1, q0, r0, s. Right part: s, r1, q2, p2.

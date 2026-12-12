@@ -1,12 +1,12 @@
 # Negative Sweep, Translucent and Dashed Arrowheads
 
-- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; steps 1–4 built, next: step 5, §9)
+- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a), capped: short polyline end segments are skipped; steps 1–5 built, next: step 6, §9)
 - **Date**: 2026-11-16
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the head geometry; its D9, "insets longer than the path: heads only", stays), `design/done/2026-11-01_isolated_shape_compositing_plan.md` §6.1 (`alpha` isn't isolated; §2.2 makes arrows the exception), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero), `design/done/2026-11-15_testing_plan.md` §15 (where the negative sweep was found), TODO "Arrowheads Docs Page" ("Rules & Edge Cases")
 - **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `ArcShape.drawArc()`), `src/elements/shape.js` (`needsIsolation()`, `hasArrowheads()`, `applyLineDash()`), `src/elements/shapes/circle.js`, `src/elements/shapes/ellipse.js`, `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `reference/ENGINE.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
 - **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show today's engine until this plan is built): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, lines and arcs, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
 
-Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Steps 1–4 (the pages that change, §4; the direction, §2.1; isolation, §2.2; dashes, §2.3) are built; next: step 5, §9.
+Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads skip short end segments, up to half the stroke width in all (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Steps 1–5 (the pages that change, §4; the direction, §2.1; isolation, §2.2; dashes, §2.3; polyline ends, §2.4) are built; next: step 6, §9.
 
 ---
 
@@ -82,9 +82,10 @@ The spring row is how most pages will meet it: every `spring()` sweep that retur
 
 ### 2.4 Polyline Ends
 
-- **Rule (D2 a):** an end segment shorter than half the stroke width counts as zero-length, as a segment under 0.01 does today (`isSamePoint()`): the head sits on the last point kept and is aimed from there as today. Straight and smooth polylines alike, since both start from the first and last point kept.
+- **Rule (D2 a, capped):** after the end segments under 0.01 (`isSamePoint()`, as before), short end segments at a head are skipped while their lengths add up to less than half the stroke width, and never the last segment left: the head sits on the last point kept and is aimed from there as before. Straight and smooth polylines alike, since both start from the first and last point kept.
 - Measured with the fix imitated by leaving the near point out (`dashes_alpha_ends.html`): 0° (straight) and −1.6° (smooth, the curve's own bend) instead of −90°.
-- The head moves to the point kept: less than half a stroke width from the written end, and only when the last segment is that short (D2). Neighbouring points are compared, as today, so the end segment kept is at least half a stroke width long; several tiny segments in a row move the head by their sum.
+- The head moves to the point kept: less than half a stroke width from the written end (D2).
+- **The cap** (found at step 5): comparing each segment alone with half the stroke width, the rule as first decided, skips every point of densely sampled data (points 3 apart at stroke width 10) and the only segment of a 2-point arrow shorter than half its stroke (one growing from length 0): both lose their heads, which they have without the rule (scratch page, not kept). With the sum and the last segment kept they keep them. The cost: on dense data the head moves back by up to half a stroke width (one point, 3 at stroke width 10) where nothing was wrong.
 - **Free ends:** a smooth curve treats the first and last point kept as free ends: `loadSegment()` takes them as bounds instead of the path's ends, so a skipped point is never a neighbour. Otherwise the handle at the head would bend towards the skipped point, 0.025 to the side (the prototype left the point out, which has the same effect). Without arrowheads the bounds are the path's ends, as today.
 
 ### 2.5 Short Paths
@@ -116,6 +117,8 @@ Heads keep their full size. A path shorter than both heads' insets shows only th
 | `alpha="0.5"` with arrowheads | darker where the shaft runs under a head | even |
 | `linedash` with `arrowstart` | dashes moved by the start trim | dashes where the line without heads has them |
 | polyline ending in a segment shorter than half the stroke width | head along that segment | head along the segment before |
+| dense polyline points, every segment shorter than half the stroke width | heads on the end points | heads on the points where the segments skipped reach half the stroke width (the cap, §2.4) |
+| 2-point polyline shorter than half the stroke width | heads | unchanged: the last segment left is never skipped |
 
 Pages that rely on today's direction (step 1, 2026-12-12: every docs and example page drawn at 8 times with today's rule and with §2.1, pages that differ on every load checked against a control run; scratch script, not kept). No other page changes, and every docs page looks the same in its default state:
 
@@ -138,13 +141,13 @@ Pages that rely on today's direction (step 1, 2026-12-12: every docs and example
 - `tests/render.html`: negative sweep and `anticlockwise` for circle and ellipse (pie quarters), `end` unchanged; a stroked arc with a negative sweep and heads shorter than it draws the short arc; a pie with `sweep="spring(…)"` going back to 0, frames rendered by hand as in `spring_overshoot.html`: no frame covers more than its `|sweep|`.
 - `alpha="0.5"` with a filled head, a chevron and a dashed line: the highest alpha along the arrow is 128; `stroke="rgba(…, 0.5)"` unchanged; an opaque arrow isn't isolated (`needsIsolation()` false); a pie, a ring and a closed polyline with `arrowstart` and `alpha="0.5"` aren't isolated (`hasArrowheads()` false).
 - A dashed line, a circle arc and a straight polyline with a start head: the dashes lie where the same shape without heads has them.
-- Straight and smooth polylines whose last point lies 0.025 from the one before: the head points along the segment before.
+- Straight and smooth polylines whose last point lies 0.025 from the one before: the head points along the segment before. Built as: a polyline with a skipped end point draws as its copy without that point (straight, smooth, start); dense points and a 2-point arrow 3 long at stroke width 10 keep their heads.
 - `tests/unit.html`: `pxl.arcEndRadians()` with sign and `anticlockwise`; zero length and `NaN` sweep draw nothing wrong and throw nothing.
 
 ## 6. Docs
 
 - `docs/circle.html`, `docs/ellipse.html`: `sweep` ("signed: negative goes anticlockwise") and `anticlockwise` ("mirrors the sweep") in the text and the API reference; a short example with a negative sweep; an overshooting `spring()` shows a sliver on the other side, `max(0, …)` clamps it.
-- `docs/arrows.html` "Rules & Edge Cases": `alpha` makes a translucent arrow even, a translucent color (also a gradient to transparent) shows the overlap, many translucent arrows go on a layer with `alpha`; dashes lie as on the path without heads, chevrons stay solid; short paths show only the heads; keep heads shorter than a curve's radius; polyline end segments shorter than half the stroke width are skipped.
+- `docs/arrows.html` "Rules & Edge Cases": `alpha` makes a translucent arrow even, a translucent color (also a gradient to transparent) shows the overlap, many translucent arrows go on a layer with `alpha`; dashes lie as on the path without heads, chevrons stay solid; short paths show only the heads; keep heads shorter than a curve's radius; short polyline end segments are skipped, up to half the stroke width in all.
 - `reference/KILOPIXEL.md` (Circle and Ellipse "Drawing Logic", §10 Arrowheads) and `reference/ENGINE.md` (§6.2 Isolation, Arrowheads).
 
 ## 7. Dropped
@@ -166,7 +169,7 @@ Decided 2026-12-11, both as recommended.
 | | Question | Decided |
 |---|---|---|
 | D1 | `end` with `anticlockwise`: keep "from start to end in the arc's direction" (today) or make `end` also take the short way? | Keep: `end` is an absolute angle, "go until this angle" is its meaning; only `sweep` is a span |
-| D2 | Polyline ends: (a) skip end segments shorter than half the stroke width, so the head sits on the last point kept (§2.4), or (b) keep the head on the written end and take only its direction from the first point at least half a stroke width away? | (a): one threshold in today's skipping, straight and smooth alike, and the head moves by less than half a stroke width only where the last segment is that short. (b) keeps the tip exact but helps only straight polylines without more code: a smooth curve aims and trims within its last segment, the short one |
+| D2 | Polyline ends: (a) skip end segments shorter than half the stroke width, so the head sits on the last point kept (§2.4), or (b) keep the head on the written end and take only its direction from the first point at least half a stroke width away? | (a): one threshold in today's skipping, straight and smooth alike, and the head moves by less than half a stroke width only where the last segment is that short. (b) keeps the tip exact but helps only straight polylines without more code: a smooth curve aims and trims within its last segment, the short one. Capped at step 5 (§2.4): the segments skipped add up to less than half the stroke width, and the last segment left is kept, so dense points and short arrows keep their heads |
 
 ## 9. Steps
 
@@ -188,7 +191,7 @@ Per frame, only when the layer redraws (an animated layer every frame, a static 
 | Direction (§2.1) | one negation in `pxl.arcEndRadians()`, one comparison in `drawArc()`; hit tests run `draw()` again, so they follow | none |
 | Isolation (§2.2) | `needsIsolation()` reads `alpha` first, so an opaque shape pays one comparison and only a translucent one asks `hasArrowheads()`; the isolated drawing: the tables in §2.2 | none: the one scratch canvas, the shape's own box object |
 | Dash offset (§2.3) | one addition in `applyLineDash()`; each shape passes one number to `applyStyle()` (an argument, not a field: a field written by four files would break the ownership rule of `src/CLAUDE.md`); a circle one multiplication | none |
-| Polyline ends (§2.4) | the loop that skips end points compares squared distances with half the stroke width instead of 0.01; it runs only with arrowheads, usually once per end; the bounds in `loadSegment()` replace today's checks | none |
+| Polyline ends (§2.4) | after the loops for points under 0.01, one more per head adds up the lengths of the short end segments (a square root each) until half the stroke width; it runs only with arrowheads, usually once or twice per end; the bounds in `loadSegment()` replace the old checks | none |
 
 Size, estimated 2026-12-11:
 
@@ -206,6 +209,7 @@ Size, estimated 2026-12-11:
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-12: step 5 built (§2.4) with a cap that amends D2: the rule as decided took the heads off dense polylines and short 2-point arrows; `pxl.min.js` 87,611 bytes, ~86KB (§2.4 +291 bytes, estimated 110).
 - 2026-12-12: step 4 built (§2.3): the start trim is an argument of `applyStyle()`, not a field (§10); §4 the docs pages whose dashes move.
 - 2026-12-12: step 3 built (§2.2): `isOpenArc()` in `arc.js` is the open-paths rule that `drawArc()` and the circle's and ellipse's `hasArrowheads()` share.
 - 2026-12-12: step 2 built (§2.1); §1, §2.1, §4 and §5 corrected: heads longer than a short arc still show alone (D9), so `sweep="-20"` with two 44 heads keeps floating heads, now pointing out of the arc.

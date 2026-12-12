@@ -19,8 +19,8 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Negative Sweep, Translucent and Dashed Arrowheads
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-16_negative_sweep_arrowheads_plan.md`
-- The sign of `sweep` becomes the direction of circles and ellipses (today `sweep="-90"` draws three quarters, and a `spring()` sweep going back to 0 flashes an almost full pie); `alpha` on an arrow draws it isolated (no darker overlap); a start head no longer moves the dashes; polyline heads skip end segments shorter than half the stroke width.
-- **Decided**: D1, D2 (plan §8). **Next**: plan §9 steps 5–6 (steps 1–4 built), all before 0.1.
+- The sign of `sweep` becomes the direction of circles and ellipses (today `sweep="-90"` draws three quarters, and a `spring()` sweep going back to 0 flashes an almost full pie); `alpha` on an arrow draws it isolated (no darker overlap); a start head no longer moves the dashes; polyline heads skip short end segments, up to half the stroke width in all.
+- **Decided**: D1, D2 (plan §8). **Next**: plan §9 step 6 (steps 1–5 built), before 0.1.
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)

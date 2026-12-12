@@ -304,10 +304,12 @@
 
   <!-- ================================================================= -->
   <h2 class="changes">9. Polyline Ends Closer Than Half the Stroke (changes)</h2>
-  <p>Each polyline ends (or starts) with a point 0.025 away from the one before, up or down. Today the head points
-    along that tiny segment, straight up or down. After the plan (section 2.4) such a segment is skipped and the head
-    follows the line.</p>
-  <pxl-stage id="ends" ratio="1000 / 440">
+  <p>The first four end (or start) with a point 0.025 away from the one before, up or down. Before the plan the head
+    pointed along that tiny segment, straight up or down. With the plan (section 2.4, built) short end segments are
+    skipped, up to half the stroke width in all, and the head follows the line. Dense points, 3 apart at stroke width
+    10, keep their heads, moved back by about one point (grey: the written ends); a 2-point arrow 3 long doesn't
+    change.</p>
+  <pxl-stage id="ends" ratio="1000 / 640">
     <pxl-layer>
       <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
       <pxl-text x="40" y="70" align="start" text="straight, end, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
@@ -320,8 +322,19 @@
         arrowend="40"></pxl-polyline>
       <pxl-text x="40" y="370" align="start" text="straight, start, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
       <pxl-polyline points="330,370.025; 330,370; 900,370" stroke="#a855f7" strokewidth="10" arrowstart="40"></pxl-polyline>
+      <pxl-text x="40" y="470" align="start" text="dense, both heads" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline id="densePoints" stroke="#0ea5e9" strokewidth="10" arrowstart="40" arrowend="40"></pxl-polyline>
+      <pxl-circle x="330" y="470" r="4" fill="#94a3b8"></pxl-circle>
+      <pxl-circle x="900" y="470" r="4" fill="#94a3b8"></pxl-circle>
+      <pxl-text x="40" y="570" align="start" text="2 points 3 apart, end" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="600,570; 603,570" stroke="#ef4444" strokewidth="10" arrowend="40"></pxl-polyline>
     </pxl-layer>
   </pxl-stage>
+  <script>
+    // Points 3 apart along one wave that starts and ends at y 470, as dense as plotted data
+    document.getElementById('densePoints').points =
+      Array.from({ length: 191 }, (_, i) => [330 + i * 3, 470 - 25 * Math.sin(i / 190 * 2 * Math.PI)]);
+  </script>
 
   <!-- ================================================================= -->
   <h2>10. Closed Shapes Never Show Heads</h2>
