@@ -182,10 +182,10 @@
 
   <!-- ================================================================= -->
   <h2 class="changes">6. Negative Sweep and anticlockwise (changes)</h2>
-  <p>Today a negative <code>sweep</code>, or <code>anticlockwise</code>, draws the rest of the circle, and
-    <code>sweep="-20"</code> with heads shows the two heads and no arc. After the plan (section 2.1): each arc covers exactly
-    |sweep| degrees, negative goes anticlockwise, <code>anticlockwise</code> mirrors the direction; <code>end</code>
-    stays as it is (right column, first row). The last two in row 3 are from test37.</p>
+  <p>Before the plan a negative <code>sweep</code>, or <code>anticlockwise</code>, drew the rest of the circle, with the
+    heads pointing at each other across the gap. With the plan (section 2.1, built): each arc covers exactly |sweep|
+    degrees, negative goes anticlockwise, <code>anticlockwise</code> mirrors the direction; <code>end</code> stays as it
+    is (right column, first row). The last two in row 3 are from test37.</p>
   <pxl-stage id="sweep" ratio="1000 / 870">
     <pxl-layer>
       <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
@@ -198,13 +198,13 @@
       <pxl-text x="625" y="270" text="-90, anticlockwise" size="18" fill="#64748b" font="monospace"></pxl-text>
       <pxl-text x="875" y="270" text="end=270 (same)" size="18" fill="#64748b" font="monospace"></pxl-text>
 
-      <pxl-circle x="125" y="440" r="90" start="0" sweep="-20" stroke="#f97316" strokewidth="8" arrowstart="44" arrowend="44"></pxl-circle>
+      <pxl-circle x="125" y="440" r="90" start="0" sweep="-60" stroke="#f97316" strokewidth="8" arrowstart="30" arrowend="30"></pxl-circle>
       <pxl-circle x="375" y="440" r="90" start="0" sweep="-120" stroke="#f97316" strokewidth="8" arrowstart="auto" arrowend="auto"></pxl-circle>
       <pxl-circle x="625" y="440" r="90" start="0" sweep="120" anticlockwise="true" stroke="#f97316" strokewidth="8" arrowstart="auto"
         arrowend="auto"></pxl-circle>
       <pxl-ellipse x="870" y="440" rx="95" ry="65" start="0" sweep="-120" stroke="#a855f7" strokewidth="8" arrowstart="auto"
         arrowend="auto" arrowstyle="line"></pxl-ellipse>
-      <pxl-text x="125" y="570" text="-20, heads 44" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="125" y="570" text="-60, heads 30" size="18" fill="#64748b" font="monospace"></pxl-text>
       <pxl-text x="375" y="570" text="sweep=-120" size="18" fill="#64748b" font="monospace"></pxl-text>
       <pxl-text x="625" y="570" text="120, anticlockwise" size="18" fill="#64748b" font="monospace"></pxl-text>
       <pxl-text x="875" y="570" text="ellipse, -120" size="18" fill="#64748b" font="monospace"></pxl-text>
@@ -351,9 +351,9 @@
 
   <!-- ================================================================= -->
   <h2 class="changes">11. Animated (changes)</h2>
-  <p>From left: a pie whose sweep swings through 0 (today it jumps to a full circle at -1°); test26's pulsing sweep;
-    test26's anticlockwise chevrons (the pulse reverses with the plan); a spring that returns to 0 every 4 seconds
-    (today an almost full pie flashes while it overshoots below 0).</p>
+  <p>From left: a pie whose sweep swings through 0 (before the plan it jumped to a full circle at -1°); test26's pulsing
+    sweep; test26's anticlockwise chevrons (the pulse reverses with the plan); a spring that returns to 0 every 4 seconds
+    (before the plan an almost full pie flashed while it overshot below 0).</p>
   <pxl-stage id="animated" ratio="1000 / 400">
     <pxl-layer>
       <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>

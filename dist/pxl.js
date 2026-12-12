@@ -4185,9 +4185,10 @@ pxl.defineShape = function(tag, Class) {
 // Both draw an elliptical arc and close it in one of their ways: a full turn, a ring (inner radii), a pie (lines to
 // the center) or a chord (closed), with arrowheads on an open arc. A circle is the case rx = ry. The radii are
 // parameters, never read here from the values: each subclass has its own radius attributes (r, ir or rx, ry, irx, iry).
-// End angle in radians: sweep (relative to start) wins over end; neither means a full turn
-pxl.arcEndRadians = function(startRadians, end, sweep) {
-  if (sweep !== null) return startRadians + sweep * Math.PI / 180;
+// End angle in radians: sweep (relative to start) wins over end; neither means a full turn. sweep is a signed span,
+// positive clockwise, and anticlockwise mirrors it; end is absolute
+pxl.arcEndRadians = function(startRadians, end, sweep, anticlockwise) {
+  if (sweep !== null) return startRadians + (anticlockwise ? -sweep : sweep) * Math.PI / 180;
   if (end !== null) return end * Math.PI / 180;
   return startRadians + Math.PI * 2;
 };
@@ -4222,11 +4223,14 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
 
     const isPie = pie === true;
     const isClosed = closed === true;
-    const isAnti = anticlockwise === true;
+    const isMirrored = anticlockwise === true;
     const hasInner = safeIRX > 0 || safeIRY > 0;
 
     const startRadians = start * Math.PI / 180;
-    const endRadians = pxl.arcEndRadians(startRadians, end, sweep);
+    const endRadians = pxl.arcEndRadians(startRadians, end, sweep, isMirrored);
+    // The drawn direction: a sweep goes the way of its sign, so the arc covers |sweep| and never the rest of the circle;
+    // end goes from start in the arc's direction
+    const isAnti = sweep !== null ? isMirrored !== (sweep < 0) : isMirrored;
     const isFull = pxl.isFullTurn(startRadians, endRadians);
 
     let drawStartRadians = startRadians;

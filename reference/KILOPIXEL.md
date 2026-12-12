@@ -382,12 +382,14 @@ Bounding box `±r`.
 | `r` | `0` | outer radius |
 | `ir` | `0` | inner radius; > 0 draws a ring |
 | `start` | `0` | start angle, degrees |
-| `end` | `null` | end angle, degrees, absolute |
-| `sweep` | `null` | angle relative to `start`, wins over `end`; neither set: full circle |
+| `end` | `null` | end angle, degrees, absolute: the arc goes from `start` to `end` clockwise (anticlockwise with `anticlockwise`) |
+| `sweep` | `null` | angle relative to `start`, wins over `end`; neither set: full circle. Signed: positive goes clockwise, negative anticlockwise; the arc covers `abs(sweep)` degrees (360 or more: full circle) |
 | `pie` | `false` | lines from the arc ends to the center (not on a full circle) |
 | `closed` | `false` | a chord between the arc ends |
-| `anticlockwise` | `false` | reverses the direction |
+| `anticlockwise` | `false` | mirrors the direction: of the sweep's sign, or from `start` to `end` |
 | `arrowstart`, `arrowend`, `arrowstyle` | `0`, `0`, `'filled'` | §10 |
+
+A sweep that overshoots below 0 (`spring()`, the curves `'back'` and `'elastic'`) shows a sliver on the other side of `start` until it settles; `max(0, spring(…))` clamps it.
 
 ### 11.2 `<pxl-ellipse>`
 

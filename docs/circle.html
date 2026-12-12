@@ -116,7 +116,7 @@
 
         <div class="callout-info">
           <p class="callout-title">Sweep vs. End Angle</p>
-          <p class="callout-body">Kilopixel supports both relative spans and absolute destination angles: <code>sweep</code> defines a relative angular span from <code>start</code> (e.g. <code>start="45" sweep="90"</code> spans 90° to reach 135°), whereas <code>end</code> defines an absolute target angle. If both are specified on the same element, <code>sweep</code> takes priority and <code>end</code> is ignored.</p>
+          <p class="callout-body">Kilopixel supports both relative spans and absolute destination angles: <code>sweep</code> defines a relative angular span from <code>start</code> (e.g. <code>start="45" sweep="90"</code> spans 90° to reach 135°), whereas <code>end</code> defines an absolute target angle. A negative <code>sweep</code> goes anticlockwise (<code>sweep="-90"</code> is a quarter going up), and <code>anticlockwise="true"</code> mirrors the direction. If both are specified on the same element, <code>sweep</code> takes priority and <code>end</code> is ignored.</p>
         </div>
 
         <!-- Declarative HTML markup above stage -->
@@ -166,7 +166,7 @@
                   </div>
                   <div class="control-group">
                     <label><span>Sweep</span> <span id="sec2Circle1SweepVal">270°</span></label>
-                    <input type="range" min="0" max="360" step="15" value="270" autocomplete="off"
+                    <input type="range" min="-360" max="360" step="15" value="270" autocomplete="off"
                       oninput="document.getElementById('sec2Circle1').setAttribute('sweep', this.value); document.getElementById('sec2Circle1SweepVal').innerText = this.value + '°'; document.getElementById('sec2Circle1SweepCode').innerText = this.value;">
                   </div>
                 </div>
@@ -647,7 +647,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  End angle in degrees. Defaults to <code>null</code> (if neither <code>end</code> nor <code>sweep</code> is specified, a full 360° circle is drawn). If <code>sweep</code> is also specified, <code>sweep</code> takes priority and <code>end</code> is ignored.
+                  End angle in degrees. The arc goes from <code>start</code> to <code>end</code> clockwise, or anticlockwise with <code>anticlockwise="true"</code>. Defaults to <code>null</code> (if neither <code>end</code> nor <code>sweep</code> is specified, a full 360° circle is drawn). If <code>sweep</code> is also specified, <code>sweep</code> takes priority and <code>end</code> is ignored.
                 </div>
               </div>
 
@@ -660,7 +660,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Relative angular span in degrees from the <code>start</code> angle (e.g. <code>start="45" sweep="90"</code> draws from 45° to 135°). Defaults to <code>null</code> (full 360° circle). Takes priority over <code>end</code>.
+                  Relative angular span in degrees from the <code>start</code> angle: positive goes clockwise, negative anticlockwise (e.g. <code>start="45" sweep="90"</code> draws from 45° to 135°, <code>sweep="-90"</code> from 45° to &minus;45°). Defaults to <code>null</code> (full 360° circle). Takes priority over <code>end</code>. An animated sweep that overshoots below 0 (<code>spring()</code>) shows a sliver on the other side of <code>start</code> until it settles; <code>max(0, spring(…))</code> clamps it.
                 </div>
               </div>
 
@@ -699,7 +699,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  When <code>true</code>, draws the circular arc counter-clockwise around the origin.
+                  When <code>true</code>, mirrors the direction of the arc: a positive <code>sweep</code> goes anticlockwise and a negative one clockwise, and an <code>end</code> angle is reached anticlockwise from <code>start</code>.
                 </div>
               </div>
 

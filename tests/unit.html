@@ -402,11 +402,13 @@
       [null, false], ['none', false], [0, false], ['0', false], [[20, 10], true], [20, true]
     ], ([value, expected]) => [pxl.hasLineDash(value), expected]);
 
-    table('arcEndRadians: sweep wins over end, neither is a full turn', [
-      [0, null, null, Math.PI * 2], [0, 90, null, Math.PI / 2], [0, 90, 180, Math.PI],
-      [Math.PI / 2, null, 90, Math.PI], [Math.PI / 2, 0, null, 0]
-    ], ([start, end, sweep, expected]) => [pxl.arcEndRadians(start, end, sweep), expected],
-    ([start, end, sweep]) => `start ${start.toFixed(2)}, end ${end}, sweep ${sweep}`);
+    table('arcEndRadians: sweep wins over end, neither is a full turn; a signed sweep, mirrored by anticlockwise', [
+      [0, null, null, false, Math.PI * 2], [0, 90, null, false, Math.PI / 2], [0, 90, 180, false, Math.PI],
+      [Math.PI / 2, null, 90, false, Math.PI], [Math.PI / 2, 0, null, false, 0],
+      [0, null, -90, false, -Math.PI / 2], [0, null, 90, true, -Math.PI / 2], [0, null, -90, true, Math.PI / 2],
+      [0, 270, null, true, Math.PI * 1.5], [0, null, null, true, Math.PI * 2], [0, null, NaN, false, NaN]
+    ], ([start, end, sweep, anticlockwise, expected]) => [pxl.arcEndRadians(start, end, sweep, anticlockwise), expected],
+    ([start, end, sweep, anticlockwise]) => `start ${start.toFixed(2)}, end ${end}, sweep ${sweep}${anticlockwise ? ', anticlockwise' : ''}`);
 
     table('isFullTurn', [
       [0, Math.PI * 2, true], [0, -Math.PI * 2, true], [0, Math.PI * 2 - 1e-3, false], [1, 1 + Math.PI, false]

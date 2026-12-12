@@ -280,7 +280,7 @@ Design (derivations): `design/done/2026-10-14_unified_arrowhead_geometry_plan.md
 
 ### 6.5 Per Shape
 
-- **Circle / ellipse:** one `pxl.ArcShape.drawArc(ctx, rx, ry, irx, iry)`; a circle passes `r, r, ir, ir`. The radii are parameters, never read from the values (each class has its own radius attributes). Equal radii draw with `arc()` (`traceArc()`), others with `ellipse()`; `parameterOffset()` gives the arrow trims. `pxl.arcEndRadians(start, end, sweep)` (sweep wins, neither: full turn), `pxl.isFullTurn()`; ring: the inner arc in reverse, then close; pie: `lineTo(0, 0)`, close. Arrows: §6.4.
+- **Circle / ellipse:** one `pxl.ArcShape.drawArc(ctx, rx, ry, irx, iry)`; a circle passes `r, r, ir, ir`. The radii are parameters, never read from the values (each class has its own radius attributes). Equal radii draw with `arc()` (`traceArc()`), others with `ellipse()`; `parameterOffset()` gives the arrow trims. `pxl.arcEndRadians(start, end, sweep, anticlockwise)` (sweep wins, negated by `anticlockwise`; neither: full turn), `pxl.isFullTurn()`; the arc is drawn the way of the mirrored sweep's sign, with `end` the way `anticlockwise` says, and the arrow trims and the "too short" check follow the arc that is drawn; ring: the inner arc in reverse, then close; pie: `lineTo(0, 0)`, close. Arrows: §6.4.
 - **Rect:** origin `(-w·ax, -h·ay)` from `pxl.anchorX` / `pxl.anchorY`; `roundRect()` with radii clamped to ≥ 0 (it throws on negatives) when any is > 0, else `rect()`; radii in the pre-allocated `_radii`.
 - **Line:** without arrows `moveTo` / `lineTo`; with arrows one `sqrt`, the shaft trimmed by each inset, only heads if the insets exceed the length.
 - **Polyline:**

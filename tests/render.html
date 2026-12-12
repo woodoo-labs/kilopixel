@@ -130,6 +130,54 @@
       draw(`<pxl-circle x="500" y="300" r="100" ir="50" sweep="90" ${BLACK}></pxl-circle>`, (layer) =>
         expectInk(layer, [[575, 350, true], [520, 320, false], [425, 350, false], [575, 250, false]])));
 
+    // sweep is a signed span (positive clockwise) and anticlockwise mirrors it: the arc covers |sweep|, never the rest
+    test('circle: a negative sweep goes anticlockwise; anticlockwise mirrors the sweep', () =>
+      draw(`<pxl-circle x="200" y="300" r="100" pie="true" start="0" sweep="-90" ${BLACK}></pxl-circle>
+        <pxl-circle x="500" y="300" r="100" pie="true" start="0" sweep="90" anticlockwise="true" ${BLACK}></pxl-circle>
+        <pxl-circle x="800" y="300" r="100" pie="true" start="0" sweep="-90" anticlockwise="true" ${BLACK}></pxl-circle>`, (layer) =>
+        expectInk(layer, [[250, 250, true], [250, 350, false], [150, 250, false], [150, 350, false],
+          [550, 250, true], [550, 350, false], [450, 250, false], [450, 350, false],
+          [850, 350, true], [850, 250, false], [750, 250, false], [750, 350, false]])));
+
+    test('circle: end goes from start to end in the arc\'s direction, also with anticlockwise', () =>
+      draw(`<pxl-circle x="300" y="300" r="100" pie="true" start="0" end="270" ${BLACK}></pxl-circle>
+        <pxl-circle x="700" y="300" r="100" pie="true" start="0" end="270" anticlockwise="true" ${BLACK}></pxl-circle>`, (layer) =>
+        expectInk(layer, [[350, 350, true], [250, 350, true], [250, 250, true], [350, 250, false],
+          [750, 250, true], [750, 350, false], [650, 350, false], [650, 250, false]])));
+
+    // Points on the circle at -30° (shaft), -5° and -55° (the heads lie inside the arc), 15° and -80° (outside it)
+    test('circle: a negative sweep with arrowheads draws the short arc, its heads pointing out of it', () =>
+      draw(`<pxl-circle x="500" y="300" r="150" start="0" sweep="-60" stroke="#000" strokewidth="6" arrowstart="30" arrowend="30"></pxl-circle>`,
+        (layer) => expectInk(layer, [[629.9, 225, true], [649.4, 286.9, true], [586, 177.1, true],
+          [644.9, 338.8, false], [526, 152.3, false], [500, 450, false], [350, 300, false]])));
+
+    test('circle: sweep 0 and a sweep that isn\'t a number draw no arc and throw nothing', () =>
+      draw(`<pxl-circle x="300" y="300" r="100" sweep="0" anticlockwise="true" stroke="#000" strokewidth="10"></pxl-circle>
+        <pxl-circle x="700" y="300" r="100" sweep="0 / 0" stroke="#000" strokewidth="10"></pxl-circle>`, (layer) =>
+        expectInk(layer, [[400, 300, false], [300, 400, false], [200, 300, false], [300, 200, false],
+          [800, 300, false], [700, 400, false], [600, 300, false], [700, 200, false]])));
+
+    // A spring() sweep going back to 0 overshoots below 0 for a few frames: a sliver left of the top, not an almost full
+    // pie. Frames at 60 per second, rendered by hand.
+    test('circle: a pie whose spring() sweep returns to 0 never covers more than |sweep|', () =>
+      draw(`<pxl-var id="springProgress" value="90"></pxl-var>
+        <pxl-circle id="springPie" x="500" y="300" r="100" start="-90" pie="true" sweep="spring(ref.springProgress.value)" ${BLACK}></pxl-circle>`,
+      (layer, stage) => {
+        const pie = stage.querySelector('#springPie');
+        let t = 1;
+        for (let i = 0; i < 60; i++) stage.render(t += 1 / 60);
+        stage.querySelector('#springProgress').value = 0;
+        const wrong = [];
+        let below = 0;
+        for (let i = 0; i < 120; i++) {
+          stage.render(t += 1 / 60);
+          if (pie.sweep < 0) below++;
+          if (pixel(layer, 500, 380)[3] >= 30) wrong.push(`sweep ${pie.sweep.toFixed(2)}: the bottom is painted`);
+        }
+        if (below === 0) wrong.push('the spring never went below 0');
+        if (wrong.length) throw new Error(wrong.slice(0, 3).join('; '));
+      }));
+
     test('circle: a negative radius draws nothing and throws nothing', () =>
       draw(`<pxl-circle x="500" y="300" r="-50" ${BLACK}></pxl-circle>`, (layer) => expectInk(layer, [[500, 300, false]])));
 
@@ -146,6 +194,12 @@
 
     test('ellipse: rx and ry', () => draw(`<pxl-ellipse x="500" y="300" rx="200" ry="50" ${BLACK}></pxl-ellipse>`, (layer) =>
       expectInk(layer, [[680, 300, true], [500, 340, true], [500, 370, false], [690, 330, false], [720, 300, false]])));
+
+    test('ellipse: a negative sweep goes anticlockwise; anticlockwise mirrors the sweep', () =>
+      draw(`<pxl-ellipse x="300" y="300" rx="150" ry="80" pie="true" start="0" sweep="-90" ${BLACK}></pxl-ellipse>
+        <pxl-ellipse x="700" y="300" rx="150" ry="80" pie="true" start="0" sweep="-90" anticlockwise="true" ${BLACK}></pxl-ellipse>`, (layer) =>
+        expectInk(layer, [[360, 260, true], [360, 340, false], [240, 260, false], [240, 340, false],
+          [760, 340, true], [760, 260, false], [640, 260, false], [640, 340, false]])));
 
     test('ellipse: irx and iry make an elliptical ring', () =>
       draw(`<pxl-ellipse x="500" y="300" rx="200" ry="50" irx="100" iry="25" ${BLACK}></pxl-ellipse>`, (layer) =>

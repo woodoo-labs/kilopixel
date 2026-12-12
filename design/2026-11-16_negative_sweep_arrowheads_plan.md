@@ -1,12 +1,12 @@
 # Negative Sweep, Translucent and Dashed Arrowheads
 
-- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; step 1 done, next: step 2, §9)
+- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; steps 1–2 built, next: step 3, §9)
 - **Date**: 2026-11-16
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the head geometry; its D9, "insets longer than the path: heads only", stays), `design/done/2026-11-01_isolated_shape_compositing_plan.md` §6.1 (`alpha` isn't isolated; §2.2 makes arrows the exception), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero), `design/done/2026-11-15_testing_plan.md` §15 (where the negative sweep was found), TODO "Arrowheads Docs Page" ("Rules & Edge Cases")
 - **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `ArcShape.drawArc()`), `src/elements/shape.js` (`needsIsolation()`, `hasArrowheads()`, `applyLineDash()`), `src/elements/shapes/circle.js`, `src/elements/shapes/ellipse.js`, `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `reference/ENGINE.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
 - **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show today's engine until this plan is built): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, lines and arcs, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
 
-Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Step 1 (the pages that change, §4) is done; next: step 2, §9.
+Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Steps 1 and 2 (the pages that change, §4; the direction, §2.1) are built; next: step 3, §9.
 
 ---
 
@@ -19,7 +19,7 @@ Four fixes for circles, ellipses and arrowheads, each its own commit, all before
 | `pie="true" start="0" sweep="-90"` | a quarter going up | three quarters (all but the upper right) |
 | `pie="true" start="0" sweep="90" anticlockwise="true"` | a quarter going up | three quarters (all but the lower right) |
 | `sweep="sin(t) * 90"` with a stroke | an arc that shrinks to 0 and grows on the other side | at −1° the arc jumps to 359° |
-| `sweep="-20" stroke arrowend="44"` (circle) | a short arc going up with a head | **two floating heads, no arc**: the "too short" check compares the heads with `|sweep|` = 20°, the canvas would draw 340°, so the shaft is skipped |
+| `sweep="-20" stroke arrowend="44"` (circle, radius 130) | a short arc going up with a head | the long way round, 340° with the head; with `arrowstart="44"` as well **two floating heads, no arc**: the "too short" check compares the heads with `|sweep|` = 20°, the canvas would draw 340°, so the shaft is skipped |
 | `pie="true" sweep="spring(ref.progress.value)"`, the value set from 90 to 0 (`spring_overshoot.html`) | the pie shrinks to nothing | the spring overshoots to −4.1°: **for 0.35 s (21 frames at 60 fps) an almost full pie** (356°), then nothing |
 
 The spring row is how most pages will meet it: every `spring()` sweep that returns to 0 (a progress pie, a gauge) overshoots below 0, and the flash looks like a bug in `spring()`.
@@ -41,7 +41,7 @@ The spring row is how most pages will meet it: every `spring()` sweep that retur
 - In code: the end angle is `start + s · sweep` with `s = anticlockwise ? −1 : 1`, and the arc is drawn in the direction of the sign of `s · sweep` (the `anticlockwise` argument of `ctx.arc()` / `ctx.ellipse()` becomes `s · sweep < 0`). `pxl.arcEndRadians()` still returns one number, the end; `drawArc()` derives the direction in one line: with `sweep`, `endRadians < startRadians`; with `end`, `anticlockwise`. Returning both would allocate an object in every frame.
 - **`end`** (absolute angle, D1): keeps today's meaning, "from `start` to `end` in the arc's direction" (clockwise unless `anticlockwise`), so `start="0" end="270"` stays three quarters.
 - `|sweep| ≥ 360` stays a full turn (`pxl.isFullTurn`, already on the absolute difference).
-- Arrowheads: `travel` in `drawArc()` follows the drawn direction instead of `anticlockwise` alone, so the heads point along the arc as it is drawn. The "too short" check then compares the heads with the arc that is drawn, and the floating heads of §1 can't happen.
+- Arrowheads: `travel` in `drawArc()` follows the drawn direction instead of `anticlockwise` alone, so the heads point along the arc as it is drawn. The "too short" check then compares the heads with the arc that is drawn: heads longer than it show alone (§2.5), pointing out of the arc instead of at each other.
 
 ### 2.2 Translucent Arrows: Isolation for `alpha`
 
@@ -112,7 +112,7 @@ Heads keep their full size. A path shorter than both heads' insets shows only th
 | `sweep="90" anticlockwise="true"` (pie) | three quarters | a quarter going up |
 | `start="0" end="270"` | three quarters | unchanged |
 | `sweep="spring(…)"` (pie) going back to 0 | an almost full pie for 0.35 s | shrinks to 0, a sliver of up to 4° while the spring overshoots, then nothing |
-| `sweep="-20"` with arrowheads | two floating heads | a 20° arc with its heads |
+| a short negative sweep with arrowheads | the long way round, or only the heads, pointing at each other | the short arc with its heads; only the heads, pointing out of it, when they are longer than the arc |
 | `alpha="0.5"` with arrowheads | darker where the shaft runs under a head | even |
 | `linedash` with `arrowstart` | dashes moved by the start trim | dashes where the line without heads has them |
 | polyline ending in a segment shorter than half the stroke width | head along that segment | head along the segment before |
@@ -134,7 +134,7 @@ Pages that rely on today's direction (step 1, 2026-12-12: every docs and example
 
 ## 5. Tests
 
-- `tests/render.html`: negative sweep and `anticlockwise` for circle and ellipse (pie quarters), `end` unchanged; a stroked arc with `sweep="-20"` and heads draws its arc; a pie with `sweep="spring(…)"` going back to 0, frames rendered by hand as in `spring_overshoot.html`: no frame covers more than its `|sweep|`.
+- `tests/render.html`: negative sweep and `anticlockwise` for circle and ellipse (pie quarters), `end` unchanged; a stroked arc with a negative sweep and heads shorter than it draws the short arc; a pie with `sweep="spring(…)"` going back to 0, frames rendered by hand as in `spring_overshoot.html`: no frame covers more than its `|sweep|`.
 - `alpha="0.5"` with a filled head, a chevron and a dashed line: the highest alpha along the arrow is 128; `stroke="rgba(…, 0.5)"` unchanged; an opaque arrow isn't isolated (`needsIsolation()` false); a pie, a ring and a closed polyline with `arrowstart` and `alpha="0.5"` aren't isolated (`hasArrowheads()` false).
 - A dashed line, a circle arc and a straight polyline with a start head: the dashes lie where the same shape without heads has them.
 - Straight and smooth polylines whose last point lies 0.025 from the one before: the head points along the segment before.
@@ -205,6 +205,7 @@ Size, estimated 2026-12-11:
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-12: step 2 built (§2.1); §1, §2.1, §4 and §5 corrected: heads longer than a short arc still show alone (D9), so `sweep="-20"` with two 44 heads keeps floating heads, now pointing out of the arc.
 - 2026-12-12: step 1 done: §4 lists the pages that change, two prototypes added; no docs page changes in its default state.
 - 2026-12-11: performance and allocations checked against the code: §2.2 isolated arcs measured (`costs.html` "Arcs"); §2.4 free ends of a smooth curve; §10 per fix and the size estimate (about +0.6 KB).
 - 2026-12-11: 🟢 Decided: D1 (keep `end`) and D2 (a), as recommended.
