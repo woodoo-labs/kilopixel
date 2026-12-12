@@ -15,9 +15,10 @@
 </head>
 <body>
   <!-- Arrowheads on lines, polylines, circles and ellipses: the cases of test24 to test27, test37 and docs/arrows.html,
-       plus those of design/done/2026-11-16_negative_sweep_arrowheads_plan.md. Sections 1 to 5 and 10 must look the same with
-       every engine change; sections 6 to 9 changed when that plan was built (its commits: plan §11). Everything but section 11 is static, so two
-       engines can be compared pixel by pixel: tools/compare.html?page=examples/test57.html -->
+       plus those of design/done/2026-11-16_negative_sweep_arrowheads_plan.md. Sections 1 to 5 and 10 must look the same
+       with every engine change; sections 6 to 9 changed when that plan was built (its commits: plan §11). Sections 11
+       and 12 are animated, the rest is static; tools/compare.html draws both engines at t = 0, so the whole page can be
+       compared pixel by pixel: tools/compare.html?page=examples/test57.html -->
   <h1>Arrowheads: Every Shape</h1>
   <p>The arrowhead cases of test24 to test27, test37 and the Arrowheads docs page, and those of the negative sweep plan.
     Sections marked "changes" changed when that plan was built; all others must stay as they are.
@@ -363,11 +364,15 @@
   </pxl-stage>
 
   <!-- ================================================================= -->
-  <h2 class="changes">11. Animated (changes)</h2>
-  <p>From left: a pie whose sweep swings through 0 (before the plan it jumped to a full circle at -1°); test26's pulsing
+  <h2 class="changes">11. Animated Circles (changes)</h2>
+  <p>Top row: a pie whose sweep swings through 0 (before the plan it jumped to a full circle at -1°); test26's pulsing
     sweep; test26's anticlockwise chevrons (the pulse reverses with the plan); a spring that returns to 0 every 4 seconds
-    (before the plan an almost full pie flashed while it overshot below 0).</p>
-  <pxl-stage id="animated" ratio="1000 / 400">
+    (before the plan an almost full pie flashed while it overshot below 0). Bottom row: the pulsing sweep negated
+    (anticlockwise, upwards); a sweep through 0 with heads at both ends (near 0 only the heads, then a very short shaft,
+    which a GPU canvas drew with stray pixels across the circle); a dashed arc whose start head grows and shrinks (the
+    dashes stay on the grey copy without heads); alpha from 0.3 to 1.2 (even at every value, also as it passes 1, where
+    the arrow stops being drawn on its own first).</p>
+  <pxl-stage id="animated" ratio="1000 / 760">
     <pxl-layer>
       <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
       <pxl-circle x="125" y="170" r="90" pie="true" start="-90" sweep="sin(t) * 90" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-circle>
@@ -380,6 +385,53 @@
       <pxl-text x="375" y="320" text="90 + sin(2t) * 80" size="18" fill="#64748b" font="monospace"></pxl-text>
       <pxl-text x="625" y="320" text="anticlockwise" size="18" fill="#64748b" font="monospace"></pxl-text>
       <pxl-text x="875" y="320" text="spring() to 0 and 90" size="18" fill="#64748b" font="monospace"></pxl-text>
+
+      <pxl-circle x="125" y="550" r="90" start="0" sweep="-90 - sin(t * 2) * 80" stroke="#8b5cf6" strokewidth="15" arrowend="auto"></pxl-circle>
+      <pxl-circle x="375" y="550" r="90" start="-90" sweep="sin(t) * 150" stroke="#ec4899" strokewidth="10"
+        arrowstart="auto" arrowend="auto"></pxl-circle>
+      <pxl-circle x="625" y="550" r="90" start="150" sweep="240" stroke="#cbd5e1" strokewidth="8" linedash="[18, 12]"></pxl-circle>
+      <pxl-circle x="625" y="550" r="90" start="150" sweep="240" stroke="#0ea5e9" strokewidth="8" linedash="[18, 12]"
+        arrowstart="20 + wave(2) * 40" arrowend="30"></pxl-circle>
+      <pxl-circle x="875" y="550" r="90" start="-30" sweep="240" stroke="#f97316" strokewidth="16" alpha="0.3 + wave(3) * 0.9"
+        arrowstart="auto" arrowend="auto"></pxl-circle>
+      <pxl-text x="125" y="700" text="-90 - sin(2t) * 80" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="375" y="700" text="sin(t) * 150, two heads" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="625" y="700" text="dashes stay put" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="875" y="700" text="alpha 0.3 to 1.2" size="18" fill="#64748b" font="monospace"></pxl-text>
+    </pxl-layer>
+  </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2 class="changes">12. Animated Ellipses (changes)</h2>
+  <p>Top row: section 11's top row on ellipses 220 × 140; the turning chevrons pass the flat and the pointed sides.
+    Bottom row: the pulsing sweep negated; a sweep through 0 with heads at both ends on the pointed side (a GPU canvas
+    dropped the very short shaft); <code>ry</code> through 0 (thinner and thinner with chevrons; at 0 and below, where a negative radius counts as 0, a flat line without heads); an
+    <code>end</code> that crosses <code>start</code> (behind it, the arc runs the rest of the turn).</p>
+  <pxl-stage id="animatedEllipses" ratio="1000 / 760">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-ellipse x="125" y="170" rx="110" ry="70" pie="true" start="-90" sweep="sin(t) * 90" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-ellipse>
+      <pxl-ellipse x="375" y="170" rx="110" ry="70" start="0" sweep="90 + sin(t * 2) * 80" stroke="#f59e0b" strokewidth="15" arrowend="auto"></pxl-ellipse>
+      <pxl-ellipse x="625" y="170" rx="110" ry="70" start="-t * 100" sweep="180 + wave(2) * 90" anticlockwise="true" stroke="#10b981"
+        strokewidth="8" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-ellipse>
+      <pxl-ellipse x="875" y="170" rx="110" ry="70" pie="true" start="-90" sweep="spring(floor(t / 2) % 2 * 90)" fill="#fee2e2"
+        stroke="#ef4444" strokewidth="4"></pxl-ellipse>
+      <pxl-text x="125" y="320" text="sin(t) * 90" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="375" y="320" text="90 + sin(2t) * 80" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="625" y="320" text="anticlockwise" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="875" y="320" text="spring() to 0 and 90" size="18" fill="#64748b" font="monospace"></pxl-text>
+
+      <pxl-ellipse x="125" y="550" rx="110" ry="70" start="0" sweep="-90 - sin(t * 2) * 80" stroke="#8b5cf6" strokewidth="15" arrowend="auto"></pxl-ellipse>
+      <pxl-ellipse x="375" y="550" rx="110" ry="70" start="0" sweep="sin(t) * 150" stroke="#ec4899" strokewidth="10"
+        arrowstart="auto" arrowend="auto"></pxl-ellipse>
+      <pxl-ellipse x="625" y="550" rx="110" ry="sin(t) * 80" start="200" sweep="140" stroke="#0ea5e9" strokewidth="8"
+        arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-ellipse>
+      <pxl-ellipse x="875" y="550" rx="110" ry="70" start="0" end="sin(t) * 120" stroke="#f97316" strokewidth="8"
+        arrowstart="auto" arrowend="auto"></pxl-ellipse>
+      <pxl-text x="125" y="700" text="-90 - sin(2t) * 80" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="375" y="700" text="sin(t) * 150, two heads" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="625" y="700" text="ry = sin(t) * 80" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="875" y="700" text="end = sin(t) * 120" size="18" fill="#64748b" font="monospace"></pxl-text>
     </pxl-layer>
   </pxl-stage>
 </body>
