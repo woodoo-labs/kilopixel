@@ -26,7 +26,7 @@ The rule for the scope follows from that:
 |---|---|---|---|
 | A1 | Text as a template | `text` read as a template where only `${…}` is code, instead of today's guessing between text and code | **built 2026-11-27**: `design/done/2026-11-27_text_template_plan.md` |
 | A2 | Default text alignment (with A1) | keep `start` / `alphabetic`, or `center` / `middle` like every other shape | **built 2026-11-27: `center` / `middle`** (R3), with A1; moves every label that relies on the default by about 14 px |
-| A3 | negative sweep (`design/done/2026-11-16_negative_sweep_arrowheads_plan.md`) | the sign of `sweep` becomes the direction (today `sweep="-90"` draws three quarters) | **decided 2026-12-11** (D1, D2 there), with translucent and dashed arrowheads; to build |
+| A3 | negative sweep (`design/done/2026-11-16_negative_sweep_arrowheads_plan.md`) | the sign of `sweep` becomes the direction (today `sweep="-90"` draws three quarters) | **built 2026-12-12**, with translucent and dashed arrowheads |
 | A4 | shape filters in Safari (TODO item, no plan) | a fallback for `blur()` / `dropShadow()` on shapes, or a documented limit | 💬 |
 | A5 | Release policy | what changes on release day (R5, §6) | **decided 2026-11-27** (R5); applied on release day |
 | A6 | Stage clock | `t` counts from the stage's first draw, and a gap the stage didn't plan (out of view, hidden tab) adds at most 0.25 s, instead of counting from page load | **built 2026-12-04**: `design/done/2026-12-04_stage_clock_plan.md`; B1 and B5 build on it |
@@ -50,7 +50,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 | C1 | `llms.txt` / `llms-full.txt` (TODO item, no plan) | generated from `reference/KILOPIXEL.md` by `build.js`; decided |
 | C2 | npm package (TODO "Distribution and More Framework Smoke Pages") | `exports`, `sideEffects`, typings; the smoke pages for Svelte and Lit with it |
 | C3 | Docs: the pages marked "soon" in the sidebar | Stage, Layer, Group; Transforms (one page for Center & Offset, Zoom & Scale, Rotate & Skew, R4; the sidebar gets one entry when it is written); Grid; Expressions, Referencing, Events, Animation (✅ written 2026-12-07): 9 pages, the largest part of 0.1. Events gets a section "Buttons": a label on top catches the clicks, the group with the handler as the fix (hover through `ref.<group>.isHovered`, the hand cursor for the whole group), `pointer-events: none` as the second way (KILOPIXEL.md §8.4, `examples/test55.html`); Group and Text link to it |
-| C4 | arrows page (TODO "Arrowheads Docs Page") | one section left ("Rules & Edge Cases"), after A3 |
+| C4 | arrows page (TODO "Arrowheads Docs Page") | Rules & Edge Cases written 2026-12-12; small heads and animated arrows open (TODO item) |
 | C5 | Text docs | the `docs/text.html` section on what `text` accepts, now for templates (A1); the former quoting convention is not needed (built with A1; the section with a demo comes with the Expressions page, C3) |
 
 ### D. After 0.1
@@ -160,6 +160,7 @@ The handler only changes a variable (assignment works since 2026-11-27); every h
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-12: A3 built; C4: Rules & Edge Cases written.
 - 2026-12-07: C3: Animation page written.
 - 2026-12-07: B1: `tween()` and `curve()` built; colors dropped.
 - 2026-12-06: B1 plan rewritten and decided; `follow()`, `spring()`, `ease()` built.
