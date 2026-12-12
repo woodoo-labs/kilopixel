@@ -1,12 +1,12 @@
 # Negative Sweep, Translucent and Dashed Arrowheads
 
-- **Status**: 🟢 **Decided** (2026-12-11, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; next: build, §9)
+- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; step 1 done, next: step 2, §9)
 - **Date**: 2026-11-16
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the head geometry; its D9, "insets longer than the path: heads only", stays), `design/done/2026-11-01_isolated_shape_compositing_plan.md` §6.1 (`alpha` isn't isolated; §2.2 makes arrows the exception), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero), `design/done/2026-11-15_testing_plan.md` §15 (where the negative sweep was found), TODO "Arrowheads Docs Page" ("Rules & Edge Cases")
 - **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `ArcShape.drawArc()`), `src/elements/shape.js` (`needsIsolation()`, `hasArrowheads()`, `applyLineDash()`), `src/elements/shapes/circle.js`, `src/elements/shapes/ellipse.js`, `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `reference/ENGINE.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
 - **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show today's engine until this plan is built): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, lines and arcs, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
 
-Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Next: build, §9.
+Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Step 1 (the pages that change, §4) is done; next: step 2, §9.
 
 ---
 
@@ -117,15 +117,20 @@ Heads keep their full size. A path shorter than both heads' insets shows only th
 | `linedash` with `arrowstart` | dashes moved by the start trim | dashes where the line without heads has them |
 | polyline ending in a segment shorter than half the stroke width | head along that segment | head along the segment before |
 
-Pages that rely on today's direction (found 2026-12-11; step 1 searches the rest):
+Pages that rely on today's direction (step 1, 2026-12-12: every docs and example page drawn at 8 times with today's rule and with §2.1, pages that differ on every load checked against a control run; scratch script, not kept). No other page changes, and every docs page looks the same in its default state:
 
 | Page | Markup | Before | After |
 |---|---|---|---|
 | `examples/test37.html` line 186 | `start="glide(8) * 360" sweep="120" anticlockwise="true"` (a faint ring) | 240° | 120° anticlockwise |
 | `examples/test37.html` line 192 | `start="-90" sweep="-ref.energy.value * 1.8"` (the red pie of the energy gauge, energy 50–100) | 180°–270° clockwise from the top: all but the wedge left of the top | that wedge: 90°–180° anticlockwise from the top |
 | `examples/test26.html` line 100, `examples/test27.html` line 81 | `sweep="180 + wave(2) * 90" anticlockwise="true"` (§6, the middle arc with chevrons) | 360° − sweep: shrinks from 180° to 90° while the sweep grows | grows from 180° to 270° anticlockwise: the pulse reversed |
+| `design/prototypes/2026-10-15_arrowcap_arrowjoin/arrow_grid.html` lines 128–129 | `start="200" sweep="-250" anticlockwise="true"` (row B, labelled "anticlockwise") | 250° anticlockwise | 250° clockwise, its mirror |
+| `design/prototypes/2026-11-28_engine_restructure/pixel_hashes.html` line 62 | `sweep="-120"` | 240° clockwise | 120° anticlockwise: a new hash |
+| `examples/test57.html` §6 and §11 | made for this plan | | |
 
-`docs/circle.html` §5 lets the slider reach −40, which then shows the intended behavior.
+- The examples keep their markup and take the new look, which is what their markup says (test37: "Anticlockwise energy arc"). Step 2 writes `sweep="250"` in `arrow_grid.html`, so it matches its label again. `pixel_hashes.html` compares builds within one change: nothing to do.
+- `docs/circle.html` §5 lets the slider reach −40, which then shows the intended behavior; every other sweep slider in the docs starts at 0 or above.
+- No test checks today's direction (`tests/unit.html` and `tests/render.html` use positive sweeps only).
 
 ## 5. Tests
 
@@ -200,6 +205,7 @@ Size, estimated 2026-12-11:
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-12: step 1 done: §4 lists the pages that change, two prototypes added; no docs page changes in its default state.
 - 2026-12-11: performance and allocations checked against the code: §2.2 isolated arcs measured (`costs.html` "Arcs"); §2.4 free ends of a smooth curve; §10 per fix and the size estimate (about +0.6 KB).
 - 2026-12-11: 🟢 Decided: D1 (keep `end`) and D2 (a), as recommended.
 - 2026-12-11: `examples/test26.html` and `examples/test27.html` checked: §2.2 `hasArrowheads()` follows the open-paths rule; §3 their large, overlapping and gradient heads; §4 their §6 arcs; §5, §7, §9 to match.
