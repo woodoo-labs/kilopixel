@@ -275,8 +275,8 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   }
 
   // Sets all stroke-related context state (style, width, caps, joins, dash).
-  // Shared by path-based shapes (via applyStyle) and non-path shapes like Text (strokeText).
-  applyStrokeState(ctx) {
+  // Shared by path-based shapes (via applyStyle) and non-path shapes like Text (strokeText). startTrim: applyLineDash().
+  applyStrokeState(ctx, startTrim = 0) {
     const { stroke, strokewidth, linecap, linejoin, miterlimit } = this.values;
 
     ctx.strokeStyle = this.createGradient(ctx, stroke, 1);
@@ -286,12 +286,13 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     ctx.lineJoin = linejoin;
     ctx.miterLimit = miterlimit;
 
-    this.applyLineDash(ctx);
+    this.applyLineDash(ctx, startTrim);
   }
 
   // The dash pattern as written (setLineDash() copies it): an array, or one number for equal dashes and gaps. Any
-  // other value (a string that isn't a pattern) draws solid.
-  applyLineDash(ctx) {
+  // other value (a string that isn't a pattern) draws solid. startTrim is the length a start arrowhead cut off the
+  // path: added to dashoffset, the dashes lie where they lie on the path without the head.
+  applyLineDash(ctx, startTrim = 0) {
     const { linedash, dashoffset } = this.values;
     if (!pxl.hasLineDash(linedash)) {
       ctx.setLineDash(pxl._emptyDash);
@@ -304,7 +305,7 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     } else {
       ctx.setLineDash(Array.isArray(linedash) ? linedash : pxl._emptyDash);
     }
-    ctx.lineDashOffset = dashoffset;
+    ctx.lineDashOffset = dashoffset + startTrim;
   }
 
   hasFill() {
@@ -317,14 +318,15 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return !!stroke && stroke !== 'none' && stroke !== 'transparent' && strokewidth > 0;
   }
 
-  applyStyle(ctx) {
+  // Fills and strokes the current path. startTrim: applyLineDash() (the arrow shapes pass it; 0 for every other path).
+  applyStyle(ctx, startTrim = 0) {
     if (this.hasFill()) {
       ctx.fillStyle = this.createGradient(ctx, this.values.fill, 0);
       ctx.fill();
     }
 
     if (this.isStroked()) {
-      this.applyStrokeState(ctx);
+      this.applyStrokeState(ctx, startTrim);
       ctx.stroke();
     }
   }

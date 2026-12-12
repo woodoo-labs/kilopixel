@@ -1,12 +1,12 @@
 # Negative Sweep, Translucent and Dashed Arrowheads
 
-- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; steps 1–3 built, next: step 4, §9)
+- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; steps 1–4 built, next: step 5, §9)
 - **Date**: 2026-11-16
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the head geometry; its D9, "insets longer than the path: heads only", stays), `design/done/2026-11-01_isolated_shape_compositing_plan.md` §6.1 (`alpha` isn't isolated; §2.2 makes arrows the exception), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero), `design/done/2026-11-15_testing_plan.md` §15 (where the negative sweep was found), TODO "Arrowheads Docs Page" ("Rules & Edge Cases")
 - **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `ArcShape.drawArc()`), `src/elements/shape.js` (`needsIsolation()`, `hasArrowheads()`, `applyLineDash()`), `src/elements/shapes/circle.js`, `src/elements/shapes/ellipse.js`, `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `reference/ENGINE.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
 - **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show today's engine until this plan is built): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, lines and arcs, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
 
-Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Steps 1–3 (the pages that change, §4; the direction, §2.1; isolation, §2.2) are built; next: step 4, §9.
+Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Steps 1–4 (the pages that change, §4; the direction, §2.1; isolation, §2.2; dashes, §2.3) are built; next: step 5, §9.
 
 ---
 
@@ -75,7 +75,7 @@ The spring row is how most pages will meet it: every `spring()` sweep that retur
 
 ### 2.3 Dashes Keep Their Place
 
-- **Rule:** the dash pattern of a shaft starts as on the same path without heads. `applyLineDash()` adds the length the start head cuts off to `dashoffset`; each shape sets that number in `draw()` (0 without a start head).
+- **Rule:** the dash pattern of a shaft starts as on the same path without heads. `applyLineDash()` adds the length the start head cuts off to `dashoffset`; each shape passes that number to `applyStyle()` in `draw()` (0 without a start head).
 - **The length cut off:** a line and a straight polyline: the start trim (exact); a circle: radius × the trimmed angle (exact); an ellipse and a smooth polyline: the start head's inset, a straight distance (shorter than the curve by about 1 % when it is half the curve's radius, less below).
 - Measured with the fix imitated by `dashoffset` (`dashes_alpha_ends.html`): the dashes lie 0.0 units off the line without heads (today 15.0).
 - Chevrons stay solid on dashed strokes. An end head changes nothing: the pattern runs from the start. A path shorter than both heads draws no shaft, so no dashes.
@@ -131,6 +131,7 @@ Pages that rely on today's direction (step 1, 2026-12-12: every docs and example
 - The examples keep their markup and take the new look, which is what their markup says (test37: "Anticlockwise energy arc"). Step 2 writes `sweep="250"` in `arrow_grid.html`, so it matches its label again. `pixel_hashes.html` compares builds within one change: nothing to do.
 - `docs/circle.html` §5 lets the slider reach −40, which then shows the intended behavior; every other sweep slider in the docs starts at 0 or above.
 - No test checks today's direction (`tests/unit.html` and `tests/render.html` use positive sweeps only).
+- Dashes (step 4, §2.3; the same comparison, between the builds of steps 3 and 4): the dashed measuring lines with start heads of `docs/stage.html` §2 and `docs/text.html` §4 and §5 move their dashes by part of a period. No other docs or example page has a dashed shape with a start head (`examples/test57.html` §7 and §8 are made for this plan).
 
 ## 5. Tests
 
@@ -186,7 +187,7 @@ Per frame, only when the layer redraws (an animated layer every frame, a static 
 |---|---|---|
 | Direction (§2.1) | one negation in `pxl.arcEndRadians()`, one comparison in `drawArc()`; hit tests run `draw()` again, so they follow | none |
 | Isolation (§2.2) | `needsIsolation()` reads `alpha` first, so an opaque shape pays one comparison and only a translucent one asks `hasArrowheads()`; the isolated drawing: the tables in §2.2 | none: the one scratch canvas, the shape's own box object |
-| Dash offset (§2.3) | one addition in `applyLineDash()`; each shape writes one number field, created in the `Shape` constructor (one hidden class); a circle one multiplication | none |
+| Dash offset (§2.3) | one addition in `applyLineDash()`; each shape passes one number to `applyStyle()` (an argument, not a field: a field written by four files would break the ownership rule of `src/CLAUDE.md`); a circle one multiplication | none |
 | Polyline ends (§2.4) | the loop that skips end points compares squared distances with half the stroke width instead of 0.01; it runs only with arrowheads, usually once per end; the bounds in `loadSegment()` replace today's checks | none |
 
 Size, estimated 2026-12-11:
@@ -205,6 +206,7 @@ Size, estimated 2026-12-11:
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-12: step 4 built (§2.3): the start trim is an argument of `applyStyle()`, not a field (§10); §4 the docs pages whose dashes move.
 - 2026-12-12: step 3 built (§2.2): `isOpenArc()` in `arc.js` is the open-paths rule that `drawArc()` and the circle's and ellipse's `hasArrowheads()` share.
 - 2026-12-12: step 2 built (§2.1); §1, §2.1, §4 and §5 corrected: heads longer than a short arc still show alone (D9), so `sweep="-20"` with two 44 heads keeps floating heads, now pointing out of the arc.
 - 2026-12-12: step 1 done: §4 lists the pages that change, two prototypes added; no docs page changes in its default state.

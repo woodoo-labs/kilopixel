@@ -364,7 +364,7 @@ On `<pxl-line>`, `<pxl-polyline>`, `<pxl-circle>`, `<pxl-ellipse>`: `arrowstart`
 
 - An equilateral triangle (60° tip); the size is its side, the base width. Length tip to base `size × cos 30° ≈ 0.866 × size`. No minimum size.
 - The tip ends where the line cap ends: at the end point for `butt`, `strokewidth / 2` beyond it for `square` and `round`.
-- The stroke under a head is shortened so it never shows beside or in front of it. Chevrons follow the shape's `linejoin` and stay sharp with a low `miterlimit`; they are always solid, also on dashed strokes. Heads use the stroke's color or gradient.
+- The stroke under a head is shortened so it never shows beside or in front of it; a dashed stroke keeps the dashes of the same path without heads (a start head doesn't move them). Chevrons follow the shape's `linejoin` and stay sharp with a low `miterlimit`; they are always solid, also on dashed strokes. Heads use the stroke's color or gradient.
 - **Translucent arrows:** the shaft ends inside its head (so no seam shows), and `alpha` between 0 and 1 draws the arrow as one unit (isolated, §4), so it comes out even. A translucent color (`rgba(…)`, a gradient to transparent) is translucent in each draw call: the overlap under a head shows darker. Each translucent arrow costs an isolated draw; for many, `alpha` on their layer is cheaper (one CSS opacity, §1).
 - **Open, stroked paths only:** ignored with `pie`, `closed`, rings (`ir`, `irx` / `iry`), closed polylines, and without `stroke` (or `strokewidth="0"`). A full 360° sweep with arrows stays an open arc.
 - A path shorter than both shortenings shows only the heads. A 2-point polyline is straight even with `smooth`; polyline heads skip zero-length end segments (none if all points are equal).

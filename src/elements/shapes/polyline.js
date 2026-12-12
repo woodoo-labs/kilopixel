@@ -171,12 +171,12 @@ pxl.Polyline = class Polyline extends pxl.Shape {
 
     if (isSmooth) {
       const k3 = (typeof smooth === 'number' ? smooth : 1) / 3;
-      this.traceSmooth(ctx, len, closed, k3, hasStart, hasEnd, first, last);
-      this.applyStyle(ctx);
-    } else if (this.traceStraight(ctx, closed, hasStart, hasEnd, first, last)) {
-      this.applyStyle(ctx);
+      const startTrim = this.traceSmooth(ctx, len, closed, k3, hasStart, hasEnd, first, last);
+      this.applyStyle(ctx, startTrim);
     } else {
-      this.applyStrokeState(ctx);
+      const startTrim = this.traceStraight(ctx, closed, hasStart, hasEnd, first, last);
+      if (startTrim >= 0) this.applyStyle(ctx, startTrim);
+      else this.applyStrokeState(ctx);
     }
 
     if (hasStart || hasEnd) this.drawArrows(ctx, arrowStart, arrowEnd);
@@ -202,7 +202,8 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     return true;
   }
 
-  // Draws points first..last. Returns false if the shaft is skipped (single segment shorter than both arrow insets).
+  // Draws points first..last. Returns the length the start head cuts off (for the dashes), or -1 if the shaft is
+  // skipped (a single segment shorter than both arrow insets).
   traceStraight(ctx, closed, hasStart, hasEnd, first, last) {
     const pts = this._flatCache;
     const f = first * 2, l = last * 2;
@@ -225,7 +226,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
       endX -= b.dirX * endInset;
       endY -= b.dirY * endInset;
     }
-    if (last - first === 1 && hasStart && hasEnd && startInset + endInset >= firstLength) return false;
+    if (last - first === 1 && hasStart && hasEnd && startInset + endInset >= firstLength) return -1;
 
     ctx.beginPath();
     ctx.moveTo(startX, startY);
@@ -234,11 +235,13 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     }
     ctx.lineTo(endX, endY);
     if (closed) ctx.closePath();
-    return true;
+    return startInset;
   }
 
   // Centripetal Catmull-Rom through points first..last (design/done/2026-10-23_smooth_polyline_spline_plan.md).
-  // `k3` is smooth / 3. Arrows imply an open path with >= 2 segments between first and last.
+  // `k3` is smooth / 3. Arrows imply an open path with >= 2 segments between first and last. Returns the length the
+  // start head cuts off, for the dashes: the straight distance, like the trim (shorter than the curve by about 1 %
+  // when the head is half the curve's radius).
   traceSmooth(ctx, len, closed, k3, hasStart, hasEnd, first, last) {
     const pts = this._flatCache;
     const segment = this._segment, split = this._split;
@@ -281,6 +284,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     }
 
     if (closed) ctx.closePath();
+    return hasStart ? this._arrowStart.inset : 0;
   }
 
   // Loads segment i (point A = i to point B = i + 1) as a cubic Bézier into this._segment.

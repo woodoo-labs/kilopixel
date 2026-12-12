@@ -307,6 +307,61 @@
         if (wrong.length) throw new Error(`highest alpha (expected 128): ${wrong.join(', ')}`);
       }));
 
+    // A start head shortens the shaft; the dashes keep the places they have on the same path without heads. Compares a
+    // box around the path without heads with the same box around its copy with a start head, moved by (dx, dy), leaving
+    // out the pixels within `skip` of the start (sx, sy), where the head is: the share of painted pixels that differ.
+    function dashMismatch(layer, [x0, y0, x1, y1], dx, dy, [sx, sy, skip]) {
+      const k = layer.stage.unit * layer.dpr, w = Math.round((x1 - x0) * k), h = Math.round((y1 - y0) * k);
+      const a = layer._ctx.getImageData(Math.round(x0 * k), Math.round(y0 * k), w, h).data;
+      const b = layer._ctx.getImageData(Math.round((x0 + dx) * k), Math.round((y0 + dy) * k), w, h).data;
+      let painted = 0, wrong = 0;
+      for (let j = 0; j < h; j++) {
+        for (let i = 0; i < w; i++) {
+          const x = x0 + i / k, y = y0 + j / k;
+          if ((x - sx) ** 2 + (y - sy) ** 2 < skip * skip) continue;
+          const n = (j * w + i) * 4 + 3, pa = a[n] > 128, pb = b[n] > 128;
+          if (pa || pb) painted++;
+          if (pa !== pb) wrong++;
+        }
+      }
+      return wrong / painted;
+    }
+    const DASHED = 'stroke="#000" strokewidth="8" linedash="[24, 14]"';
+
+    function checkMismatch(found, limit) {
+      const wrong = Object.entries(found).filter(([, share]) => !(share <= limit));
+      if (wrong.length) throw new Error(`painted pixels that differ: ${wrong.map(([n, s]) => `${n} ${(s * 100).toFixed(1)} %`).join(', ')}`);
+    }
+
+    test('arrowheads: a start head keeps the dashes where they are without it (line with dashoffset, polyline)', () =>
+      draw(`<pxl-line x1="100" y1="100" x2="900" y2="100" ${DASHED} dashoffset="10"></pxl-line>
+        <pxl-line x1="100" y1="180" x2="900" y2="180" ${DASHED} dashoffset="10" arrowstart="auto"></pxl-line>
+        <pxl-polyline points="100,260; 500,330; 900,260" ${DASHED}></pxl-polyline>
+        <pxl-polyline points="100,400; 500,470; 900,400" ${DASHED} arrowstart="auto"></pxl-polyline>`, (layer) => {
+        checkMismatch({
+          line: dashMismatch(layer, [90, 85, 910, 115], 0, 80, [100, 100, 40]),
+          polyline: dashMismatch(layer, [90, 245, 910, 345], 0, 140, [100, 260, 40])
+        }, 0.01);
+      }));
+
+    // On a curve the browser rasterizes the dashes a little differently when the path starts elsewhere (a trim a
+    // quarter unit off differs by 3 %), and an ellipse and a smooth polyline take the straight distance of the trim,
+    // shorter than the curve by a fraction of a unit. Without the trim, every case differs by about 75 %.
+    test('arrowheads: a start head keeps the dashes on a circle, an ellipse and a smooth polyline', () =>
+      draw(`<pxl-ellipse x="220" y="120" rx="200" ry="100" sweep="270" ${DASHED}></pxl-ellipse>
+        <pxl-ellipse x="720" y="120" rx="200" ry="100" sweep="270" ${DASHED} arrowstart="auto"></pxl-ellipse>
+        <pxl-circle x="120" y="355" r="100" sweep="270" ${DASHED}></pxl-circle>
+        <pxl-circle x="370" y="355" r="100" sweep="270" ${DASHED} arrowstart="auto"></pxl-circle>
+        <pxl-polyline points="500,260; 620,330; 740,260; 860,330; 980,260" smooth="true" ${DASHED}></pxl-polyline>
+        <pxl-polyline points="500,410; 620,480; 740,410; 860,480; 980,410" smooth="true" ${DASHED} arrowstart="auto"></pxl-polyline>`,
+      (layer) => {
+        checkMismatch({
+          ellipse: dashMismatch(layer, [10, 10, 430, 230], 500, 0, [420, 120, 40]),
+          circle: dashMismatch(layer, [10, 245, 230, 465], 250, 0, [220, 355, 40]),
+          smooth: dashMismatch(layer, [490, 245, 990, 345], 0, 150, [500, 260, 40])
+        }, 0.04);
+      }));
+
     test('polyline: an open polyline strokes its segments; closed with a fill makes a polygon', () =>
       draw(`<pxl-polyline points="50,100; 250,500; 450,100" stroke="#000" strokewidth="10"></pxl-polyline>
         <pxl-polyline points="550,100; 950,100; 750,500" closed="true" ${BLACK}></pxl-polyline>`, (layer) =>

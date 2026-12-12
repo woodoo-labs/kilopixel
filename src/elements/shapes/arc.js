@@ -61,7 +61,7 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
     const hasStart = canHaveArrows && this.resolveArrow(arrowStart, arrowstart);
     const hasEnd = canHaveArrows && this.resolveArrow(arrowEnd, arrowend);
     const hasArrows = hasStart || hasEnd;
-    let drawShaft = true;
+    let drawShaft = true, startTrim = 0;
 
     if (hasArrows) {
       const travel = isAnti ? -1 : 1; // direction of increasing arc position
@@ -69,6 +69,9 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
 
       if (hasStart) {
         startInsetRadians = this.aimArcArrow(arrowStart, safeRX, safeRY, startRadians, travel);
+        // The arc length cut off, for the dashes: exact on a circle; on an ellipse the straight distance (its arc
+        // length needs an integral), shorter than the curve by about 1 % when the head is half the curve's radius
+        startTrim = safeRX === safeRY ? safeRX * startInsetRadians : arrowStart.inset;
       }
       if (hasEnd) {
         endInsetRadians = this.aimArcArrow(arrowEnd, safeRX, safeRY, endRadians, -travel);
@@ -97,7 +100,7 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
         ctx.closePath();
       }
 
-      this.applyStyle(ctx);
+      this.applyStyle(ctx, startTrim);
     } else {
       this.applyStrokeState(ctx);
     }

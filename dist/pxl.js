@@ -3991,8 +3991,8 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   }
 
   // Sets all stroke-related context state (style, width, caps, joins, dash).
-  // Shared by path-based shapes (via applyStyle) and non-path shapes like Text (strokeText).
-  applyStrokeState(ctx) {
+  // Shared by path-based shapes (via applyStyle) and non-path shapes like Text (strokeText). startTrim: applyLineDash().
+  applyStrokeState(ctx, startTrim = 0) {
     const { stroke, strokewidth, linecap, linejoin, miterlimit } = this.values;
 
     ctx.strokeStyle = this.createGradient(ctx, stroke, 1);
@@ -4002,12 +4002,13 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     ctx.lineJoin = linejoin;
     ctx.miterLimit = miterlimit;
 
-    this.applyLineDash(ctx);
+    this.applyLineDash(ctx, startTrim);
   }
 
   // The dash pattern as written (setLineDash() copies it): an array, or one number for equal dashes and gaps. Any
-  // other value (a string that isn't a pattern) draws solid.
-  applyLineDash(ctx) {
+  // other value (a string that isn't a pattern) draws solid. startTrim is the length a start arrowhead cut off the
+  // path: added to dashoffset, the dashes lie where they lie on the path without the head.
+  applyLineDash(ctx, startTrim = 0) {
     const { linedash, dashoffset } = this.values;
     if (!pxl.hasLineDash(linedash)) {
       ctx.setLineDash(pxl._emptyDash);
@@ -4020,7 +4021,7 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     } else {
       ctx.setLineDash(Array.isArray(linedash) ? linedash : pxl._emptyDash);
     }
-    ctx.lineDashOffset = dashoffset;
+    ctx.lineDashOffset = dashoffset + startTrim;
   }
 
   hasFill() {
@@ -4033,14 +4034,15 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return !!stroke && stroke !== 'none' && stroke !== 'transparent' && strokewidth > 0;
   }
 
-  applyStyle(ctx) {
+  // Fills and strokes the current path. startTrim: applyLineDash() (the arrow shapes pass it; 0 for every other path).
+  applyStyle(ctx, startTrim = 0) {
     if (this.hasFill()) {
       ctx.fillStyle = this.createGradient(ctx, this.values.fill, 0);
       ctx.fill();
     }
 
     if (this.isStroked()) {
-      this.applyStrokeState(ctx);
+      this.applyStrokeState(ctx, startTrim);
       ctx.stroke();
     }
   }
@@ -4249,7 +4251,7 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
     const hasStart = canHaveArrows && this.resolveArrow(arrowStart, arrowstart);
     const hasEnd = canHaveArrows && this.resolveArrow(arrowEnd, arrowend);
     const hasArrows = hasStart || hasEnd;
-    let drawShaft = true;
+    let drawShaft = true, startTrim = 0;
 
     if (hasArrows) {
       const travel = isAnti ? -1 : 1; // direction of increasing arc position
@@ -4257,6 +4259,9 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
 
       if (hasStart) {
         startInsetRadians = this.aimArcArrow(arrowStart, safeRX, safeRY, startRadians, travel);
+        // The arc length cut off, for the dashes: exact on a circle; on an ellipse the straight distance (its arc
+        // length needs an integral), shorter than the curve by about 1 % when the head is half the curve's radius
+        startTrim = safeRX === safeRY ? safeRX * startInsetRadians : arrowStart.inset;
       }
       if (hasEnd) {
         endInsetRadians = this.aimArcArrow(arrowEnd, safeRX, safeRY, endRadians, -travel);
@@ -4285,7 +4290,7 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
         ctx.closePath();
       }
 
-      this.applyStyle(ctx);
+      this.applyStyle(ctx, startTrim);
     } else {
       this.applyStrokeState(ctx);
     }
@@ -4468,7 +4473,7 @@ pxl.Line = class Line extends pxl.Shape {
       ctx.beginPath();
       ctx.moveTo(startX + dirX * startInset, startY + dirY * startInset);
       ctx.lineTo(endX - dirX * endInset, endY - dirY * endInset);
-      this.applyStyle(ctx);
+      this.applyStyle(ctx, startInset);
     } else {
       this.applyStrokeState(ctx);
     }
@@ -4661,12 +4666,12 @@ pxl.Polyline = class Polyline extends pxl.Shape {
 
     if (isSmooth) {
       const k3 = (typeof smooth === 'number' ? smooth : 1) / 3;
-      this.traceSmooth(ctx, len, closed, k3, hasStart, hasEnd, first, last);
-      this.applyStyle(ctx);
-    } else if (this.traceStraight(ctx, closed, hasStart, hasEnd, first, last)) {
-      this.applyStyle(ctx);
+      const startTrim = this.traceSmooth(ctx, len, closed, k3, hasStart, hasEnd, first, last);
+      this.applyStyle(ctx, startTrim);
     } else {
-      this.applyStrokeState(ctx);
+      const startTrim = this.traceStraight(ctx, closed, hasStart, hasEnd, first, last);
+      if (startTrim >= 0) this.applyStyle(ctx, startTrim);
+      else this.applyStrokeState(ctx);
     }
 
     if (hasStart || hasEnd) this.drawArrows(ctx, arrowStart, arrowEnd);
@@ -4692,7 +4697,8 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     return true;
   }
 
-  // Draws points first..last. Returns false if the shaft is skipped (single segment shorter than both arrow insets).
+  // Draws points first..last. Returns the length the start head cuts off (for the dashes), or -1 if the shaft is
+  // skipped (a single segment shorter than both arrow insets).
   traceStraight(ctx, closed, hasStart, hasEnd, first, last) {
     const pts = this._flatCache;
     const f = first * 2, l = last * 2;
@@ -4715,7 +4721,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
       endX -= b.dirX * endInset;
       endY -= b.dirY * endInset;
     }
-    if (last - first === 1 && hasStart && hasEnd && startInset + endInset >= firstLength) return false;
+    if (last - first === 1 && hasStart && hasEnd && startInset + endInset >= firstLength) return -1;
 
     ctx.beginPath();
     ctx.moveTo(startX, startY);
@@ -4724,11 +4730,13 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     }
     ctx.lineTo(endX, endY);
     if (closed) ctx.closePath();
-    return true;
+    return startInset;
   }
 
   // Centripetal Catmull-Rom through points first..last (design/done/2026-10-23_smooth_polyline_spline_plan.md).
-  // `k3` is smooth / 3. Arrows imply an open path with >= 2 segments between first and last.
+  // `k3` is smooth / 3. Arrows imply an open path with >= 2 segments between first and last. Returns the length the
+  // start head cuts off, for the dashes: the straight distance, like the trim (shorter than the curve by about 1 %
+  // when the head is half the curve's radius).
   traceSmooth(ctx, len, closed, k3, hasStart, hasEnd, first, last) {
     const pts = this._flatCache;
     const segment = this._segment, split = this._split;
@@ -4771,6 +4779,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     }
 
     if (closed) ctx.closePath();
+    return hasStart ? this._arrowStart.inset : 0;
   }
 
   // Loads segment i (point A = i to point B = i + 1) as a cubic Bézier into this._segment.

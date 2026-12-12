@@ -36,7 +36,7 @@ pxl.Line = class Line extends pxl.Shape {
       ctx.beginPath();
       ctx.moveTo(startX + dirX * startInset, startY + dirY * startInset);
       ctx.lineTo(endX - dirX * endInset, endY - dirY * endInset);
-      this.applyStyle(ctx);
+      this.applyStyle(ctx, startInset);
     } else {
       this.applyStrokeState(ctx);
     }
