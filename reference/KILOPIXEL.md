@@ -384,7 +384,7 @@ Bounding box `±r`.
 | `r` | `0` | outer radius |
 | `ir` | `0` | inner radius; > 0 draws a ring |
 | `start` | `0` | start angle, degrees |
-| `end` | `null` | end angle, degrees, absolute: the arc goes from `start` to `end` clockwise (anticlockwise with `anticlockwise`) |
+| `end` | `null` | end angle, degrees, absolute: the arc goes from `start` to `end` clockwise (anticlockwise with `anticlockwise`); an `end` behind `start` that way covers the rest of the turn (`start="0" end="-10"`: 350°), 360 or more ahead a full circle |
 | `sweep` | `null` | angle relative to `start`, wins over `end`; neither set: full circle. Signed: positive goes clockwise, negative anticlockwise; the arc covers `abs(sweep)` degrees (360 or more: full circle) |
 | `pie` | `false` | lines from the arc ends to the center (not on a full circle) |
 | `closed` | `false` | a chord between the arc ends |

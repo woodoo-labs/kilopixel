@@ -190,6 +190,26 @@
         expectInk(layer, [[700, 400, true], [600, 300, true], [800, 300, true], [700, 200, true]]);
       }));
 
+    // An end behind start (in the drawn direction) covers the rest of the turn, as the canvas draws it: the heads' "too
+    // short" check, the full turn and the chord of a very short arc go by that angle. The last circle's end is 0.3° short
+    // of a turn behind start: a 0.3° arc, which needs the chord on a GPU canvas.
+    test('circle: an end behind start covers the rest of the turn, with or without heads', () =>
+      draw(`<pxl-circle x="200" y="170" r="100" start="0" end="-10" stroke="#000" strokewidth="8" arrowstart="auto" arrowend="auto"></pxl-circle>
+        <pxl-circle x="500" y="170" r="100" start="0" end="350" anticlockwise="true" stroke="#000" strokewidth="8" arrowstart="auto" arrowend="auto"></pxl-circle>
+        <pxl-circle x="800" y="170" r="100" start="0" end="-400" stroke="#000" strokewidth="8"></pxl-circle>
+        <pxl-circle x="200" y="430" r="100" ir="60" start="0" end="-400" ${BLACK}></pxl-circle>
+        <pxl-circle x="750" y="430" r="100" start="-80" end="-439.7" stroke="#000" strokewidth="8"></pxl-circle>`, (layer) => {
+        expectInk(layer, [
+          [100, 170, true],                     // end -10 with heads: 350°, not only the heads
+          [400, 170, false],                    // end 350 anticlockwise with heads: 10°, only the heads
+          [888, 138, false], [700, 170, true],  // end -400: 320°, not a full circle closed by a chord
+          [280, 405, false], [120, 430, true]   // ring to -400: 320°, its gap stays empty
+        ]);
+        if (faintInk(layer, 750, 320, 785, 345) === 0) throw new Error('end 0.3° short of a turn behind: nothing drawn at the top');
+        const strays = faintInk(layer, 630, 390, 870, 550);
+        if (strays > 0) throw new Error(`end 0.3° short of a turn behind: ${strays} pixels painted across the circle`);
+      }));
+
     // A spring() sweep going back to 0 overshoots below 0 for a few frames: a sliver left of the top, not an almost full
     // pie. Frames at 60 per second, rendered by hand.
     test('circle: a pie whose spring() sweep returns to 0 never covers more than |sweep|', () =>

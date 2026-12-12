@@ -410,9 +410,13 @@
     ], ([start, end, sweep, anticlockwise, expected]) => [pxl.arcEndRadians(start, end, sweep, anticlockwise), expected],
     ([start, end, sweep, anticlockwise]) => `start ${start.toFixed(2)}, end ${end}, sweep ${sweep}${anticlockwise ? ', anticlockwise' : ''}`);
 
-    table('isFullTurn', [
-      [0, Math.PI * 2, true], [0, -Math.PI * 2, true], [0, Math.PI * 2 - 1e-3, false], [1, 1 + Math.PI, false]
-    ], ([start, end, expected]) => [pxl.isFullTurn(start, end), expected], ([start, end]) => `${start} → ${end.toFixed(4)}`);
+    const DEG = Math.PI / 180;
+    table('arcSpan: the angle drawn; a to behind from (in the drawn direction) covers the rest of the turn', [
+      [0, 90 * DEG, false, 90 * DEG], [0, -90 * DEG, false, 270 * DEG], [0, -90 * DEG, true, 90 * DEG],
+      [0, 90 * DEG, true, 270 * DEG], [0, 0, false, 0], [0, 360 * DEG, false, 360 * DEG], [0, -360 * DEG, false, 360 * DEG],
+      [0, 500 * DEG, false, 500 * DEG], [0, -400 * DEG, false, 320 * DEG], [-80 * DEG, -439.7 * DEG, false, 0.3 * DEG]
+    ], ([from, to, anticlockwise, expected]) => [pxl.arcSpan(from, to, anticlockwise), expected],
+    ([from, to, anticlockwise]) => `${Math.round(from / DEG)}° → ${+(to / DEG).toFixed(1)}°${anticlockwise ? ', anticlockwise' : ''}`);
 
     // ===================================================================
     // Gradients: descriptors, stops, radii (KILOPIXEL.md §5.2, ENGINE.md §6.3)

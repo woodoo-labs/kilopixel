@@ -25,7 +25,7 @@ Build order (`files` in `build.js`):
 | 13 | `src/elements/layer.js` | `pxl.Layer` |
 | 14 | `src/elements/group.js` | `pxl.Group` |
 | 15 | `src/elements/shape.js` | arrowhead constants and helpers, line dash helper; `pxl.Shape`: style, gradients (two `pxl.GradientSlot`s), isolation, hit box, arrowheads; `pxl.defineShape()` |
-| 16 | `src/elements/shapes/arc.js` | `pxl.arcEndRadians`, `pxl.isFullTurn`; `pxl.ArcShape`: the shared base of circle and ellipse, no tag |
+| 16 | `src/elements/shapes/arc.js` | `pxl.arcEndRadians`, `pxl.arcSpan`; `pxl.ArcShape`: the shared base of circle and ellipse, no tag |
 | 17–23 | `src/elements/shapes/*.js` | circle, ellipse, rect, line, polyline (with `pxl.parsePointsIntoArray`), text, grid |
 | 24 | `src/elements/variable.js` | `pxl.Variable` |
 
@@ -281,7 +281,7 @@ Design (derivations): `design/done/2026-10-14_unified_arrowhead_geometry_plan.md
 
 ### 6.5 Per Shape
 
-- **Circle / ellipse:** one `pxl.ArcShape.drawArc(ctx, rx, ry, irx, iry)`; a circle passes `r, r, ir, ir`. The radii are parameters, never read from the values (each class has its own radius attributes). Equal radii draw with `arc()` (`traceArc()`), others with `ellipse()`; an arc whose chord stays within 0.05 units of the curve (the larger radius × angle² / 8, the angle in the drawn direction) draws as that chord: Chrome's GPU canvas strokes an `arc()` under about 0.9 device pixels long with stray pixels across the circle and drops such an `ellipse()` (a sweep near 0, two heads that nearly meet). `parameterOffset()` gives the arrow trims. `pxl.arcEndRadians(start, end, sweep, anticlockwise)` (sweep wins, negated by `anticlockwise`; neither: full turn), `pxl.isFullTurn()`; the arc is drawn the way of the mirrored sweep's sign, with `end` the way `anticlockwise` says, and the arrow trims and the "too short" check follow the arc that is drawn; ring: the inner arc in reverse, then close; pie: `lineTo(0, 0)`, close. Arrows: §6.4.
+- **Circle / ellipse:** one `pxl.ArcShape.drawArc(ctx, rx, ry, irx, iry)`; a circle passes `r, r, ir, ir`. The radii are parameters, never read from the values (each class has its own radius attributes). Equal radii draw with `arc()` (`traceArc()`), others with `ellipse()`; an arc whose chord stays within 0.05 units of the curve (the larger radius × angle² / 8, the angle drawn) draws as that chord: Chrome's GPU canvas strokes an `arc()` under about 0.9 device pixels long with stray pixels across the circle and drops such an `ellipse()` (a sweep near 0, two heads that nearly meet). `parameterOffset()` gives the arrow trims. `pxl.arcEndRadians(start, end, sweep, anticlockwise)` (sweep wins, negated by `anticlockwise`; neither: full turn); the arc is drawn the way of the mirrored sweep's sign, with `end` the way `anticlockwise` says. `pxl.arcSpan(from, to, anticlockwise)` is the angle drawn, as `arc()` and `ellipse()` take it (a `to` behind `from` covers the rest of the turn: `end` -400 is 320°); the full turn (a span within 1e-4 rad of 360° or more), the "too short" check for heads and the chord go by it; ring: the inner arc in reverse, then close; pie: `lineTo(0, 0)`, close. Arrows: §6.4.
 - **Rect:** origin `(-w·ax, -h·ay)` from `pxl.anchorX` / `pxl.anchorY`; `roundRect()` with radii clamped to ≥ 0 (it throws on negatives) when any is > 0, else `rect()`; radii in the pre-allocated `_radii`.
 - **Line:** without arrows `moveTo` / `lineTo`; with arrows one `sqrt`, the shaft trimmed by each inset, only heads if the insets exceed the length.
 - **Polyline:**

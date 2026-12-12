@@ -12,8 +12,12 @@ pxl.arcEndRadians = function(startRadians, end, sweep, anticlockwise) {
   return startRadians + Math.PI * 2;
 };
 
-pxl.isFullTurn = function(startRadians, endRadians) {
-  return Math.abs(endRadians - startRadians) >= Math.PI * 2 - 1e-4;
+// The angle an arc from `from` to `to` covers, as arc() and ellipse() draw it: the difference in the drawn direction,
+// and for a `to` behind `from` (that way) the rest of the turn: 0 to -10° clockwise covers 350°, 0 to -400° 320°
+pxl.arcSpan = function(from, to, anticlockwise) {
+  const turn = Math.PI * 2;
+  const delta = anticlockwise ? from - to : to - from;
+  return delta >= 0 ? delta : delta % turn + turn;
 };
 
 pxl.ArcShape = class ArcShape extends pxl.Shape {
@@ -50,7 +54,9 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
     // The drawn direction: a sweep goes the way of its sign, so the arc covers |sweep| and never the rest of the circle;
     // end goes from start in the arc's direction
     const isAnti = sweep !== null ? isMirrored !== (sweep < 0) : isMirrored;
-    const isFull = pxl.isFullTurn(startRadians, endRadians);
+    // The angle drawn (abs(sweep) for a sweep): end -400 draws 320°, not a full circle
+    const span = pxl.arcSpan(startRadians, endRadians, isAnti);
+    const isFull = span >= Math.PI * 2 - 1e-4;
 
     let drawStartRadians = startRadians;
     let drawEndRadians = endRadians;
@@ -78,7 +84,7 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
       }
 
       // Skip the arc if both insets would cross each other
-      drawShaft = startInsetRadians + endInsetRadians < Math.abs(endRadians - startRadians);
+      drawShaft = startInsetRadians + endInsetRadians < span;
       drawStartRadians += travel * startInsetRadians;
       drawEndRadians -= travel * endInsetRadians;
     }
@@ -118,11 +124,11 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
   // Equal radii draw with arc(): a circle keeps the exact path it always had. A very short arc draws as its chord,
   // which stays within 0.05 units of the curve (at most the larger radius × angle² / 8): Chrome's GPU canvas strokes an
   // arc() under about 0.9 device pixels long with stray pixels across the circle and drops such an ellipse(), as when a
-  // sweep starts from 0 or two heads nearly meet. Only for an angle in the drawn direction: against it, the canvas
-  // draws the rest of the turn.
+  // sweep starts from 0, two heads nearly meet or an end is almost a turn behind start. The angle is the one drawn: a
+  // short angle against the direction draws the rest of the turn.
   traceArc(ctx, rx, ry, from, to, anticlockwise) {
-    const angle = to - from;
-    if ((anticlockwise ? angle <= 0 : angle >= 0) && Math.max(rx, ry) * angle * angle < 0.4) {
+    const angle = pxl.arcSpan(from, to, anticlockwise);
+    if (Math.max(rx, ry) * angle * angle < 0.4) {
       ctx.lineTo(rx * Math.cos(from), ry * Math.sin(from)); // like arc(): a line from the current point, if any
       ctx.lineTo(rx * Math.cos(to), ry * Math.sin(to));
     } else if (rx === ry) {
