@@ -405,6 +405,11 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     return this.fillsAndStrokesOrHasArrows();
   }
 
+  // A closed polyline draws no heads (the rule of draw(): open and stroked)
+  hasArrowheads() {
+    return this.values.closed !== true && super.hasArrowheads();
+  }
+
   getBoundingBox() {
     if (this._pointCount < 4) return this.setBoundingBox(0, 0, 0, 0);
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;

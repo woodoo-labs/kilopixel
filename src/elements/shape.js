@@ -108,7 +108,12 @@ pxl.Shape = class Shape extends pxl.PxlNode {
            (!!shadowcolor && shadowcolor !== 'none' && shadowcolor !== 'transparent');
   }
 
+  // alpha is the exception for arrows: a head is filled over the end of its shaft (so no seam shows between them),
+  // and a translucent arrow would show that overlap darker (design/2026-11-16_negative_sweep_arrowheads_plan.md
+  // §2.2). alpha is read first, so an opaque shape pays one comparison.
   needsIsolation() {
+    const alpha = this.values.alpha;
+    if (alpha < 1 && alpha > 0 && this.hasArrowheads()) return true;
     return this.hasCompositingState() && this.drawsMoreThanOnce();
   }
 
@@ -123,7 +128,9 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return (this.hasFill() && this.isStroked()) || this.hasArrowheads();
   }
 
-  // Only lines, polylines, circles and ellipses have arrowstart
+  // Only lines, polylines, circles and ellipses have arrowstart. From the sizes as written, not from what a frame
+  // resolves, so isolation doesn't switch between frames. Shapes that can close (a pie, chord, ring, closed polyline)
+  // add the rule their draw() uses: they draw no heads then.
   hasArrowheads() {
     const { arrowstart, arrowend, strokewidth } = this.values;
     return arrowstart !== undefined && this.isStroked() &&

@@ -285,6 +285,28 @@
       draw(`<pxl-line x1="100" y1="300" x2="900" y2="300" ${BLACK} strokewidth="10" arrowend="60"></pxl-line>`, (layer) =>
         expectInk(layer, [[500, 300, false], [880, 300, false]])));
 
+    // The head is filled over the end of its shaft. With alpha 0.5 the arrow is drawn isolated, so the overlap isn't
+    // painted twice (alpha 191 of 255); a translucent stroke color keeps it, like SVG's stroke-opacity.
+    test('arrowheads: alpha 0.5 is even over shaft and head (filled, chevron, dashed, arc); a translucent color is not', () =>
+      draw(`<pxl-line x1="300" y1="80" x2="900" y2="80" stroke="#000" strokewidth="10" arrowend="60" alpha="0.5"></pxl-line>
+        <pxl-line x1="300" y1="200" x2="900" y2="200" stroke="#000" strokewidth="10" arrowend="60" arrowstyle="line" alpha="0.5"></pxl-line>
+        <pxl-line x1="300" y1="320" x2="900" y2="320" stroke="#000" strokewidth="10" arrowend="60" linedash="[24, 14]" alpha="0.5"></pxl-line>
+        <pxl-circle x="150" y="300" r="100" sweep="270" stroke="#000" strokewidth="10" arrowend="60" alpha="0.5"></pxl-circle>
+        <pxl-line x1="300" y1="480" x2="900" y2="480" stroke="rgba(0, 0, 0, 0.5)" strokewidth="10" arrowend="60"></pxl-line>`, (layer) => {
+        const maxAlpha = (x0, y0, x1, y1) => {
+          const data = layer._ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+          let max = 0;
+          for (let i = 3; i < data.length; i += 4) if (data[i] > max) max = data[i];
+          return max;
+        };
+        const found = { filled: maxAlpha(700, 40, 920, 120), chevron: maxAlpha(700, 160, 920, 240),
+          dashed: maxAlpha(700, 280, 920, 360), arc: maxAlpha(20, 170, 280, 430) };
+        const wrong = Object.entries(found).filter(([, a]) => a < 126 || a > 130).map(([name, a]) => `${name} ${a}`);
+        const color = maxAlpha(700, 440, 920, 520);
+        if (color < 180) wrong.push(`translucent color ${color} (expected the overlap, about 191)`);
+        if (wrong.length) throw new Error(`highest alpha (expected 128): ${wrong.join(', ')}`);
+      }));
+
     test('polyline: an open polyline strokes its segments; closed with a fill makes a polygon', () =>
       draw(`<pxl-polyline points="50,100; 250,500; 450,100" stroke="#000" strokewidth="10"></pxl-polyline>
         <pxl-polyline points="550,100; 950,100; 750,500" closed="true" ${BLACK}></pxl-polyline>`, (layer) =>

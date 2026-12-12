@@ -3824,7 +3824,12 @@ pxl.Shape = class Shape extends pxl.PxlNode {
            (!!shadowcolor && shadowcolor !== 'none' && shadowcolor !== 'transparent');
   }
 
+  // alpha is the exception for arrows: a head is filled over the end of its shaft (so no seam shows between them),
+  // and a translucent arrow would show that overlap darker (design/2026-11-16_negative_sweep_arrowheads_plan.md
+  // §2.2). alpha is read first, so an opaque shape pays one comparison.
   needsIsolation() {
+    const alpha = this.values.alpha;
+    if (alpha < 1 && alpha > 0 && this.hasArrowheads()) return true;
     return this.hasCompositingState() && this.drawsMoreThanOnce();
   }
 
@@ -3839,7 +3844,9 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return (this.hasFill() && this.isStroked()) || this.hasArrowheads();
   }
 
-  // Only lines, polylines, circles and ellipses have arrowstart
+  // Only lines, polylines, circles and ellipses have arrowstart. From the sizes as written, not from what a frame
+  // resolves, so isolation doesn't switch between frames. Shapes that can close (a pie, chord, ring, closed polyline)
+  // add the rule their draw() uses: they draw no heads then.
   hasArrowheads() {
     const { arrowstart, arrowend, strokewidth } = this.values;
     return arrowstart !== undefined && this.isStroked() &&
@@ -4238,7 +4245,7 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
 
     // Arrowheads (open arcs only)
     const arrowStart = this._arrowStart, arrowEnd = this._arrowEnd;
-    const canHaveArrows = safeRX > 0 && safeRY > 0 && !hasInner && !isPie && !isClosed && this.isStroked();
+    const canHaveArrows = this.isOpenArc(safeRX, safeRY, safeIRX, safeIRY);
     const hasStart = canHaveArrows && this.resolveArrow(arrowStart, arrowstart);
     const hasEnd = canHaveArrows && this.resolveArrow(arrowEnd, arrowend);
     const hasArrows = hasStart || hasEnd;
@@ -4284,6 +4291,13 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
     }
 
     if (hasArrows) this.drawArrows(ctx, arrowStart, arrowEnd);
+  }
+
+  // Arrowheads go only on an open, stroked arc: not on a pie, a chord or a ring. drawArc() and the subclasses'
+  // hasArrowheads() both ask this, so isolation and drawing agree.
+  isOpenArc(rx, ry, irx, iry) {
+    const { pie, closed } = this.values;
+    return rx > 0 && ry > 0 && !(irx > 0 || iry > 0) && pie !== true && closed !== true && this.isStroked();
   }
 
   // Equal radii draw with arc(): a circle keeps the exact path it always had
@@ -4337,6 +4351,11 @@ pxl.Circle = class Circle extends pxl.ArcShape {
     const { r } = this.values;
     return this.setBoundingBox(-r, -r, r, r);
   }
+
+  hasArrowheads() {
+    const { r, ir } = this.values;
+    return this.isOpenArc(r, r, ir, ir) && super.hasArrowheads();
+  }
 };
 pxl.defineShape('pxl-circle', pxl.Circle);
 
@@ -4353,6 +4372,11 @@ pxl.Ellipse = class Ellipse extends pxl.ArcShape {
   getBoundingBox() {
     const { rx, ry } = this.values;
     return this.setBoundingBox(-rx, -ry, rx, ry);
+  }
+
+  hasArrowheads() {
+    const { rx, ry, irx, iry } = this.values;
+    return this.isOpenArc(rx, ry, irx, iry) && super.hasArrowheads();
   }
 };
 pxl.defineShape('pxl-ellipse', pxl.Ellipse);
@@ -4869,6 +4893,11 @@ pxl.Polyline = class Polyline extends pxl.Shape {
   // Fill and stroke, or arrowheads: more than one draw call, isolated when it has compositing state (Shape.render())
   drawsMoreThanOnce() {
     return this.fillsAndStrokesOrHasArrows();
+  }
+
+  // A closed polyline draws no heads (the rule of draw(): open and stroked)
+  hasArrowheads() {
+    return this.values.closed !== true && super.hasArrowheads();
   }
 
   getBoundingBox() {

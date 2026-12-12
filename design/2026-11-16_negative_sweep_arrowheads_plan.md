@@ -1,12 +1,12 @@
 # Negative Sweep, Translucent and Dashed Arrowheads
 
-- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; steps 1–2 built, next: step 3, §9)
+- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a): short polyline end segments are skipped; steps 1–3 built, next: step 4, §9)
 - **Date**: 2026-11-16
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the head geometry; its D9, "insets longer than the path: heads only", stays), `design/done/2026-11-01_isolated_shape_compositing_plan.md` §6.1 (`alpha` isn't isolated; §2.2 makes arrows the exception), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero), `design/done/2026-11-15_testing_plan.md` §15 (where the negative sweep was found), TODO "Arrowheads Docs Page" ("Rules & Edge Cases")
 - **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `ArcShape.drawArc()`), `src/elements/shape.js` (`needsIsolation()`, `hasArrowheads()`, `applyLineDash()`), `src/elements/shapes/circle.js`, `src/elements/shapes/ellipse.js`, `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `reference/ENGINE.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
 - **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show today's engine until this plan is built): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, lines and arcs, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
 
-Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Steps 1 and 2 (the pages that change, §4; the direction, §2.1) are built; next: step 3, §9.
+Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads ignore end segments shorter than half the stroke width (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Steps 1–3 (the pages that change, §4; the direction, §2.1; isolation, §2.2) are built; next: step 4, §9.
 
 ---
 
@@ -205,6 +205,7 @@ Size, estimated 2026-12-11:
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-12: step 3 built (§2.2): `isOpenArc()` in `arc.js` is the open-paths rule that `drawArc()` and the circle's and ellipse's `hasArrowheads()` share.
 - 2026-12-12: step 2 built (§2.1); §1, §2.1, §4 and §5 corrected: heads longer than a short arc still show alone (D9), so `sweep="-20"` with two 44 heads keeps floating heads, now pointing out of the arc.
 - 2026-12-12: step 1 done: §4 lists the pages that change, two prototypes added; no docs page changes in its default state.
 - 2026-12-11: performance and allocations checked against the code: §2.2 isolated arcs measured (`costs.html` "Arcs"); §2.4 free ends of a smooth curve; §10 per fix and the size estimate (about +0.6 KB).

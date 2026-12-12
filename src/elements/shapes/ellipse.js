@@ -12,5 +12,10 @@ pxl.Ellipse = class Ellipse extends pxl.ArcShape {
     const { rx, ry } = this.values;
     return this.setBoundingBox(-rx, -ry, rx, ry);
   }
+
+  hasArrowheads() {
+    const { rx, ry, irx, iry } = this.values;
+    return this.isOpenArc(rx, ry, irx, iry) && super.hasArrowheads();
+  }
 };
 pxl.defineShape('pxl-ellipse', pxl.Ellipse);

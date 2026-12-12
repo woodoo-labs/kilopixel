@@ -12,5 +12,10 @@ pxl.Circle = class Circle extends pxl.ArcShape {
     const { r } = this.values;
     return this.setBoundingBox(-r, -r, r, r);
   }
+
+  hasArrowheads() {
+    const { r, ir } = this.values;
+    return this.isOpenArc(r, r, ir, ir) && super.hasArrowheads();
+  }
 };
 pxl.defineShape('pxl-circle', pxl.Circle);

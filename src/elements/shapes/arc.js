@@ -57,7 +57,7 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
 
     // Arrowheads (open arcs only)
     const arrowStart = this._arrowStart, arrowEnd = this._arrowEnd;
-    const canHaveArrows = safeRX > 0 && safeRY > 0 && !hasInner && !isPie && !isClosed && this.isStroked();
+    const canHaveArrows = this.isOpenArc(safeRX, safeRY, safeIRX, safeIRY);
     const hasStart = canHaveArrows && this.resolveArrow(arrowStart, arrowstart);
     const hasEnd = canHaveArrows && this.resolveArrow(arrowEnd, arrowend);
     const hasArrows = hasStart || hasEnd;
@@ -103,6 +103,13 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
     }
 
     if (hasArrows) this.drawArrows(ctx, arrowStart, arrowEnd);
+  }
+
+  // Arrowheads go only on an open, stroked arc: not on a pie, a chord or a ring. drawArc() and the subclasses'
+  // hasArrowheads() both ask this, so isolation and drawing agree.
+  isOpenArc(rx, ry, irx, iry) {
+    const { pie, closed } = this.values;
+    return rx > 0 && ry > 0 && !(irx > 0 || iry > 0) && pie !== true && closed !== true && this.isStroked();
   }
 
   // Equal radii draw with arc(): a circle keeps the exact path it always had

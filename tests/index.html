@@ -1422,6 +1422,29 @@
         if (wrong.length) throw new Error(`needsIsolation() wrong for ${wrong.map((id) => `${id} (${!expected[id]})`).join(', ')}`);
       }));
 
+    // An arrow with alpha below 1 is isolated (its head overlaps the shaft), but only one that draws heads: not an opaque
+    // or invisible one, not a pie, chord, ring or closed polyline (design/2026-11-16_negative_sweep_arrowheads_plan.md §2.2)
+    test('isolated compositing: alpha below 1 isolates an arrow, only one that draws heads', () => isoStage(
+      `<pxl-line id="isoA1" x2="100" stroke="#000" strokewidth="4" arrowend="auto" alpha="0.5"></pxl-line>
+       <pxl-line id="isoA2" x2="100" stroke="#000" strokewidth="4" arrowend="auto"></pxl-line>
+       <pxl-line id="isoA3" x2="100" stroke="#000" strokewidth="4" arrowend="auto" alpha="0"></pxl-line>
+       <pxl-line id="isoA4" x2="100" stroke="#000" strokewidth="4" alpha="0.5"></pxl-line>
+       <pxl-line id="isoA5" x2="100" stroke="rgba(0, 0, 0, 0.5)" strokewidth="4" arrowend="auto"></pxl-line>
+       <pxl-circle id="isoA6" r="50" sweep="270" stroke="#000" strokewidth="4" arrowend="auto" alpha="0.5"></pxl-circle>
+       <pxl-circle id="isoA7" r="50" sweep="270" pie="true" stroke="#000" strokewidth="4" arrowend="auto" alpha="0.5"></pxl-circle>
+       <pxl-circle id="isoA8" r="50" ir="20" sweep="270" stroke="#000" strokewidth="4" arrowend="auto" alpha="0.5"></pxl-circle>
+       <pxl-ellipse id="isoA9" rx="50" ry="30" sweep="270" closed="true" stroke="#000" strokewidth="4" arrowend="auto" alpha="0.5"></pxl-ellipse>
+       <pxl-ellipse id="isoA10" rx="50" ry="30" sweep="270" stroke="#000" strokewidth="4" arrowstart="auto" alpha="0.5"></pxl-ellipse>
+       <pxl-polyline id="isoA11" points="0,0; 100,0; 100,100" stroke="#000" strokewidth="4" arrowend="auto" alpha="0.5"></pxl-polyline>
+       <pxl-polyline id="isoA12" points="0,0; 100,0; 100,100" closed="true" stroke="#000" strokewidth="4" arrowend="auto" alpha="0.5"></pxl-polyline>
+       <pxl-circle id="isoA13" r="50" sweep="270" pie="true" stroke="#000" strokewidth="4" arrowend="auto" shadowcolor="#000"></pxl-circle>`,
+      () => {
+        const expected = { isoA1: true, isoA2: false, isoA3: false, isoA4: false, isoA5: false, isoA6: true, isoA7: false,
+          isoA8: false, isoA9: false, isoA10: true, isoA11: true, isoA12: false, isoA13: false };
+        const wrong = Object.keys(expected).filter((id) => el(id).needsIsolation() !== expected[id]);
+        if (wrong.length) throw new Error(`needsIsolation() wrong for ${wrong.map((id) => `${id} (${!expected[id]})`).join(', ')}`);
+      }));
+
     test('isolated compositing: a shape drawn through the scratch canvas lands on the same pixels in nested transforms', () =>
       withStage(`<div style="width: 500px"><pxl-stage ratio="2 / 1" alwaysrender>
           <pxl-layer x="40" y="20" rotate="7" zoom="0.9">
