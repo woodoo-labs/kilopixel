@@ -4076,7 +4076,10 @@ pxl.Shape = class Shape extends pxl.PxlNode {
                     : (linejoin === 'bevel') ? sw * 0.25
                     : sw;
       rec.tipAdvance = capExt - joinExt;
-      rec.inset = joinExt;
+      // The shaft's visible end lies half a stroke behind the vertex, inside the chevron's solid corner: there a butt
+      // end may sit 0.37 × sw off to the side and stay covered (0.08 × sw at the vertex), as on a curve that bends away
+      // from the head's direction. Short wings cover less: then only as deep as they still cover the end's corners.
+      rec.inset = joinExt + Math.min(sw * 0.5, Math.max(0, (size - sw * 0.25) / pxl.ARROW_COS30));
     } else {
       // Shallowest depth (behind the tip) at which the shaft's visible end fits inside the 30° wedge.
       const minDepth = (linecap === 'butt') ? sw * pxl.ARROW_COS30

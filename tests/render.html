@@ -429,6 +429,12 @@
         ]));
     });
 
+    // At the pointed ends of a 60 × 100 ellipse the curve bends away from the head's direction (the chord over its
+    // length): a shaft that ended at the chevron's vertex poked a corner out beside the tip, at (490, 197) and (490, 402)
+    test('arrowheads: a chevron on a tight curve covers the end of the shaft (ellipse 60 × 100, both ends)', () =>
+      draw(`<pxl-ellipse x="500" y="300" rx="60" ry="100" start="90" sweep="180" stroke="#000" strokewidth="8" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-ellipse>`,
+        (layer) => expectInk(layer, [[490, 197, false], [490, 402, false], [480, 200, true], [480, 400, true], [440, 300, true]])));
+
     test('polyline: an open polyline strokes its segments; closed with a fill makes a polygon', () =>
       draw(`<pxl-polyline points="50,100; 250,500; 450,100" stroke="#000" strokewidth="10"></pxl-polyline>
         <pxl-polyline points="550,100; 950,100; 750,500" closed="true" ${BLACK}></pxl-polyline>`, (layer) =>
