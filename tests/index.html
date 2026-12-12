@@ -2393,13 +2393,17 @@
       withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer maxfps="1">${TH_MOVING}</pxl-layer></pxl-stage></div>`,
         async (stage, box) => {
           let requests = 0;
+          // The test draws by hand. The frame resize() asked for may run during the wait: under the runner's virtual
+          // time its timestamp barely moves, so it would draw at an old clock and set the timer again, a second later.
+          const render = stage.render.bind(stage);
+          stage.render = () => {};
           stage.requestRender = () => { if (!stage._isRendering) requests++; }; // the keep-alive, not changes in the frame
           stage.resize = () => {}; // its ResizeObserver would render at the real time
-          stage.render(100);
+          render(100);
           const asleep = stage._sleepTimer !== 0, early = requests;
           await wait(1100); // the timer: one frame before the window, 1 s after t = 100
           const woken = requests, cleared = stage._sleepTimer === 0;
-          stage.render(101);
+          render(101);
           box.remove();
           if (!asleep || early !== 0 || woken !== 1 || !cleared || stage._sleepTimer !== 0) {
             throw new Error(`asleep ${asleep}, requests ${early} before and ${woken} after the timer, timer left after ` +
