@@ -100,6 +100,15 @@
       return count;
     }
 
+    // Number of pixels with any ink (alpha > 0) in a box, every pixel: finds faint ones that inkIn() skips
+    function faintInk(layer, x0, y0, x1, y1) {
+      const k = layer.stage.unit * layer.dpr, w = Math.round((x1 - x0) * k), h = Math.round((y1 - y0) * k);
+      const data = layer._ctx.getImageData(Math.round(x0 * k), Math.round(y0 * k), w, h).data;
+      let count = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 0) count++;
+      return count;
+    }
+
     const BLACK = 'fill="#000"';
 
     // ===================================================================
@@ -156,6 +165,30 @@
         <pxl-circle x="700" y="300" r="100" sweep="0 / 0" stroke="#000" strokewidth="10"></pxl-circle>`, (layer) =>
         expectInk(layer, [[400, 300, false], [300, 400, false], [200, 300, false], [300, 200, false],
           [800, 300, false], [700, 400, false], [600, 300, false], [700, 200, false]])));
+
+    // Chrome's GPU canvas strokes an arc() under about 0.9 device pixels long with faint stray pixels across the circle
+    // and drops such an ellipse(): a sweep near 0, or the bit of shaft left between two heads that nearly meet. The
+    // engine draws them as chords. Headless runs use --disable-gpu, where Chrome draws both right, so these two tests
+    // catch the GPU faults only on a GPU canvas (here via the dev server, or a browser).
+    test('circle: a very short arc, with or without heads, is drawn and paints nothing across the circle', () =>
+      draw(`<pxl-circle x="250" y="300" r="120" start="-90" sweep="-20" stroke="#000" strokewidth="10" arrowstart="40" arrowend="40"></pxl-circle>
+        <pxl-circle x="700" y="300" r="120" start="-80" sweep="0.3" stroke="#000" strokewidth="10"></pxl-circle>`, (layer) => {
+        const wrong = [];
+        for (const [x, label] of [[250, 'heads'], [700, 'sweep 0.3']]) {
+          if (faintInk(layer, x - 30, 165, x + 30, 195) === 0) wrong.push(`${label}: nothing drawn at the top`);
+          const strays = faintInk(layer, x - 140, 260, x + 140, 440); // below the heads
+          if (strays > 0) wrong.push(`${label}: ${strays} pixels painted across the circle`);
+        }
+        if (wrong.length) throw new Error(wrong.join('; '));
+      }));
+
+    // The chord only for an angle in the drawn direction: end 0.3° after start, anticlockwise, is the rest of the turn
+    test('circle, ellipse: a very short ellipse arc is drawn; a short angle against the direction draws the rest of the turn', () =>
+      draw(`<pxl-ellipse x="250" y="300" rx="120" ry="119" start="-80" sweep="0.3" stroke="#000" strokewidth="10"></pxl-ellipse>
+        <pxl-circle x="700" y="300" r="100" start="-80" end="-79.7" anticlockwise="true" stroke="#000" strokewidth="10"></pxl-circle>`, (layer) => {
+        if (faintInk(layer, 255, 168, 285, 198) === 0) throw new Error('ellipse: nothing drawn at the top');
+        expectInk(layer, [[700, 400, true], [600, 300, true], [800, 300, true], [700, 200, true]]);
+      }));
 
     // A spring() sweep going back to 0 overshoots below 0 for a few frames: a sliver left of the top, not an almost full
     // pie. Frames at 60 per second, rendered by hand.

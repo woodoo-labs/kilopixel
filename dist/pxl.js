@@ -4305,10 +4305,21 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
     return rx > 0 && ry > 0 && !(irx > 0 || iry > 0) && pie !== true && closed !== true && this.isStroked();
   }
 
-  // Equal radii draw with arc(): a circle keeps the exact path it always had
+  // Equal radii draw with arc(): a circle keeps the exact path it always had. A very short arc draws as its chord,
+  // which stays within 0.05 units of the curve (at most the larger radius × angle² / 8): Chrome's GPU canvas strokes an
+  // arc() under about 0.9 device pixels long with stray pixels across the circle and drops such an ellipse(), as when a
+  // sweep starts from 0 or two heads nearly meet. Only for an angle in the drawn direction: against it, the canvas
+  // draws the rest of the turn.
   traceArc(ctx, rx, ry, from, to, anticlockwise) {
-    if (rx === ry) ctx.arc(0, 0, rx, from, to, anticlockwise);
-    else ctx.ellipse(0, 0, rx, ry, 0, from, to, anticlockwise);
+    const angle = to - from;
+    if ((anticlockwise ? angle <= 0 : angle >= 0) && Math.max(rx, ry) * angle * angle < 0.4) {
+      ctx.lineTo(rx * Math.cos(from), ry * Math.sin(from)); // like arc(): a line from the current point, if any
+      ctx.lineTo(rx * Math.cos(to), ry * Math.sin(to));
+    } else if (rx === ry) {
+      ctx.arc(0, 0, rx, from, to, anticlockwise);
+    } else {
+      ctx.ellipse(0, 0, rx, ry, 0, from, to, anticlockwise);
+    }
   }
 
   // Aims an arrow at the arc end at parameter `radians`; `inward` (±1) is the parameter direction into the arc.
