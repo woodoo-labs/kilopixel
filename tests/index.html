@@ -1423,7 +1423,7 @@
       }));
 
     // An arrow with alpha below 1 is isolated (its head overlaps the shaft), but only one that draws heads: not an opaque
-    // or invisible one, not a pie, chord, ring or closed polyline (design/2026-11-16_negative_sweep_arrowheads_plan.md §2.2)
+    // or invisible one, not a pie, chord, ring or closed polyline (design/done/2026-11-16_negative_sweep_arrowheads_plan.md §2.2)
     test('isolated compositing: alpha below 1 isolates an arrow, only one that draws heads', () => isoStage(
       `<pxl-line id="isoA1" x2="100" stroke="#000" strokewidth="4" arrowend="auto" alpha="0.5"></pxl-line>
        <pxl-line id="isoA2" x2="100" stroke="#000" strokewidth="4" arrowend="auto"></pxl-line>

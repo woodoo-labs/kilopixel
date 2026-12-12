@@ -8,19 +8,13 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-27_release_0_1_plan.md`
 - What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock: built; negative sweep, shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
-- **Decided**: R1–R5 (plan §6). **Next**: the decision on shape filters in Safari; negative sweep is decided, to build.
+- **Decided**: R1–R5 (plan §6). **Next**: the decision on shape filters in Safari.
 
 ## Frame Loop Hardening (Animation, Reactivity, Visibility)
 - **Status**: 🟡 **Proposed**
 - **Plan**: `design/2026-12-07_frame_loop_hardening_plan.md`
 - A review found faults where time, refs, motion, hidden elements, DOM moves and observers meet: a moved stage runs several frame loops, a visible stage can stay frozen, a reader that fails while connecting stays dead, hidden groups redraw their layer, adding to a large layer is slow. Reproduced, with a prototype and two fuzzers.
 - **Open**: D1–D6 (plan §5). **Next**: the decisions, then plan §8; before 0.1, because D1, D3 and D5 change what pages may rely on.
-
-## Negative Sweep, Translucent and Dashed Arrowheads
-- **Status**: 🟢 **Decided**
-- **Plan**: `design/2026-11-16_negative_sweep_arrowheads_plan.md`
-- The sign of `sweep` becomes the direction of circles and ellipses (today `sweep="-90"` draws three quarters, and a `spring()` sweep going back to 0 flashes an almost full pie); `alpha` on an arrow draws it isolated (no darker overlap); a start head no longer moves the dashes; polyline heads skip short end segments, up to half the stroke width in all.
-- **Decided**: D1, D2 (plan §8). **Next**: plan §9 step 6 (steps 1–5 built), before 0.1.
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)
@@ -68,8 +62,8 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Arrowheads Docs Page (`docs/arrows.html`)
 - **Status**: 🟢 **Decided** (page in progress)
 - **Plan**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the geometry)
-- Done: sections 1–4 (sizing, styles, caps, joins), the cross-links from the shape pages.
-- **Open**: a "Rules & Edge Cases" section (small heads, open paths only, no `stroke` means no heads, short paths: the negative sweep plan), dashed and animated arrows.
+- Done: sections 1–5 (sizing, styles, caps, joins, rules & edge cases: translucent and dashed arrows, short paths, polyline ends), the cross-links from the shape pages.
+- **Open**: small heads (narrower than the stroke) and animated arrows.
 - **Parked**: rounded corners for filled heads (`arrowjoin`), `design/ideas/2026-10-15_arrowcap_arrowjoin_plan.md`.
 
 ## Grid Density and Labels

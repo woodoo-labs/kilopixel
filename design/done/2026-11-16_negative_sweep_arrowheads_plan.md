@@ -1,12 +1,12 @@
 # Negative Sweep, Translucent and Dashed Arrowheads
 
-- **Status**: 🟢 **Decided** (2026-12-12, D1: `end` keeps its meaning, D2 (a), capped: short polyline end segments are skipped; steps 1–5 built, next: step 6, §9)
+- **Status**: ✅ **Implemented** (2026-12-12, steps 1–6 of §9; D2 capped at step 5, §2.4)
 - **Date**: 2026-11-16
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the head geometry; its D9, "insets longer than the path: heads only", stays), `design/done/2026-11-01_isolated_shape_compositing_plan.md` §6.1 (`alpha` isn't isolated; §2.2 makes arrows the exception), `design/archive/2026-09-23_circle_geometry_hardening_and_annular_sector_plan.md` §4.4 (assumed a sweep can swing through zero), `design/done/2026-11-15_testing_plan.md` §15 (where the negative sweep was found), TODO "Arrowheads Docs Page" ("Rules & Edge Cases")
 - **Target Implementation**: `src/elements/shapes/arc.js` (`pxl.arcEndRadians`, `ArcShape.drawArc()`), `src/elements/shape.js` (`needsIsolation()`, `hasArrowheads()`, `applyLineDash()`), `src/elements/shapes/circle.js`, `src/elements/shapes/ellipse.js`, `src/elements/shapes/line.js`, `src/elements/shapes/polyline.js`, `tests/render.html`, `tests/unit.html`, `reference/KILOPIXEL.md`, `reference/ENGINE.md`, `docs/circle.html`, `docs/ellipse.html`, `docs/arrows.html`
-- **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show today's engine until this plan is built): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, lines and arcs, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
+- **Prototype** (`design/prototypes/2026-11-16_negative_sweep_arrowheads/`, all load `/dist/pxl.min.js`, so they show the built plan; `/@7d12daf/…` on the dev server shows one on the engine it was made with): `index.html` (real arcs: today's direction B and the variants; column A1, the sign of `sweep` with full-size heads, is this plan; A2 shrinks the heads, dropped), `spring_overshoot.html` (§1), `translucent_heads.html` (§1, with SVG markers for comparison), `dashes_alpha_ends.html` (§1, §2.2–§2.4: today and each fix imitated by hand, measured), `costs.html` (frame rates of isolation, lines and arcs, §2.2), `translucent_clip.html`, `one_stroke.html` and `shrink_caps.html` (dropped options, §7). The engine the first prototype was made with is commit `7d12daf`
 
-Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads skip short end segments, up to half the stroke width in all (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Steps 1–5 (the pages that change, §4; the direction, §2.1; isolation, §2.2; dashes, §2.3; polyline ends, §2.4) are built; next: step 6, §9.
+Four fixes for circles, ellipses and arrowheads, each its own commit, all before 0.1: the sign of `sweep` is the arc's direction (with or without heads, §2.1); `alpha` below 1 on a shape with arrowheads draws it isolated, so shaft and heads aren't painted twice (§2.2); a start head no longer moves the dashes (§2.3); polyline heads skip short end segments, up to half the stroke width in all (§2.4). Heads keep their full size on short paths (shrinking dropped, §7). Decided (§8): `end` keeps its meaning (D1), and the head sits on the last point kept (D2). Built 2026-12-12 in six commits (§11), with the docs section "Rules & Edge Cases" on `docs/arrows.html`.
 
 ---
 
@@ -205,10 +205,25 @@ Size, estimated 2026-12-11:
 
 `pxl.min.js` is 86,750 bytes (~85KB in `docs/installation.html` and `reference/KILOPIXEL.md`) and stays ~85KB up to 87,552 bytes; gzipped 25.9 KB, ~26KB stays. Tests about 150 lines, docs about 80, references about 15.
 
+## 11. Built (2026-12-12)
+
+| Step | Commit |
+|---|---|
+| 1. Pages that change (§4) | `062dd41` |
+| 2. Direction (§2.1) | `6cc8ef2` |
+| 3. Isolation (§2.2) | `e88c8cc` |
+| 4. Dashes (§2.3) | `3e8e28b` |
+| 5. Polyline ends (§2.4) | `65adb87` |
+| 6. `docs/arrows.html` §5 "Rules & Edge Cases" (§6) | the commit that moved this plan to `design/done/` |
+
+- Deviations: the start trim is an argument of `applyStyle()`, not a field (§10); polyline ends are capped (§2.4, D2).
+- Size: `pxl.min.js` 86,750 → 87,611 bytes (+861, estimated +0.6 KB), ~86KB.
+
 ## Log
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-12: ✅ Implemented: step 6 built (`docs/arrows.html` §5, four examples); §11 the commits; moved to `design/done/`.
 - 2026-12-12: step 5 built (§2.4) with a cap that amends D2: the rule as decided took the heads off dense polylines and short 2-point arrows; `pxl.min.js` 87,611 bytes, ~86KB (§2.4 +291 bytes, estimated 110).
 - 2026-12-12: step 4 built (§2.3): the start trim is an argument of `applyStyle()`, not a field (§10); §4 the docs pages whose dashes move.
 - 2026-12-12: step 3 built (§2.2): `isOpenArc()` in `arc.js` is the open-paths rule that `drawArc()` and the circle's and ellipse's `hasArrowheads()` share.

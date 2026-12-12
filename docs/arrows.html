@@ -36,7 +36,7 @@
 
         <div class="callout-info">
           <p class="callout-title">Open, Stroked Paths Only</p>
-          <p class="callout-body">Arrowheads need a <code>stroke</code> and are drawn in its color, including gradients. They are ignored on closed paths: arcs with <code>closed</code> or <code>pie</code>, rings with an inner radius (<code>ir</code>, <code>irx</code>, <code>iry</code>), and closed polylines. On dashed strokes (<code>linedash</code>), <code>arrowstyle="line"</code> arrowheads stay solid.</p>
+          <p class="callout-body">Arrowheads need a <code>stroke</code> and are drawn in its color, including gradients. They are ignored on closed paths: arcs with <code>closed</code> or <code>pie</code>, rings with an inner radius (<code>ir</code>, <code>irx</code>, <code>iry</code>), and closed polylines.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -575,6 +575,356 @@
               <pxl-text x="320" y="450" text="linejoin=&quot;round&quot;" size="27" weight="700" fill="#4ade80" font="monospace" align="right"></pxl-text>
               <pxl-polyline id="sec4Round" points="350,485; 390,415; 430,485; 470,415; 510,485; 750,450" stroke="#22c55e" strokewidth="20"
                 arrowend="75" arrowstyle="line" linejoin="round"></pxl-polyline>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 5: RULES & EDGE CASES                                     -->
+        <!-- ================================================================= -->
+        <h2>5. Rules &amp; Edge Cases</h2>
+        <p>Arrowheads work together with the other stroke attributes and on paths of any length. A few rules decide what happens where they meet: translucent arrows, dash patterns, paths shorter than their heads, and polyline ends whose points lie very close together.</p>
+
+        <h3>Translucent Arrows</h3>
+        <p>A filled head is drawn over the end of its shaft, so no gap shows between them. With <code>alpha</code> below 1, Kilopixel draws the whole arrow as one unit, so it comes out evenly translucent. A translucent stroke color (<code>rgba(…)</code>, or a gradient that fades to transparent) applies to the shaft and the head separately: where they overlap, the arrow is darker.</p>
+        <p>Each arrow with <code>alpha</code> below 1 is drawn on its own first and then blended in. For many translucent arrows, set <code>alpha</code> on their layer instead.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Alpha, evenly translucent --&gt;
+    &lt;pxl-line x1="100" y1="300" x2="420" y2="300" stroke="#f97316" strokewidth="20"
+      arrowend="80" alpha="<mark id="sec5ex1Line1AlphaCode">0.5</mark>"
+      arrowstyle="<mark id="sec5ex1Line1ArrowstyleCode">filled</mark>"&gt;
+    &lt;/pxl-line&gt;
+
+    &lt;!-- Right: Color, darker overlap --&gt;
+    &lt;pxl-line x1="580" y1="300" x2="900" y2="300" strokewidth="20" arrowend="80"
+      stroke="rgba(59, 130, 246, <mark id="sec5ex1Line2AlphaCode">0.5</mark>)"
+      arrowstyle="<mark id="sec5ex1Line2ArrowstyleCode">filled</mark>"&gt;
+    &lt;/pxl-line&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5ex1Line1Tab')">Alpha</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec5ex1Line2Tab')">Color</button>
+              </div>
+            </div>
+
+            <!-- Alpha Tab -->
+            <div class="tab-content active" id="sec5ex1Line1Tab">
+              <div class="playground-sliders">
+                <!-- Row 1: Alpha -->
+                <div class="control-group">
+                  <label><span>Alpha <span class="indicator-dot"></span></span> <span id="sec5ex1Line1AlphaVal">0.5</span></label>
+                  <input type="range" min="0.1" max="1" step="0.05" value="0.5" autocomplete="off" id="sec5ex1Line1AlphaInput"
+                    oninput="document.getElementById('sec5ex1Line1').setAttribute('alpha', this.value); document.getElementById('sec5ex1Line1AlphaVal').innerText = this.value; document.getElementById('sec5ex1Line1AlphaCode').innerText = this.value;" data-mark="sec5ex1Line1AlphaCode">
+                </div>
+
+                <!-- Row 2: Arrow Style -->
+                <div class="control-group">
+                  <label>Arrow Style</label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5ex1Line1').setAttribute('arrowstyle', 'filled'); pxlDocs.updateToggle(this, null, 'sec5ex1Line1ArrowstyleCode', 'filled');">filled</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5ex1Line1').setAttribute('arrowstyle', 'line'); pxlDocs.updateToggle(this, null, 'sec5ex1Line1ArrowstyleCode', 'line');">line</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Color Tab -->
+            <div class="tab-content" id="sec5ex1Line2Tab">
+              <div class="playground-sliders">
+                <!-- Row 1: Stroke Alpha -->
+                <div class="control-group">
+                  <label><span>Stroke Alpha</span> <span id="sec5ex1Var1Val">0.5</span></label>
+                  <input type="range" min="0.1" max="1" step="0.05" value="0.5" autocomplete="off" id="sec5ex1Var1Input"
+                    oninput="document.getElementById('sec5ex1Var1').setAttribute('value', this.value); document.getElementById('sec5ex1Var1Val').innerText = this.value; document.getElementById('sec5ex1Line2AlphaCode').innerText = this.value;" data-mark="sec5ex1Line2AlphaCode">
+                </div>
+
+                <!-- Row 2: Arrow Style -->
+                <div class="control-group">
+                  <label>Arrow Style</label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5ex1Line2').setAttribute('arrowstyle', 'filled'); pxlDocs.updateToggle(this, null, 'sec5ex1Line2ArrowstyleCode', 'filled');">filled</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5ex1Line2').setAttribute('arrowstyle', 'line'); pxlDocs.updateToggle(this, null, 'sec5ex1Line2ArrowstyleCode', 'line');">line</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 5 Example 1 Stage -->
+          <pxl-stage id="sec5ex1Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <!-- Var1: alpha of the right arrow's stroke color -->
+              <pxl-var id="sec5ex1Var1" value="0.5"></pxl-var>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: Alpha (Orange Scheme) -->
+              <pxl-text x="260" y="80" text="Even" size="27" weight="700" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-line id="sec5ex1Line1" x1="100" y1="300" x2="420" y2="300" stroke="#f97316" strokewidth="20"
+                arrowend="80" alpha="0.5" arrowstyle="filled"></pxl-line>
+              <pxl-text x="260" y="500" text="alpha=&quot;${ref.sec5ex1Line1.alpha}&quot;" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+
+              <!-- Right: Translucent Color (Blue Scheme) -->
+              <pxl-text x="740" y="80" text="Darker Overlap" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-line id="sec5ex1Line2" x1="580" y1="300" x2="900" y2="300" stroke="rgba(59, 130, 246, ref.sec5ex1Var1.value)"
+                strokewidth="20" arrowend="80" arrowstyle="filled"></pxl-line>
+              <pxl-text x="740" y="500" text="rgba(…, ${ref.sec5ex1Var1.value})" size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <h3>Dashed Arrows</h3>
+        <p>On a dashed stroke (<code>linedash</code>), the dashes lie where they lie on the same path without heads: a start head shortens the shaft but doesn't move the dashes. The grey copies below have no heads. <code>arrowstyle="line"</code> chevrons are always solid.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Line, dashed --&gt;
+    &lt;pxl-line x1="150" y1="150" x2="750" y2="150" stroke="#f97316" strokewidth="10"
+      linedash="[30, 20]"
+      arrowstart="<mark id="sec5ex2LineArrowstartCode">50</mark>" arrowend="50" arrowstyle="<mark id="sec5ex2LineArrowstyleCode">filled</mark>"&gt;
+    &lt;/pxl-line&gt;
+
+    &lt;!-- Bottom: Polyline, dashed wave --&gt;
+    &lt;pxl-polyline stroke="#3b82f6" strokewidth="10" smooth="true"
+      points="150,380; 300,320; 450,440; 600,320; 750,380"
+      linedash="[30, 20]"
+      arrowstart="<mark id="sec5ex2PolylineArrowstartCode">50</mark>" arrowend="50" arrowstyle="<mark id="sec5ex2PolylineArrowstyleCode">filled</mark>"&gt;
+    &lt;/pxl-polyline&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5ex2LineTab')">Line</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec5ex2PolylineTab')">Polyline</button>
+              </div>
+            </div>
+
+            <!-- Line Tab -->
+            <div class="tab-content active" id="sec5ex2LineTab">
+              <div class="playground-sliders">
+                <!-- Row 1: Arrow Start -->
+                <div class="control-group">
+                  <label><span>Arrow Start <span class="indicator-dot"></span></span> <span id="sec5ex2LineArrowstartVal">50</span></label>
+                  <input type="range" min="0" max="100" step="5" value="50" autocomplete="off" id="sec5ex2LineArrowstartInput"
+                    oninput="document.getElementById('sec5ex2Line').setAttribute('arrowstart', this.value); document.getElementById('sec5ex2LineArrowstartVal').innerText = this.value; document.getElementById('sec5ex2LineArrowstartCode').innerText = this.value;" data-mark="sec5ex2LineArrowstartCode">
+                </div>
+
+                <!-- Row 2: Arrow Style -->
+                <div class="control-group">
+                  <label>Arrow Style</label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5ex2Line').setAttribute('arrowstyle', 'filled'); pxlDocs.updateToggle(this, null, 'sec5ex2LineArrowstyleCode', 'filled');">filled</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5ex2Line').setAttribute('arrowstyle', 'line'); pxlDocs.updateToggle(this, null, 'sec5ex2LineArrowstyleCode', 'line');">line</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Polyline Tab -->
+            <div class="tab-content" id="sec5ex2PolylineTab">
+              <div class="playground-sliders">
+                <!-- Row 1: Arrow Start -->
+                <div class="control-group">
+                  <label><span>Arrow Start</span> <span id="sec5ex2PolylineArrowstartVal">50</span></label>
+                  <input type="range" min="0" max="100" step="5" value="50" autocomplete="off" id="sec5ex2PolylineArrowstartInput"
+                    oninput="document.getElementById('sec5ex2Polyline').setAttribute('arrowstart', this.value); document.getElementById('sec5ex2PolylineArrowstartVal').innerText = this.value; document.getElementById('sec5ex2PolylineArrowstartCode').innerText = this.value;" data-mark="sec5ex2PolylineArrowstartCode">
+                </div>
+
+                <!-- Row 2: Arrow Style -->
+                <div class="control-group">
+                  <label>Arrow Style</label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5ex2Polyline').setAttribute('arrowstyle', 'filled'); pxlDocs.updateToggle(this, null, 'sec5ex2PolylineArrowstyleCode', 'filled');">filled</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5ex2Polyline').setAttribute('arrowstyle', 'line'); pxlDocs.updateToggle(this, null, 'sec5ex2PolylineArrowstyleCode', 'line');">line</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 5 Example 2 Stage -->
+          <pxl-stage id="sec5ex2Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Top: Line (Orange Scheme): grey reference without heads (offset by 60), then the arrow -->
+              <pxl-line x1="150" y1="150" x2="750" y2="150" dy="60" stroke="#cbd5e1" strokewidth="10" linedash="[30, 20]"></pxl-line>
+              <pxl-text x="790" y="210" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
+              <pxl-line id="sec5ex2Line" x1="150" y1="150" x2="750" y2="150" stroke="#f97316" strokewidth="10" linedash="[30, 20]"
+                arrowstart="50" arrowend="50" arrowstyle="filled"></pxl-line>
+
+              <!-- Bottom: Polyline (Blue Scheme): grey reference without heads (offset by 60), then the arrow -->
+              <pxl-polyline points="150,380; 300,320; 450,440; 600,320; 750,380" dy="60" smooth="true" stroke="#cbd5e1"
+                strokewidth="10" linedash="[30, 20]"></pxl-polyline>
+              <pxl-text x="790" y="440" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
+              <pxl-polyline id="sec5ex2Polyline" points="150,380; 300,320; 450,440; 600,320; 750,380" smooth="true" stroke="#3b82f6"
+                strokewidth="10" linedash="[30, 20]" arrowstart="50" arrowend="50" arrowstyle="filled"></pxl-polyline>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <h3>Short Paths and Tight Curves</h3>
+        <p>Heads keep their size on any path. When a path is shorter than its two heads need, only the heads are drawn. On a circle or an ellipse, a negative <code>sweep</code> goes anticlockwise, and the heads follow the arc that is drawn.</p>
+        <p>A head is always straight. On a curve whose radius is smaller than the head is long, the head lies across the turn and the stroke shows beside it: keep heads shorter than the curve's radius.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Line, both heads --&gt;
+    &lt;pxl-line x1="100" y1="300" stroke="#f97316" strokewidth="10"
+      arrowstart="50" arrowend="50" x2="<mark id="sec5ex3LineX2Code">400</mark>" y2="300"&gt;
+    &lt;/pxl-line&gt;
+
+    &lt;!-- Right: Arc, signed sweep --&gt;
+    &lt;pxl-circle x="720" y="300" stroke="#3b82f6" strokewidth="10"
+      arrowstart="40" arrowend="40"
+      start="-90" sweep="<mark id="sec5ex3ArcSweepCode">200</mark>" r="<mark id="sec5ex3ArcRCode">120</mark>"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5ex3LineTab')">Line</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec5ex3ArcTab')">Arc</button>
+              </div>
+            </div>
+
+            <!-- Line Tab -->
+            <div class="tab-content active" id="sec5ex3LineTab">
+              <div class="playground-sliders">
+                <!-- Row 1: End X -->
+                <div class="control-group">
+                  <label><span>End X <span class="indicator-dot"></span></span> <span id="sec5ex3LineX2Val">400</span></label>
+                  <input type="range" min="110" max="450" step="5" value="400" autocomplete="off" id="sec5ex3LineX2Input"
+                    oninput="document.getElementById('sec5ex3Line').setAttribute('x2', this.value); document.getElementById('sec5ex3LineX2Val').innerText = this.value; document.getElementById('sec5ex3LineX2Code').innerText = this.value;" data-mark="sec5ex3LineX2Code">
+                </div>
+              </div>
+            </div>
+
+            <!-- Arc Tab -->
+            <div class="tab-content" id="sec5ex3ArcTab">
+              <div class="playground-sliders">
+                <!-- Row 1: Sweep & Radius -->
+                <div class="control-group">
+                  <label><span>Sweep <span class="indicator-dot"></span></span> <span id="sec5ex3ArcSweepVal">200</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="200" autocomplete="off" id="sec5ex3ArcSweepInput"
+                    oninput="document.getElementById('sec5ex3Arc').setAttribute('sweep', this.value); document.getElementById('sec5ex3ArcSweepVal').innerText = this.value; document.getElementById('sec5ex3ArcSweepCode').innerText = this.value;" data-mark="sec5ex3ArcSweepCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Radius</span> <span id="sec5ex3ArcRVal">120</span></label>
+                  <input type="range" min="20" max="150" step="5" value="120" autocomplete="off" id="sec5ex3ArcRInput"
+                    oninput="document.getElementById('sec5ex3Arc').setAttribute('r', this.value); document.getElementById('sec5ex3ArcRVal').innerText = this.value; document.getElementById('sec5ex3ArcRCode').innerText = this.value;" data-mark="sec5ex3ArcRCode">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 5 Example 3 Stage -->
+          <pxl-stage id="sec5ex3Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: Line (Orange Scheme) -->
+              <pxl-text x="275" y="80" text="length = ${ref.sec5ex3Line.x2 - 100}" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-line id="sec5ex3Line" x1="100" y1="300" x2="400" y2="300" stroke="#f97316" strokewidth="10"
+                arrowstart="50" arrowend="50"></pxl-line>
+
+              <!-- Right: Arc (Blue Scheme) -->
+              <pxl-text x="720" y="80" text="sweep=&quot;${ref.sec5ex3Arc.sweep}&quot;" size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-circle id="sec5ex3Arc" x="720" y="300" r="120" start="-90" sweep="200" stroke="#3b82f6" strokewidth="10"
+                arrowstart="40" arrowend="40"></pxl-circle>
+              <pxl-text x="720" y="540" text="r=&quot;${ref.sec5ex3Arc.r}&quot;" size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <h3>Polyline Ends</h3>
+        <p>A polyline head points along its end segment. A very short last segment, like a point that noisy data repeats slightly off, would turn the head sideways. So heads skip short end segments, up to half the stroke width in all, and sit on the last point kept. The last segment left is never skipped: short arrows and densely plotted data keep their heads.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Polyline, last point close to the one before --&gt;
+    &lt;pxl-polyline stroke="#f97316" arrowend="60"
+      points="150,400; 350,200; 550,400; 800,300; 800,<mark id="sec5ex4PolylineLastYCode">303</mark>"
+      strokewidth="<mark id="sec5ex4PolylineStrokewidthCode">10</mark>"
+      smooth="<mark id="sec5ex4PolylineSmoothCode">false</mark>"&gt;
+    &lt;/pxl-polyline&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5ex4PolylineTab')">Polyline</button>
+              </div>
+            </div>
+
+            <!-- Polyline Tab -->
+            <div class="tab-content active" id="sec5ex4PolylineTab">
+              <div class="playground-sliders">
+                <!-- Row 1: Last Point Y & Stroke Width -->
+                <div class="control-group">
+                  <label><span>Last Point Y <span class="indicator-dot"></span></span> <span id="sec5ex4Var1Val">303</span></label>
+                  <input type="range" min="300" max="320" step="0.5" value="303" autocomplete="off" id="sec5ex4Var1Input"
+                    oninput="document.getElementById('sec5ex4Var1').setAttribute('value', this.value); document.getElementById('sec5ex4Var1Val').innerText = this.value; document.getElementById('sec5ex4PolylineLastYCode').innerText = this.value;" data-mark="sec5ex4PolylineLastYCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Stroke Width</span> <span id="sec5ex4PolylineStrokewidthVal">10</span></label>
+                  <input type="range" min="4" max="30" step="2" value="10" autocomplete="off" id="sec5ex4PolylineStrokewidthInput"
+                    oninput="document.getElementById('sec5ex4Polyline').setAttribute('strokewidth', this.value); document.getElementById('sec5ex4PolylineStrokewidthVal').innerText = this.value; document.getElementById('sec5ex4PolylineStrokewidthCode').innerText = this.value;" data-mark="sec5ex4PolylineStrokewidthCode">
+                </div>
+
+                <!-- Row 2: Smooth -->
+                <div class="control-group">
+                  <label>Smooth</label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5ex4Polyline').setAttribute('smooth', 'false'); pxlDocs.updateToggle(this, null, 'sec5ex4PolylineSmoothCode', 'false');">false</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5ex4Polyline').setAttribute('smooth', 'true'); pxlDocs.updateToggle(this, null, 'sec5ex4PolylineSmoothCode', 'true');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 5 Example 4 Stage -->
+          <pxl-stage id="sec5ex4Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <!-- Var1: y of the last point -->
+              <pxl-var id="sec5ex4Var1" value="303"></pxl-var>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- The last segment against half the stroke width -->
+              <pxl-text x="500" y="80" text="last segment = ${ref.sec5ex4Var1.value - 300}" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="500" y="120" text="half the stroke = ${ref.sec5ex4Polyline.strokewidth / 2}" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+
+              <!-- Polyline (Orange Scheme) -->
+              <pxl-polyline id="sec5ex4Polyline" points="150,400; 350,200; 550,400; 800,300; 800,ref.sec5ex4Var1.value" stroke="#f97316"
+                strokewidth="10" arrowend="60" smooth="false"></pxl-polyline>
+
+              <!-- The last two points: the one before, the last one (moved by the slider), and what happens to the segment between -->
+              <pxl-circle x="800" y="300" r="4" fill="#fb923c"></pxl-circle>
+              <pxl-circle x="800" y="ref.sec5ex4Var1.value" r="4" fill="#c2410c"></pxl-circle>
+              <pxl-text x="850" y="300" align="start" text="${ref.sec5ex4Var1.value - 300 >= ref.sec5ex4Polyline.strokewidth / 2 ? 'kept' : 'skipped'}" size="27" weight="700" fill="#c2410c" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>

@@ -3825,7 +3825,7 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   }
 
   // alpha is the exception for arrows: a head is filled over the end of its shaft (so no seam shows between them),
-  // and a translucent arrow would show that overlap darker (design/2026-11-16_negative_sweep_arrowheads_plan.md
+  // and a translucent arrow would show that overlap darker (design/done/2026-11-16_negative_sweep_arrowheads_plan.md
   // §2.2). alpha is read first, so an opaque shape pays one comparison.
   needsIsolation() {
     const alpha = this.values.alpha;
