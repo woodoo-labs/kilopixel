@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!--
+  Layer order demo: section 1 "Contents" of the first draft of docs/stage.html, dropped there (plan §4) and kept for
+  the Layer page's section 1 (plan §5). Served by the dev server: the header and sidebar links don't resolve here.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Layer Order Demo | Kilopixel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/docs/css/docs.css">
+
+  <!-- Prism Syntax Highlighting -->
+  <link href="https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-ghcolors.min.css" rel="stylesheet" />
+
+  <!-- Import our custom layout elements and interactive framework -->
+  <script src="/docs/js/layout.js"></script>
+  <script src="/docs/js/docs.js"></script>
+  <!-- Kilopixel Engine -->
+  <script src="/docs/js/pxl.min.js"></script>
+</head>
+<body>
+
+  <!-- Centralized Header -->
+  <docs-header></docs-header>
+
+  <div class="layout-container">
+
+    <!-- Centralized Sidebar -->
+    <docs-sidebar></docs-sidebar>
+
+    <!-- Main Content Area -->
+    <main class="docs-content">
+      <div class="docs-inner">
+        <h1>Stage</h1>
+        <p class="lead">The stage (<code>&lt;pxl-stage&gt;</code>) is the root element of every scene: a box on the page that holds the layers. It sets the coordinate system, 1000 wide at any size, runs the frames, and reports the pointer's position and its own performance.</p>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 1: CONTENTS                                               -->
+        <!-- ================================================================= -->
+        <h2>1. Contents</h2>
+        <p>A stage holds layers, and the layers hold the shapes. Each layer (<code>&lt;pxl-layer&gt;</code>) is a canvas of its own that covers the whole stage. A stage accepts these children:</p>
+        <ul>
+          <li><strong>Layers:</strong> one or more, stacked in the order they are written: the last layer is on top. Moving a layer in the DOM changes the stacking.</li>
+          <li><strong>Variables:</strong> a <code>&lt;pxl-var&gt;</code> placed directly in the stage, before the layers, is shared by all of them. The stage evaluates it before its layers, so every layer reads the same value in the same frame.</li>
+          <li><strong>HTML Content:</strong> text and buttons for the page, such as a description for screen readers, go inside a layer as well, next to its shapes.</li>
+        </ul>
+        <p>One layer is enough for most scenes. A layer redraws as a whole when something in it changes, so shapes that change often can get a layer of their own, above or below the shapes that stay still.</p>
+        <p>In the demo below, the rect and the circle sit in two layers and read their size from one variable in the stage. Layer Order moves a layer to the end of the stage, as <code>stage.append(layer)</code> does in JavaScript.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Shapes Need a Layer</p>
+          <p class="callout-body">A shape or group placed directly in the stage, outside every layer, isn't drawn. Layers don't nest: a layer inside another layer shows a warning in the console. Stages don't nest either, but a page may hold several stages.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;!-- Size, read by both layers --&gt;
+  &lt;pxl-var id="size" value="<mark id="sec1Var1ValueCode">140</mark>"&gt;&lt;/pxl-var&gt;
+
+  <mark id="sec1Layer1BlockCode" class="highlight-reactive">&lt;!-- Left: Rect Layer --&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-rect x="400" y="300" fill="#ffedd5" stroke="#f97316" strokewidth="4"
+      w="<mark id="sec1RectWCode" class="highlight-reactive">ref.size.value * 2</mark>" h="<mark id="sec1RectHCode" class="highlight-reactive">ref.size.value * 2</mark>"&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;</mark>
+
+  <mark id="sec1Layer2BlockCode" class="highlight-reactive">&lt;!-- Right: Circle Layer --&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-circle x="600" y="300" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"
+      r="<mark id="sec1CircleRCode" class="highlight-reactive">ref.size.value</mark>"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;</mark>
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1VarTab')">Variable</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec1LayerTab')">Layers</button>
+              </div>
+            </div>
+
+            <!-- Variable Tab -->
+            <div class="tab-content active" id="sec1VarTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Size <span class="indicator-dot"></span></span> <span id="sec1Var1Val">140</span></label>
+                  <input type="range" min="60" max="200" step="10" value="140" autocomplete="off" id="sec1Var1Input"
+                    oninput="document.getElementById('sec1Var1').setAttribute('value', this.value); document.getElementById('sec1Var1Val').innerText = this.value; document.getElementById('sec1Var1ValueCode').innerText = this.value;" data-mark="sec1Var1ValueCode, sec1RectWCode, sec1RectHCode, sec1CircleRCode">
+                </div>
+              </div>
+            </div>
+
+            <!-- Layers Tab -->
+            <div class="tab-content" id="sec1LayerTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Layer Order <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec1Stage').append(document.getElementById('sec1Layer1')); sec1MoveBlock(this, 'sec1Layer1BlockCode');">Rect on Top</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec1Stage').append(document.getElementById('sec1Layer2')); sec1MoveBlock(this, 'sec1Layer2BlockCode');">Circle on Top</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 1 Stage -->
+          <pxl-stage id="sec1Stage" ratio="5 / 3" class="demo-stage">
+            <!-- Var1: size of both shapes -->
+            <pxl-var id="sec1Var1" value="140"></pxl-var>
+
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <!-- Layer 1: Rect (Orange Scheme) -->
+            <pxl-layer id="sec1Layer1">
+              <pxl-rect x="400" y="300" w="ref.sec1Var1.value * 2" h="ref.sec1Var1.value * 2" fill="#ffedd5" stroke="#f97316" strokewidth="4"></pxl-rect>
+              <pxl-text x="400" y="320 + ref.sec1Var1.value" baseline="top" text="Rect Layer" size="27" fill="#fb923c" font="monospace"></pxl-text>
+            </pxl-layer>
+
+            <!-- Layer 2: Circle (Blue Scheme) -->
+            <pxl-layer id="sec1Layer2">
+              <pxl-circle x="600" y="300" r="ref.sec1Var1.value" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+              <pxl-text x="600" y="320 + ref.sec1Var1.value" baseline="top" text="Circle Layer" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Prism Syntax Highlighting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
+
+  <script>
+    // Section 1: the snippet follows Layer Order. The chosen layer's block moves to the end of the snippet by swapping
+    // places with the other block, so the blank line between them stays where it is.
+    function sec1MoveBlock(btn, blockId) {
+      pxlDocs.updateToggle(btn);
+      const block = document.getElementById(blockId);
+      const other = document.getElementById(blockId === 'sec1Layer1BlockCode' ? 'sec1Layer2BlockCode' : 'sec1Layer1BlockCode');
+      if (block.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) {
+        const placeholder = document.createComment('');
+        block.replaceWith(placeholder);
+        other.replaceWith(block);
+        placeholder.replaceWith(other);
+      }
+      pxlDocs.flashMark(blockId);
+    }
+  </script>
+</body>
+</html>

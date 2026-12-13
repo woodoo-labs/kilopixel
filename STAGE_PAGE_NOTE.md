@@ -21,4 +21,4 @@ The outline and the rule for its examples are in `design/2026-12-11_canvas_conta
 
 ## Elsewhere
 
-- The layer order demo from the first draft (two layers and a Layer Order toggle) is in `scratch/stage_page/layer_order_demo.html` on the first laptop only. Reuse it for the Layer page.
+- The layer order demo from the first draft (two layers and a Layer Order toggle) is in `design/prototypes/2026-12-11_canvas_containers_docs/layer_order_demo.html` (plan §5 links it). Reuse it for the Layer page.

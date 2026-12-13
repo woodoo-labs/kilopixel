@@ -60,7 +60,8 @@ pages will meet the same questions, so they get one rule.
 
 ## 5. Layer and Group Pages (Outline)
 
-**Layer:** 1. One canvas per layer, stacking in DOM order (the layer order demo from the first Stage draft);
+**Layer:** 1. One canvas per layer, stacking in DOM order (the layer order demo from the first Stage draft,
+`design/prototypes/2026-12-11_canvas_containers_docs/layer_order_demo.html`);
 2. Redrawing only on a change: moving shapes in their own layer, shown with the layer's metrics; 3. Compositing with
 CSS: `alpha`, `blend`, `filter`, not inherited by the shapes; 4. Moving a whole layer (link to Transforms);
 5. `hidden`; 6. `maxfps` and when to use it (throttling plan §2); 7. Element Reference.

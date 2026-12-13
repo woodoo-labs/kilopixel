@@ -7,7 +7,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Release 0.1: Scope
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-27_release_0_1_plan.md`
-- What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock, negative sweep: built; shape filters in Safari, release policy), B features (animation started by events, `<pxl-path>`, `<pxl-image>`, `maxfps`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
+- What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock, negative sweep: built; shape filters in Safari, release policy), B features (animation started by events, `maxfps`: built; `<pxl-path>`, `<pxl-image>`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
 - **Decided**: R1–R5 (plan §6). **Next**: the decision on shape filters in Safari.
 
 ## Frame Loop Hardening (Animation, Reactivity, Visibility)

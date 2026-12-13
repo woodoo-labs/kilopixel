@@ -1,6 +1,6 @@
 # Release 0.1: Scope
 
-- **Status**: 🟢 **Decided** (2026-11-27, R1–R5 as recommended, text centered by default; next: plans for A1 and B1, §6)
+- **Status**: 🟢 **Decided** (2026-12-12, R1–R5 as recommended; A1–A3, A6, B1 and B4 built; next: the decision on shape filters in Safari, A4)
 - **Date**: 2026-11-27
 - **Related**: `design/TODO.md` (every item below keeps its own entry), `.claude/CLAUDE.md` ("Pre-release", "Commits"), `design/done/2026-11-02_string_literals_in_expressions_plan.md` (today's rules for text in attributes), `design/done/2026-10-01_tween_animation_plan.md`
 - **Prototype**: `design/prototypes/2026-11-27_release_0_1/text_survey.js` (counts every `text="…"` value and every attribute value with backticks in `docs/`, `examples/`, `tests/`; §4.1)
