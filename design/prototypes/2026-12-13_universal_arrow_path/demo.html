@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arrowhead review: findings</title>
+<script src="/dist/pxl.min.js"></script>
+<script src="walkback_patch.js"></script>
+<style>
+  body { background: #0f1115; color: #d6d8dc; font: 14px system-ui, sans-serif; margin: 0 auto; max-width: 1100px; padding: 16px; }
+  h2 { font-size: 17px; margin: 28px 0 4px; color: #fff; }
+  p { margin: 4px 0 10px; color: #aab; max-width: 900px; }
+  pxl-stage { background: #171a21; border-radius: 6px; }
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">Arrowhead review: what to look at</h1>
+
+<h2>1. Noisy data: head direction (polyline, a point every 6 units, ±2.5 jitter, strokewidth 8, auto)</h2>
+<p>Left: today. The head aims along the last tiny segment, and the shaft's end shows beside the tip. Right: walk-back prototype. The head aims at the path point one head length away, as on arcs.</p>
+<pxl-stage id="s1" ratio="1000 / 520"><pxl-layer id="l1">
+  <pxl-text x="250" y="30" text="today" fill="#889" size="20"></pxl-text>
+  <pxl-text x="750" y="30" text="walk-back (prototype)" fill="#889" size="20"></pxl-text>
+  <pxl-line x1="500" y1="50" x2="500" y2="510" stroke="#333" strokewidth="2"></pxl-line>
+</pxl-layer></pxl-stage>
+
+<h2>2. A densely sampled arc (a point every 2 units) against the circle with the same radius (strokewidth 10, auto)</h2>
+<p>Gray: pxl-circle, the reference (chord rule). Orange: straight polyline. Blue: smooth polyline. Today the polylines aim along the last 2-unit segment (15° off at this radius), and their shaft shows at the tip. Walk-back gives the circle's result.</p>
+<pxl-stage id="s2" ratio="1000 / 420"><pxl-layer id="l2">
+  <pxl-text x="250" y="30" text="today" fill="#889" size="20"></pxl-text>
+  <pxl-text x="750" y="30" text="walk-back (prototype)" fill="#889" size="20"></pxl-text>
+  <pxl-line x1="500" y1="50" x2="500" y2="410" stroke="#333" strokewidth="2"></pxl-line>
+</pxl-layer></pxl-stage>
+
+<h2>3. A last segment shorter than the head, after a corner (strokewidth 12, auto)</h2>
+<p>Today the head follows the short segment, and the segment before it runs out beside the head (known limitation, unified plan §4.2). Walk-back aims across the corner and ends the shaft inside the head.</p>
+<pxl-stage id="s3" ratio="1000 / 330"><pxl-layer id="l3">
+  <pxl-text x="250" y="30" text="today" fill="#889" size="20"></pxl-text>
+  <pxl-text x="750" y="30" text="walk-back (prototype)" fill="#889" size="20"></pxl-text>
+  <pxl-line x1="500" y1="50" x2="500" y2="320" stroke="#333" strokewidth="2"></pxl-line>
+</pxl-layer></pxl-stage>
+
+<h2>4. 'auto' size: 3.6 × strokewidth (today) against 10 + 2.6 × strokewidth (both are 36 at strokewidth 10)</h2>
+<p>The docs pages chose 15–17 by eye for strokewidth 2, and 20–25 for strokewidth 4. That fits the affine rule, not 3.6 ×.</p>
+<pxl-stage id="s4" ratio="1000 / 470"><pxl-layer id="l4">
+  <pxl-text x="300" y="30" text="today: 3.6 × sw" fill="#889" size="20"></pxl-text>
+  <pxl-text x="780" y="30" text="affine: 10 + 2.6 × sw" fill="#889" size="20"></pxl-text>
+</pxl-layer></pxl-stage>
+
+<h2>5. The same size, two styles (strokewidth 10, size 36)</h2>
+<p>A chevron's size counts along its path, so the stroke adds about one strokewidth to its length and width. Right: a chevron sized so its visible width matches the filled head (size 3.6·sw − 0.87·sw).</p>
+<pxl-stage id="s5" ratio="1000 / 220"><pxl-layer id="l5"></pxl-layer></pxl-stage>
+
+<script>
+const make = (layer, tag, attrs, patched) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  if (patched) el.draw = pxlWalkbackDraw;
+  document.getElementById(layer).appendChild(el);
+  return el;
+};
+let seed = 11;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+// 1. Noisy data
+const rows = [
+  { y: 110, style: 'filled' }, { y: 210, style: 'filled' }, { y: 310, style: 'filled' },
+  { y: 410, style: 'line' }, { y: 480, style: 'line' }
+];
+for (const row of rows) {
+  const ys = [];
+  for (let i = 0; i <= 60; i++) ys.push(((rand() * 2 - 1) * 2.5).toFixed(2));
+  for (const [ox, patched] of [[40, false], [540, true]]) {
+    const pts = ys.map((dy, i) => `${ox + i * 6},${row.y + +dy}`).join('; ');
+    make('l1', 'pxl-polyline', { points: pts, stroke: patched ? '#34d399' : '#f87171', strokewidth: 8, arrowend: 'auto', arrowstyle: row.style }, patched);
+  }
+}
+
+// 2. Dense arc
+for (const [ox, patched] of [[0, false], [500, true]]) {
+  const R = 65, sw = 10;
+  const arc = (cx, cy) => {
+    const pts = [];
+    const n = Math.ceil(R * Math.PI * 0.75 / 2);
+    for (let i = 0; i <= n; i++) {
+      const a = -Math.PI / 2 + (i / n) * Math.PI * 0.75;
+      pts.push(`${(cx + R * Math.cos(a)).toFixed(3)},${(cy + R * Math.sin(a)).toFixed(3)}`);
+    }
+    return pts.join('; ');
+  };
+  make('l2', 'pxl-circle', { x: ox + 100, y: 220, r: R, start: -90, sweep: 135, stroke: '#9ca3af', strokewidth: sw, arrowend: 'auto' });
+  make('l2', 'pxl-polyline', { points: arc(ox + 250, 220), stroke: '#fb923c', strokewidth: sw, arrowend: 'auto' }, patched);
+  make('l2', 'pxl-polyline', { points: arc(ox + 400, 220), smooth: true, stroke: '#60a5fa', strokewidth: sw, arrowend: 'auto' }, patched);
+  make('l2', 'pxl-polyline', { points: arc(ox + 250, 350), stroke: '#fb923c', strokewidth: 4, arrowend: 'auto', arrowstyle: 'line' }, patched);
+}
+
+// 3. Short last segment after a corner
+for (const [ox, patched] of [[0, false], [500, true]]) {
+  make('l3', 'pxl-polyline', { points: `${ox + 40},120; ${ox + 380},120; ${ox + 392},104`, stroke: '#f472b6', strokewidth: 12, arrowend: 'auto' }, patched);
+  make('l3', 'pxl-polyline', { points: `${ox + 40},250; ${ox + 300},250; ${ox + 330},180; ${ox + 345},190`, smooth: true, stroke: '#a78bfa', strokewidth: 12, arrowend: 'auto' }, patched);
+}
+
+// 4. auto sizes
+const sws = [1, 2, 4, 8, 16, 32];
+let y = 70;
+for (const sw of sws) {
+  make('l4', 'pxl-text', { x: 40, y: y + 4, text: `sw ${sw}`, fill: '#889', size: 16, align: 'left', baseline: 'middle' });
+  make('l4', 'pxl-line', { x1: 120, y1: y, x2: 480, y2: y, stroke: '#e5e7eb', strokewidth: sw, arrowend: (3.6 * sw).toFixed(2) });
+  make('l4', 'pxl-line', { x1: 600, y1: y, x2: 960, y2: y, stroke: '#e5e7eb', strokewidth: sw, arrowend: (10 + 2.6 * sw).toFixed(2) });
+  y += sw < 16 ? 55 : sw === 16 ? 80 : 100;
+}
+
+// 5. styles at the same size
+make('l5', 'pxl-line', { x1: 40, y1: 110, x2: 300, y2: 110, stroke: '#fbbf24', strokewidth: 10, arrowend: 36 });
+make('l5', 'pxl-line', { x1: 360, y1: 110, x2: 620, y2: 110, stroke: '#fbbf24', strokewidth: 10, arrowend: 36, arrowstyle: 'line' });
+make('l5', 'pxl-line', { x1: 680, y1: 110, x2: 940, y2: 110, stroke: '#fbbf24', strokewidth: 10, arrowend: (36 - 8.66).toFixed(2), arrowstyle: 'line' });
+make('l5', 'pxl-text', { x: 170, y: 180, text: 'filled, 36', fill: '#889', size: 16 });
+make('l5', 'pxl-text', { x: 490, y: 180, text: 'line, 36', fill: '#889', size: 16 });
+make('l5', 'pxl-text', { x: 810, y: 180, text: 'line, 27.3 (same visible width)', fill: '#889', size: 16 });
+for (const x of [300, 620, 940]) make('l5', 'pxl-line', { x1: x, y1: 60, x2: x, y2: 160, stroke: '#ffffff55', strokewidth: 1 });
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Demo section 3, violet: enlarged</title>
+<script src="/dist/pxl.min.js"></script>
+<script src="walkback_patch.js"></script>
+<style>body { background: #fff; font: 14px system-ui; margin: 12px; } pxl-stage { border: 1px solid #ccc; }</style>
+</head>
+<body>
+<div style="display:flex;gap:8px"><pxl-stage ratio="1000 / 1150" style="flex:1"><pxl-layer id="l0"></pxl-layer></pxl-stage><pxl-stage ratio="1000 / 1150" style="flex:1"><pxl-layer id="l1"></pxl-layer></pxl-stage><pxl-stage ratio="1000 / 1150" style="flex:1"><pxl-layer id="l2"></pxl-layer></pxl-stage></div>
+<script>
+// The violet polyline of demo section 3 (points 40,250; 300,250; 330,180; 345,190, smooth, strokewidth 12, auto),
+// enlarged around its end. Columns: today; walk-back cutting the shaft at a straight distance from the end (a circle);
+// walk-back cutting it with a line across the head (planar). Red dots: the written points. Thin black: the curve.
+const add = (parent, tag, attrs) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  parent.appendChild(el);
+  return el;
+};
+const pts = [[40, 250], [300, 250], [330, 180], [345, 190]];
+const s = pts.map(([x, y]) => `${x - 320},${y - 200}`).join('; ');
+for (const [i, mode, label] of [[0, 'today', 'today'], [1, 'circle', 'walk-back, circle cut'], [2, 'planar', 'walk-back, planar cut']]) {
+  const layer = document.getElementById('l' + i), ox = 650;
+  add(layer, 'pxl-text', { x: 500, y: 70, text: label, size: 60, fill: '#555' });
+  for (const [gy, style] of [[380, "filled"], [880, "line"]]) {
+    const g = add(layer, 'pxl-group', { x: ox, y: gy, zoom: 4.5 });
+    const el = add(g, 'pxl-polyline', { points: s, smooth: true, stroke: '#a78bfa', strokewidth: 12, arrowend: 'auto', arrowstyle: style });
+    if (mode !== 'today') { el.draw = pxlWalkbackDraw; el.__planar = mode === 'planar'; }
+    add(g, 'pxl-polyline', { points: s, smooth: true, stroke: '#333', strokewidth: 0.4 });
+    for (const [x, y] of pts) add(g, 'pxl-circle', { x: x - 320, y: y - 200, r: 1.5, fill: '#ef4444' });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arrowhead probe: does the shaft show from under the head?</title>
+<script src="/dist/pxl.min.js"></script>
+<script src="walkback_patch.js"></script>
+<script src="universal_patch.js"></script>
+<style>
+  body { background: #111; color: #ddd; font: 12px system-ui, sans-serif; margin: 12px; }
+  #stageBox { width: 200px; position: absolute; left: -9999px; }
+  #grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cell { background: #1b1b1b; border: 1px solid #333; padding: 4px; width: 236px; }
+  .cell.bad { border-color: #e11d48; }
+  .cell canvas { width: 228px; height: 228px; image-rendering: pixelated; background: #000; display: block; }
+  .cell div { white-space: pre-wrap; font-family: monospace; font-size: 10.5px; line-height: 1.3; }
+  h1 { font-size: 16px; }
+</style>
+</head>
+<body>
+<h1>Arrowhead probe: magenta = shaft pixels not covered by the head, in front of where the shaft may show</h1>
+<div id="summary"></div>
+<div id="grid"></div>
+<div id="stageBox"><pxl-stage id="stage" ratio="1"><pxl-layer id="layer"></pxl-layer></pxl-stage></div>
+<script>
+let K = 4; // device pixels per logical unit in the probe renders (set per case)
+const COS30 = Math.cos(Math.PI / 6);
+
+// --- Cases ---
+const cases = [];
+const caps = ['butt', 'square', 'round'];
+const joins = ['miter', 'bevel', 'round'];
+function add(name, tag, attrs) { cases.push({ name, tag, attrs }); }
+
+const SET = new URLSearchParams(location.search).get('set') || '1';
+const IMPL = new URLSearchParams(location.search).get('impl') || 'today';
+window.__walkbackPlanar = new URLSearchParams(location.search).has('planar');
+// Set 2: polylines with dense or noisy points, ellipse ends off the axes
+if (SET === '2') {
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const style of ['filled', 'line']) {
+    for (const sw of [4, 8]) {
+      const L = sw * 3.6 * COS30;
+      const common = { stroke: '#fff', strokewidth: sw, arrowstyle: style, arrowend: 'auto', fill: 'none' };
+      for (const R of [1.5, 2.5, 4].map((f) => f * L)) {
+        // the same arc as a circle (reference), as dense straight and smooth polylines (a point every 2 units)
+        const n = Math.ceil(R * Math.PI / 2 / 2), pts = [];
+        for (let i = 0; i <= n; i++) {
+          const a = -Math.PI / 2 + (i / n) * Math.PI / 2 * 1.5;
+          pts.push(`${(R * Math.cos(a)).toFixed(3)},${(R * Math.sin(a)).toFixed(3)}`);
+        }
+        add(`circle ref R=${(R / L).toFixed(1)}L | ${style} sw${sw}`, 'pxl-circle', { ...common, r: R.toFixed(3), start: -90, sweep: 135 });
+        add(`dense straight R=${(R / L).toFixed(1)}L | ${style} sw${sw}`, 'pxl-polyline', { ...common, points: pts.join('; ') });
+        add(`dense smooth R=${(R / L).toFixed(1)}L | ${style} sw${sw}`, 'pxl-polyline', { ...common, smooth: true, points: pts.join('; ') });
+      }
+      // noisy data along the x-axis: a point every 3 units, ±1 jitter
+      for (let k = 0; k < 4; k++) {
+        const pts = [];
+        for (let i = 0; i <= 60; i++) pts.push(`${i * 3 - 180},${((rand() * 2 - 1)).toFixed(3)}`);
+        add(`noisy straight #${k} | ${style} sw${sw}`, 'pxl-polyline', { ...common, points: pts.join('; ') });
+        add(`noisy smooth #${k} | ${style} sw${sw}`, 'pxl-polyline', { ...common, smooth: true, points: pts.join('; ') });
+      }
+      // a hook: a steep rise, then a last piece about half a head long turning back (demo section 3, violet)
+      for (const smooth of [false, true]) {
+        const pts = `${-10 * L},${2 * L}; ${-0.8 * L},${2 * L}; 0,0; ${0.4 * L},${0.27 * L}`;
+        add(`hook ${smooth ? 'smooth' : 'straight'} | ${style} sw${sw}`, 'pxl-polyline', { ...common, smooth, points: pts });
+      }
+      // ellipse 3:1, ending at parametric angles off the axes
+      for (const end of [20, 45, 70, 135]) {
+        add(`ellipse end ${end}° | ${style} sw${sw}`, 'pxl-ellipse', { ...common, rx: 30 * sw, ry: 10 * sw, start: end - 60, sweep: 60 });
+      }
+    }
+  }
+}
+
+for (const style of (SET === '1' ? ['filled', 'line'] : [])) {
+  for (const sw of [4, 12, 30]) {
+    for (const sizeName of ['auto', 'small', 'big']) {
+      const size = sizeName === 'auto' ? 'auto' : sizeName === 'small' ? sw * 1.0 : sw * 8;
+      const S = size === 'auto' ? sw * 3.6 : size;
+      const L = S * COS30;
+      for (const cap of caps) {
+        const joinList = style === 'line' ? joins : ['miter'];
+        for (const join of joinList) {
+          const common = { stroke: '#fff', strokewidth: sw, linecap: cap, linejoin: join, arrowstyle: style, arrowend: size, fill: 'none' };
+          const tag = `${style} sw${sw} ${sizeName} ${cap}${style === 'line' ? ' ' + join : ''}`;
+          add(`line | ${tag}`, 'pxl-line', { ...common, x1: -400, y1: 0, x2: 0, y2: 0 });
+          // Circles with radius = f × head length (end head at angle 120°, arc 0..120 cw)
+          for (const f of [1.5, 3, 6]) {
+            add(`circle R=${f}L | ${tag}`, 'pxl-circle', { ...common, r: +(f * L).toFixed(2), start: 0, sweep: 120 });
+            add(`circle ccw R=${f}L | ${tag}`, 'pxl-circle', { ...common, r: +(f * L).toFixed(2), start: 0, sweep: -120 });
+          }
+          // Ellipse 3:1, ending on the pointed end (angle 0) and the flat side (angle 90)
+          const ry = Math.max(2.5 * L, 3 * sw), rx = 3 * ry;
+          add(`ellipse pointed | ${tag}`, 'pxl-ellipse', { ...common, rx: +rx.toFixed(2), ry: +ry.toFixed(2), start: -100, sweep: 100 });
+          add(`ellipse flat | ${tag}`, 'pxl-ellipse', { ...common, rx: +rx.toFixed(2), ry: +ry.toFixed(2), start: 0, sweep: 90 });
+          // Smooth polyline that bends right before the head
+          const s = Math.max(L * 1.5, sw * 3);
+          add(`smooth bend | ${tag}`, 'pxl-polyline', { ...common, smooth: true,
+            points: `${-4 * s},0; ${-2 * s},0; ${-s},${-s * 0.2}; 0,${-s}` });
+          // Straight polyline with a last segment shorter than the head
+          add(`polyline short last | ${tag}`, 'pxl-polyline', { ...common,
+            points: `${-4 * s},${-s}; ${-L * 0.6},0; 0,0` });
+        }
+      }
+    }
+  }
+}
+
+// --- Build the shapes (one stage; positions don't matter, each is drawn on its own canvas) ---
+const layer = document.getElementById('layer');
+for (const c of cases) {
+  const el = document.createElement(c.tag);
+  for (const [k, v] of Object.entries(c.attrs)) el.setAttribute(k, String(v));
+  if (IMPL === 'u') el.draw = pxlUniversalDraw;
+  if (IMPL === 'w' && c.tag === 'pxl-polyline') el.draw = pxlWalkbackDraw;
+  layer.appendChild(el);
+  c.el = el;
+}
+
+function alphaAt(data, i) { return data[i * 4 + 3] / 255; }
+
+// Draws the shape with its local origin mapped so that the end head's tip is at the canvas center
+function renderVariant(el, ctx, size, mode, cx, cy) {
+  const saveDA = el.drawArrows, saveAS = el.applyStyle;
+  if (mode === 'shaft') el.drawArrows = function() {};
+  if (mode === 'head') el.applyStyle = function(c) { this.applyStrokeState(c); };
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, size, size);
+  ctx.setTransform(K, 0, 0, K, size / 2 - cx * K, size / 2 - cy * K);
+  ctx.save();
+  try { el.draw(ctx); } finally { ctx.restore(); }
+  if (mode === 'shaft') el.drawArrows = saveDA;
+  if (mode === 'head') el.applyStyle = saveAS;
+  return ctx.getImageData(0, 0, size, size).data;
+}
+
+function analyze(c) {
+  const el = c.el, v = el.values;
+  // Fill the arrow record once
+  const tmp = document.createElement('canvas').getContext('2d');
+  el.draw(tmp);
+  const rec = el._arrowEnd;
+  if (!(rec.size > 0)) return { skip: true };
+  const sw = v.strokewidth, S = rec.size, L = rec.len, isLine = v.arrowstyle === 'line';
+  const joinExt = !isLine ? 0 : v.linejoin === 'round' ? sw / 2 : v.linejoin === 'bevel' ? sw / 4 : sw;
+  const capExt = v.linecap === 'butt' ? 0 : sw / 2;
+  const reach = S * 1.6 + sw * 3;
+  K = Math.min(6, 360 / (2 * reach));
+  const size = Math.ceil(2 * reach * K / 2) * 2;
+  const cvs = document.createElement('canvas');
+  cvs.width = cvs.height = size;
+  const ctx = cvs.getContext('2d', { willReadFrequently: true });
+  const tipX = rec.tipX, tipY = rec.tipY, dx = rec.dirX, dy = rec.dirY;
+  const full = renderVariant(el, ctx, size, 'full', tipX, tipY);
+  const shaft = renderVariant(el, ctx, size, 'shaft', tipX, tipY);
+  const head = renderVariant(el, ctx, size, 'head', tipX, tipY);
+
+  const out = ctx.createImageData(size, size);
+  let poke = 0, maxOut = 0, fwd = -Infinity;
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const i = py * size + px;
+      // local offset from the record's tip, in logical units
+      const ox = (px + 0.5 - size / 2) / K, oy = (py + 0.5 - size / 2) / K;
+      const t = -(ox * dx + oy * dy);       // depth behind the record tip
+      const lat = ox * -dy + oy * dx;        // lateral
+      const aF = alphaAt(full, i), aS = alphaAt(shaft, i), aH = alphaAt(head, i);
+      if (aF > 0.5) fwd = Math.max(fwd, -t);
+      let region;
+      if (!isLine) {
+        region = t < L - 1.5 / K; // in front of the base line: the shaft must be covered there
+      } else {
+        // In front of the chevron's inner corner (sw behind the vertex), or outside its outer edges
+        const outerEdge = Math.max(0, t) * Math.tan(Math.PI / 6) + (sw / 2) / COS30;
+        region = (t < sw - 1.5 / K) || (t < L && Math.abs(lat) > outerEdge + 1 / K);
+      }
+      const isPoke = region && aS > 0.5 && aH < 0.1;
+      const o = i * 4;
+      if (isPoke) {
+        poke++;
+        // distance outside the head silhouette (filled: triangle)
+        if (!isLine) {
+          const half = Math.max(0, t) * Math.tan(Math.PI / 6);
+          const d = Math.max(Math.abs(lat) - half, -t, 0) * COS30;
+          maxOut = Math.max(maxOut, d);
+        }
+        out.data[o] = 255; out.data[o + 1] = 0; out.data[o + 2] = 255; out.data[o + 3] = 255;
+      } else {
+        const g = Math.round(255 * Math.max(aH, 0) * 0.85), s = Math.round(255 * aS * 0.45);
+        out.data[o] = Math.max(g, s); out.data[o + 1] = Math.max(g, s); out.data[o + 2] = Math.max(g, s + (aH < 0.1 ? 60 * aS : 0)); out.data[o + 3] = 255;
+      }
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.putImageData(out, 0, 0);
+  // visible tip vs. expected tip (filled: rec tip; line: rec tip + joinExt), in logical units
+  const expectedFwd = isLine ? joinExt : 0;
+  const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+  return { canvas: cvs, poke, pokeArea: poke / (K * K), maxOut, tipErr: fwd - expectedFwd, S, L, sw, angle };
+}
+
+function run() {
+  const results = [];
+  for (const c of cases) {
+    const r = analyze(c);
+    if (r.skip) continue;
+    results.push({ c, r });
+  }
+  if (SET === '1') results.sort((a, b) => b.r.pokeArea - a.r.pokeArea);
+  const grid = document.getElementById('grid');
+  let bad = 0;
+  const byFamily = {};
+  for (const { c, r } of results) {
+    const fam = c.name.split(' | ')[0].replace(/ R=.*/, ' R=…') + ' | ' + c.attrs.arrowstyle;
+    byFamily[fam] = byFamily[fam] || { n: 0, bad: 0 };
+    byFamily[fam].n++;
+    if (r.pokeArea > 0.5) { bad++; byFamily[fam].bad++; }
+  }
+  window.probeResults = results.map(({ c, r }) => ({ name: c.name, pokeArea: +r.pokeArea.toFixed(2), maxOut: +r.maxOut.toFixed(2), tipErr: +r.tipErr.toFixed(2), angle: +r.angle.toFixed(1), S: r.S, L: +r.L.toFixed(2), sw: r.sw }));
+  window.probeFamilies = byFamily;
+  document.getElementById('summary').textContent =
+    `${results.length} cases, ${bad} with more than 0.5 square units of shaft showing. ` +
+    Object.entries(byFamily).map(([k, v]) => `${k}: ${v.bad}/${v.n}`).join(' · ');
+  for (const { c, r } of results.slice(0, 160)) {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (r.pokeArea > 0.5 ? ' bad' : '');
+    cell.appendChild(r.canvas);
+    const txt = document.createElement('div');
+    txt.textContent = `${c.name}\nshowing ${r.pokeArea.toFixed(1)} u² · out ${r.maxOut.toFixed(1)} · tip ${r.tipErr.toFixed(2)}\nhead angle ${r.angle.toFixed(1)}° ·S ${r.S} L ${r.L.toFixed(1)}`;
+    cell.appendChild(txt);
+    grid.appendChild(cell);
+  }
+  window.probeDone = true;
+}
+// Values are written when attributes are set; wait a moment for the engine to connect everything
+setTimeout(run, 300);
+</script>
+</body>
+</html>

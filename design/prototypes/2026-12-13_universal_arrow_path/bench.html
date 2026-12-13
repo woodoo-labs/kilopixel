@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arrowhead bench: today vs universal prototype</title>
+<script src="/dist/pxl.min.js"></script>
+<script src="universal_patch.js"></script>
+<style>body { background: #111; color: #ddd; font: 13px monospace; padding: 12px; } #box { position: absolute; left: -9999px; width: 200px; }</style>
+</head>
+<body>
+<pre id="out">running…</pre>
+<div id="box"><pxl-stage ratio="1"><pxl-layer id="layer"></pxl-layer></pxl-stage></div>
+<script>
+// Draws N arrow shapes onto a 1000 × 1000 canvas, ROUNDS times, and forces the GPU to finish (one getImageData).
+// Times per frame, in ms. The prototype allocates (closures per draw); an engine version would not.
+const layer = document.getElementById('layer');
+function makeShapes(kind, n) {
+  const els = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    let el;
+    if (kind === 'line') {
+      el = document.createElement('pxl-line');
+      Object.entries({ x1: 500, y1: 500, x2: 500 + 400 * Math.cos(a), y2: 500 + 400 * Math.sin(a) }).forEach(([k, v]) => el.setAttribute(k, v));
+    } else if (kind === 'arc') {
+      el = document.createElement('pxl-circle');
+      Object.entries({ x: 500, y: 500, r: 60 + (i % 40) * 8, start: i * 7, sweep: 120 }).forEach(([k, v]) => el.setAttribute(k, v));
+    } else {
+      el = document.createElement('pxl-polyline');
+      const pts = [];
+      for (let j = 0; j < 8; j++) pts.push(`${100 + j * 110},${500 + 200 * Math.sin(a + j)}`);
+      el.setAttribute('points', pts.join('; '));
+      el.setAttribute('smooth', 'true');
+    }
+    Object.entries({ stroke: `hsl(${i * 37 % 360}, 70%, 60%)`, strokewidth: 6, arrowstart: 'auto', arrowend: 'auto', fill: 'none' })
+      .forEach(([k, v]) => el.setAttribute(k, v));
+    layer.appendChild(el);
+    els.push(el);
+  }
+  return els;
+}
+function time(els, ctx, useU, rounds) {
+  const t0 = performance.now();
+  for (let r = 0; r < rounds; r++) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, 1000, 1000);
+    for (const el of els) {
+      ctx.save();
+      if (useU) pxlUniversalDraw.call(el, ctx); else pxl[el.constructor.name].prototype.draw.call(el, ctx);
+      ctx.restore();
+    }
+  }
+  ctx.getImageData(0, 0, 1, 1);
+  return (performance.now() - t0) / rounds;
+}
+setTimeout(() => {
+  const cvs = Object.assign(document.createElement('canvas'), { width: 1000, height: 1000 });
+  document.body.appendChild(cvs);
+  cvs.style.width = '300px';
+  const ctx = cvs.getContext('2d');
+  const lines = [];
+  for (const kind of ['line', 'arc', 'smooth']) {
+    for (const n of [20, 200, 1000]) {
+      const els = makeShapes(kind, n);
+      const rounds = n >= 1000 ? 10 : 40;
+      // warm up, then alternate twice
+      time(els, ctx, false, 3); time(els, ctx, true, 3);
+      const a1 = time(els, ctx, false, rounds), b1 = time(els, ctx, true, rounds);
+      const a2 = time(els, ctx, false, rounds), b2 = time(els, ctx, true, rounds);
+      const a = Math.min(a1, a2), b = Math.min(b1, b2);
+      window.__noClip = true; const c = Math.min(time(els, ctx, true, rounds), time(els, ctx, true, rounds)); window.__noClip = false;
+      lines.push(`${kind.padEnd(7)} ×${String(n).padEnd(5)} today ${a.toFixed(2).padStart(7)} ms   universal ${b.toFixed(2).padStart(7)} ms   ×${(b / a).toFixed(2)}   without clips ${c.toFixed(2).padStart(7)} ms`);
+      els.forEach((el) => el.remove());
+    }
+  }
+  document.getElementById('out').textContent = lines.join('\n');
+  window.benchDone = lines;
+}, 300);
+</script>
+</body>
+</html>

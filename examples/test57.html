@@ -16,9 +16,10 @@
 <body>
   <!-- Arrowheads on lines, polylines, circles and ellipses: the cases of test24 to test27, test37 and docs/arrows.html,
        plus those of design/done/2026-11-16_negative_sweep_arrowheads_plan.md. Sections 1 to 5 and 10 must look the same
-       with every engine change; sections 6 to 9 changed when that plan was built (its commits: plan §11). Sections 11
-       and 12 are animated, the rest is static; tools/compare.html draws both engines at t = 0, so the whole page can be
-       compared pixel by pixel: tools/compare.html?page=examples/test57.html -->
+       with every engine change; sections 6 to 9 changed when that plan was built (its commits: plan §11). Section 13
+       shows polyline heads that go wrong today, a known limit. Sections 11 and 12 are animated,
+       the rest is static; tools/compare.html draws both engines at t = 0, so the whole page can be compared pixel by
+       pixel: tools/compare.html?page=examples/test57.html -->
   <h1>Arrowheads: Every Shape</h1>
   <p>The arrowhead cases of test24 to test27, test37 and the Arrowheads docs page, and those of the negative sweep plan.
     Sections marked "changes" changed when that plan was built; all others must stay as they are.
@@ -434,5 +435,65 @@
       <pxl-text x="875" y="700" text="end = sin(t) * 120" size="18" fill="#64748b" font="monospace"></pxl-text>
     </pxl-layer>
   </pxl-stage>
+
+  <!-- ================================================================= -->
+  <h2>13. Polyline Ends That Bend Within a Head (known limit)</h2>
+  <p>A polyline head points along the last segment only, and the shaft is trimmed only within it. Where the path bends
+    within the head's length, both go wrong. Noisy data (a point every 6 units, up to 2.5 off): heads turned by the last
+    tiny step, the chevrons visibly. Arcs of a circle sampled every 2 units, as a straight and a smooth polyline, next to
+    the circle itself (grey, the reference): their heads point up to 15° more steeply, and the shaft shows at the tip.
+    A last segment shorter than the head after a corner: the head points along that segment, and the segment before it
+    runs out beside the head. A fix that aims each head over its own length, as on circles, is parked:
+    <code>design/ideas/2026-12-13_universal_arrow_path_plan.md</code>.</p>
+  <pxl-stage id="polylineBends" ratio="1000 / 780">
+    <pxl-layer>
+      <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+      <pxl-text x="40" y="115" align="start" text="noisy, filled" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="40" y="227" align="start" text="noisy, chevron" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline class="noisy" data-y="70" stroke="#f97316" strokewidth="8" arrowend="auto"></pxl-polyline>
+      <pxl-polyline class="noisy" data-y="115" stroke="#f97316" strokewidth="8" arrowend="auto"></pxl-polyline>
+      <pxl-polyline class="noisy" data-y="160" stroke="#f97316" strokewidth="8" arrowend="auto"></pxl-polyline>
+      <pxl-polyline class="noisy" data-y="205" stroke="#3b82f6" strokewidth="8" arrowend="auto" arrowstyle="line"></pxl-polyline>
+      <pxl-polyline class="noisy" data-y="250" stroke="#3b82f6" strokewidth="8" arrowend="auto" arrowstyle="line"></pxl-polyline>
+
+      <pxl-text x="40" y="400" align="start" text="dense arc" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-circle x="370" y="400" r="65" start="-90" sweep="135" stroke="#94a3b8" strokewidth="10" arrowend="auto"></pxl-circle>
+      <pxl-polyline class="denseArc" data-x="570" stroke="#22c55e" strokewidth="10" arrowend="auto"></pxl-polyline>
+      <pxl-polyline class="denseArc" data-x="770" smooth="true" stroke="#0ea5e9" strokewidth="10" arrowend="auto"></pxl-polyline>
+      <pxl-circle x="370" y="400" r="35" start="90" sweep="180" stroke="#94a3b8" strokewidth="4" arrowend="auto"
+        arrowstyle="line"></pxl-circle>
+      <pxl-polyline class="denseHalf" data-x="570" stroke="#22c55e" strokewidth="4" arrowend="auto" arrowstyle="line"></pxl-polyline>
+      <pxl-polyline class="denseHalf" data-x="770" smooth="true" stroke="#0ea5e9" strokewidth="4" arrowend="auto"
+        arrowstyle="line"></pxl-polyline>
+      <pxl-text x="370" y="510" text="circle" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="570" y="510" text="straight" size="18" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-text x="770" y="510" text="smooth" size="18" fill="#64748b" font="monospace"></pxl-text>
+
+      <pxl-text x="40" y="600" align="start" text="short last, straight" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,600; 870,600; 882,584" stroke="#ef4444" strokewidth="12" arrowend="auto"></pxl-polyline>
+      <pxl-text x="40" y="720" align="start" text="short last, smooth" size="20" fill="#64748b" font="monospace"></pxl-text>
+      <pxl-polyline points="330,720; 790,720; 820,650; 835,660" smooth="true" stroke="#a855f7" strokewidth="12"
+        arrowend="auto"></pxl-polyline>
+    </pxl-layer>
+  </pxl-stage>
+  <script>
+    // Noisy data: the same numbers on every load (a fixed-seed generator), 61 points 6 apart, up to 2.5 off the row
+    let seed = 11;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const el of document.querySelectorAll('#polylineBends .noisy')) {
+      const y = Number(el.dataset.y);
+      el.points = Array.from({ length: 61 }, (_, i) => [330 + i * 6, y + Math.round((random() * 2 - 1) * 250) / 100]);
+    }
+    // An arc of a circle around (x, 400), sampled about every 2 units, clockwise like the circles beside them
+    const sampleArc = (x, r, fromDegrees, sweepDegrees) => {
+      const n = Math.ceil(r * sweepDegrees * Math.PI / 180 / 2);
+      return Array.from({ length: n + 1 }, (_, i) => {
+        const a = (fromDegrees + i / n * sweepDegrees) * Math.PI / 180;
+        return [x + r * Math.cos(a), 400 + r * Math.sin(a)];
+      });
+    };
+    for (const el of document.querySelectorAll('#polylineBends .denseArc')) el.points = sampleArc(Number(el.dataset.x), 65, -90, 135);
+    for (const el of document.querySelectorAll('#polylineBends .denseHalf')) el.points = sampleArc(Number(el.dataset.x), 35, 90, 180);
+  </script>
 </body>
 </html>
