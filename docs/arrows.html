@@ -856,7 +856,7 @@
         </div>
 
         <h3>Polyline Ends</h3>
-        <p>A polyline head points along its end segment. A very short last segment, like a point that noisy data repeats slightly off, would turn the head sideways. So heads skip short end segments, up to half the stroke width in all, and sit on the last point kept. The last segment left is never skipped: short arrows and densely plotted data keep their heads.</p>
+        <p>A polyline head points along its end segment. A very short last segment, like a point that noisy data repeats slightly off, would turn the head sideways. So heads skip short end segments, up to half the stroke width in all, and sit on the last point kept. The last segment left is never skipped: short arrows and densely plotted data keep their heads. If the data bends or jitters near its end, end the polyline with a straight segment at least as long as the head.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
