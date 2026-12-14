@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Polyline smoothing: curvature comb</title>
+  <style>
+    body { font: 13px/1.45 system-ui, sans-serif; margin: 14px; color: #334155; max-width: 1400px; }
+    h2 { font-size: 16px; margin: 26px 0 2px; }
+    p { margin: 2px 0 8px; }
+    .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .cell canvas { width: 100%; display: block; border: 1px solid #e2e8f0; background: #fff; }
+    .cell .t { font-weight: 600; margin: 4px 0 0; }
+    .cell .m { color: #475569; }
+    .key span { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin: 0 4px 0 12px; }
+  </style>
+</head>
+<body>
+  <!-- Plain canvas prototype: docs/polyline.html section 8 and docs/walkthrough.html section 9 drawn with four splines,
+       with a curvature comb. Window.metrics: the largest curvature step at a point, in % of the sharpest bend. -->
+  <p>Same points, four splines, drawn with <code>bezierCurveTo()</code> from the same control points the engine would use.
+     <span class="key"><span style="border-color:#f97316"></span>the spline <span style="border-color:#0f172a;border-top-width:1px"></span>the true curve
+     <span style="border-color:#94a3b8;border-top-width:1px"></span>curvature comb</span>: a hair at each spot of the curve, as long as the curve
+     bends there. A perfect sine has a comb whose tips run smoothly; a step in the comb at a point is a place where the curve
+     suddenly bends more or less, which the eye reads as a faint corner.</p>
+  <div id="out"></div>
+  <script>
+    // ---------- splines: an array of cubic segments [A, c1, c2, B] ----------
+    function handle(Pp, A, B, alpha) { // c1 - A at smooth = 1
+      if (!Pp) return [0, 0];
+      if (alpha === 0) return [(B[0] - Pp[0]) / 6, (B[1] - Pp[1]) / 6];
+      const pa = [A[0] - Pp[0], A[1] - Pp[1]], ab = [B[0] - A[0], B[1] - A[1]];
+      const dPA = Math.hypot(...pa), dAB = Math.hypot(...ab);
+      if (dPA < 1e-6 || dAB < 1e-6) return [0, 0];
+      const lPA = dPA ** alpha, lAB = dAB ** alpha, f = 1 / 3 / (lPA * (lPA + lAB));
+      return [(lPA * lPA * ab[0] + lAB * lAB * pa[0]) * f, (lPA * lPA * ab[1] + lAB * lAB * pa[1]) * f];
+    }
+    function catmullRom(P, closed, alpha, ends, cap = Infinity) {
+      const n = P.length, out = [], count = closed ? n : n - 1;
+      for (let i = 0; i < count; i++) {
+        const A = P[i], B = P[(i + 1) % n];
+        const Pp = closed ? P[(i - 1 + n) % n] : i > 0 ? P[i - 1] : ends === 'clamped' ? A : null;
+        const Qq = closed ? P[(i + 2) % n] : i + 2 < n ? P[i + 2] : ends === 'clamped' ? B : null;
+        const h1 = handle(Pp, A, B, alpha), h2 = handle(Qq, B, A, alpha), dAB = Math.hypot(B[0] - A[0], B[1] - A[1]);
+        for (const h of [h1, h2]) { const l = Math.hypot(...h); if (l > cap * dAB) { h[0] *= cap * dAB / l; h[1] *= cap * dAB / l; } }
+        out.push([A, [A[0] + h1[0], A[1] + h1[1]], [B[0] + h2[0], B[1] + h2[1]], B]);
+      }
+      return out;
+    }
+    // C2 cubic spline at equal parameter steps: D[i-1] + 4 D[i] + D[i+1] = 3 (P[i+1] - P[i-1]), natural or periodic ends
+    function c2Spline(P, closed) {
+      const n = P.length, D = P.map(() => [0, 0]);
+      for (let it = 0; it < 200; it++) for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) {
+        if (closed) { const a = (i - 1 + n) % n, b = (i + 1) % n; D[i][c] = (3 * (P[b][c] - P[a][c]) - D[a][c] - D[b][c]) / 4; }
+        else if (i === 0) D[0][c] = (3 * (P[1][c] - P[0][c]) - D[1][c]) / 2;
+        else if (i === n - 1) D[i][c] = (3 * (P[i][c] - P[i - 1][c]) - D[i - 1][c]) / 2;
+        else D[i][c] = (3 * (P[i + 1][c] - P[i - 1][c]) - D[i - 1][c] - D[i + 1][c]) / 4;
+      }
+      const out = [], count = closed ? n : n - 1;
+      for (let i = 0; i < count; i++) { const j = (i + 1) % n; out.push([P[i], [P[i][0] + D[i][0] / 3, P[i][1] + D[i][1] / 3], [P[j][0] - D[j][0] / 3, P[j][1] - D[j][1] / 3], P[j]]); }
+      return out;
+    }
+    const splines = [
+      ['Before 2026-10-24: uniform Catmull-Rom, clamped ends', (P, c) => catmullRom(P, c, 0, 'clamped')],
+      ['Since 2026-10-24: centripetal Catmull-Rom', (P, c) => catmullRom(P, c, 0.5, 'free')],
+      ['Uniform, free ends, handles at most ½ segment', (P, c) => catmullRom(P, c, 0, 'free', 0.5)],
+      ['C2 spline (curvature continuous)', (P, c) => c2Spline(P, c)]
+    ];
+
+    // ---------- geometry ----------
+    const bez = (s, t) => { const u = 1 - t; return [0, 1].map((c) => u * u * u * s[0][c] + 3 * u * u * t * s[1][c] + 3 * u * t * t * s[2][c] + t * t * t * s[3][c]); };
+    const d1 = (s, t) => { const u = 1 - t; return [0, 1].map((c) => 3 * u * u * (s[1][c] - s[0][c]) + 6 * u * t * (s[2][c] - s[1][c]) + 3 * t * t * (s[3][c] - s[2][c])); };
+    const d2 = (s, t) => [0, 1].map((c) => 6 * (1 - t) * (s[2][c] - 2 * s[1][c] + s[0][c]) + 6 * t * (s[3][c] - 2 * s[2][c] + s[1][c]));
+    const kappa = (s, t) => { const a = d1(s, t), b = d2(s, t); return (a[0] * b[1] - a[1] * b[0]) / Math.hypot(...a) ** 3; };
+    function jumps(S, closed, kMax) {
+      let m = 0; const count = closed ? S.length : S.length - 1;
+      for (let i = 0; i < count; i++) m = Math.max(m, Math.abs(kappa(S[i], 1) - kappa(S[(i + 1) % S.length], 0)));
+      return m / kMax;
+    }
+
+    // ---------- drawing ----------
+    function panel(cell, { P, closed, truth, view, comb, hairs, stroke }, S) {
+      const [x0, y0, x1, y1] = view, cssW = cell.clientWidth, cssH = cssW * (y1 - y0) / (x1 - x0), dpr = devicePixelRatio || 1;
+      const cv = document.createElement('canvas'); cv.width = cssW * dpr; cv.height = cssH * dpr; cv.style.height = cssH + 'px';
+      cell.prepend(cv);
+      const ctx = cv.getContext('2d'), k = cv.width / (x1 - x0);
+      ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+      const px = 1 / k * dpr; // one css pixel in units
+      // comb
+      ctx.lineWidth = px; ctx.strokeStyle = '#cbd5e1';
+      const tips = [];
+      for (const s of S) for (let j = 0; j <= hairs; j++) {
+        const t = j / hairs, p = bez(s, t), d = d1(s, t), l = Math.hypot(...d), kv = kappa(s, t);
+        const q = [p[0] - d[1] / l * kv * comb, p[1] + d[0] / l * kv * comb];
+        ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); tips.push(q);
+      }
+      ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); tips.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.stroke();
+      // spline
+      ctx.lineWidth = stroke; ctx.strokeStyle = '#f97316'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(...S[0][0]); for (const s of S) ctx.bezierCurveTo(...s[1], ...s[2], ...s[3]); if (closed) ctx.closePath(); ctx.stroke();
+      // true curve
+      ctx.lineWidth = px; ctx.strokeStyle = '#0f172a';
+      ctx.beginPath(); truth.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.stroke();
+      // points
+      ctx.fillStyle = '#334155'; for (const q of P) { ctx.beginPath(); ctx.arc(q[0], q[1], 2.2 * px, 0, 7); ctx.fill(); }
+    }
+    function curvatureMax(f) {
+      let m = 0; const h = 1e-4;
+      for (let k = 0; k < 4000; k++) { const s = k / 4000, a = f(s - h), b = f(s), c = f(s + h);
+        const dx = (c[0] - a[0]) / 2 / h, dy = (c[1] - a[1]) / 2 / h, ddx = (c[0] - 2 * b[0] + a[0]) / h / h, ddy = (c[1] - 2 * b[1] + a[1]) / h / h;
+        m = Math.max(m, Math.abs(dx * ddy - dy * ddx) / Math.hypot(dx, dy) ** 3); }
+      return m;
+    }
+
+    // ---------- the two reference waves ----------
+    const phase = 0.5;
+    const waveF = (s) => [50 + 400 * s, 300 + Math.sin(phase + 6.4 * s) * 60];
+    const lissaF = (fx, fy) => (s) => [500 + Math.sin(fx * 2 * Math.PI * s) * 450, 300 + Math.cos(fy * 2 * Math.PI * s) * 250];
+    const cases = [
+      { title: 'docs/polyline.html section 8: the wave, 9 points', what: `x = 50 + 50 k, y = sin(phase + 0.8 k) · 60, at phase ${phase}. Shown at 2.2 × its size on the page.`,
+        P: Array.from({ length: 9 }, (_, k) => waveF(k / 8)), closed: false, f: waveF, view: [40, 225, 460, 375], comb: 700, hairs: 24, stroke: 2 },
+      { title: 'docs/walkthrough.html section 9: Lissajous 2 : 3, 120 points (today)', what: 'The right half; the page shows the whole curve.',
+        P: Array.from({ length: 120 }, (_, k) => lissaF(2, 3)(k / 120)), closed: true, f: lissaF(2, 3), view: [560, 30, 970, 570], comb: 1500, hairs: 6, stroke: 2.5 },
+      { title: 'docs/walkthrough.html section 9 with 60 points (2026-11-11, one commit)', what: 'The right half.',
+        P: Array.from({ length: 60 }, (_, k) => lissaF(2, 3)(k / 60)), closed: true, f: lissaF(2, 3), view: [560, 30, 970, 570], comb: 1500, hairs: 8, stroke: 2.5 }
+    ];
+    const out = document.getElementById('out');
+    window.metrics = [];
+    for (const c of cases) {
+      const sec = document.createElement('div');
+      sec.innerHTML = `<h2>${c.title}</h2><p>${c.what}</p><div class="row"></div>`;
+      out.append(sec);
+      const truth = Array.from({ length: 2001 }, (_, k) => c.f(k / 2000)), kMax = curvatureMax(c.f), m = { title: c.title };
+      for (const [name, fn] of splines) {
+        const cell = document.createElement('div'); cell.className = 'cell';
+        sec.querySelector('.row').append(cell);
+        const S = fn(c.P, c.closed), j = jumps(S, c.closed, kMax);
+        cell.innerHTML = `<div class="t">${name}</div><div class="m">largest step in the curvature at a point: ${(100 * j).toFixed(0)} % of the sharpest bend</div>`;
+        panel(cell, { ...c, truth }, S);
+        m[name] = +(100 * j).toFixed(0);
+      }
+      window.metrics.push(m);
+    }
+  </script>
+</body>
+</html>

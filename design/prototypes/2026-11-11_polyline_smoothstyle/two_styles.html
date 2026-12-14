@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Two smooth styles: HTML examples</title>
+  <script src="/dist/pxl.js"></script>
+  <script>
+    // Prototype of smoothstyle="natural" (this page only): pxl.Polyline's loadSegment() is wrapped, so drawing, arrow
+    // trimming and the hit box follow. The attribute isn't observed: set it in the markup, not later. data-number="tension"
+    // switches the meaning of a smooth number from scaled handles to tension (only for the comparison at the end).
+    function naturalSolve(pts, first, n, closed, c) {
+      const D = new Float64Array(n * 2), P = (j, k) => pts[(first + j) * 2 + k];
+      for (let k = 0; k < 2; k++) {
+        if (closed) {   // periodic: D[j−1] + c·D[j] + D[j+1] = 3 (P[j+1] − P[j−1]) around the loop (Gauss-Seidel)
+          for (let it = 0; it < 200; it++) for (let j = 0; j < n; j++) {
+            const p = (j - 1 + n) % n, q = (j + 1) % n;
+            D[j * 2 + k] = (3 * (P(q, k) - P(p, k)) - D[p * 2 + k] - D[q * 2 + k]) / c;
+          }
+        } else {        // natural ends: 2·D0 + D1 = 3 (P1 − P0), D[n−2] + 2·D[n−1] = 3 (P[n−1] − P[n−2])
+          const b = new Float64Array(n), r = new Float64Array(n);
+          for (let j = 0; j < n; j++) {
+            b[j] = (j === 0 || j === n - 1) ? 2 : c;
+            r[j] = j === 0 ? 3 * (P(1, k) - P(0, k)) : j === n - 1 ? 3 * (P(n - 1, k) - P(n - 2, k)) : 3 * (P(j + 1, k) - P(j - 1, k));
+          }
+          for (let j = 1; j < n; j++) { const w = 1 / b[j - 1]; b[j] -= w; r[j] -= w * r[j - 1]; }
+          D[(n - 1) * 2 + k] = r[n - 1] / b[n - 1];
+          for (let j = n - 2; j >= 0; j--) D[j * 2 + k] = (r[j] - D[(j + 1) * 2 + k]) / b[j];
+        }
+      }
+      return D;
+    }
+    const baseLoadSegment = pxl.Polyline.prototype.loadSegment;
+    pxl.Polyline.prototype.loadSegment = function(i, first, last, closed, k3) {
+      if (this.getAttribute('smoothstyle') !== 'natural') return baseLoadSegment.call(this, i, first, last, closed, k3);
+      const pts = this._flatCache, g = this._segment, n = last - first + 1, s = k3 * 3;
+      const tension = this.dataset.number === 'tension';
+      // solved again whenever the first segment is loaded: points may move in every frame
+      if (i === first || !this.__D || this.__D.length !== n * 2) this.__D = naturalSolve(pts, first, n, closed, tension ? 4 + 6 * (1 / s - 1) : 4);
+      const D = this.__D, f = tension ? 1 / 3 : s / 3, a = i - first, b = closed ? (a + 1) % n : a + 1;
+      g[0] = pts[(first + a) * 2]; g[1] = pts[(first + a) * 2 + 1];
+      g[6] = pts[(first + b) * 2]; g[7] = pts[(first + b) * 2 + 1];
+      g[2] = g[0] + D[a * 2] * f; g[3] = g[1] + D[a * 2 + 1] * f;
+      g[4] = g[6] - D[b * 2] * f; g[5] = g[7] - D[b * 2 + 1] * f;
+    };
+  </script>
+  <style>
+    body { font: 13px/1.45 system-ui, sans-serif; margin: 14px; color: #334155; max-width: 1400px; }
+    h2 { font-size: 18px; margin: 26px 0 4px; border-bottom: 1px solid #e2e8f0; }
+    h3 { font-size: 15px; margin: 18px 0 2px; }
+    p { margin: 2px 0 6px; }
+    pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 10px; font-size: 12px; overflow-x: auto; margin: 4px 0 8px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .label { font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 2px; }
+    .label.used { color: #15803d; }
+    pxl-stage { display: block; width: 100%; border: 1px solid #e2e8f0; background: #fff; }
+  </style>
+</head>
+<body>
+  <!-- HTML examples for the two proposed smooth styles: the default (today's centripetal spline) and smoothstyle="natural"
+       (prototyped above). Each example shows its markup and is drawn with both styles; the one the example uses is green. -->
+  <p>Each example shows its markup and is drawn with both styles: left the default (today's spline), right
+     <code>smoothstyle="natural"</code> (a prototype in this page). The style the example uses is marked green.</p>
+  <div id="out"></div>
+  <script>
+    const TAU = Math.PI * 2;
+    const list = (P, per = 7) => P.map(([x, y], i) => (i && i % per === 0 ? '\n          ' : '') + `${Math.round(x)},${Math.round(y)}`).join('; ').replace(/; \n/g, ';\n');
+    const wavePoints = (expr) => Array.from({ length: 9 }, (_, k) => `${100 + 100 * k},${expr(k)}`).join(';\n          ');
+
+    const TRUE_LINE = 'stroke="#0f172a" strokewidth="1.5"';   // the true curve, drawn on top, not in the code shown
+    const spring = (s) => [70 + 860 * s, 250 - 210 * Math.exp(-2.5 * s) * Math.cos(5 * TAU * s)];
+
+    // Each example: markup(style) returns the shape's HTML for '' (default) or 'natural'; truth() the true curve
+    const sections = [
+      ['Default: points you place or measure', [
+        { title: 'A connector arrow', uses: '',
+          why: 'Points placed by hand, a short step before a long one. natural swings out before the long segment and bends under the head.',
+          markup: (st) => `<pxl-polyline points="100,440; 170,400; 230,300; 880,130"
+  smooth="true"${st} stroke="#3b82f6" strokewidth="6" arrowend="auto"></pxl-polyline>` },
+        { title: 'A speech bubble', uses: '',
+          why: 'A closed outline placed by hand: long sides, short corners and a small tail. natural swings out past the short steps.',
+          markup: (st) => `<pxl-polyline points="230,80; 770,80; 850,140; 850,290; 770,350; 440,350;
+          330,450; 360,350; 230,350; 150,290; 150,140"
+  closed="true" smooth="true"${st} fill="#dbeafe" stroke="#3b82f6" strokewidth="5"></pxl-polyline>` },
+        { title: 'A chart of measured values', uses: '',
+          why: 'Values with jumps and flat stretches. natural dips below the flat stretches and swings past the peaks.',
+          markup: (st) => `<pxl-polyline points="80,270; 164,230; 248,390; 332,150; 416,160; 500,370;
+          584,350; 668,80; 752,270; 836,280; 920,220"
+  smooth="true"${st} stroke="#16a34a" strokewidth="5"></pxl-polyline>` }
+      ]],
+      ['natural: points computed at equal steps', [
+        { title: 'A travelling wave', uses: 'natural',
+          why: 'Nine points from sin() at equal steps, about 6 per wave (docs/polyline.html section 8 has 8). The default bends unevenly: flat stretches, then the bend gathered at the points; watch it while it moves.',
+          markup: (st) => `<pxl-polyline y="250" smooth="true"${st} stroke="#f97316" strokewidth="6"
+  points="${wavePoints((k) => `sin(t * 2${k ? ` + ${+(1.1 * k).toFixed(1)}` : ''}) * 120`)}"></pxl-polyline>`,
+          truth: () => `<pxl-polyline y="250" points="${Array.from({ length: 81 }, (_, j) => `${100 + 10 * j},sin(t * 2 + ${+(0.11 * j).toFixed(2)}) * 120`).join('; ')}"
+  ${TRUE_LINE}></pxl-polyline>` },
+        { title: 'A figure eight from a formula', uses: 'natural',
+          why: 'Twenty points at equal steps of the angle, closed. The default flattens the four tips, where the points crowd together.',
+          markup: (st) => `<pxl-polyline closed="true" smooth="true"${st} stroke="#8b5cf6" strokewidth="5"
+  points="${list(Array.from({ length: 20 }, (_, k) => [500 + 340 * Math.sin(2 * TAU * k / 20), 250 + 210 * Math.cos(TAU * k / 20)]))}"></pxl-polyline>`,
+          truth: () => `<pxl-polyline closed="true" ${TRUE_LINE} points="${list(Array.from({ length: 400 }, (_, k) => [500 + 340 * Math.sin(2 * TAU * k / 400), 250 + 210 * Math.cos(TAU * k / 400)]), 1e9)}"></pxl-polyline>` },
+        { title: 'A spring settling', uses: 'natural',
+          why: 'Its position sampled 24 times at regular times. The default cuts the first peaks and turns the first trough into a V.',
+          markup: (st) => `<pxl-polyline smooth="true"${st} stroke="#0ea5e9" strokewidth="5"
+  points="${list(Array.from({ length: 24 }, (_, k) => spring(k / 23)))}"></pxl-polyline>`,
+          truth: () => `<pxl-polyline ${TRUE_LINE} points="${list(Array.from({ length: 400 }, (_, k) => spring(k / 399)), 1e9)}"></pxl-polyline>` }
+      ]]
+    ];
+
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const out = document.getElementById('out');
+    for (const [heading, examples] of sections) {
+      out.insertAdjacentHTML('beforeend', `<h2>${heading}</h2>`);
+      for (const ex of examples) {
+        const st = (style) => style ? ' smoothstyle="natural"' : '';
+        const cell = (style) => `<div><div class="label ${style === ex.uses ? 'used' : ''}">${style ? 'smoothstyle="natural"' : 'default'}${style === ex.uses ? ' ← this example' : ''}</div>
+          <pxl-stage ratio="2 / 1"><pxl-layer>${ex.markup(st(style))}${ex.truth ? ex.truth() : ''}</pxl-layer></pxl-stage></div>`;
+        out.insertAdjacentHTML('beforeend', `<h3>${ex.title}</h3><p>${ex.why}${ex.truth ? ' Thin dark line: the true curve.' : ''}</p><pre><code>${esc(ex.markup(st(ex.uses)))}</code></pre>
+          <div class="row">${cell('')}${cell('natural')}</div>`);
+      }
+    }
+
+    // smooth as a number with natural: scaled handles (the plan) against tension
+    out.insertAdjacentHTML('beforeend', `<h2>A number with natural: scaled handles or tension</h2>
+      <p>The section 8 wave (8 points per wave), frozen, with <code>smooth="0.5"</code> and <code>smooth="1.4"</code>. Left: the handles
+      scaled by the number (the plan's way). Right: tension (the number goes into the solve; the bend never jumps at a point).
+      Grey: the straight polyline.</p>`);
+    const frozen = (k) => `${+(120 * Math.sin(0.6 + 0.8 * k)).toFixed(1)}`;
+    for (const s of ['0.5', '1.4']) {
+      const shape = (mode) => `<pxl-polyline y="250" points="${wavePoints(frozen).replace(/\n\s*/g, ' ')}" stroke="#cbd5e1" strokewidth="2"></pxl-polyline>
+        <pxl-polyline y="250" smooth="${s}" smoothstyle="natural" data-number="${mode}" stroke="#f97316" strokewidth="6" points="${wavePoints(frozen).replace(/\n\s*/g, ' ')}"></pxl-polyline>`;
+      out.insertAdjacentHTML('beforeend', `<h3>smooth="${s}" smoothstyle="natural"</h3><div class="row">
+        <div><div class="label">scaled handles</div><pxl-stage ratio="2 / 1"><pxl-layer>${shape('scaled')}</pxl-layer></pxl-stage></div>
+        <div><div class="label">tension</div><pxl-stage ratio="2 / 1"><pxl-layer>${shape('tension')}</pxl-layer></pxl-stage></div></div>`);
+    }
+  </script>
+</body>
+</html>

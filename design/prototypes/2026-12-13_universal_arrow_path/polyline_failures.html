@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Polyline: where does today's engine fail?</title>
+  <script src="/dist/pxl.js"></script>
+  <style>
+    body { font: 13px/1.45 system-ui, sans-serif; margin: 14px; color: #334155; max-width: 1500px; }
+    h2 { font-size: 17px; margin: 22px 0 4px; border-bottom: 1px solid #e2e8f0; }
+    h3 { font-size: 14px; margin: 14px 0 0; }
+    p { margin: 2px 0 6px; }
+    .look { color: #64748b; }
+    .verdict { font-weight: 600; }
+    .verdict.bad { color: #b91c1c; } .verdict.meh { color: #b45309; } .verdict.ok { color: #15803d; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    pxl-stage { display: block; width: 100%; border: 1px solid #e2e8f0; background: #fff; }
+    .cap { font-size: 11px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <!-- Every case is drawn by today's engine (dist/pxl.js, no patches): left at normal size (stage 1000 wide, about the
+       docs' size), right 3 × around the spot marked with a red ring. Thin dark lines: the true curve, where there is one. -->
+  <p>Every case is drawn by today's engine (<code>dist/pxl.js</code>, nothing patched). Left: normal size, stage 1000 wide, about as
+     in the docs. Right: 3 × around the red ring. Thin dark line: the true curve, where one exists.</p>
+  <div id="out"></div>
+  <script>
+    const TAU = Math.PI * 2;
+    let seed = 11;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pts = (P) => P.map(([x, y]) => `${+x.toFixed(2)},${+y.toFixed(2)}`).join('; ');
+    const sample = (f, n, closed) => Array.from({ length: n }, (_, k) => f(k / (closed ? n : n - 1)));
+    const thin = (f, closed) => `<pxl-polyline points="${pts(sample(f, 1200, false).concat(closed ? [f(1)] : []))}" stroke="#0f172a" strokewidth="1"></pxl-polyline>`;
+    const dots = (P, r = 3.5) => P.map(([x, y]) => `<pxl-circle x="${x.toFixed(2)}" y="${y.toFixed(2)}" r="${r}" fill="#334155"></pxl-circle>`).join('');
+
+    // Largest distance between today's smooth curve and the true curve f, and where (the engine's own control points)
+    function worstSpot(P, closed, f) {
+      const el = document.createElement('pxl-polyline'), n = P.length;
+      el._flatCache = new Float64Array(P.flat()); el._segment = new Float64Array(8);
+      const truth = sample(f, 4000, false);
+      let err = 0, at = P[0];
+      for (let i = 0; i < (closed ? n : n - 1); i++) {
+        el.loadSegment(i, 0, n - 1, closed, 1 / 3);
+        const g = el._segment;
+        for (let k = 0; k <= 24; k++) {
+          const t = k / 24, u = 1 - t;
+          const x = u * u * u * g[0] + 3 * u * u * t * g[2] + 3 * u * t * t * g[4] + t * t * t * g[6];
+          const y = u * u * u * g[1] + 3 * u * u * t * g[3] + 3 * u * t * t * g[5] + t * t * t * g[7];
+          let best = Infinity;
+          for (const [tx, ty] of truth) { const d = Math.hypot(tx - x, ty - y); if (d < best) best = d; }
+          if (best > err) { err = best; at = [x, y]; }
+        }
+      }
+      return { err, at };
+    }
+
+    const groups = [];
+    const plain = [], compare = [], fine = [];
+
+    // ---------- Arrowheads on dense or jittery points ----------
+    // A stroke drawn by hand: 48 pointer events at 60 Hz along a curve, slow at both ends (smoothstep), the hand shaking
+    // ±0.6, coordinates on whole units; at the end, `hover` more events wiggle up to ±wiggle around the last position
+    // (a pen or finger lifting off). Not picked: the first four random strokes.
+    const C = (t) => { const u = 1 - t; return [3 * u * u * t * 200 + 3 * u * t * t * 500 + t * t * t * 680, u * u * u * 230 + 3 * u * u * t * 250 + 3 * u * t * t * -50]; };
+    function freehand(ox, oy, k, hover, wiggle) {
+      const P = [], at = (t) => { const [x, y] = C(t); return [ox + 0.6 * x, oy + 0.6 * y]; };
+      for (let i = 0; i <= 47; i++) { const t = i / 47, [x, y] = at(t * t * (3 - 2 * t)); P.push([Math.round(x + (random() * 2 - 1) * 0.6), Math.round(y + (random() * 2 - 1) * 0.6)]); }
+      const e = P[P.length - 1];
+      for (let i = 0; i < hover; i++) P.push([Math.round(e[0] + (random() * 2 - 1) * wiggle), Math.round(e[1] + (random() * 2 - 1) * wiggle)]);
+      return { P, ref: `<pxl-polyline points="${pts(sample(at, 200, false))}" stroke="#0f172a" strokewidth="0.8" alpha="0.5"></pxl-polyline>` };
+    }
+    const fourStrokes = (hover, wiggle, style) => {
+      seed = 5;
+      const S = [[60, 60], [560, 60], [60, 300], [560, 300]].map(([x, y], k) => freehand(x, y, k, hover, wiggle));
+      return { html: S.map((s) => `${s.ref}<pxl-polyline points="${pts(s.P)}" stroke="#ef4444" strokewidth="4" arrowend="auto" arrowstyle="${style}"></pxl-polyline>`).join(''), spot: S[0].P[47] };
+    };
+    {
+      const b = fourStrokes(4, 1.6, 'line');
+      plain.push({ title: 'Arrows drawn with a pen or finger, chevron heads', look: 'Four strokes as an annotation tool would record them (the first four random ones, not picked): the hand slows down, and while the pen or finger lifts off, the position wiggles 1–2 units for 4 more events. Thin dark: the path the hand meant. Over 500 such strokes the head is off by 79° in the median, 83 % by more than 30°; these four: 101°, 16°, 16°, 133°. Smooth polylines behave the same.',
+        verdict: 'Plainly wrong: two of the four heads point down or back.', shapes: b.html, spot: b.spot });
+      const a = fourStrokes(4, 1.6, 'filled');
+      plain.push({ title: 'The same strokes, filled heads', look: 'A filled head is an equilateral triangle: turned by about 120°, it looks unturned. The zoomed head is turned by 101°: its tip is the lower left corner.',
+        verdict: 'These four happen to look almost right (101° and 133° look like 19° and 13°). Over the 500 strokes, a filled head still looks turned by more than 30° in 54 %.', shapes: a.html, spot: a.spot });
+      const c = fourStrokes(0, 0, 'filled');
+      compare.push({ title: 'Arrows drawn with a mouse (no wiggle at the end)', look: 'The same strokes without the lift-off wiggle: only the slow end on whole units. Over 500 strokes: 16° off in the median, 16 % by more than 30°.',
+        verdict: 'Visible on some strokes, when you look at the head.', shapes: c.html, spot: c.spot });
+    }
+    {
+      seed = 21;
+      const rows = [90, 190, 290, 390].map((y) => ({ y, P: Array.from({ length: 101 }, (_, i) => [350 + i * 3, y + (random() * 2 - 1) * 2.5]) }));
+      plain.push({ title: 'A trend arrow on dense, noisy data', look: 'A point every 3 units, each up to 2.5 off its row, stroke 4 (the first four random rows). Over 500 rows: 26° off in the median, 43 % by more than 30°.',
+        verdict: 'Plainly wrong on most rows.', shapes: rows.map((r) => `<pxl-line x1="320" y1="${r.y}" x2="700" y2="${r.y}" stroke="#e2e8f0" strokewidth="1"></pxl-line><pxl-polyline points="${pts(r.P)}" stroke="#f97316" strokewidth="4" arrowend="auto"></pxl-polyline>`).join(''), spot: rows[0].P[100] });
+    }
+    {
+      seed = 11;
+      const rows = [140, 230, 320].map((y, j) => ({ y, P: Array.from({ length: 61 }, (_, i) => [330 + i * 6, y + Math.round((random() * 2 - 1) * 250) / 100]), style: j === 2 ? 'line' : 'filled' }));
+      compare.push({ title: 'A trend arrow on noisy data, a point every 6 units, stroke 8', look: 'From test57 section 13. Over 500 rows: 14° off in the median, 10 % by more than 30°.',
+        verdict: 'These three look right; on other rows the chevron is visibly crooked.', shapes: rows.map((r) => `<pxl-line x1="300" y1="${r.y}" x2="740" y2="${r.y}" stroke="#e2e8f0" strokewidth="1"></pxl-line><pxl-polyline points="${pts(r.P)}" stroke="${r.style === 'line' ? '#3b82f6' : '#f97316'}" strokewidth="8" arrowend="auto" arrowstyle="${r.style}"></pxl-polyline>`).join(''),
+        spot: rows[2].P[60] });
+    }
+
+    // ---------- Arrowheads where the path bends within the head ----------
+    plain.push({ title: 'A straight polyline whose last segment is shorter than the head, after a corner', look: '540 to the right, then 20 up and to the right (test57 section 13). The head points along the last 20 units.',
+      verdict: 'Plainly wrong: the head is tilted and the shaft runs into its side. The docs advise a last segment as long as the head.',
+      shapes: `<pxl-polyline points="330,250; 870,250; 882,234" stroke="#ef4444" strokewidth="12" arrowend="auto"></pxl-polyline>`, spot: [870, 250] });
+    {
+      const arc = (cx, r, from, sweep) => { const n = Math.ceil(r * sweep * Math.PI / 180 / 2); return Array.from({ length: n + 1 }, (_, i) => { const a = (from + i / n * sweep) * Math.PI / 180; return [cx + r * Math.cos(a), 250 + r * Math.sin(a)]; }); };
+      const A = arc(560, 90, -90, 135), B = arc(800, 90, -90, 135);
+      compare.push({ title: 'An arc as a polyline, a point every 2 units', look: 'Left: <code>&lt;pxl-circle&gt;</code> with the same arc (the reference). Middle: straight polyline. Right: smooth polyline.',
+        verdict: 'Next to the circle the heads point about 15° too steeply; zoomed, the shaft shows beside the head.',
+        shapes: `<pxl-circle x="320" y="250" r="90" start="-90" sweep="135" stroke="#94a3b8" strokewidth="10" arrowend="auto"></pxl-circle>
+                 <pxl-polyline points="${pts(A)}" stroke="#22c55e" strokewidth="10" arrowend="auto"></pxl-polyline>
+                 <pxl-polyline points="${pts(B)}" smooth="true" stroke="#0ea5e9" strokewidth="10" arrowend="auto"></pxl-polyline>`,
+        spot: A[A.length - 1] });
+    }
+    fine.push({ title: 'A smooth polyline whose last segment is shorter than the head, after a corner', look: 'From test57 section 13: the curve rises, then turns back down for its last 18 units.',
+      verdict: 'Looks like a normal curved arrow (filled heads; a chevron shows the backward turn).',
+      shapes: `<pxl-polyline points="330,300; 790,300; 820,230; 835,240" smooth="true" stroke="#a855f7" strokewidth="12" arrowend="auto"></pxl-polyline>`, spot: [830, 240] });
+    fine.push({ title: 'Hand-placed arrows as in the docs', look: 'docs/arrows.html section 1 and docs/polyline.html section 6.', verdict: 'Fine.',
+      shapes: `<pxl-polyline points="550,250; 650,170; 750,330; 850,250" smooth="1" stroke="#3b82f6" strokewidth="6" arrowend="35"></pxl-polyline>
+               <pxl-polyline points="50,250; 150,150; 350,350; 450,250" smooth="true" stroke="#f97316" strokewidth="6" arrowend="40" arrowstart="40"></pxl-polyline>`,
+      spot: [850, 250] });
+
+    // ---------- Smoothing, no arrowheads ----------
+    {
+      const f = (s) => [500 + 340 * Math.sin(2 * TAU * s), 250 + 210 * Math.cos(TAU * s)], P = sample(f, 20, true), w = worstSpot(P, true, f);
+      compare.push({ title: 'A figure eight from a formula, 20 points', look: 'Points at equal steps of the angle; where the curve slows down, they crowd together.',
+        verdict: 'The four tips are flattened; you notice it next to the true curve.',
+        shapes: `${dots(P)}<pxl-polyline points="${pts(P)}" closed="true" smooth="true" stroke="#3b82f6" strokewidth="5" alpha="0.75"></pxl-polyline>${thin(f, true)}`, spot: w.at, err: w.err });
+    }
+    {
+      const f = (s) => [70 + 860 * s, 250 - 210 * Math.exp(-2.5 * s) * Math.cos(5 * TAU * s)], P = sample(f, 24, false), w = worstSpot(P, false, f);
+      compare.push({ title: 'A damped oscillation, 24 values at regular times', look: 'A spring settling, as a chart of its position over time (5 points per swing).',
+        verdict: 'Peaks cut and a V-shaped trough, next to the true curve. Too few points for any spline (uniform: 7.3).',
+        shapes: `${dots(P)}<pxl-polyline points="${pts(P)}" smooth="true" stroke="#0ea5e9" strokewidth="5" alpha="0.75"></pxl-polyline>${thin(f, false)}`, spot: w.at, err: w.err });
+    }
+    {
+      const f = (s) => [500 + 450 * Math.sin(4 * TAU * s), 250 + 230 * Math.cos(5 * TAU * s)], P = sample(f, 60, true), w = worstSpot(P, true, f);
+      fine.push({ title: 'docs/walkthrough.html section 9 with 60 points instead of 120, sliders at 4 and 5', look: 'The worst of the 25 slider settings.', verdict: 'Not visible at normal size.',
+        shapes: `<pxl-polyline points="${pts(P)}" closed="true" smooth="true" stroke="#8b5cf6" strokewidth="4" alpha="0.75"></pxl-polyline>${thin(f, true)}`, spot: w.at, err: w.err });
+    }
+    {
+      const f = (s) => [100 + 800 * s, 250 - 120 * Math.sin(4 * Math.PI * s + 0.3)], P = sample(f, 13, false), w = worstSpot(P, false, f);
+      fine.push({ title: 'A steep sine, 6 points per wave', look: 'Points at equal x steps.', verdict: 'Not visible at normal size.',
+        shapes: `${dots(P)}<pxl-polyline points="${pts(P)}" smooth="true" stroke="#f97316" strokewidth="5" alpha="0.75"></pxl-polyline>${thin(f, false)}`, spot: w.at, err: w.err });
+    }
+    {
+      const P = [300, 260, 420, 180, 190, 400, 380, 110, 300, 310, 250].map((y, i) => [80 + i * 84, y - 30]);
+      fine.push({ title: 'A chart: values at equal x steps', look: 'No true curve. Grey: the data joined by straight lines.', verdict: 'An ordinary smooth chart line.',
+        shapes: `<pxl-polyline points="${pts(P)}" stroke="#cbd5e1" strokewidth="2"></pxl-polyline>${dots(P)}<pxl-polyline points="${pts(P)}" smooth="true" stroke="#16a34a" strokewidth="5" alpha="0.75"></pxl-polyline>`, spot: P[4] });
+    }
+    groups.push(['Plainly wrong at normal size', plain, 'bad'], ['Visible when you compare or zoom', compare, 'meh'], ['Fine', fine, 'ok']);
+
+    // ?cases=3-5 shows only those cases (counted from 1 over the whole page), for screenshots
+    const range = (new URLSearchParams(location.search).get('cases') || '1-99').split('-').map(Number);
+    const out = document.getElementById('out');
+    let index = 0;
+    for (const [name, cases, kind] of groups) {
+      const shown = cases.filter(() => { index++; return index >= range[0] && index <= range[1]; });
+      if (!shown.length) continue;
+      const h = document.createElement('h2'); h.textContent = name; out.append(h);
+      for (const c of shown) {
+        const div = document.createElement('div');
+        const [sx, sy] = c.spot;
+        div.innerHTML = `<h3>${c.title}</h3><p class="look">${c.look}${c.err !== undefined ? ` Largest distance to the true curve: <b>${c.err.toFixed(1)}</b>.` : ''}</p>
+          <p class="verdict ${kind}">${c.verdict}</p>
+          <div class="row">
+            <pxl-stage ratio="2 / 1"><pxl-layer>${c.shapes}
+              <pxl-circle x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" r="45" stroke="#ef444466" strokewidth="2"></pxl-circle></pxl-layer></pxl-stage>
+            <pxl-stage ratio="2 / 1"><pxl-layer><pxl-group x="500" y="250" zoom="3" dx="${(-sx).toFixed(1)}" dy="${(-sy).toFixed(1)}">${c.shapes}</pxl-group></pxl-layer></pxl-stage>
+          </div>`;
+        out.append(div);
+      }
+    }
+  </script>
+</body>
+</html>

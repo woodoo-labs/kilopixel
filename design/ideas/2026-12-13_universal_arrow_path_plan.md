@@ -1,9 +1,9 @@
 # One Arrow Path for Every Shape
 
-- **Status**: 🟡 **Proposed** (2026-12-13, parked: the per-shape arrow code stays; §12)
+- **Status**: 🟡 **Proposed** (2026-12-14, parked: the per-shape arrow code stays; §12, how often today's heads turn)
 - **Size**: architecture (the drawing of every arrow shape; where polyline heads sit and how they point)
 - **Related**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the head geometry, kept; §4.2 limit fixed), `design/done/2026-11-16_negative_sweep_arrowheads_plan.md` (§2.4, D2 revisited), `design/done/2026-10-23_smooth_polyline_spline_plan.md`, `design/2026-09-30_path_element_plan.md`, `design/ideas/2026-10-15_arrowcap_arrowjoin_plan.md`
-- **Prototype**: `design/prototypes/2026-12-13_universal_arrow_path/` (probe, demo, benchmark, `violet.html`; runs against the build of commit `fe4e016`)
+- **Prototype**: `design/prototypes/2026-12-13_universal_arrow_path/` (probe, demo, benchmark, `violet.html`; runs against the build of commit `fe4e016`); `head_stats.js` and `polyline_failures.html` (how often today's heads turn, §12; today's build)
 
 Each arrow shape places, aims and trims its heads in its own code. The plan: one shared routine in `pxl.Shape`. A shape
 answers only two questions about its path (the point at a position, and tracing a piece). The head geometry stays as
@@ -246,4 +246,20 @@ Today's per-shape code stays. Found after D1–D3 were agreed:
   122); the plan's estimate is 165 to 195 with the shared code. The gain is one rule instead of four, not less code.
 - **What is left today**: polyline heads point along the last segment, so dense or noisy data and a last segment
   shorter than the head after a corner turn them and can show the shaft (`examples/test57.html` section 13).
+- **How often** (2026-12-14): the head's angle against the direction the points really have at their end, over 500
+  random variants each (`head_stats.js`; `polyline_failures.html` shows them at normal size and 3 ×). Measured with
+  the straight polyline's rule; a smooth polyline also aims inside its last segment only, so the spline doesn't change
+  it (`design/ideas/2026-11-11_polyline_smoothstyle_plan.md` §6).
+
+  | Points | Stroke | Median | Over 30° |
+  |---|---|---|---|
+  | Pen or finger stroke: the end wiggles 1–2 units while the pen lifts | 4 / 8 | 79° | 83 % / 75 % |
+  | Mouse stroke: the slow end steps on whole units | 4 | 16° | 16 % |
+  | Noisy data, a point every 3 units, each up to 2.5 off | 4 | 26° | 43 % |
+  | Noisy data, a point every 6 units, each up to 2.5 off (test57) | 8 | 14° | 10 % |
+  | Noisy data, a point every 6 units, each up to 1 off | 4 | 6° | 0 % |
+
+  A filled head is an equilateral triangle, so a head turned by about 120° looks unturned; chevrons show the real
+  direction. Filled heads on the pen strokes still look turned by more than 30° in 54 % (median 31°). The heads that
+  matter for annotation and drawing tools (pen, touch, live data) are the ones today's rule gets wrong most often.
 

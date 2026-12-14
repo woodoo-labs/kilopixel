@@ -50,7 +50,7 @@ HTMLElement
 | **`scale`** | number | `50` | Mathematical coordinate scale: canvas pixels per 1 mathematical unit. Preserves 1:1 isotropic aspect ratio. |
 | **`steps`** | number | `100` | Number of segments/slices sampled across the `domain`. Allocates `(steps + 1) * 2` floats. |
 | **`closed`** | boolean | `false` | When true, connects the final point back to the first point (e.g. for closed polygons or pie slices). |
-| **`smooth`** | boolean / number | `false` | When true or a number, interpolates vertices with a Catmull-Rom spline. Use the **uniform** spline, not the polyline's centripetal one (§10). |
+| **`smooth`** | boolean / number | `false` | When true or a number, interpolates vertices with a Catmull-Rom spline. Use a spline for equal steps (natural or uniform), not the polyline's default centripetal one (§10). |
 | **`reveal`** | number (0.0 - 1.0) | `1.0` | Progressive path tracing factor (0 = invisible, 0.5 = 50% drawn, 1.0 = fully drawn). Reuses `<pxl-text>` typewriter logic for animated pen-drawing. |
 | **`markers`** | array | `null` | Array of mathematical values (e.g. `[1, 3, ref.m1.value]`) to draw highlight dots along the curve. |
 | **`markersize`**| number | `5` | Radius of marker dots in logical units. |
@@ -268,8 +268,8 @@ Largest distance from the drawn curve to the true curve (stage units, stage 1000
 
 ### 10.3 Consequences for `<pxl-plot>`
 
-- **`smooth` uses the uniform spline** (the polyline's spline before 2026-10-24: handles `±(next − previous) · k / 6`). Between equal steps it is about 5–10 times closer to the true curve than the centripetal one at the same number of samples. `<pxl-polyline>` keeps the centripetal spline as its default.
-- **Reusable code**: `design/ideas/2026-11-11_polyline_smoothstyle_plan.md` adds the uniform spline to `<pxl-polyline>` (`smoothstyle="uniform"`) in the shared segment loader `loadSegment()`, which also serves arrow trimming and hit testing. The plot builds on that code instead of writing its own spline: extend `pxl.Polyline` or move the spline into a shared helper (that plan, §6).
+- **`smooth` uses a spline for equal steps**: the uniform spline (the polyline's spline before 2026-10-24: handles `±(next − previous) · k / 6`), about 5–10 times closer to the true curve than the centripetal one at the same number of samples, or the natural spline (C2), closer still (walkthrough section 9 at 60 points, worst setting: centripetal 7.0, uniform 0.7, natural 0.1; `sec9_natural.js` in the same folder). Chosen when this plan is picked up. `<pxl-polyline>` keeps the centripetal spline as its default.
+- **Reusable code**: `design/ideas/2026-11-11_polyline_smoothstyle_plan.md` adds the natural spline to `<pxl-polyline>` (`smoothstyle="natural"`) in the shared segment loader `loadSegment()`, which also serves arrow trimming and hit testing, with one solve per draw (`solveNatural()`). The plot builds on that code instead of writing its own spline: extend `pxl.Polyline` or move the spline into a shared helper (that plan, §8).
 - **Dense sampling is the other way out**: with about 600 steps, straight segments are within half a unit of the true curve. Steps cost one evaluation of `fx` / `fy` each and are only recomputed when an input changes, so a high default (several hundred) may be better than smoothing by default. Decide with a benchmark.
 - **Free ends** (open plots) still need a rule; uniform Catmull-Rom with clamped ends straightens out before the end (problem #1 of the 2026-10-23 plan). For a plot, the missing neighbour can be computed: one more sample just outside `domain`.
 - **Repeated curves** (a parametric curve traced several times over `domain`) are drawn identically on every pass only if the steps per pass are a whole number. With dense sampling the difference is below a pixel.
@@ -279,6 +279,7 @@ Largest distance from the drawn curve to the true curve (stage units, stage 1000
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-14: the smoothing plan adds `smoothstyle="natural"`, not `uniform` (its D5); the `smooth` row in §3 and §10.3 say so.
 - 2026-11-28: parked in `design/ideas/` until after release 0.1 (group D of `design/2026-11-27_release_0_1_plan.md`); TODO item §7 removed.
 - 2026-11-28: `pxl.scopeKeys` is now a function, `pxl.scopeKeys()`, which lists the scope's names at the first compile (`design/done/2026-11-28_engine_restructure_plan.md` §11); the `${this.scopeKeys}` of §6's sketch is the old string.
 - 2026-11-27: the handlers are `pxl-on-click` … `pxl-on-move` since 2026-11-18 (`design/done/2026-10-30_framework_compatibility_plan.md` §23); §3 lists the old names `onclick` … `onmove`.

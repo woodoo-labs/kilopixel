@@ -64,7 +64,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Plan**: `design/done/2026-10-14_unified_arrowhead_geometry_plan.md` (the geometry)
 - Done: sections 1–5 (sizing, styles, caps, joins, rules & edge cases: translucent and dashed arrows, short paths, polyline ends), the cross-links from the shape pages.
 - **Open**: small heads (narrower than the stroke) and animated arrows.
-- **Parked**: rounded corners for filled heads (`arrowjoin`), `design/ideas/2026-10-15_arrowcap_arrowjoin_plan.md`.
+- **Parked**: rounded corners for filled heads (`arrowjoin`), `design/ideas/2026-10-15_arrowcap_arrowjoin_plan.md`; heads on dense or jittery polylines (pen strokes, noisy data), `design/ideas/2026-12-13_universal_arrow_path_plan.md`.
 
 ## Grid Density and Labels
 - **Status**: 💬 **Discussion** (no plan yet; decide with the Grid docs page, release plan C3)
