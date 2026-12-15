@@ -66,6 +66,10 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Open**: small heads (narrower than the stroke) and animated arrows.
 - **Parked**: rounded corners for filled heads (`arrowjoin`), `design/ideas/2026-10-15_arrowcap_arrowjoin_plan.md`; heads on dense or jittery polylines (pen strokes, noisy data), `design/ideas/2026-12-13_universal_arrow_path_plan.md`.
 
+## Docs: Dragging Shapes
+- **Status**: 💬 **Discussion** (no plan yet; a section of the Events page, release plan C3)
+- Shapes and groups can be dragged without engine support: `isPressed`, `ref.<stage>.mouseX` / `mouseY`, a `<pxl-var>` per coordinate, `pxl-on-down` / `pxl-on-up` (keeps the grab offset). Open: shapes in transformed layers and groups, a release outside the stage, the cursor (`pointer` by default, `grab` is the convention).
+
 ## Grid Density and Labels
 - **Status**: 💬 **Discussion** (no plan yet; decide with the Grid docs page, release plan C3)
 - Only `step <= 0` is guarded. Measured (800 px stage): lines are one path (20,000 in 3 ms), labels one `fillText()` each (about 6 µs), growing with the square of the density: `step="1" major="5" labels` 67 ms per frame, zoomed out to 0.01 530 ms; an animated `zoom` near 0 can draw millions of lines.
