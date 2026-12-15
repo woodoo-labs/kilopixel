@@ -42,7 +42,6 @@
     .side-label .check { font-weight: 600; }
     .side-label .attrs { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
     pxl-stage { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; touch-action: none; }
-    .playground pxl-stage { cursor: grab; }
     .metrics { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 12px; margin-top: 4px; min-height: 18px; font-variant-numeric: tabular-nums; color: #475569; }
     .metrics b { color: #0f172a; }
     .metrics .better b { color: #15803d; }
@@ -624,12 +623,13 @@
         if (dragging >= 0) { stage.setPointerCapture(e.pointerId); stage.style.cursor = 'grabbing'; }
       });
       stage.addEventListener('pointermove', (e) => {
-        if (dragging < 0) return;
+        // the hand only where a press would grab a point
+        if (dragging < 0) { stage.style.cursor = nearest(toStage(e)) >= 0 ? 'grab' : ''; return; }
         const [x, y] = toStage(e);
         ex.state.points[dragging] = [Math.max(0, Math.min(1000, x)), Math.max(0, Math.min(500, y))];
         apply(ex);
       });
-      const stop = () => { dragging = -1; stage.style.cursor = ''; };
+      const stop = (e) => { dragging = -1; stage.style.cursor = nearest(toStage(e)) >= 0 ? 'grab' : ''; };
       stage.addEventListener('pointerup', stop);
       stage.addEventListener('pointercancel', stop);
       stage.addEventListener('dblclick', (e) => {
