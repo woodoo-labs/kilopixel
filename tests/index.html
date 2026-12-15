@@ -3080,7 +3080,7 @@
         </pxl-group>
         <pxl-line x1="500" y1="80" x2="700" y2="120" stroke="#000" strokewidth="12" linecap="square" arrowend="auto"></pxl-line>
         <pxl-polyline points="560,200; 600,330; 640,200" stroke="#000" strokewidth="24" miterlimit="10"></pxl-polyline>
-        <pxl-polyline points="700,200; 760,320; 820,180; 880,320" smooth="true" stroke="#000" strokewidth="8"></pxl-polyline>
+        <pxl-polyline points="700,200; 760,320; 820,180; 880,320" smooth="1" stroke="#000" strokewidth="8"></pxl-polyline>
         <pxl-polyline x="100" y="380" mode="relative" points="0,0; 60,40; 60,-40" stroke="#000" strokewidth="6" arrowstart="30" arrowstyle="line"></pxl-polyline>
         <pxl-group x="450" y="420" skewx="25" scalex="-1">
           <pxl-ellipse rx="80" ry="40" start="0" sweep="250" stroke="#000" strokewidth="8" arrowend="auto"></pxl-ellipse>
@@ -3089,7 +3089,7 @@
         <pxl-text x="700" y="450" size="36" text="Hit" stroke="#000" strokewidth="6" baseline="alphabetic"></pxl-text>
         <pxl-polyline points="830,20; 870,160; 910,20; 950,160" smooth="2" stroke="#000" strokewidth="6"></pxl-polyline>
         <pxl-polyline points="30,470; 230,480; 40,510; 240,540" smooth="-1" stroke="#000" strokewidth="6"></pxl-polyline>
-        <pxl-polyline points="870,380; 990,420; 960,540; 860,500" smooth="true" closed="true" fill="#000"></pxl-polyline>
+        <pxl-polyline points="870,380; 990,420; 960,540; 860,500" smooth="1" closed="true" fill="#000"></pxl-polyline>
         <pxl-group x="330" y="500" rotate="-20" skewx="20" scalex="-1">
           <pxl-polyline mode="relative" points="-80,0; 40,-50; 40,80; 40,-60" smooth="1.5" stroke="#000" strokewidth="8" arrowend="auto"></pxl-polyline>
         </pxl-group>`), (stage) => {
@@ -4342,6 +4342,206 @@
           if (drawn.join() !== '60,90' || evaluations !== 5) throw new Error(`drawn at ${drawn}, ${evaluations} evaluations in 5 frames`);
         }));
     }
+
+    // ===================================================================
+    // Polyline smoothstyle (design/done/2026-11-11_polyline_smoothstyle_plan.md §9)
+    // ===================================================================
+    section('Polyline smoothstyle');
+
+    // The path draw() traces: moveTo, lineTo, bezierCurveTo and closePath calls, recorded on a real context
+    function tracePath(shape) {
+      const ctx = document.createElement('canvas').getContext('2d'), calls = [];
+      for (const name of ['moveTo', 'lineTo', 'bezierCurveTo', 'closePath']) ctx[name] = (...args) => calls.push([name, ...args]);
+      shape.draw(ctx);
+      return calls;
+    }
+    const beziers = (shape) => tracePath(shape).filter((c) => c[0] === 'bezierCurveTo').map((c) => c.slice(1));
+
+    // The natural spline solved independently: a dense system per run (Gaussian elimination), runs split where a point
+    // is written twice; returns the handles [c1x, c1y, c2x, c2y] of segment i → i + 1 (no handles on a repeat)
+    function naturalHandles(P, closed, smooth = 1) {
+      const n = P.length, same = (i, j) => Math.abs(P[i][0] - P[j][0]) < 0.01 && Math.abs(P[i][1] - P[j][1]) < 0.01;
+      const tangents = (Q, periodic) => {
+        const m = Q.length, A = Q.map(() => new Array(m).fill(0)), R = [[], []];
+        Q.forEach((_, j) => {
+          const p = periodic ? (j + m - 1) % m : Math.max(j - 1, 0), q = periodic ? (j + 1) % m : Math.min(j + 1, m - 1);
+          A[j][p] += 1; A[j][q] += 1; A[j][j] += periodic || (j > 0 && j < m - 1) ? 4 : m === 1 ? -1 : 1;
+          for (let c = 0; c < 2; c++) R[c][j] = 3 * (Q[q][c] - Q[p][c]);
+        });
+        for (let c = 0; c < m; c++) for (let r = c + 1; r < m; r++) {
+          const f = A[r][c] / A[c][c];
+          for (let k = c; k < m; k++) A[r][k] -= f * A[c][k];
+          for (const v of R) v[r] -= f * v[c];
+        }
+        const X = R.map((v) => { const x = []; for (let r = m - 1; r >= 0; r--) { let t = v[r]; for (let k = r + 1; k < m; k++) t -= A[r][k] * x[k]; x[r] = t / A[r][r]; } return x; });
+        return Q.map((_, j) => [X[0][j], X[1][j]]);
+      };
+      const D = new Array(n).fill(null), k = smooth / 3;
+      let order = P.map((_, i) => i);
+      const repeat = order.findIndex((i) => (closed || i < n - 1) && same(i, (i + 1) % n));
+      if (repeat < 0 && closed) tangents(P, true).forEach((d, i) => { D[i] = d; });
+      else {
+        if (closed) order = order.map((i) => (i + repeat + 1) % n);
+        let run = [order[0]];
+        const flush = () => tangents(run.map((i) => P[i]), false).forEach((d, j) => { D[run[j]] = d; });
+        for (let j = 1; j < n; j++) {
+          if (same(order[j - 1], order[j])) { flush(); run = []; }
+          run.push(order[j]);
+        }
+        flush();
+      }
+      return Array.from({ length: closed ? n : n - 1 }, (_, i) => {
+        const j = (i + 1) % n, kk = same(i, j) ? 0 : k;
+        return [P[i][0] + D[i][0] * kk, P[i][1] + D[i][1] * kk, P[j][0] - D[j][0] * kk, P[j][1] - D[j][1] * kk];
+      });
+    }
+    const pointsOf = (P) => P.map(([x, y]) => x + ',' + y).join('; ');
+    const handlesOff = (drawn, expected) => Math.max(...drawn.map((b, i) => Math.max(...b.slice(0, 4).map((v, k) => Math.abs(v - expected[i][k])))));
+    // The jump of the second derivative where segment g ends and h starts (zero: the bend changes smoothly there)
+    const bendStep = (g, h) => Math.hypot(...[0, 1].map((c) => (g[6 + c] - 2 * g[4 + c] + g[2 + c]) - (h[4 + c] - 2 * h[2 + c] + h[c])));
+    const withStart = (shape, drawn) => {   // [x0, y0] in front of each segment: the four points of each Bézier
+      const P = shape._flatCache;
+      return drawn.map((b, i) => [P[i * 2], P[i * 2 + 1], ...b]);
+    };
+
+    test('smoothstyle: the default and an unknown value draw the centripetal curve, natural another; no smooth draws straight', () => {
+      srClear();
+      const pts = 'points="100,400; 180,200; 300,330; 520,120; 700,380; 880,260"';
+      srAdd('srLayerA', ['', 'smoothstyle="centripetal"', 'smoothstyle="bogus"', 'smoothstyle=""', 'smoothstyle="natural"'].map((a, i) =>
+        '<pxl-polyline id="ssStyle' + i + '" ' + pts + ' smooth="1" ' + a + ' stroke="#000"></pxl-polyline>').join('') +
+        '<pxl-polyline id="ssStraight" ' + pts + ' smoothstyle="natural" stroke="#000"></pxl-polyline>');
+      srRender(1);
+      const paths = [0, 1, 2, 3, 4].map((i) => JSON.stringify(tracePath(el('ssStyle' + i))));
+      const straight = tracePath(el('ssStraight')).map((c) => c[0]);
+      el('ssStyle2').removeAttribute('smoothstyle');
+      el('ssStyle4').setAttribute('smoothstyle', 'natural');
+      srRender(2);
+      const removed = JSON.stringify(tracePath(el('ssStyle2')));
+      srClear();
+      if (paths[1] !== paths[0] || paths[2] !== paths[0] || paths[3] !== paths[0] || removed !== paths[0]) throw new Error('centripetal, unknown, empty or removed draws another path than the default');
+      if (paths[4] === paths[0]) throw new Error('natural draws the default path');
+      if (straight.includes('bezierCurveTo')) throw new Error('natural without smooth draws curves');
+    });
+
+    test('smoothstyle="natural": the handles match an independent solve, open, closed and with smooth="0.6"', () => {
+      srClear();
+      const open = [[80, 420], [150, 180], [330, 260], [420, 90], [610, 330], [760, 140], [930, 400]];
+      const closed = [[300, 120], [620, 90], [800, 260], [640, 470], [360, 520], [180, 330]];
+      srAdd('srLayerA', '<pxl-polyline id="ssOpen" points="' + pointsOf(open) + '" smooth="1" smoothstyle="natural" stroke="#000"></pxl-polyline>' +
+        '<pxl-polyline id="ssClosed" points="' + pointsOf(closed) + '" closed="true" smooth="1" smoothstyle="natural" fill="#000"></pxl-polyline>' +
+        '<pxl-polyline id="ssScaled" points="' + pointsOf(open) + '" smooth="0.6" smoothstyle="natural" stroke="#000"></pxl-polyline>');
+      srRender(1);
+      const off = {
+        open: handlesOff(beziers(el('ssOpen')), naturalHandles(open, false)),
+        closed: handlesOff(beziers(el('ssClosed')), naturalHandles(closed, true)),
+        'smooth 0.6': handlesOff(beziers(el('ssScaled')), naturalHandles(open, false, 0.6))
+      };
+      srClear();
+      const wrong = Object.entries(off).filter(([, d]) => !(d < 1e-9));
+      if (wrong.length) throw new Error(wrong.map(([name, d]) => name + ' off by ' + d).join(', '));
+    });
+
+    test('smoothstyle="natural": sine samples and a closed figure eight bend without a step at any point (the default steps)', () => {
+      srClear();
+      const sine = Array.from({ length: 13 }, (_, k) => [80 + 70 * k, 300 + 150 * Math.sin(0.9 * k)]);
+      const eight = Array.from({ length: 16 }, (_, k) => [500 + 340 * Math.sin(2 * Math.PI * k / 8), 300 + 220 * Math.cos(2 * Math.PI * k / 16)]);
+      srAdd('srLayerA', ['natural', 'centripetal'].map((style) =>
+        '<pxl-polyline id="ssSine' + style + '" points="' + pointsOf(sine) + '" smooth="1" smoothstyle="' + style + '" stroke="#000"></pxl-polyline>' +
+        '<pxl-polyline id="ssEight' + style + '" points="' + pointsOf(eight) + '" closed="true" smooth="1" smoothstyle="' + style + '" stroke="#000"></pxl-polyline>').join(''));
+      srRender(1);
+      const largestStep = (id, closed) => {
+        const g = withStart(el(id), beziers(el(id)));
+        let worst = 0;
+        for (let i = 0; i < (closed ? g.length : g.length - 1); i++) worst = Math.max(worst, bendStep(g[i], g[(i + 1) % g.length]));
+        return worst;
+      };
+      const steps = {
+        sine: largestStep('ssSinenatural', false), eight: largestStep('ssEightnatural', true),
+        'default sine': largestStep('ssSinecentripetal', false), 'default eight': largestStep('ssEightcentripetal', true)
+      };
+      srClear();
+      if (!(steps.sine < 1e-9 && steps.eight < 1e-9)) throw new Error('natural steps by ' + steps.sine + ' (sine), ' + steps.eight + ' (eight, the join included)');
+      if (!(steps['default sine'] > 5 && steps['default eight'] > 5)) throw new Error('the default steps by only ' + steps['default sine'] + ', ' + steps['default eight']);
+    });
+
+    test('smoothstyle="natural": a point written twice is a corner with free ends on both sides, open and closed', () => {
+      srClear();
+      const open = [[80, 300], [230, 120], [380, 280], [500, 100], [500, 100], [620, 300], [770, 120], [920, 280]];
+      const closed = [[760, 300], [760, 300], [680, 420], [500, 460], [320, 420], [240, 300], [320, 180], [500, 140], [680, 180]];
+      srAdd('srLayerA', '<pxl-polyline id="ssRepeatOpen" points="' + pointsOf(open) + '" smooth="1" smoothstyle="natural" stroke="#000"></pxl-polyline>' +
+        '<pxl-polyline id="ssRepeatClosed" points="' + pointsOf(closed) + '" closed="true" smooth="1" smoothstyle="natural" stroke="#000"></pxl-polyline>');
+      srRender(1);
+      const check = (id, P, closed, at) => {
+        const shape = el(id), drawn = beziers(shape), g = withStart(shape, drawn), n = g.length;
+        const before = g[(at - 1 + n) % n], repeat = g[at], after = g[(at + 1) % n];
+        const problems = [];
+        if (handlesOff(drawn, naturalHandles(P, closed)) > 1e-9) problems.push('handles differ from the solve in runs');
+        if (repeat.slice(2, 6).some((v, k) => Math.abs(v - repeat[k % 2]) > 1e-9)) problems.push('the repeat has handles');
+        // Free ends: the bend is zero where each run ends and starts
+        const bendEnd = Math.hypot(before[6] - 2 * before[4] + before[2], before[7] - 2 * before[5] + before[3]);
+        const bendStart = Math.hypot(after[4] - 2 * after[2] + after[0], after[5] - 2 * after[3] + after[1]);
+        if (bendEnd > 1e-9 || bendStart > 1e-9) problems.push('bend at the corner ' + bendEnd + ', ' + bendStart);
+        const turn = Math.abs(Math.atan2(after[3] - after[1], after[2] - after[0]) - Math.atan2(before[7] - before[5], before[6] - before[4])) * 180 / Math.PI;
+        if (!(turn > 30)) problems.push('turns by only ' + turn.toFixed(1) + '°');
+        return problems.map((p) => id + ': ' + p);
+      };
+      const problems = [...check('ssRepeatOpen', open, false, 3), ...check('ssRepeatClosed', closed, true, 0)];
+      srClear();
+      if (problems.length) throw new Error(problems.join('; '));
+    });
+
+    // The sine ends where it doesn't bend, like natural's free end
+    test('smoothstyle="natural" with arrowheads: the shaft ends on the curve, and the head on sine samples points along the sine', () => {
+      srClear();
+      const sine = (s) => [100 + 800 * s, 300 + 160 * Math.sin(2.5 * Math.PI * s + 0.5 * Math.PI)];
+      const P = Array.from({ length: 13 }, (_, k) => sine(k / 12));
+      srAdd('srLayerA', '<pxl-polyline id="ssArrow" points="' + pointsOf(P) + '" smooth="1" smoothstyle="natural" stroke="#000" strokewidth="6" arrowend="auto"></pxl-polyline>');
+      srRender(1);
+      const shape = el('ssArrow'), drawn = beziers(shape), head = shape._arrowEnd;
+      const full = [...P[11], ...naturalHandles(P, false)[11], ...P[12]];
+      const end = drawn[drawn.length - 1].slice(4);
+      // The trimmed end lies on the untrimmed last segment
+      let nearest = Infinity;
+      for (let i = 0; i <= 4000; i++) {
+        const t = i / 4000, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+        nearest = Math.min(nearest, Math.hypot(w[0] * full[0] + w[1] * full[2] + w[2] * full[4] + w[3] * full[6] - end[0],
+          w[0] * full[1] + w[1] * full[3] + w[2] * full[5] + w[3] * full[7] - end[1]));
+      }
+      // The sine's own chord over the head's length, from its end point
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2, q = sine(m); if (Math.hypot(q[0] - 900, q[1] - sine(1)[1]) > head.len) lo = m; else hi = m; }
+      const q = sine(lo), chord = Math.atan2(sine(1)[1] - q[1], 900 - q[0]);
+      const d = Math.atan2(head.dirY, head.dirX) - chord, off = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI;
+      srClear();
+      if (!(nearest < 0.01)) throw new Error('the shaft ends ' + nearest + ' from the curve');
+      if (!(off < 0.2)) throw new Error('the head is ' + off.toFixed(2) + '° off the sine (the default: 0.9°)');
+    });
+
+    test('smoothstyle="natural": the hit box holds every handle; new points keep the buffers, a new count resizes them', () => {
+      srClear();
+      const bubble = '230,80; 770,80; 850,140; 850,290; 770,350; 440,350; 330,450; 360,350; 230,350; 150,290; 150,140';
+      srAdd('srLayerA', '<pxl-polyline id="ssBox" points="' + bubble + '" closed="true" smooth="1" smoothstyle="natural" fill="#000"></pxl-polyline>');
+      srRender(1);
+      const shape = el('ssBox'), problems = [];
+      const handles = beziers(shape).flatMap((b) => [[b[0], b[1]], [b[2], b[3]]]);
+      const box = shape.getHitBox();
+      const xs = handles.map((h) => h[0]), ys = handles.map((h) => h[1]);
+      if ([box.left - Math.min(...xs), Math.max(...xs) - box.right, box.top - Math.min(...ys), Math.max(...ys) - box.bottom].some((d) => d > 1e-9)) {
+        problems.push('a handle is outside the hit box');
+      }
+      if (!(Math.min(...xs) < 150)) problems.push('the handles stay inside the points: no natural bulge to test');
+      const buffer = shape._tangents;
+      shape.setAttribute('points', bubble.replace('330,450', '330,470'));
+      srRender(2);
+      if (shape._tangents !== buffer) problems.push('new values with the same count made a new buffer');
+      shape.setAttribute('points', bubble + '; 180,110');
+      srRender(3);
+      if (shape._tangents.length !== shape._pointCount) problems.push('a new count left the buffer at ' + shape._tangents.length);
+      const P = (bubble + '; 180,110').split('; ').map((p) => p.split(',').map(Number));
+      if (handlesOff(beziers(shape), naturalHandles(P, true)) > 1e-9) problems.push('the curve with the new count is wrong');
+      srClear();
+      if (problems.length) throw new Error(problems.join('; '));
+    });
 
     runTests();
   </script>

@@ -694,7 +694,7 @@
     &lt;/pxl-line&gt;
 
     &lt;!-- Bottom: Polyline, dashed wave --&gt;
-    &lt;pxl-polyline stroke="#3b82f6" strokewidth="10" smooth="true"
+    &lt;pxl-polyline stroke="#3b82f6" strokewidth="10" smooth="1"
       points="150,380; 300,320; 450,440; 600,320; 750,380"
       linedash="[30, 20]"
       arrowstart="<mark id="sec5ex2PolylineArrowstartCode">50</mark>" arrowend="50" arrowstyle="<mark id="sec5ex2PolylineArrowstyleCode">filled</mark>"&gt;
@@ -767,10 +767,10 @@
                 arrowstart="50" arrowend="50" arrowstyle="filled"></pxl-line>
 
               <!-- Bottom: Polyline (Blue Scheme): grey reference without heads (offset by 60), then the arrow -->
-              <pxl-polyline points="150,380; 300,320; 450,440; 600,320; 750,380" dy="60" smooth="true" stroke="#cbd5e1"
+              <pxl-polyline points="150,380; 300,320; 450,440; 600,320; 750,380" dy="60" smooth="1" stroke="#cbd5e1"
                 strokewidth="10" linedash="[30, 20]"></pxl-polyline>
               <pxl-text x="790" y="440" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
-              <pxl-polyline id="sec5ex2Polyline" points="150,380; 300,320; 450,440; 600,320; 750,380" smooth="true" stroke="#3b82f6"
+              <pxl-polyline id="sec5ex2Polyline" points="150,380; 300,320; 450,440; 600,320; 750,380" smooth="1" stroke="#3b82f6"
                 strokewidth="10" linedash="[30, 20]" arrowstart="50" arrowend="50" arrowstyle="filled"></pxl-polyline>
             </pxl-layer>
           </pxl-stage>
@@ -865,7 +865,7 @@
     &lt;pxl-polyline stroke="#f97316" arrowend="60"
       points="150,400; 350,200; 550,400; 800,300; 800,<mark id="sec5ex4PolylineLastYCode">303</mark>"
       strokewidth="<mark id="sec5ex4PolylineStrokewidthCode">10</mark>"
-      smooth="<mark id="sec5ex4PolylineSmoothCode">false</mark>"&gt;
+      smooth="<mark id="sec5ex4PolylineSmoothCode">0</mark>"&gt;
     &lt;/pxl-polyline&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -898,8 +898,8 @@
                 <div class="control-group">
                   <label>Smooth</label>
                   <div class="toggle-group">
-                    <button class="toggle-btn active" onclick="document.getElementById('sec5ex4Polyline').setAttribute('smooth', 'false'); pxlDocs.updateToggle(this, null, 'sec5ex4PolylineSmoothCode', 'false');">false</button>
-                    <button class="toggle-btn" onclick="document.getElementById('sec5ex4Polyline').setAttribute('smooth', 'true'); pxlDocs.updateToggle(this, null, 'sec5ex4PolylineSmoothCode', 'true');">true</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5ex4Polyline').setAttribute('smooth', '0'); pxlDocs.updateToggle(this, null, 'sec5ex4PolylineSmoothCode', '0');">0</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5ex4Polyline').setAttribute('smooth', '1'); pxlDocs.updateToggle(this, null, 'sec5ex4PolylineSmoothCode', '1');">1</button>
                   </div>
                 </div>
               </div>
@@ -919,7 +919,7 @@
 
               <!-- Polyline (Orange Scheme) -->
               <pxl-polyline id="sec5ex4Polyline" points="150,400; 350,200; 550,400; 800,300; 800,ref.sec5ex4Var1.value" stroke="#f97316"
-                strokewidth="10" arrowend="60" smooth="false"></pxl-polyline>
+                strokewidth="10" arrowend="60" smooth="0"></pxl-polyline>
 
               <!-- The last two points: the one before, the last one (moved by the slider), and what happens to the segment between -->
               <pxl-circle x="800" y="300" r="4" fill="#fb923c"></pxl-circle>

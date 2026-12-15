@@ -58,7 +58,7 @@
       <!-- 1. LEFT SIDE: 5 Concentric Pulsing Closed Smooth Blobs -->
       <pxl-group x="250" y="281">
         <!-- Outer Blob -->
-        <pxl-polyline closed="true" smooth="true" 
+        <pxl-polyline closed="true" smooth="1" 
           stroke="linear([-1,-1,1,1], ['#00f2ff', '#ff0055'])" strokewidth="6" fill="rgba(0,0,0,0.5)"
           points="
             -150 - wave(2.1)*30, 0; 
@@ -94,7 +94,7 @@
           "></pxl-polyline>
 
         <!-- Inner Blob 3 (Jagged/Sharp!) -->
-        <pxl-polyline closed="true" smooth="false" 
+        <pxl-polyline closed="true"
           stroke="#ff0055" strokewidth="2" linejoin="miter" miterlimit="2"
           points="
             -40 - wave(1.1)*10, 0; 
@@ -113,7 +113,7 @@
       <!-- 2. RIGHT SIDE: 5 Unclosed "Squiggly" Paths with Linecaps -->
       <pxl-group x="750" y="281">
         <!-- Thick rounded squiggle -->
-        <pxl-polyline closed="false" smooth="true" 
+        <pxl-polyline closed="false" smooth="1" 
           stroke="linear([-1,0,1,0], ['#ff0055', '#a200ff', '#00f2ff'])" strokewidth="15" linecap="round"
           points="
             -150, -100 + wave(1)*50;
@@ -153,7 +153,7 @@
           "></pxl-polyline>
 
         <!-- Center intersecting zig-zag (Not smooth) -->
-        <pxl-polyline closed="false" smooth="false" 
+        <pxl-polyline closed="false"
           stroke="rgba(162, 0, 255, 0.8)" strokewidth="4" linejoin="bevel"
           points="
             -150, 0;

@@ -406,8 +406,8 @@
         <pxl-ellipse x="720" y="120" rx="200" ry="100" sweep="270" ${DASHED} arrowstart="auto"></pxl-ellipse>
         <pxl-circle x="120" y="355" r="100" sweep="270" ${DASHED}></pxl-circle>
         <pxl-circle x="370" y="355" r="100" sweep="270" ${DASHED} arrowstart="auto"></pxl-circle>
-        <pxl-polyline points="500,260; 620,330; 740,260; 860,330; 980,260" smooth="true" ${DASHED}></pxl-polyline>
-        <pxl-polyline points="500,410; 620,480; 740,410; 860,480; 980,410" smooth="true" ${DASHED} arrowstart="auto"></pxl-polyline>`,
+        <pxl-polyline points="500,260; 620,330; 740,260; 860,330; 980,260" smooth="1" ${DASHED}></pxl-polyline>
+        <pxl-polyline points="500,410; 620,480; 740,410; 860,480; 980,410" smooth="1" ${DASHED} arrowstart="auto"></pxl-polyline>`,
       (layer) => {
         checkMismatch({
           ellipse: mismatch(layer, [10, 10, 430, 230], 500, 0, [420, 120, 40]),
@@ -424,8 +424,8 @@
     test('arrowheads: a polyline skips end segments shorter than half the stroke at a head (straight, smooth, start)', () =>
       draw(`<pxl-polyline points="100,60; 800,60; 800,60.025" ${ARROW} arrowend="40"></pxl-polyline>
         <pxl-polyline points="100,140; 800,140" ${ARROW} arrowend="40"></pxl-polyline>
-        <pxl-polyline points="100,260; 300,210; 500,260; 800,260; 800,264" smooth="true" ${ARROW} arrowend="40"></pxl-polyline>
-        <pxl-polyline points="100,360; 300,310; 500,360; 800,360" smooth="true" ${ARROW} arrowend="40"></pxl-polyline>
+        <pxl-polyline points="100,260; 300,210; 500,260; 800,260; 800,264" smooth="1" ${ARROW} arrowend="40"></pxl-polyline>
+        <pxl-polyline points="100,360; 300,310; 500,360; 800,360" smooth="1" ${ARROW} arrowend="40"></pxl-polyline>
         <pxl-polyline points="100,463; 100,460; 800,460" ${ARROW} arrowstart="40"></pxl-polyline>
         <pxl-polyline points="100,540; 800,540" ${ARROW} arrowstart="40"></pxl-polyline>`, (layer) => {
         checkMismatch({
@@ -466,7 +466,7 @@
         expectInk(layer, [[450, 150, true], [490, 450, true], [150, 450, false], [550, 300, false]])));
 
     test('polyline: smooth passes through its points', () =>
-      draw(`<pxl-polyline points="100,300; 500,100; 900,300" smooth="true" stroke="#000" strokewidth="10"></pxl-polyline>`, (layer) =>
+      draw(`<pxl-polyline points="100,300; 500,100; 900,300" smooth="1" stroke="#000" strokewidth="10"></pxl-polyline>`, (layer) =>
         expectInk(layer, [[500, 101, true], [104, 300, true], [500, 300, false]])));
 
     test('polyline: a coordinate that is not a number draws nothing and throws nothing', () =>

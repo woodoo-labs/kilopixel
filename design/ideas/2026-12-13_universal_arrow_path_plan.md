@@ -249,7 +249,7 @@ Today's per-shape code stays. Found after D1–D3 were agreed:
 - **How often** (2026-12-14): the head's angle against the direction the points really have at their end, over 500
   random variants each (`head_stats.js`; `polyline_failures.html` shows them at normal size and 3 ×). Measured with
   the straight polyline's rule; a smooth polyline also aims inside its last segment only, so the spline doesn't change
-  it (`design/ideas/2026-11-11_polyline_smoothstyle_plan.md` §6).
+  it (`design/done/2026-11-11_polyline_smoothstyle_plan.md` §6).
 
   | Points | Stroke | Median | Over 30° |
   |---|---|---|---|

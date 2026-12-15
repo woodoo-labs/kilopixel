@@ -358,6 +358,7 @@ declare global {
   interface PxlPolylineAttributes extends PxlShapeAttributes {
     closed?: PxlBoolean | null;
     smooth?: PxlBoolean | null;
+    smoothstyle?: 'centripetal' | 'natural' | PxlExpression | null;
     mode?: 'absolute' | 'relative' | PxlExpression | null;
     arrowstart?: number | 'auto' | PxlExpression | null;
     arrowend?: number | 'auto' | PxlExpression | null;
@@ -370,6 +371,8 @@ declare global {
     set closed(value: PxlBoolean | null | undefined);
     get smooth(): boolean;
     set smooth(value: PxlBoolean | null | undefined);
+    get smoothstyle(): 'centripetal' | 'natural';
+    set smoothstyle(value: 'centripetal' | 'natural' | PxlExpression | null | undefined);
     get mode(): 'absolute' | 'relative';
     set mode(value: 'absolute' | 'relative' | PxlExpression | null | undefined);
     get arrowstart(): number | 'auto';

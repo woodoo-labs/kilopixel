@@ -65,7 +65,7 @@ gallery.add((() => {
   <pxl-layer style="pointer-events: none">${times(BALLS, ball)}
   </pxl-layer>
   <pxl-layer style="pointer-events: none">
-    <pxl-polyline points="${expected.map((count, k) => `${binX(k)},${short(FLOOR - heightOf(count), 1)}`).join('; ')}" smooth="true" stroke="#fff" strokewidth="3" linecap="round"></pxl-polyline>${times(ROWS + 1, (k) => `
+    <pxl-polyline points="${expected.map((count, k) => `${binX(k)},${short(FLOOR - heightOf(count), 1)}`).join('; ')}" smooth="1" stroke="#fff" strokewidth="3" linecap="round"></pxl-polyline>${times(ROWS + 1, (k) => `
     <pxl-text x="${binX(k)}" y="${FLOOR + 26}" text="\${ref.bins.value ? ref.bins.value.reduce((n, bin, i) => n + (bin == ${k} && i < ref.landed.value), 0) : 0}" size="20" weight="600" font="Archivo, sans-serif" fill="#ffeebf"></pxl-text>`)}
     <pxl-text x="60" y="76" text="\${ref.landed.value}" align="left" size="78" weight="800" font="Archivo, sans-serif" fill="#ffeebf"></pxl-text>
     <pxl-text x="62" y="132" text="of ${BALLS} balls landed" align="left" size="21" font="Archivo, sans-serif" fill="#9fd0c9"></pxl-text>

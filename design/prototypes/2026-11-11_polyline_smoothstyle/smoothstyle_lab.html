@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>smoothstyle lab: centripetal vs natural</title>
+  <script src="/dist/pxl.js"></script>
+  <style>
+    :root { --c: #2563eb; --n: #c026d3; --line: #e2e8f0; --muted: #64748b; }
+    * { box-sizing: border-box; }
+    body { font: 13px/1.45 system-ui, sans-serif; margin: 0; color: #334155; background: #f1f5f9; }
+    header, main, .bar-inner { max-width: 1440px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+    header { padding-top: 20px; padding-bottom: 10px; }
+    h1 { font-size: 24px; margin: 0 0 4px; color: #0f172a; letter-spacing: -0.01em; }
+    h1 .c { color: var(--c); } h1 .n { color: var(--n); }
+    header p { margin: 2px 0; max-width: 1000px; }
+    code { background: #e2e8f0; padding: 0 4px; border-radius: 3px; font-size: 12px; }
+    .bar { position: sticky; top: 0; z-index: 5; background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05); }
+    .bar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding-top: 8px; padding-bottom: 8px; }
+    .bar label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+    .bar output { font-weight: 700; min-width: 32px; font-variant-numeric: tabular-nums; }
+    .bar .score { margin-left: auto; font-size: 12px; color: var(--muted); }
+    .bar .score b.c { color: var(--c); } .bar .score b.n { color: var(--n); }
+    nav { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; margin-top: 8px; }
+    nav a { color: #475569; text-decoration: none; border-bottom: 1px dotted #94a3b8; }
+    h2 { font-size: 18px; margin: 30px 0 2px; color: #0f172a; }
+    .section-note { margin: 0 0 6px; color: var(--muted); max-width: 1000px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 10px; margin: 12px 0; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); scroll-margin-top: 60px; }
+    .card h3 { font-size: 15px; margin: 0; color: #0f172a; }
+    .card h3 .tag { font-size: 11px; font-weight: 600; border-radius: 10px; padding: 1px 8px; margin-left: 8px; vertical-align: 2px; }
+    .tag.c { background: #dbeafe; color: var(--c); } .tag.n { background: #fae8ff; color: var(--n); } .tag.r { background: #f1f5f9; color: #475569; }
+    .card .note { margin: 2px 0 8px; color: #475569; max-width: 1100px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 8px; padding: 6px 10px; background: #f8fafc; border-radius: 8px; }
+    .controls label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #475569; }
+    .controls input[type=range] { width: 130px; accent-color: #0f172a; }
+    .controls label.smooth { font-weight: 700; color: #0f172a; padding-right: 14px; border-right: 1px solid var(--line); }
+    .controls output { min-width: 36px; font-variant-numeric: tabular-nums; color: #0f172a; font-weight: 700; }
+    .controls select, .controls button { font: inherit; font-size: 12px; }
+    .extra { margin: -2px 0 8px; font-size: 12px; color: #475569; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .side-label { font-size: 12px; font-weight: 700; margin-bottom: 3px; display: flex; justify-content: space-between; gap: 8px; }
+    .side-label.c { color: var(--c); } .side-label.n { color: var(--n); }
+    .side-label .check { font-weight: 600; }
+    .side-label .attrs { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    pxl-stage { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; touch-action: none; }
+    .playground pxl-stage { cursor: grab; }
+    .metrics { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 12px; margin-top: 4px; min-height: 18px; font-variant-numeric: tabular-nums; color: #475569; }
+    .metrics b { color: #0f172a; }
+    .metrics .better b { color: #15803d; }
+    .metrics .better::after { content: ' ◀ better'; color: #15803d; font-weight: 700; font-size: 11px; }
+    .ok { color: #15803d; } .bad { color: #b91c1c; } .muted { color: #94a3b8; }
+    details.progress { margin: 10px 0 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; }
+    details.progress summary { cursor: pointer; font-weight: 600; }
+    table { border-collapse: collapse; margin: 6px 0; }
+    td, th { text-align: left; padding: 2px 14px 2px 0; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    th { font-size: 12px; color: var(--muted); }
+    td.state { white-space: nowrap; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <!-- Test lab for smoothstyle (design/done/2026-11-11_polyline_smoothstyle_plan.md): every example is drawn by the engine
+       in /dist/pxl.js with both styles and checked against curves this page computes on its own (a dense solver, not
+       the engine's algorithm). Reads engine internals (_flatCache, loadSegment(), _segment, _arrowEnd) to measure the
+       curves. Reload after each `node build.js`. -->
+  <header>
+    <h1><span class="c">centripetal</span> vs <span class="n">natural</span>: the smoothstyle lab</h1>
+    <p>Every example is drawn by the engine twice: left <code>smoothstyle="centripetal"</code> (the default), right
+      <code>smoothstyle="natural"</code>, with the attributes written above each stage. Every example has its own
+      <code>smooth</code> slider (the one in the bar sets all of them). Move the sliders; the numbers under each stage are
+      measured on the engine's own curve, and the better side is marked. <b>Thin dark</b>: the true curve where there is one.
+      <b style="color: var(--n)">Dashed magenta</b>: natural as this page solves it, which must lie on the engine's curve.</p>
+    <nav id="nav"></nav>
+    <details class="progress"><summary id="progressSummary">Implementation progress</summary>
+      <table id="progress"></table>
+    </details>
+  </header>
+
+  <div class="bar"><div class="bar-inner">
+    <label>smooth, all examples <input type="range" id="gSmooth" min="0" max="2" step="0.05" value="1"> <output id="gSmoothOut">1</output></label>
+    <label><input type="checkbox" id="gPoints" checked> points</label>
+    <label><input type="checkbox" id="gHandles"> handles</label>
+    <label><input type="checkbox" id="gTruth" checked> true curve</label>
+    <label><input type="checkbox" id="gRef" checked> solver check (dashed)</label>
+    <label><input type="checkbox" id="gAnimate" checked> animate</label>
+    <span class="score" id="score"></span>
+  </div></div>
+
+  <main id="main"></main>
+
+  <script>
+    const TAU = Math.PI * 2;
+    const BASE_SIZE = 87809;   // pxl.min.js before the change (commit b7365f0)
+    const PLAN = '2026-11-11_polyline_smoothstyle_plan.md';
+    const G = { points: true, handles: false, truth: true, ref: true, animate: true };
+    let clock = 0;
+
+    const rng = (seed) => () => {   // mulberry32
+      seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+    const curve = (f, steps) => { const out = []; for (let k = 0; k <= steps; k++) out.push(...f(k / steps)); return out; };
+    const range = (n, f) => Array.from({ length: n }, (_, k) => f(k));
+    const rad = (deg) => deg * Math.PI / 180;
+
+    // ===== Reference curves (independent of the engine) =====
+
+    function centripetalSegments(pts, n, closed, k3) {
+      const segs = [], count = closed ? n : n - 1;
+      for (let i = 0; i < count; i++) {
+        const a = i, b = closed ? (i + 1) % n : i + 1;
+        const p = closed ? (a - 1 + n) % n : a - 1, q = closed ? (b + 1) % n : b + 1;
+        const ax = pts[a * 2], ay = pts[a * 2 + 1], bx = pts[b * 2], by = pts[b * 2 + 1];
+        const abx = bx - ax, aby = by - ay, dAB = Math.hypot(abx, aby), rAB = Math.sqrt(dAB);
+        let pax = 0, pay = 0, dPA = 0, bqx = 0, bqy = 0, dBQ = 0;
+        if (p >= 0) { pax = ax - pts[p * 2]; pay = ay - pts[p * 2 + 1]; dPA = Math.hypot(pax, pay); }
+        if (q <= n - 1) { bqx = pts[q * 2] - bx; bqy = pts[q * 2 + 1] - by; dBQ = Math.hypot(bqx, bqy); }
+        const rPA = Math.sqrt(dPA), rBQ = Math.sqrt(dBQ);
+        const fa = rPA > 1e-6 ? k3 / (rPA * (rPA + rAB)) : 0, fb = rBQ > 1e-6 ? k3 / (rBQ * (rAB + rBQ)) : 0;
+        segs.push([ax, ay, ax + (dPA * abx + dAB * pax) * fa, ay + (dPA * aby + dAB * pay) * fa,
+          bx - (dAB * bqx + dBQ * abx) * fb, by - (dAB * bqy + dBQ * aby) * fb, bx, by]);
+      }
+      return segs;
+    }
+
+    function solveDense(A, R) {
+      const m = A.length;
+      A = A.map((r) => r.slice()); R = R.map((r) => r.slice());
+      for (let c = 0; c < m; c++) {
+        let piv = c;
+        for (let r = c + 1; r < m; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+        [A[c], A[piv]] = [A[piv], A[c]];
+        for (const v of R) [v[c], v[piv]] = [v[piv], v[c]];
+        for (let r = c + 1; r < m; r++) {
+          const f = A[r][c] / A[c][c];
+          if (!f) continue;
+          for (let k = c; k < m; k++) A[r][k] -= f * A[c][k];
+          for (const v of R) v[r] -= f * v[c];
+        }
+      }
+      return R.map((v) => {
+        const x = new Array(m);
+        for (let r = m - 1; r >= 0; r--) { let s = v[r]; for (let k = r + 1; k < m; k++) s -= A[r][k] * x[k]; x[r] = s / A[r][r]; }
+        return x;
+      });
+    }
+
+    function naturalTangents(P, periodic) {
+      const m = P.length, A = Array.from({ length: m }, () => new Array(m).fill(0)), rx = [], ry = [];
+      if (m === 1) return [[0, 0]];
+      for (let j = 0; j < m; j++) {
+        let p, q;
+        if (periodic) { p = (j - 1 + m) % m; q = (j + 1) % m; A[j][p] += 1; A[j][j] += 4; A[j][q] += 1; }
+        else if (j === 0) { p = 0; q = 1; A[0][0] = 2; A[0][1] = 1; }
+        else if (j === m - 1) { p = j - 1; q = j; A[j][j - 1] = 1; A[j][j] = 2; }
+        else { p = j - 1; q = j + 1; A[j][j - 1] = 1; A[j][j] = 4; A[j][j + 1] = 1; }
+        rx[j] = 3 * (P[q][0] - P[p][0]); ry[j] = 3 * (P[q][1] - P[p][1]);
+      }
+      const [dx, dy] = solveDense(A, [rx, ry]);
+      return P.map((_, j) => [dx[j], dy[j]]);
+    }
+
+    // natural with D2: a point written twice is a corner; the solve splits into runs with free ends there
+    function naturalSegments(pts, n, closed, k3) {
+      const P = (i) => [pts[i * 2], pts[i * 2 + 1]];
+      const same = (i, j) => Math.abs(pts[i * 2] - pts[j * 2]) < 0.01 && Math.abs(pts[i * 2 + 1] - pts[j * 2 + 1]) < 0.01;
+      const segs = new Array(closed ? n : n - 1);
+      const put = (i, j, Di, Dj) => {
+        const [ax, ay] = P(i), [bx, by] = P(j);
+        segs[i] = [ax, ay, ax + Di[0] * k3, ay + Di[1] * k3, bx - Dj[0] * k3, by - Dj[1] * k3, bx, by];
+      };
+      let order;
+      if (closed) {
+        let b = -1;
+        for (let i = 0; i < n; i++) if (same(i, (i + 1) % n)) { b = i; break; }
+        if (b < 0) {
+          const D = naturalTangents(range(n, P), true);
+          for (let i = 0; i < n; i++) put(i, (i + 1) % n, D[i], D[(i + 1) % n]);
+          return segs;
+        }
+        order = range(n, (j) => (b + 1 + j) % n);
+        put(b, order[0], [0, 0], [0, 0]);
+      } else {
+        order = range(n, (j) => j);
+      }
+      let run = [order[0]];
+      const flush = () => {
+        if (run.length < 2) return;
+        const D = naturalTangents(run.map(P), false);
+        for (let j = 0; j + 1 < run.length; j++) put(run[j], run[j + 1], D[j], D[j + 1]);
+      };
+      for (let j = 1; j < order.length; j++) {
+        if (same(order[j - 1], order[j])) { flush(); put(order[j - 1], order[j], [0, 0], [0, 0]); run = [order[j]]; }
+        else run.push(order[j]);
+      }
+      flush();
+      return segs;
+    }
+
+    // ===== Reading and measuring the engine's curve =====
+
+    function engineState(el) {
+      const n = el._pointCount / 2, pts = el._flatCache;
+      if (!(n >= 2) || !pts || !pts.some((v) => v !== 0)) return null;
+      const smooth = el.values.smooth;
+      return { pts, n, closed: el.values.closed === true, smooth: smooth !== false && smooth !== null,
+               k3: (typeof smooth === 'number' ? smooth : 1) / 3 };
+    }
+    function engineSegments(el, s) {
+      const segs = [], count = s.closed ? s.n : s.n - 1;
+      for (let i = 0; i < count; i++) { el.loadSegment(i, 0, s.n - 1, s.closed, s.k3); segs.push(Array.from(el._segment)); }
+      return segs;
+    }
+
+    // The path draw() traces, on a real context whose path calls are recorded
+    const recCtx = document.createElement('canvas').getContext('2d'), recCalls = [];
+    for (const name of ['moveTo', 'lineTo', 'bezierCurveTo', 'closePath']) recCtx[name] = (...args) => recCalls.push([name, ...args]);
+    function recordPath(el) { recCalls.length = 0; el.draw(recCtx); return recCalls.slice(); }
+
+    const maxDiff = (A, B) => {
+      if (!A || !B || A.length !== B.length) return Infinity;
+      let d = 0;
+      for (let i = 0; i < A.length; i++) for (let j = 0; j < 8; j++) d = Math.max(d, Math.abs(A[i][j] - B[i][j]));
+      return d;
+    };
+    const bezier = (g, t) => {
+      const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
+      return [a * g[0] + b * g[2] + c * g[4] + e * g[6], a * g[1] + b * g[3] + c * g[5] + e * g[7]];
+    };
+    const sampleSegments = (segs, steps = 14) => {
+      const out = [segs[0][0], segs[0][1]];
+      for (const g of segs) for (let s = 1; s <= steps; s++) out.push(...bezier(g, s / steps));
+      return out;
+    };
+    function distanceToTruth(segs, T) {
+      let worst = 0;
+      for (const g of segs) for (let s = 0; s <= 20; s++) {
+        const [x, y] = bezier(g, s / 20);
+        let best = Infinity;
+        for (let k = 0; k + 3 < T.length; k += 2) {
+          const ax = T[k], ay = T[k + 1], dx = T[k + 2] - ax, dy = T[k + 3] - ay, l2 = dx * dx + dy * dy;
+          const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+          const ex = ax + dx * t - x, ey = ay + dy * t - y, d2 = ex * ex + ey * ey;
+          if (d2 < best) best = d2;
+        }
+        worst = Math.max(worst, Math.sqrt(best));
+      }
+      return worst;
+    }
+    // Largest jump of the curvature at a point, in % of the largest curvature at any segment end
+    function bendSteps(segs, closed) {
+      const kEnd = (g, end) => {
+        const v = end ? [3 * (g[6] - g[4]), 3 * (g[7] - g[5])] : [3 * (g[2] - g[0]), 3 * (g[3] - g[1])];
+        const a = end ? [6 * (g[2] - 2 * g[4] + g[6]), 6 * (g[3] - 2 * g[5] + g[7])] : [6 * (g[0] - 2 * g[2] + g[4]), 6 * (g[1] - 2 * g[3] + g[5])];
+        const sp = Math.hypot(v[0], v[1]);
+        return sp < 1e-6 ? null : (v[0] * a[1] - v[1] * a[0]) / (sp * sp * sp);
+      };
+      let top = 0, step = 0;
+      for (const g of segs) for (const e of [false, true]) { const k = kEnd(g, e); if (k !== null) top = Math.max(top, Math.abs(k)); }
+      const joins = closed ? segs.length : segs.length - 1;
+      for (let i = 0; i < joins; i++) {
+        const a = kEnd(segs[i], true), b = kEnd(segs[(i + 1) % segs.length], false);
+        if (a !== null && b !== null) step = Math.max(step, Math.abs(a - b));
+      }
+      return top ? 100 * step / top : 0;
+    }
+    // How far the curve leaves the heights of each segment's two points (dips below flat stretches, swings past peaks)
+    function pastNeighbours(segs) {
+      let worst = 0;
+      for (const g of segs) {
+        const lo = Math.min(g[1], g[7]), hi = Math.max(g[1], g[7]);
+        for (let s = 1; s < 24; s++) { const y = bezier(g, s / 24)[1]; worst = Math.max(worst, lo - y, y - hi); }
+      }
+      return worst;
+    }
+    // How far the curve leaves the box of all its points
+    function pastBox(segs, pts, n) {
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, worst = 0;
+      for (let i = 0; i < n; i++) { x0 = Math.min(x0, pts[i * 2]); x1 = Math.max(x1, pts[i * 2]); y0 = Math.min(y0, pts[i * 2 + 1]); y1 = Math.max(y1, pts[i * 2 + 1]); }
+      for (const g of segs) for (let s = 1; s < 24; s++) {
+        const [x, y] = bezier(g, s / 24);
+        worst = Math.max(worst, x0 - x, x - x1, y0 - y, y - y1);
+      }
+      return worst;
+    }
+    // The angle between the head and the shaft where the shaft ends under it
+    function headKink(el) {
+      const path = recordPath(el).filter((c) => c[0] === 'bezierCurveTo');
+      const head = el._arrowEnd;
+      if (!path.length || !(head.len > 0)) return null;
+      const [, c1x, c1y, c2x, c2y, ex, ey] = path[path.length - 1];
+      let tx = ex - c2x, ty = ey - c2y;
+      if (Math.hypot(tx, ty) < 1e-6) { tx = ex - c1x; ty = ey - c1y; }
+      const d = Math.atan2(head.dirY, head.dirX) - Math.atan2(ty, tx);
+      return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI;
+    }
+    // How sharply the curve turns where a point is written twice: incoming direction against outgoing
+    function cornerTurn(segs, i, n, closed) {
+      const before = segs[(i - 1 + n) % n], after = segs[(i + 1) % (closed ? n : n - 1)];
+      if (!before || !after) return null;
+      const dir = (g, end) => {   // tangent at a segment end; a zero handle points along the next control point
+        const order = end ? [[6, 4], [6, 2], [6, 0]] : [[2, 0], [4, 0], [6, 0]];
+        for (const [a, b] of order) if (Math.hypot(g[a] - g[b], g[a + 1] - g[b + 1]) > 1e-6) return Math.atan2(g[a + 1] - g[b + 1], g[a] - g[b]);
+        return 0;
+      };
+      const d = dir(after, false) - dir(before, true);
+      return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI;
+    }
+    // How far the curve leaves the straight path through its points
+    function offPolygon(segs, pts, n, closed) {
+      const T = [];
+      for (let i = 0; i < n; i++) T.push(pts[i * 2], pts[i * 2 + 1]);
+      if (closed) T.push(pts[0], pts[1]);
+      return distanceToTruth(segs, T);
+    }
+
+    const METRICS = {
+      truth: { label: 'off the true curve', fmt: (v) => v.toFixed(1) },
+      steps: { label: 'bend steps', fmt: (v) => v.toFixed(0) + ' %' },
+      neighbours: { label: 'past its neighbours', fmt: (v) => v.toFixed(1) },
+      box: { label: 'outside the points\' box', fmt: (v) => v.toFixed(1) },
+      polygon: { label: 'off the straight path', fmt: (v) => v.toFixed(1) },
+      kink: { label: 'head kink', fmt: (v) => v.toFixed(1) + '°' },
+      corner: { label: 'corner turn', fmt: (v) => v.toFixed(0) + '°', neutral: true }
+    };
+
+    // ===== The examples =====
+    // Every example gets a smooth slider first (SMOOTH), unless its params have their own.
+    // params: [key, label, min, max, step, value] for a slider, [key, label, [options]] for a select, [key, label, bool]
+    // for a checkbox. build(p, t, side, ex) returns { shapes: [{ points, closed, truth, attrs, arrowend, smooth, style,
+    // expect, pair, hover }], guides: [[x1, y1, x2, y2]] } in stage units (1000 wide).
+
+    const SECTIONS = [
+      ['equal', 'Points computed at equal steps', 'Formulas, waves, values at a fixed rate: natural should lie closer to the true curve and bend without steps.'],
+      ['uneven', 'Uneven or unknown steps', 'Measured data and points whose spacing varies: the default should stay closer and calmer.'],
+      ['hand', 'Points placed by hand', 'Paths, connectors, outlines: the default should stay closer to the straight path. Drag the points in the playground.'],
+      ['rules', 'Arrowheads and rules', 'The decisions of the plan: heads on short last segments, repeated points (D2), a smooth number (D6), fallbacks.']
+    ];
+
+    const SMOOTH = ['smooth', 'smooth', 0, 2, 0.05, 1];
+    const wavePts = (n, f) => range(n, (k) => f(k / (n - 1)));
+    const EXAMPLES = [
+      { id: 'wave', section: 'equal', title: 'A travelling wave', win: 'n', animated: true, metrics: ['truth', 'steps'],
+        note: 'Sine samples at equal x steps, moving. The default gathers the bend at the points (look at the flat stretches between them); natural bends evenly.',
+        params: [['n', 'points', 4, 30, 1, 9], ['per', 'points per wave', 2.5, 12, 0.1, 5.7], ['amp', 'amplitude', 20, 220, 1, 120], ['speed', 'speed', 0, 3, 0.1, 1]],
+        build: (p, t) => {
+          const step = TAU / p.per, phi = 2 * p.speed * t, n = p.n;
+          const f = (s) => [100 + 800 * s, 250 + p.amp * Math.sin(phi + s * (n - 1) * step)];
+          return { shapes: [{ points: wavePts(n, f), truth: curve(f, 600), attrs: { stroke: '#f97316', strokewidth: 6 } }] };
+        } },
+      { id: 'lissajous', section: 'equal', title: 'Walkthrough section 9: a Lissajous curve', win: 'n', ratio: '5 / 3', metrics: ['truth', 'steps'],
+        note: 'The walkthrough drew 120 points with the default; with natural it draws 60 (D3). 4 : 5 at 60 points is the worst setting for the default.',
+        params: [['fx', 'frequency x', 1, 5, 1, 4], ['fy', 'frequency y', 1, 5, 1, 5], ['n', 'points', 20, 200, 1, 60], ['phase', 'phase (× π)', 0, 1, 0.01, 0]],
+        build: (p) => {
+          const f = (s) => [500 + 450 * Math.sin(p.fx * TAU * s + p.phase * Math.PI), 300 + 250 * Math.cos(p.fy * TAU * s)];
+          return { shapes: [{ points: range(p.n, (k) => f(k / p.n)), closed: true, truth: curve(f, 1500), attrs: { stroke: '#7c3aed', strokewidth: 4 } }] };
+        } },
+      { id: 'rose', section: 'equal', title: 'A rose curve', win: 'n', metrics: ['truth', 'steps'],
+        note: 'r = cos(k θ) at equal steps of the angle. The petal tips, where the points crowd together, are where the default goes pointed.',
+        params: [['k', 'petals k', 2, 7, 1, 3], ['n', 'points', 8, 150, 1, 14]],
+        build: (p) => {
+          const span = p.k % 2 ? Math.PI : TAU;
+          const f = (s) => { const th = span * s, r = 225 * Math.cos(p.k * th); return [500 + r * Math.cos(th), 250 + r * Math.sin(th)]; };
+          return { shapes: [{ points: range(p.n, (k) => f(k / p.n)), closed: true, truth: curve(f, 1200), attrs: { stroke: '#db2777', strokewidth: 4 } }] };
+        } },
+      { id: 'circle', section: 'equal', title: 'A circle from a few points', win: 'n', metrics: ['truth', 'steps'],
+        note: 'N points on a circle, closed. natural is round from 5 points on; the default stays a rounded polygon much longer.',
+        params: [['n', 'points', 3, 24, 1, 5], ['rot', 'rotation', 0, 90, 1, 0]],
+        build: (p) => {
+          const f = (s) => [500 + 210 * Math.cos(TAU * s + rad(p.rot)), 250 + 210 * Math.sin(TAU * s + rad(p.rot))];
+          return { shapes: [{ points: range(p.n, (k) => f(k / p.n)), closed: true, truth: curve(f, 720), attrs: { stroke: '#0d9488', strokewidth: 6 } }] };
+        } },
+      { id: 'spiral', section: 'equal', title: 'A spiral', win: 'n', metrics: ['truth', 'steps'],
+        note: 'An Archimedean spiral at equal steps of the angle: the inner turns have the shortest steps and the tightest bends.',
+        params: [['turns', 'turns', 1, 6, 0.25, 3], ['per', 'points per turn', 4, 24, 1, 8]],
+        build: (p) => {
+          const f = (s) => { const th = TAU * p.turns * s, r = 12 + 218 * s; return [500 + r * Math.cos(th), 250 + r * Math.sin(th)]; };
+          const n = Math.round(p.turns * p.per) + 1;
+          return { shapes: [{ points: wavePts(n, f), truth: curve(f, 1500), attrs: { stroke: '#4f46e5', strokewidth: 5 } }] };
+        } },
+      { id: 'spring', section: 'equal', title: 'A spring settling', win: 'n', metrics: ['truth', 'steps'],
+        note: 'A position sampled at a fixed rate. The default cuts the first peaks and turns the first trough into a V.',
+        params: [['n', 'samples', 8, 60, 1, 24], ['damp', 'damping', 0, 6, 0.1, 2.5], ['osc', 'oscillations', 1, 8, 0.5, 5]],
+        build: (p) => {
+          const f = (s) => [70 + 860 * s, 250 - 210 * Math.exp(-p.damp * s) * Math.cos(p.osc * TAU * s)];
+          return { shapes: [{ points: wavePts(p.n, f), truth: curve(f, 800), attrs: { stroke: '#0284c7', strokewidth: 5 } }] };
+        } },
+
+      { id: 'uneven', section: 'uneven', title: 'A sine sampled at uneven steps', win: 'c', metrics: ['truth'],
+        note: 'Two waves, each x moved by up to ± the jitter of a step. With 8 points per wave (the plan\'s §1) the default is closer from about 15 % on; with fewer points per wave natural holds on longer. The line below counts 40 random seeds.',
+        params: [['jitter', 'jitter ± % of a step', 0, 45, 1, 30], ['per', 'points per wave', 4, 16, 1, 8], ['amp', 'amplitude', 20, 220, 1, 120], ['seed', 'random seed', 1, 40, 1, 5]],
+        sample: (p, seed) => {
+          const n = 2 * p.per + 1, step = 800 / (n - 1), r = rng(seed), g = (x) => 250 + p.amp * Math.sin(TAU * 2 * (x - 100) / 800);
+          return { points: range(n, (k) => { const x = 100 + k * step + (k > 0 && k < n - 1 ? (r() * 2 - 1) * p.jitter / 100 * step : 0); return [x, g(x)]; }),
+                   truth: curve((s) => [100 + 800 * s, g(100 + 800 * s)], 1000) };
+        },
+        build: (p, t, side, ex) => ({ shapes: [{ ...ex.sample(p, p.seed), attrs: { stroke: '#ea580c', strokewidth: 5 } }] }),
+        extra: (p, ex) => {
+          let c = 0, sc = 0, sn = 0;
+          for (let seed = 1; seed <= 40; seed++) {
+            const { points, truth } = ex.sample(p, seed), pts = points.flat(), n = points.length;
+            const dc = distanceToTruth(centripetalSegments(pts, n, false, p.smooth / 3), truth), dn = distanceToTruth(naturalSegments(pts, n, false, p.smooth / 3), truth);
+            sc += dc; sn += dn; if (dc < dn) c++;
+          }
+          return `Over 40 random seeds: the default is closer in <b class="${c > 20 ? 'ok' : ''}">${c}</b>, natural in <b class="${c < 20 ? 'ok' : ''}">${40 - c}</b>;
+            mean distance ${(sc / 40).toFixed(1)} (default) and ${(sn / 40).toFixed(1)} (natural).`;
+        } },
+      { id: 'chart', section: 'uneven', title: 'A chart of measured values', win: 'c', metrics: ['neighbours'],
+        note: 'Values with jumps and flat stretches. natural dips below flat stretches and swings past peaks, the default much less.',
+        params: [['n', 'values', 5, 30, 1, 11], ['jumps', 'jumps', 0, 1, 0.05, 0.7], ['flat', 'flat stretches', 0, 1, 0.05, 0.35], ['seed', 'random seed', 1, 40, 1, 4]],
+        build: (p) => {
+          const r = rng(p.seed);
+          let y = 250;
+          const pts = range(p.n, (k) => {
+            if (k) y = r() < p.flat ? y + (r() * 2 - 1) * 8 : Math.max(70, Math.min(430, y + (r() * 2 - 1) * p.jumps * 320));
+            return [80 + 840 * k / (p.n - 1), y];
+          });
+          return { shapes: [{ points: pts, attrs: { stroke: '#16a34a', strokewidth: 5 } }] };
+        } },
+      { id: 'zigzag', section: 'uneven', title: 'A zig-zag (grey lines: the heights of its points)', win: 'c', metrics: ['box', 'polygon'],
+        note: 'Is the top point the top of the curve? Tilt the peaks to give them a steep and a gentle side.',
+        params: [['peaks', 'peaks', 1, 8, 1, 3], ['tilt', 'tilt', -0.8, 0.8, 0.05, 0], ['h', 'height', 100, 360, 5, 260]],
+        build: (p) => {
+          const w = 800 / (2 * p.peaks), lo = 380, hi = 380 - p.h;
+          const pts = range(2 * p.peaks + 1, (k) => [100 + k * w + (k % 2 ? p.tilt * w : 0), k % 2 ? hi : lo]);
+          return { shapes: [{ points: pts, attrs: { stroke: '#ef4444', strokewidth: 5 } }], guides: [[0, hi, 1000, hi], [0, lo, 1000, lo]] };
+        } },
+
+      { id: 'arrow', section: 'hand', title: 'A connector arrow', win: 'c', metrics: ['polygon', 'kink'],
+        note: 'Two short steps, then a long run to the head. natural swings out before the long segment, more the shorter the steps get.',
+        params: [['short', 'short steps', 10, 250, 1, 60], ['turn', 'turn between them', 0, 120, 1, 30], ['head', 'head size', 10, 60, 1, 30]],
+        build: (p) => {
+          const P0 = [100, 430], d0 = rad(-30), d1 = d0 - rad(p.turn);
+          const P1 = [P0[0] + p.short * Math.cos(d0), P0[1] + p.short * Math.sin(d0)];
+          const P2 = [P1[0] + p.short * Math.cos(d1), P1[1] + p.short * Math.sin(d1)];
+          return { shapes: [{ points: [P0, P1, P2, [880, 120]], arrowend: p.head, attrs: { stroke: '#2563eb', strokewidth: 6 } }] };
+        } },
+      { id: 'bubble', section: 'hand', title: 'A speech bubble (hover it: the fill follows the drawn outline)', win: 'c', metrics: ['polygon'],
+        note: 'Long sides, short corners and a small tail. natural dents the sides and loops at the tail; hit testing follows whatever is drawn.',
+        params: [['c', 'corner size', 10, 140, 1, 80], ['tail', 'tail length', 20, 140, 1, 100], ['w', 'width', 320, 800, 5, 700]],
+        build: (p) => {
+          const x0 = 500 - p.w / 2, x1 = 500 + p.w / 2, y0 = 70, y1 = 340, c = Math.min(p.c, p.w / 3), v = Math.min(0.75 * c, 120);
+          return { shapes: [{ closed: true, hover: true, attrs: { stroke: '#2563eb', strokewidth: 5 }, points: [
+            [x0 + c, y0], [x1 - c, y0], [x1, y0 + v], [x1, y1 - v], [x1 - c, y1], [x0 + 0.41 * p.w, y1],
+            [x0 + 0.26 * p.w, y1 + p.tail], [x0 + 0.3 * p.w, y1], [x0 + c, y1], [x0, y1 - v], [x0, y0 + v]] }] };
+        } },
+      { id: 'playground', section: 'hand', title: 'Playground: drag the points', playground: true, metrics: ['polygon', 'box', 'kink', 'steps'],
+        note: 'Drag a point on either side. Double-click a point to remove it, or anywhere else to add one to the nearest segment. Both sides share the points.',
+        params: [['preset', 'start from', ['S-curve', 'loop', 'zig-zag', 'arrow path', 'blob']], ['closed', 'closed', false], ['head', 'head size (0: none)', 0, 60, 1, 0]],
+        build: (p, t, side, ex) => ({ shapes: [{ points: ex.state.points, closed: p.closed, arrowend: p.closed ? 0 : p.head, attrs: { stroke: '#0f172a', strokewidth: 5 } }] }) },
+
+      { id: 'last', section: 'rules', title: 'Arrowheads: a short last segment', metrics: ['kink'],
+        note: 'The last segment L times the one before, turning by θ. The rule for natural: keep L at ½ or more; below it, natural\'s head bends away from the shaft.',
+        params: [['L', 'last segment L', 0.1, 1.5, 0.01, 0.33], ['th', 'turn θ', 0, 150, 1, 30], ['head', 'head size', 10, 60, 1, 30]],
+        build: (p) => {
+          const P2 = [560, 340];
+          return { shapes: [{ points: [[100, 340], [330, 340], P2, [P2[0] + 230 * p.L * Math.cos(rad(-p.th)), P2[1] + 230 * p.L * Math.sin(rad(-p.th))]],
+            arrowend: p.head, attrs: { stroke: '#334155', strokewidth: 6 } }] };
+        } },
+      { id: 'repeat', section: 'rules', title: 'D2: a point written twice is a corner', metrics: ['corner'],
+        note: 'Top: the third peak as two points; bottom: the rightmost point of a closed blob as two. Pull them apart with the gap; at 0 both styles make a corner.',
+        params: [['gap', 'gap between the two', 0, 80, 1, 0]],
+        build: (p) => {
+          const g = p.gap / 2, blob = range(8, (k) => [500 + 260 * Math.cos(k * TAU / 8), 370 + 100 * Math.sin(k * TAU / 8)]);
+          blob.splice(0, 1, [760, 370 - g], [760, 370 + g]);
+          return { shapes: [
+            { points: [[80, 200], [230, 60], [380, 180], [500 - g, 70], [500 + g, 70], [620, 200], [770, 60], [920, 180]], pair: 3, attrs: { stroke: '#0891b2', strokewidth: 5 } },
+            { points: blob, closed: true, pair: 0, attrs: { stroke: '#0891b2', strokewidth: 5 } }] };
+        } },
+      { id: 'number', section: 'rules', title: 'D6: a smooth number, also below 0', metrics: ['truth', 'steps'],
+        note: 'The number scales the handles in both styles; natural has no steps in the bend at 1 only. Negative values turn the handles around.',
+        params: [['smooth', 'smooth', -0.5, 2, 0.05, 1], ['n', 'points', 5, 20, 1, 9]],
+        build: (p) => {
+          const f = (s) => [100 + 800 * s, 250 + 130 * Math.sin(0.6 + 6.4 * s)];
+          return { shapes: [{ points: wavePts(p.n, f), truth: curve(f, 600), attrs: { stroke: '#9333ea', strokewidth: 5 } }] };
+        } },
+      { id: 'fallback', section: 'rules', title: 'Fallbacks', metrics: [],
+        note: 'Left: any value other than natural draws the default (checked against it); the values are case-sensitive. Right: smoothstyle="natural" without smooth draws straight segments.',
+        params: [['value', 'left value', ['bogus', '', 'Natural', 'centripetal', 'NATURAL']], ['n', 'points', 4, 20, 1, 9]],
+        build: (p, t, side) => {
+          const f = (s) => [100 + 800 * s, 250 + 120 * Math.sin(0.6 + 6.4 * s)];
+          return { shapes: [side ? { points: wavePts(p.n, f), smooth: false, style: 'natural', expect: 'straight', attrs: { stroke: '#334155', strokewidth: 5 } }
+                                 : { points: wavePts(p.n, f), style: p.value, attrs: { stroke: '#334155', strokewidth: 5 } }] };
+        } }
+    ];
+
+    const PRESETS = {
+      'S-curve': [[120, 400], [260, 150], [420, 330], [560, 120], [700, 360], [860, 180]],
+      'loop': [[120, 380], [380, 380], [560, 260], [500, 110], [380, 180], [460, 330], [700, 380], [880, 300]],
+      'zig-zag': [[100, 380], [250, 120], [400, 380], [550, 120], [700, 380], [850, 120]],
+      'arrow path': [[100, 420], [160, 390], [210, 300], [520, 250], [860, 140]],
+      'blob': [[500, 60], [700, 120], [820, 250], [700, 400], [480, 430], [260, 380], [180, 230], [300, 100]]
+    };
+
+    // ===== Building the page =====
+
+    const main = document.getElementById('main');
+    let uid = 0;
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+    // Writes an attribute only when its value changes (null removes it)
+    function setAttr(el, name, value) {
+      el._labAttrs = el._labAttrs || {};
+      const v = value === null || value === undefined || value === false ? null : String(value);
+      if (el._labAttrs[name] === v) return;
+      el._labAttrs[name] = v;
+      if (v === null) el.removeAttribute(name); else el.setAttribute(name, v);
+    }
+    const make = (tag, attrs, parent) => {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      parent.append(el);
+      return el;
+    };
+    // Grows a list of elements to `count` and hides the rest
+    function pool(list, count, factory) {
+      while (list.length < count) list.push(factory());
+      list.forEach((el, i) => setAttr(el, 'hidden', i < count ? null : ''));
+    }
+
+    for (const [key, title, note] of SECTIONS) {
+      main.insertAdjacentHTML('beforeend', `<h2 id="sec-${key}">${title}</h2><p class="section-note">${note}</p>`);
+      for (const ex of EXAMPLES.filter((e) => e.section === key)) {
+        ex.p = {};
+        if (!ex.params.some(([k]) => k === 'smooth')) ex.params.unshift(SMOOTH);
+        const controls = ex.params.map(([k, label, a, b, step, v]) => {
+          const id = `${ex.id}-${k}`;
+          if (Array.isArray(a)) { ex.p[k] = a[0]; return `<label>${label} <select id="${id}">${a.map((o) => `<option value="${esc(o)}">${o === '' ? '(empty)' : o}</option>`).join('')}</select></label>`; }
+          if (typeof a === 'boolean') { ex.p[k] = a; return `<label><input type="checkbox" id="${id}"${a ? ' checked' : ''}> ${label}</label>`; }
+          ex.p[k] = v;
+          return `<label${k === 'smooth' ? ' class="smooth"' : ''}>${label} <input type="range" id="${id}" min="${a}" max="${b}" step="${step}" value="${v}"> <output id="${id}-out">${v}</output></label>`;
+        }).join('') + (ex.playground ? '<button id="playground-reset">reset points</button>' : '');
+        const tag = ex.win === 'n' ? '<span class="tag n">natural should win</span>' : ex.win === 'c' ? '<span class="tag c">the default should win</span>'
+          : `<span class="tag r">${ex.playground ? 'interactive' : 'rule'}</span>`;
+        const side = (s) => `<div><div class="side-label ${s}"><span class="attrs" id="${ex.id}-attrs-${s}"></span><span class="check" id="${ex.id}-check-${s}"></span></div>
+          <pxl-stage ratio="${ex.ratio || '2 / 1'}" id="${ex.id}-stage-${s}"><pxl-layer></pxl-layer><pxl-layer></pxl-layer></pxl-stage>
+          <div class="metrics" id="${ex.id}-metrics-${s}"></div></div>`;
+        main.insertAdjacentHTML('beforeend', `<section class="card${ex.playground ? ' playground' : ''}" id="${ex.id}">
+          <h3>${ex.title}${tag}</h3><p class="note">${ex.note}</p><div class="controls">${controls}</div>${ex.extra ? `<p class="extra" id="${ex.id}-extra"></p>` : ''}
+          <div class="row">${side('c')}${side('n')}</div></section>`);
+        document.getElementById('nav').insertAdjacentHTML('beforeend', `<a href="#${ex.id}">${ex.title.replace(/ \(.*\)$/, '')}</a>`);
+
+        ex.sides = ['c', 'n'].map((s, side) => {
+          const stage = document.getElementById(`${ex.id}-stage-${s}`), [shapeLayer, overLayer] = stage.querySelectorAll('pxl-layer');
+          return { s, side, stage, shapeLayer, overLayer, guides: [], shapes: [], check: document.getElementById(`${ex.id}-check-${s}`),
+                   attrs: document.getElementById(`${ex.id}-attrs-${s}`),
+                   metrics: document.getElementById(`${ex.id}-metrics-${s}`) };
+        });
+        if (ex.playground) ex.state = { points: PRESETS['S-curve'].map((q) => q.slice()) };
+
+        for (const [k] of ex.params) {
+          const input = document.getElementById(`${ex.id}-${k}`), out = document.getElementById(`${ex.id}-${k}-out`);
+          input.addEventListener('input', () => {
+            ex.p[k] = input.type === 'checkbox' ? input.checked : input.tagName === 'SELECT' ? input.value : +input.value;
+            if (out) out.textContent = input.value;
+            if (ex.playground && k === 'preset') ex.state.points = PRESETS[input.value].map((q) => q.slice());
+            apply(ex);
+          });
+        }
+        if (ex.playground) {
+          document.getElementById('playground-reset').addEventListener('click', () => { ex.state.points = PRESETS[ex.p.preset].map((q) => q.slice()); apply(ex); });
+          for (const side of ex.sides) enableDrag(ex, side.stage);
+        }
+        apply(ex);
+      }
+    }
+
+    // Shapes of one side: the engine's polyline, and over it handles, points, the true curve and the solver's natural
+    function shapeSlot(side, i) {
+      if (side.shapes[i]) return side.shapes[i];
+      const id = `lab${++uid}`;
+      const el = make('pxl-polyline', { id }, side.shapeLayer);
+      const slot = { id, el, handles: [], dots: [], key: null, segs: null, ref: null,
+        truthEl: make('pxl-polyline', { stroke: '#0f172a', strokewidth: '1.2' }, side.overLayer),
+        refEl: make('pxl-polyline', { stroke: '#d946ef', strokewidth: '1.6', linedash: '[7, 5]' }, side.overLayer) };
+      side.shapes[i] = slot;
+      return slot;
+    }
+
+    function apply(ex) {
+      for (const side of ex.sides) {
+        const data = ex.build(ex.p, clock, side.side, ex);
+        pool(side.guides, (data.guides || []).length, () => make('pxl-line', { stroke: '#cbd5e1', strokewidth: '2' }, side.shapeLayer));
+        (data.guides || []).forEach(([x1, y1, x2, y2], i) => { const g = side.guides[i]; setAttr(g, 'x1', x1); setAttr(g, 'y1', y1); setAttr(g, 'x2', x2); setAttr(g, 'y2', y2); });
+        data.shapes.forEach((sh, i) => {
+          const slot = shapeSlot(side, i), el = slot.el;
+          for (const [k, v] of Object.entries(sh.attrs || {})) setAttr(el, k, v);
+          if (sh.hover) setAttr(el, 'fill', `ref.${slot.id}.isHovered ? '#93c5fd' : '#dbeafe'`);
+          setAttr(el, 'closed', sh.closed ? 'true' : null);
+          setAttr(el, 'smooth', sh.smooth === false ? null : sh.smooth !== undefined ? sh.smooth : ex.p.smooth);
+          setAttr(el, 'smoothstyle', sh.style !== undefined ? sh.style : side.side ? 'natural' : 'centripetal');
+          setAttr(el, 'arrowend', sh.arrowend || null);
+          el.points = sh.points.flat();
+          slot.expect = sh.expect || (side.side ? 'natural' : 'centripetal');
+          slot.truth = sh.truth || null;
+          slot.pair = sh.pair;
+          if (slot.truth) slot.truthEl.points = slot.truth;
+          setAttr(slot.truthEl, 'hidden', slot.truth && G.truth ? null : '');
+          const r = ex.playground ? 9 : 4.5;
+          pool(slot.dots, G.points || ex.playground ? sh.points.length : 0, () => make('pxl-circle', { r, fill: '#fff', stroke: '#0f172a', strokewidth: '2' }, side.overLayer));
+          sh.points.forEach(([x, y], k) => { if (slot.dots[k]) { setAttr(slot.dots[k], 'x', x); setAttr(slot.dots[k], 'y', y); } });
+        });
+        // The attributes as written on the first shape (smooth is left out where the example removes it)
+        const a = side.shapes[0].el._labAttrs;
+        side.attrs.textContent = (a.smooth != null ? `smooth="${a.smooth}" ` : '') + `smoothstyle="${a.smoothstyle}"`
+          + (side.side === 0 && a.smoothstyle === 'centripetal' ? '  (default)' : '');
+      }
+      if (ex.extra) document.getElementById(`${ex.id}-extra`).innerHTML = ex.extra(ex.p, ex);
+      ex.dirty = true;
+    }
+
+    // ===== Dragging in the playground =====
+
+    function enableDrag(ex, stage) {
+      const toStage = (e) => { const r = stage.getBoundingClientRect(), u = r.width / 1000; return [(e.clientX - r.left) / u, (e.clientY - r.top) / u]; };
+      const nearest = ([x, y]) => {
+        let best = -1, d = 22;
+        ex.state.points.forEach(([px, py], i) => { const di = Math.hypot(px - x, py - y); if (di < d) { d = di; best = i; } });
+        return best;
+      };
+      let dragging = -1;
+      stage.addEventListener('pointerdown', (e) => {
+        dragging = nearest(toStage(e));
+        if (dragging >= 0) { stage.setPointerCapture(e.pointerId); stage.style.cursor = 'grabbing'; }
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (dragging < 0) return;
+        const [x, y] = toStage(e);
+        ex.state.points[dragging] = [Math.max(0, Math.min(1000, x)), Math.max(0, Math.min(500, y))];
+        apply(ex);
+      });
+      const stop = () => { dragging = -1; stage.style.cursor = ''; };
+      stage.addEventListener('pointerup', stop);
+      stage.addEventListener('pointercancel', stop);
+      stage.addEventListener('dblclick', (e) => {
+        const q = toStage(e), hit = nearest(q), P = ex.state.points;
+        if (hit >= 0) { if (P.length > 3) P.splice(hit, 1); }
+        else {   // insert into the nearest segment
+          let best = 0, d = Infinity;
+          const count = ex.p.closed ? P.length : P.length - 1;
+          for (let i = 0; i < count; i++) {
+            const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+            const t = l2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / l2)) : 0;
+            const di = Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]);
+            if (di < d) { d = di; best = i; }
+          }
+          P.splice(best + 1, 0, q);
+        }
+        apply(ex);
+      });
+    }
+
+    // ===== Global controls =====
+
+    const bind = (id, key, after) => {
+      const input = document.getElementById(id);
+      input.addEventListener('input', () => {
+        G[key] = input.type === 'checkbox' ? input.checked : +input.value;
+        if (after) after(input);
+        EXAMPLES.forEach(apply);
+      });
+    };
+    // The bar's smooth slider moves every example's own slider
+    bind('gSmooth', 'smooth', (i) => {
+      document.getElementById('gSmoothOut').textContent = i.value;
+      for (const ex of EXAMPLES) {
+        ex.p.smooth = +i.value;
+        document.getElementById(`${ex.id}-smooth`).value = i.value;
+        document.getElementById(`${ex.id}-smooth-out`).textContent = i.value;
+      }
+    });
+    bind('gPoints', 'points');
+    bind('gHandles', 'handles');
+    bind('gTruth', 'truth');
+    bind('gRef', 'ref');
+    bind('gAnimate', 'animate');
+
+    // ===== Each frame: overlays follow the engine's points; measurements when something changed =====
+
+    function referenceFor(slot, s) {
+      if (!s.smooth) return null;
+      if (slot.expect === 'natural') return naturalSegments(s.pts, s.n, s.closed, s.k3);
+      if (slot.expect === 'centripetal') return centripetalSegments(s.pts, s.n, s.closed, s.k3);
+      return null;
+    }
+
+    function updateSlot(ex, side, slot) {
+      // draw() copies the points into _flatCache only when it runs; getHitBox() does the same now (and solves natural
+      // over all points), so the measurements use the points just set, not those of the last frame
+      slot.el.loadPoints();
+      slot.el.getHitBox();
+      const s = engineState(slot.el);
+      if (!s) return;
+      let key = s.n + (s.closed ? 0.5 : 0) + s.k3 * 7 + (s.smooth ? 3 : 0) + (G.handles ? 11 : 0) + (G.ref ? 13 : 0) + (slot.el.values.smoothstyle === 'natural' ? 17 : 0);
+      for (let i = 0; i < s.n * 2; i++) key = key * 1.0000001 + s.pts[i];
+      if (key === slot.key) return;
+      slot.key = key;
+      ex.dirty = true;
+      slot.state = s;
+      slot.segs = s.smooth ? engineSegments(slot.el, s) : null;
+      slot.ref = referenceFor(slot, s);
+      const showRef = G.ref && slot.expect === 'natural' && slot.ref;
+      if (showRef) slot.refEl.points = sampleSegments(slot.ref);
+      setAttr(slot.refEl, 'hidden', showRef ? null : '');
+      const segs = G.handles && slot.segs ? slot.segs : [];
+      pool(slot.handles, segs.length * 2, () => make('pxl-line', { stroke: '#94a3b8', strokewidth: '1.5' }, side.overLayer));
+      segs.forEach((g, i) => {
+        for (const [h, x1, y1, x2, y2] of [[slot.handles[i * 2], g[0], g[1], g[2], g[3]], [slot.handles[i * 2 + 1], g[6], g[7], g[4], g[5]]]) {
+          setAttr(h, 'x1', x1); setAttr(h, 'y1', y1); setAttr(h, 'x2', x2); setAttr(h, 'y2', y2);
+        }
+      });
+    }
+
+    function measure(ex) {
+      const values = ex.sides.map((side) => side.shapes.map((slot) => {
+        const s = slot.state, out = {};
+        if (!s) return out;
+        if (slot.segs) {
+          for (const m of ex.metrics) {
+            if (m === 'truth' && slot.truth) out.truth = distanceToTruth(slot.segs, slot.truth);
+            if (m === 'steps') out.steps = bendSteps(slot.segs, s.closed);
+            if (m === 'neighbours') out.neighbours = pastNeighbours(slot.segs);
+            if (m === 'box') out.box = pastBox(slot.segs, s.pts, s.n);
+            if (m === 'polygon') out.polygon = offPolygon(slot.segs, s.pts, s.n, s.closed);
+            if (m === 'kink' && slot.el.values.arrowend) { const k = headKink(slot.el); if (k !== null) out.kink = k; }
+            if (m === 'corner' && slot.pair !== undefined) { const c = cornerTurn(slot.segs, slot.pair, s.n, s.closed); if (c !== null) out.corner = c; }
+          }
+        }
+        // The engine against the page's own solution
+        if (slot.expect === 'straight') out.check = recordPath(slot.el).some((c) => c[0] === 'bezierCurveTo') ? 'curves' : 'straight';
+        else out.check = maxDiff(slot.segs, slot.ref);
+        return out;
+      }));
+      ex.sides.forEach((side, si) => {
+        const other = values[1 - si], parts = [];
+        values[si].forEach((v, i) => {
+          for (const m of ex.metrics) {
+            if (v[m] === undefined) continue;
+            const o = other[i] && other[i][m], def = METRICS[m];
+            const better = !def.neutral && o !== undefined && v[m] < o - Math.max(0.05, 0.08 * Math.max(v[m], o));
+            parts.push(`<span class="${better ? 'better' : ''}">${values[si].length > 1 ? `#${i + 1} ` : ''}${def.label} <b>${def.fmt(v[m])}</b></span>`);
+          }
+        });
+        side.metrics.innerHTML = parts.join('') || '<span class="muted">nothing to measure</span>';
+        const checks = values[si].map((v) => v.check);
+        const ok = checks.every((c) => c === 'straight' || (typeof c === 'number' && c < 1e-6));
+        const worst = Math.max(0, ...checks.filter((c) => typeof c === 'number'));
+        side.check.className = 'check ' + (ok ? 'ok' : 'bad');
+        side.check.textContent = ok ? (checks[0] === 'straight' ? '✓ straight' : `✓ matches the solver (Δ ${worst.toExponential(0)})`)
+          : checks[0] === 'curves' ? '✗ draws curves' : `✗ off by ${isFinite(worst) ? worst.toFixed(2) : '?'}`;
+        side.ok = ok;
+      });
+      ex.values = values;
+    }
+
+    function score() {
+      let n = 0, c = 0, checked = 0, failed = 0;
+      for (const ex of EXAMPLES) {
+        if (!ex.values) continue;
+        for (const side of ex.sides) { checked++; if (!side.ok) failed++; }
+        if (!ex.win) continue;
+        const sum = (side) => ex.metrics.reduce((a, m) => a + (ex.values[side][0]?.[m] ?? 0) / (m === 'steps' ? 20 : 1), 0);
+        if (sum(1) < sum(0)) n++; else if (sum(0) < sum(1)) c++;
+      }
+      document.getElementById('score').innerHTML = `closer: natural in <b class="n">${n}</b>, the default in <b class="c">${c}</b> examples ·
+        solver checks ${failed ? `<b class="bad">${failed} of ${checked} failed</b>` : `<b class="ok">${checked} of ${checked} ✓</b>`}`;
+    }
+
+    let last = performance.now(), lastMeasure = 0;
+    function frame(now) {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (G.animate) { clock += dt; for (const ex of EXAMPLES) if (ex.animated) apply(ex); }
+      for (const ex of EXAMPLES) for (const side of ex.sides) for (const slot of side.shapes) updateSlot(ex, side, slot);
+      if (now - lastMeasure > 250) {
+        lastMeasure = now;
+        for (const ex of EXAMPLES) if (ex.dirty) { ex.dirty = false; measure(ex); }
+        score();
+        renderProgress();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    // ===== Implementation progress =====
+
+    const files = {};
+    const fetchText = async (path) => {
+      try { const r = await fetch(path, { cache: 'no-store' }); files[path] = r.ok ? await r.text() : null; } catch { files[path] = null; }
+    };
+    const has = (path, text) => files[path] != null && (text === undefined || files[path].includes(text));
+    function renderProgress() {
+      const size = files['/dist/pxl.min.js']?.length;
+      const allOk = EXAMPLES.every((ex) => ex.sides.every((s) => s.ok));
+      const steps = [
+        ['Engine', '<code>smoothstyle</code> is an attribute, default <code>\'centripetal\'</code>', pxl.Polyline.observedAttributes.includes('smoothstyle') && pxl.Polyline.defaults.smoothstyle === 'centripetal'],
+        ['', 'every example matches the page\'s own solver, both sides', allOk],
+        ['', `build size: <code>pxl.min.js</code> ${size ? `${size.toLocaleString('en')} B (${(size - BASE_SIZE >= 0 ? '+' : '') + (size - BASE_SIZE).toLocaleString('en')} B)` : ''}`, size ? size !== BASE_SIZE : undefined],
+        ['', 'tests in <code>tests/index.html</code>', has('/tests/index.html', 'smoothstyle')],
+        ['References and docs', '<code>reference/KILOPIXEL.md</code> and <code>reference/ENGINE.md</code>', has('/reference/KILOPIXEL.md', 'smoothstyle') && has('/reference/ENGINE.md', 'smoothstyle')],
+        ['', '<code>docs/polyline.html</code>: Smooth Style section, the wave on natural', has('/docs/polyline.html', 'smoothstyle="natural"')],
+        ['', '<code>docs/walkthrough.html</code> section 9: 60 points with natural', has('/docs/walkthrough.html', 'smoothstyle="natural"')],
+        ['Close', 'the plan ✅ in <code>design/done/</code>', has(`/design/done/${PLAN}`)]
+      ];
+      const done = steps.filter((s) => s[2] === true).length;
+      document.getElementById('progressSummary').textContent = `Implementation progress: ${done} of ${steps.length} checks done`;
+      document.getElementById('progress').innerHTML = '<tr><th>Step</th><th>Check</th><th>State</th></tr>' + steps.map(([step, what, state]) =>
+        `<tr><td>${step}</td><td>${what}</td><td class="state ${state === true ? 'ok' : 'muted'}">${state === true ? '✓ done' : state === false ? 'not yet' : '…'}</td></tr>`).join('');
+    }
+    Promise.all(['/design/done/' + PLAN, '/dist/pxl.min.js', '/tests/index.html', '/reference/KILOPIXEL.md', '/reference/ENGINE.md',
+      '/docs/polyline.html', '/docs/walkthrough.html'].map(fetchText)).then(renderProgress);
+  </script>
+</body>
+</html>

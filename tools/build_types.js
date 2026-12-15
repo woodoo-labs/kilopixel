@@ -72,6 +72,7 @@ function specialTypes(pxl) {
     arrowstart: { set: "number | 'auto' | PxlExpression", get: "number | 'auto'" },
     arrowend: { set: "number | 'auto' | PxlExpression", get: "number | 'auto'" },
     arrowstyle: keywords(['filled', 'line']),
+    smoothstyle: keywords(['centripetal', 'natural']),
     anchor: keywords(Object.keys(pxl.anchorX)),
     mode: keywords(['absolute', 'relative']),
     points: {

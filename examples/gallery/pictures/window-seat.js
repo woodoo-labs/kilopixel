@@ -85,12 +85,12 @@ gallery.add((() => {
         cow(x + 560, 418, 1) + cow(x + 622, 426, -1) + cow(x + 700, 414, 1) + cow(x + 1240, 420, -1) + cow(x + 1330, 426, 1))}
     </pxl-group>
     <pxl-group x="${roll(1100, 2.2)}">
-      <pxl-polyline points="${skyline(1100, 20, (a, i) => 462 - Math.abs(Math.sin(a * 4) * 12 + Math.sin(a * 9 + 1) * 9) - (i % 3) * 3, 520)}" closed="true" smooth="true" fill="${tone('#080b1a', '#3d4a3a', '#2f7a30', '#2a1628')}"></pxl-polyline>${times(4, (i) => `
+      <pxl-polyline points="${skyline(1100, 20, (a, i) => 462 - Math.abs(Math.sin(a * 4) * 12 + Math.sin(a * 9 + 1) * 9) - (i % 3) * 3, 520)}" closed="true" smooth="1" fill="${tone('#080b1a', '#3d4a3a', '#2f7a30', '#2a1628')}"></pxl-polyline>${times(4, (i) => `
       <pxl-group x="${i * 550 + 120}">
         <pxl-line y1="90" y2="500" stroke="${tone('#05070f', '#4a3538', '#6b4d3a', '#2a1422')}" strokewidth="9"></pxl-line>
         <pxl-line x1="-34" x2="34" y1="112" y2="112" stroke="${tone('#05070f', '#4a3538', '#6b4d3a', '#2a1422')}" strokewidth="7"></pxl-line>
-        <pxl-polyline points="-30,106; 110,142; 245,154; 380,142; 520,106" smooth="true" stroke="${tone('#05070f', '#4a3538', '#4a4a50', '#2a1422')}" strokewidth="1.6"></pxl-polyline>
-        <pxl-polyline points="30,106; 170,148; 305,162; 440,148; 580,106" smooth="true" stroke="${tone('#05070f', '#4a3538', '#4a4a50', '#2a1422')}" strokewidth="1.6"></pxl-polyline>
+        <pxl-polyline points="-30,106; 110,142; 245,154; 380,142; 520,106" smooth="1" stroke="${tone('#05070f', '#4a3538', '#4a4a50', '#2a1422')}" strokewidth="1.6"></pxl-polyline>
+        <pxl-polyline points="30,106; 170,148; 305,162; 440,148; 580,106" smooth="1" stroke="${tone('#05070f', '#4a3538', '#4a4a50', '#2a1422')}" strokewidth="1.6"></pxl-polyline>
       </pxl-group>`)}
     </pxl-group>
   </pxl-layer>
@@ -112,7 +112,7 @@ gallery.add((() => {
     <pxl-rect x="796" y="527" w="88" h="76" r3="30" r4="30" fill="linear(0, ['#fffaf3', '#e3d0c0'])"></pxl-rect>
     <pxl-ellipse x="796" y="489" rx="44" ry="8" fill="#fffaf3"></pxl-ellipse>
     <pxl-ellipse x="796" y="490" rx="38" ry="5.5" fill="#4a2417"></pxl-ellipse>${times(3, (i) => `
-    <pxl-polyline points="${[0, 1, 2, 3, 4].map((k) => `${780 + i * 16} + sin(t * 1.6 + ${short(k * 1.1 + i)}) * ${k * 3},${478 - k * 20}`).join('; ')}" smooth="true" stroke="linear(90, ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 0.5)'])" strokewidth="6" linecap="round"></pxl-polyline>`)}
+    <pxl-polyline points="${[0, 1, 2, 3, 4].map((k) => `${780 + i * 16} + sin(t * 1.6 + ${short(k * 1.1 + i)}) * ${k * 3},${478 - k * 20}`).join('; ')}" smooth="1" stroke="linear(90, ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 0.5)'])" strokewidth="6" linecap="round"></pxl-polyline>`)}
   </pxl-layer>`
   };
 })());

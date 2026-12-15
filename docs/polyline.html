@@ -488,31 +488,168 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 5: RELATIVE MODE                                          -->
+        <!-- SECTION 5: SMOOTH STYLE                                           -->
         <!-- ================================================================= -->
-        <h2>5. Relative Mode</h2>
+        <h2>5. Smooth Style</h2>
+        <p><code>smoothstyle</code> chooses how the curve bends between the points. The default, <code>centripetal</code>, suits points you place yourself or measure: the curve stays close to the straight path, also where the spacing changes. <code>natural</code> is for points calculated at equal steps, such as a formula or values at a fixed rate: it bends without steps, so a wave from a few points looks clean.</p>
+        <p>Each point moves the whole <code>natural</code> curve a little, and next to a short segment it swings out past the points. Switch the arrow and the speech bubble to <code>natural</code> to see it: the arrow swings out before its long segment, the bubble's corners poke out, and its tail crosses itself. The wave's nine points are calculated at equal steps, so it starts on <code>natural</code> and covers the light line behind it, the true sine, all but its two end segments. On <code>centripetal</code> it gathers its bend at the points and leaves the sine between them.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Which Style?</p>
+          <p class="callout-body">Points you place yourself or measure: keep the default. Points a formula calculates at equal steps: <code>natural</code>. With <code>natural</code>, keep <code>smooth</code> at <code>1</code> (above it the curve swings out much sooner than the default) and the segments about equally long, also the last one under an arrowhead. In both styles a point written twice stays a sharp corner.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top Left: Arrow, points placed by hand --&gt;
+    &lt;pxl-polyline stroke="#f97316" strokewidth="4" arrowend="30"
+      points="60,270; 110,240; 140,190; 460,60"
+      smooth="1" smoothstyle="<mark id="sec5Polyline1SmoothstyleCode">centripetal</mark>"&gt;
+    &lt;/pxl-polyline&gt;
+
+    &lt;!-- Top Right: Speech Bubble, points placed by hand --&gt;
+    &lt;pxl-polyline stroke="#3b82f6" strokewidth="4" fill="#dbeafe66"
+      points="600,65; 900,65; 940,95; 940,180; 900,215; 715,215; 655,270; 675,215;
+              600,215; 560,180; 560,95"
+      closed="true" smooth="1" smoothstyle="<mark id="sec5Polyline2SmoothstyleCode">centripetal</mark>"&gt;
+    &lt;/pxl-polyline&gt;
+
+    &lt;!-- Bottom: Wave, points at equal steps --&gt;
+    &lt;pxl-polyline y="450" stroke="#22c55e" strokewidth="4"
+      points="100,sin(t) * 95; 200,sin(t + 1.2) * 95; 300,sin(t + 2.4) * 95;
+              400,sin(t + 3.6) * 95; 500,sin(t + 4.8) * 95; 600,sin(t + 6) * 95;
+              700,sin(t + 7.2) * 95; 800,sin(t + 8.4) * 95; 900,sin(t + 9.6) * 95"
+      smooth="1" smoothstyle="<mark id="sec5Polyline3SmoothstyleCode">natural</mark>"&gt;
+    &lt;/pxl-polyline&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5Polyline1Tab')">Arrow</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec5Polyline2Tab')">Speech Bubble</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec5Polyline3Tab')">Wave</button>
+              </div>
+            </div>
+
+            <!-- Arrow Tab -->
+            <div class="tab-content active" id="sec5Polyline1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Smooth Style <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5Polyline1').setAttribute('smoothstyle', 'centripetal'); pxlDocs.updateToggle(this, null, 'sec5Polyline1SmoothstyleCode', 'centripetal');">centripetal</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5Polyline1').setAttribute('smoothstyle', 'natural'); pxlDocs.updateToggle(this, null, 'sec5Polyline1SmoothstyleCode', 'natural');">natural</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Speech Bubble Tab -->
+            <div class="tab-content" id="sec5Polyline2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Smooth Style <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5Polyline2').setAttribute('smoothstyle', 'centripetal'); pxlDocs.updateToggle(this, null, 'sec5Polyline2SmoothstyleCode', 'centripetal');">centripetal</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5Polyline2').setAttribute('smoothstyle', 'natural'); pxlDocs.updateToggle(this, null, 'sec5Polyline2SmoothstyleCode', 'natural');">natural</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Wave Tab -->
+            <div class="tab-content" id="sec5Polyline3Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Smooth Style <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec5Polyline3').setAttribute('smoothstyle', 'centripetal'); pxlDocs.updateToggle(this, null, 'sec5Polyline3SmoothstyleCode', 'centripetal');">centripetal</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5Polyline3').setAttribute('smoothstyle', 'natural'); pxlDocs.updateToggle(this, null, 'sec5Polyline3SmoothstyleCode', 'natural');">natural</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 5 Stage -->
+          <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Top Left: Arrow (Orange Scheme), straight outline behind the curve -->
+              <pxl-polyline points="60,270; 110,240; 140,190; 460,60" stroke="#fdba74" strokewidth="2"></pxl-polyline>
+              <pxl-polyline id="sec5Polyline1" points="60,270; 110,240; 140,190; 460,60" smooth="1" smoothstyle="centripetal" arrowend="30" stroke="#f97316" strokewidth="4"></pxl-polyline>
+              <pxl-circle x="60" y="270" r="6" fill="#fb923c"></pxl-circle>
+              <pxl-circle x="110" y="240" r="6" fill="#fb923c"></pxl-circle>
+              <pxl-circle x="140" y="190" r="6" fill="#fb923c"></pxl-circle>
+              <pxl-circle x="460" y="60" r="6" fill="#fb923c"></pxl-circle>
+              <pxl-text x="260" y="330" text="Arrow" size="27" weight="700" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+
+              <!-- Top Right: Speech Bubble (Blue Scheme), straight outline behind the curve -->
+              <pxl-polyline points="600,65; 900,65; 940,95; 940,180; 900,215; 715,215; 655,270; 675,215; 600,215; 560,180; 560,95" closed="true" stroke="#93c5fd" strokewidth="2"></pxl-polyline>
+              <pxl-polyline id="sec5Polyline2" points="600,65; 900,65; 940,95; 940,180; 900,215; 715,215; 655,270; 675,215; 600,215; 560,180; 560,95" closed="true" smooth="1" smoothstyle="centripetal" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-polyline>
+              <pxl-circle x="600" y="65" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="900" y="65" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="940" y="95" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="940" y="180" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="900" y="215" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="715" y="215" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="655" y="270" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="675" y="215" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="600" y="215" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="560" y="180" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="560" y="95" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-text x="750" y="330" text="Speech Bubble" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+
+              <!-- Bottom: Wave (Green Scheme), the true sine behind the curve -->
+              <pxl-polyline y="450" points="100,sin(t) * 95; 120,sin(t + 0.24) * 95; 140,sin(t + 0.48) * 95; 160,sin(t + 0.72) * 95; 180,sin(t + 0.96) * 95; 200,sin(t + 1.2) * 95; 220,sin(t + 1.44) * 95; 240,sin(t + 1.68) * 95; 260,sin(t + 1.92) * 95; 280,sin(t + 2.16) * 95; 300,sin(t + 2.4) * 95; 320,sin(t + 2.64) * 95; 340,sin(t + 2.88) * 95; 360,sin(t + 3.12) * 95; 380,sin(t + 3.36) * 95; 400,sin(t + 3.6) * 95; 420,sin(t + 3.84) * 95; 440,sin(t + 4.08) * 95; 460,sin(t + 4.32) * 95; 480,sin(t + 4.56) * 95; 500,sin(t + 4.8) * 95; 520,sin(t + 5.04) * 95; 540,sin(t + 5.28) * 95; 560,sin(t + 5.52) * 95; 580,sin(t + 5.76) * 95; 600,sin(t + 6) * 95; 620,sin(t + 6.24) * 95; 640,sin(t + 6.48) * 95; 660,sin(t + 6.72) * 95; 680,sin(t + 6.96) * 95; 700,sin(t + 7.2) * 95; 720,sin(t + 7.44) * 95; 740,sin(t + 7.68) * 95; 760,sin(t + 7.92) * 95; 780,sin(t + 8.16) * 95; 800,sin(t + 8.4) * 95; 820,sin(t + 8.64) * 95; 840,sin(t + 8.88) * 95; 860,sin(t + 9.12) * 95; 880,sin(t + 9.36) * 95; 900,sin(t + 9.6) * 95" stroke="#86efac" strokewidth="2"></pxl-polyline>
+              <pxl-polyline id="sec5Polyline3" y="450" points="100,sin(t) * 95; 200,sin(t + 1.2) * 95; 300,sin(t + 2.4) * 95; 400,sin(t + 3.6) * 95; 500,sin(t + 4.8) * 95; 600,sin(t + 6) * 95; 700,sin(t + 7.2) * 95; 800,sin(t + 8.4) * 95; 900,sin(t + 9.6) * 95" smooth="1" smoothstyle="natural" stroke="#22c55e" strokewidth="4"></pxl-polyline>
+              <pxl-circle x="100" y="450 + sin(t) * 95" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle x="200" y="450 + sin(t + 1.2) * 95" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle x="300" y="450 + sin(t + 2.4) * 95" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle x="400" y="450 + sin(t + 3.6) * 95" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle x="500" y="450 + sin(t + 4.8) * 95" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle x="600" y="450 + sin(t + 6) * 95" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle x="700" y="450 + sin(t + 7.2) * 95" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle x="800" y="450 + sin(t + 8.4) * 95" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-circle x="900" y="450 + sin(t + 9.6) * 95" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-text x="500" y="590" text="Wave" size="27" weight="700" fill="#4ade80" font="monospace" baseline="alphabetic"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 6: RELATIVE MODE                                          -->
+        <!-- ================================================================= -->
+        <h2>6. Relative Mode</h2>
         <p>With <code>mode="relative"</code>, every point after the first is an offset from the point before it: <code>100,0</code> means 100 to the right, <code>0,-100</code> means 100 up. Only the first point is a position on the stage.</p>
         <p>Because each point builds on the one before, changing one offset moves every point after it: in the house, the wall height <code>0,-150</code> lifts the whole roof, and the left wall, the closing segment, follows on its own. Repeated steps can share one value: every step of the staircase uses <code>ref.stepWidth.value</code> and <code>ref.stepHeight.value</code>, so two variables resize the whole staircase. To move a whole polyline, use <code>x</code> and <code>y</code> (see Center Point below).</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
-    &lt;pxl-var id="stepWidth" value="<mark id="sec5Polyline1WidthCode">100</mark>"&gt;&lt;/pxl-var&gt;
-    &lt;pxl-var id="stepHeight" value="<mark id="sec5Polyline1HeightCode">100</mark>"&gt;&lt;/pxl-var&gt;
+    &lt;pxl-var id="stepWidth" value="<mark id="sec6Polyline1WidthCode">100</mark>"&gt;&lt;/pxl-var&gt;
+    &lt;pxl-var id="stepHeight" value="<mark id="sec6Polyline1HeightCode">100</mark>"&gt;&lt;/pxl-var&gt;
 
     &lt;!-- Left: Staircase --&gt;
     &lt;pxl-polyline stroke="#f97316" strokewidth="4"
       points="50,400;
-              <mark id="sec5Polyline1WidthRef1Code" class="highlight-reactive">ref.stepWidth.value</mark>,0; 0,-<mark id="sec5Polyline1HeightRef1Code" class="highlight-reactive">ref.stepHeight.value</mark>;
-              <mark id="sec5Polyline1WidthRef2Code" class="highlight-reactive">ref.stepWidth.value</mark>,0; 0,-<mark id="sec5Polyline1HeightRef2Code" class="highlight-reactive">ref.stepHeight.value</mark>;
-              <mark id="sec5Polyline1WidthRef3Code" class="highlight-reactive">ref.stepWidth.value</mark>,0; 0,-<mark id="sec5Polyline1HeightRef3Code" class="highlight-reactive">ref.stepHeight.value</mark>;
-              <mark id="sec5Polyline1WidthRef4Code" class="highlight-reactive">ref.stepWidth.value</mark>,0"
+              <mark id="sec6Polyline1WidthRef1Code" class="highlight-reactive">ref.stepWidth.value</mark>,0; 0,-<mark id="sec6Polyline1HeightRef1Code" class="highlight-reactive">ref.stepHeight.value</mark>;
+              <mark id="sec6Polyline1WidthRef2Code" class="highlight-reactive">ref.stepWidth.value</mark>,0; 0,-<mark id="sec6Polyline1HeightRef2Code" class="highlight-reactive">ref.stepHeight.value</mark>;
+              <mark id="sec6Polyline1WidthRef3Code" class="highlight-reactive">ref.stepWidth.value</mark>,0; 0,-<mark id="sec6Polyline1HeightRef3Code" class="highlight-reactive">ref.stepHeight.value</mark>;
+              <mark id="sec6Polyline1WidthRef4Code" class="highlight-reactive">ref.stepWidth.value</mark>,0"
       mode="relative"&gt;
     &lt;/pxl-polyline&gt;
 
     &lt;!-- Right: House --&gt;
     &lt;pxl-polyline stroke="#3b82f6" strokewidth="4" fill="#dbeafe66"
-      points="600,400; 200,0; 0,-<mark id="sec5Polyline2WallCode">150</mark>; -100,-100; -100,100"
+      points="600,400; 200,0; 0,-<mark id="sec6Polyline2WallCode">150</mark>; -100,-100; -100,100"
       mode="relative" closed="true"&gt;
     &lt;/pxl-polyline&gt;
   &lt;/pxl-layer&gt;
@@ -523,63 +660,63 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5Polyline1Tab')">Staircase</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec5Polyline2Tab')">House</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6Polyline1Tab')">Staircase</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec6Polyline2Tab')">House</button>
               </div>
             </div>
 
             <!-- Staircase Tab -->
-            <div class="tab-content active" id="sec5Polyline1Tab">
+            <div class="tab-content active" id="sec6Polyline1Tab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Step Width <span class="indicator-dot"></span></span> <span id="sec5Var1Val">100</span></label>
-                  <input type="range" min="20" max="120" step="10" value="100" autocomplete="off" id="sec5Var1Input"
-                    oninput="document.getElementById('sec5Var1').setAttribute('value', this.value); document.getElementById('sec5Var1Val').innerText = this.value; document.getElementById('sec5Polyline1WidthCode').innerText = this.value;" data-mark="sec5Polyline1WidthCode, sec5Polyline1WidthRef1Code, sec5Polyline1WidthRef2Code, sec5Polyline1WidthRef3Code, sec5Polyline1WidthRef4Code">
+                  <label><span>Step Width <span class="indicator-dot"></span></span> <span id="sec6Var1Val">100</span></label>
+                  <input type="range" min="20" max="120" step="10" value="100" autocomplete="off" id="sec6Var1Input"
+                    oninput="document.getElementById('sec6Var1').setAttribute('value', this.value); document.getElementById('sec6Var1Val').innerText = this.value; document.getElementById('sec6Polyline1WidthCode').innerText = this.value;" data-mark="sec6Polyline1WidthCode, sec6Polyline1WidthRef1Code, sec6Polyline1WidthRef2Code, sec6Polyline1WidthRef3Code, sec6Polyline1WidthRef4Code">
                 </div>
                 <div class="control-group">
-                  <label><span>Step Height</span> <span id="sec5Var2Val">100</span></label>
-                  <input type="range" min="20" max="120" step="10" value="100" autocomplete="off" id="sec5Var2Input"
-                    oninput="document.getElementById('sec5Var2').setAttribute('value', this.value); document.getElementById('sec5Var2Val').innerText = this.value; document.getElementById('sec5Polyline1HeightCode').innerText = this.value;" data-mark="sec5Polyline1HeightCode, sec5Polyline1HeightRef1Code, sec5Polyline1HeightRef2Code, sec5Polyline1HeightRef3Code">
+                  <label><span>Step Height</span> <span id="sec6Var2Val">100</span></label>
+                  <input type="range" min="20" max="120" step="10" value="100" autocomplete="off" id="sec6Var2Input"
+                    oninput="document.getElementById('sec6Var2').setAttribute('value', this.value); document.getElementById('sec6Var2Val').innerText = this.value; document.getElementById('sec6Polyline1HeightCode').innerText = this.value;" data-mark="sec6Polyline1HeightCode, sec6Polyline1HeightRef1Code, sec6Polyline1HeightRef2Code, sec6Polyline1HeightRef3Code">
                 </div>
               </div>
             </div>
 
             <!-- House Tab -->
-            <div class="tab-content" id="sec5Polyline2Tab">
+            <div class="tab-content" id="sec6Polyline2Tab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Wall Height <span class="indicator-dot"></span></span> <span id="sec5Var3Val">150</span></label>
-                  <input type="range" min="50" max="250" step="10" value="150" autocomplete="off" id="sec5Var3Input"
-                    oninput="document.getElementById('sec5Var3').setAttribute('value', this.value); document.getElementById('sec5Var3Val').innerText = this.value; document.getElementById('sec5Polyline2WallCode').innerText = this.value;" data-mark="sec5Polyline2WallCode">
+                  <label><span>Wall Height <span class="indicator-dot"></span></span> <span id="sec6Var3Val">150</span></label>
+                  <input type="range" min="50" max="250" step="10" value="150" autocomplete="off" id="sec6Var3Input"
+                    oninput="document.getElementById('sec6Var3').setAttribute('value', this.value); document.getElementById('sec6Var3Val').innerText = this.value; document.getElementById('sec6Polyline2WallCode').innerText = this.value;" data-mark="sec6Polyline2WallCode">
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Section 5 Stage -->
-          <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage">
+          <!-- Section 6 Stage -->
+          <pxl-stage id="sec6Stage" ratio="5 / 3" class="demo-stage">
             <pxl-layer>
               <!-- Var1, Var2: Staircase step width and height; Var3: House wall height -->
-              <pxl-var id="sec5Var1" value="100"></pxl-var>
-              <pxl-var id="sec5Var2" value="100"></pxl-var>
-              <pxl-var id="sec5Var3" value="150"></pxl-var>
+              <pxl-var id="sec6Var1" value="100"></pxl-var>
+              <pxl-var id="sec6Var2" value="100"></pxl-var>
+              <pxl-var id="sec6Var3" value="150"></pxl-var>
 
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Left: Staircase (Orange Scheme), ghost of the default 100 x 100 steps behind it -->
               <pxl-polyline points="50,400; 100,0; 0,-100; 100,0; 0,-100; 100,0; 0,-100; 100,0" mode="relative" stroke="#fdba74" strokewidth="2"></pxl-polyline>
-              <pxl-polyline id="sec5Polyline1" points="50,400; ref.sec5Var1.value,0; 0,-ref.sec5Var2.value; ref.sec5Var1.value,0; 0,-ref.sec5Var2.value; ref.sec5Var1.value,0; 0,-ref.sec5Var2.value; ref.sec5Var1.value,0" mode="relative" stroke="#f97316" strokewidth="4"></pxl-polyline>
+              <pxl-polyline id="sec6Polyline1" points="50,400; ref.sec6Var1.value,0; 0,-ref.sec6Var2.value; ref.sec6Var1.value,0; 0,-ref.sec6Var2.value; ref.sec6Var1.value,0; 0,-ref.sec6Var2.value; ref.sec6Var1.value,0" mode="relative" stroke="#f97316" strokewidth="4"></pxl-polyline>
               <pxl-text x="250" y="500" text="Staircase" size="27" weight="700" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
 
               <!-- Right: House (Blue Scheme) -->
-              <pxl-polyline id="sec5Polyline2" points="600,400; 200,0; 0,-ref.sec5Var3.value; -100,-100; -100,100" mode="relative" closed="true" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-polyline>
+              <pxl-polyline id="sec6Polyline2" points="600,400; 200,0; 0,-ref.sec6Var3.value; -100,-100; -100,100" mode="relative" closed="true" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-polyline>
               <pxl-circle x="600" y="400" r="6" fill="#60a5fa"></pxl-circle>
               <pxl-circle x="800" y="400" r="6" fill="#60a5fa"></pxl-circle>
               <!-- Wall offset (the slider) and the points that follow it -->
-              <pxl-circle x="800" y="400 - ref.sec5Var3.value" r="8" fill="#1d4ed8"></pxl-circle>
-              <pxl-text x="820" y="400 - ref.sec5Var3.value" text="Wall Height" size="27" fill="#1d4ed8" font="monospace" align="left"></pxl-text>
-              <pxl-circle x="700" y="300 - ref.sec5Var3.value" r="6" fill="#60a5fa"></pxl-circle>
-              <pxl-circle x="600" y="400 - ref.sec5Var3.value" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="800" y="400 - ref.sec6Var3.value" r="8" fill="#1d4ed8"></pxl-circle>
+              <pxl-text x="820" y="400 - ref.sec6Var3.value" text="Wall Height" size="27" fill="#1d4ed8" font="monospace" align="left"></pxl-text>
+              <pxl-circle x="700" y="300 - ref.sec6Var3.value" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-circle x="600" y="400 - ref.sec6Var3.value" r="6" fill="#60a5fa"></pxl-circle>
               <pxl-text x="700" y="500" text="House" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
@@ -587,9 +724,9 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 6: ARROWHEADS                                             -->
+        <!-- SECTION 7: ARROWHEADS                                             -->
         <!-- ================================================================= -->
-        <h2>6. Arrowheads</h2>
+        <h2>7. Arrowheads</h2>
         <p>An open polyline can carry an arrowhead at its first point (<code>arrowstart</code>) and at its last point (<code>arrowend</code>). On a smooth polyline the head follows the curve into its end, and the stroke stops inside the head, so neither pokes out of the other.</p>
         <p>A closed polyline has no ends, so it ignores arrowheads.</p>
 
@@ -604,15 +741,15 @@
     &lt;!-- Left: Zig-Zag --&gt;
     &lt;pxl-polyline stroke="#f97316" strokewidth="6"
       points="50,300; 150,200; 350,400; 450,300"
-      smooth="<mark id="sec6Polyline1SmoothCode">1</mark>" arrowend="<mark id="sec6Polyline1ArrowendCode">40</mark>"
-      arrowstyle="<mark id="sec6Polyline1ArrowstyleCode">filled</mark>"&gt;
+      smooth="<mark id="sec7Polyline1SmoothCode">1</mark>" arrowend="<mark id="sec7Polyline1ArrowendCode">40</mark>"
+      arrowstyle="<mark id="sec7Polyline1ArrowstyleCode">filled</mark>"&gt;
     &lt;/pxl-polyline&gt;
 
     &lt;!-- Right: U-Turn --&gt;
     &lt;pxl-polyline stroke="#3b82f6" strokewidth="6"
       points="600,200; 800,200; 900,300; 800,400; 650,400"
-      arrowstart="<mark id="sec6Polyline2ArrowstartCode">0</mark>" arrowend="<mark id="sec6Polyline2ArrowendCode">40</mark>" smooth="<mark id="sec6Polyline2SmoothCode">1</mark>"
-      arrowstyle="<mark id="sec6Polyline2ArrowstyleCode">line</mark>"&gt;
+      arrowstart="<mark id="sec7Polyline2ArrowstartCode">0</mark>" arrowend="<mark id="sec7Polyline2ArrowendCode">40</mark>" smooth="<mark id="sec7Polyline2SmoothCode">1</mark>"
+      arrowstyle="<mark id="sec7Polyline2ArrowstyleCode">line</mark>"&gt;
     &lt;/pxl-polyline&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -622,80 +759,80 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6Polyline1Tab')">Zig-Zag</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec6Polyline2Tab')">U-Turn</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec7Polyline1Tab')">Zig-Zag</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec7Polyline2Tab')">U-Turn</button>
               </div>
             </div>
 
             <!-- Zig-Zag Tab -->
-            <div class="tab-content active" id="sec6Polyline1Tab">
+            <div class="tab-content active" id="sec7Polyline1Tab">
               <div class="playground-sliders">
                 <!-- Row 1: Smooth & End Arrow -->
                 <div class="control-group">
-                  <label><span>Smooth</span> <span id="sec6Polyline1SmoothVal">1</span></label>
-                  <input type="range" min="0" max="2" step="0.1" value="1" autocomplete="off" id="sec6Polyline1SmoothInput"
-                    oninput="document.getElementById('sec6Polyline1').setAttribute('smooth', this.value); document.getElementById('sec6Polyline1SmoothVal').innerText = this.value; document.getElementById('sec6Polyline1SmoothCode').innerText = this.value;" data-mark="sec6Polyline1SmoothCode">
+                  <label><span>Smooth</span> <span id="sec7Polyline1SmoothVal">1</span></label>
+                  <input type="range" min="0" max="2" step="0.1" value="1" autocomplete="off" id="sec7Polyline1SmoothInput"
+                    oninput="document.getElementById('sec7Polyline1').setAttribute('smooth', this.value); document.getElementById('sec7Polyline1SmoothVal').innerText = this.value; document.getElementById('sec7Polyline1SmoothCode').innerText = this.value;" data-mark="sec7Polyline1SmoothCode">
                 </div>
                 <div class="control-group">
-                  <label><span>End Arrow <span class="indicator-dot"></span></span> <span id="sec6Polyline1ArrowendVal">40</span></label>
-                  <input type="range" min="0" max="100" step="5" value="40" autocomplete="off" id="sec6Polyline1ArrowendInput"
-                    oninput="document.getElementById('sec6Polyline1').setAttribute('arrowend', this.value); document.getElementById('sec6Polyline1ArrowendVal').innerText = this.value; document.getElementById('sec6Polyline1ArrowendCode').innerText = this.value;" data-mark="sec6Polyline1ArrowendCode">
+                  <label><span>End Arrow <span class="indicator-dot"></span></span> <span id="sec7Polyline1ArrowendVal">40</span></label>
+                  <input type="range" min="0" max="100" step="5" value="40" autocomplete="off" id="sec7Polyline1ArrowendInput"
+                    oninput="document.getElementById('sec7Polyline1').setAttribute('arrowend', this.value); document.getElementById('sec7Polyline1ArrowendVal').innerText = this.value; document.getElementById('sec7Polyline1ArrowendCode').innerText = this.value;" data-mark="sec7Polyline1ArrowendCode">
                 </div>
 
                 <!-- Row 2: Arrow Style -->
                 <div class="control-group">
                   <label>Arrow Style</label>
                   <div class="toggle-group">
-                    <button class="toggle-btn active" onclick="document.getElementById('sec6Polyline1').setAttribute('arrowstyle', 'filled'); pxlDocs.updateToggle(this, null, 'sec6Polyline1ArrowstyleCode', 'filled');">filled</button>
-                    <button class="toggle-btn" onclick="document.getElementById('sec6Polyline1').setAttribute('arrowstyle', 'line'); pxlDocs.updateToggle(this, null, 'sec6Polyline1ArrowstyleCode', 'line');">line</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec7Polyline1').setAttribute('arrowstyle', 'filled'); pxlDocs.updateToggle(this, null, 'sec7Polyline1ArrowstyleCode', 'filled');">filled</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec7Polyline1').setAttribute('arrowstyle', 'line'); pxlDocs.updateToggle(this, null, 'sec7Polyline1ArrowstyleCode', 'line');">line</button>
                   </div>
                 </div>
               </div>
             </div>
 
             <!-- U-Turn Tab -->
-            <div class="tab-content" id="sec6Polyline2Tab">
+            <div class="tab-content" id="sec7Polyline2Tab">
               <div class="playground-sliders">
                 <!-- Row 1: Start Arrow & End Arrow -->
                 <div class="control-group">
-                  <label><span>Start Arrow <span class="indicator-dot"></span></span> <span id="sec6Polyline2ArrowstartVal">0</span></label>
-                  <input type="range" min="0" max="100" step="5" value="0" autocomplete="off" id="sec6Polyline2ArrowstartInput"
-                    oninput="document.getElementById('sec6Polyline2').setAttribute('arrowstart', this.value); document.getElementById('sec6Polyline2ArrowstartVal').innerText = this.value; document.getElementById('sec6Polyline2ArrowstartCode').innerText = this.value;" data-mark="sec6Polyline2ArrowstartCode">
+                  <label><span>Start Arrow <span class="indicator-dot"></span></span> <span id="sec7Polyline2ArrowstartVal">0</span></label>
+                  <input type="range" min="0" max="100" step="5" value="0" autocomplete="off" id="sec7Polyline2ArrowstartInput"
+                    oninput="document.getElementById('sec7Polyline2').setAttribute('arrowstart', this.value); document.getElementById('sec7Polyline2ArrowstartVal').innerText = this.value; document.getElementById('sec7Polyline2ArrowstartCode').innerText = this.value;" data-mark="sec7Polyline2ArrowstartCode">
                 </div>
                 <div class="control-group">
-                  <label><span>End Arrow</span> <span id="sec6Polyline2ArrowendVal">40</span></label>
-                  <input type="range" min="0" max="100" step="5" value="40" autocomplete="off" id="sec6Polyline2ArrowendInput"
-                    oninput="document.getElementById('sec6Polyline2').setAttribute('arrowend', this.value); document.getElementById('sec6Polyline2ArrowendVal').innerText = this.value; document.getElementById('sec6Polyline2ArrowendCode').innerText = this.value;" data-mark="sec6Polyline2ArrowendCode">
+                  <label><span>End Arrow</span> <span id="sec7Polyline2ArrowendVal">40</span></label>
+                  <input type="range" min="0" max="100" step="5" value="40" autocomplete="off" id="sec7Polyline2ArrowendInput"
+                    oninput="document.getElementById('sec7Polyline2').setAttribute('arrowend', this.value); document.getElementById('sec7Polyline2ArrowendVal').innerText = this.value; document.getElementById('sec7Polyline2ArrowendCode').innerText = this.value;" data-mark="sec7Polyline2ArrowendCode">
                 </div>
 
                 <!-- Row 2: Smooth & Arrow Style -->
                 <div class="control-group">
-                  <label><span>Smooth</span> <span id="sec6Polyline2SmoothVal">1</span></label>
-                  <input type="range" min="0" max="2" step="0.1" value="1" autocomplete="off" id="sec6Polyline2SmoothInput"
-                    oninput="document.getElementById('sec6Polyline2').setAttribute('smooth', this.value); document.getElementById('sec6Polyline2SmoothVal').innerText = this.value; document.getElementById('sec6Polyline2SmoothCode').innerText = this.value;" data-mark="sec6Polyline2SmoothCode">
+                  <label><span>Smooth</span> <span id="sec7Polyline2SmoothVal">1</span></label>
+                  <input type="range" min="0" max="2" step="0.1" value="1" autocomplete="off" id="sec7Polyline2SmoothInput"
+                    oninput="document.getElementById('sec7Polyline2').setAttribute('smooth', this.value); document.getElementById('sec7Polyline2SmoothVal').innerText = this.value; document.getElementById('sec7Polyline2SmoothCode').innerText = this.value;" data-mark="sec7Polyline2SmoothCode">
                 </div>
                 <div class="control-group">
                   <label>Arrow Style</label>
                   <div class="toggle-group">
-                    <button class="toggle-btn" onclick="document.getElementById('sec6Polyline2').setAttribute('arrowstyle', 'filled'); pxlDocs.updateToggle(this, null, 'sec6Polyline2ArrowstyleCode', 'filled');">filled</button>
-                    <button class="toggle-btn active" onclick="document.getElementById('sec6Polyline2').setAttribute('arrowstyle', 'line'); pxlDocs.updateToggle(this, null, 'sec6Polyline2ArrowstyleCode', 'line');">line</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec7Polyline2').setAttribute('arrowstyle', 'filled'); pxlDocs.updateToggle(this, null, 'sec7Polyline2ArrowstyleCode', 'filled');">filled</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec7Polyline2').setAttribute('arrowstyle', 'line'); pxlDocs.updateToggle(this, null, 'sec7Polyline2ArrowstyleCode', 'line');">line</button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Section 6 Stage -->
-          <pxl-stage id="sec6Stage" ratio="5 / 3" class="demo-stage">
+          <!-- Section 7 Stage -->
+          <pxl-stage id="sec7Stage" ratio="5 / 3" class="demo-stage">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Left: Zig-Zag (Orange Scheme) -->
-              <pxl-polyline id="sec6Polyline1" points="50,300; 150,200; 350,400; 450,300" smooth="1" arrowend="40" arrowstyle="filled" stroke="#f97316" strokewidth="6"></pxl-polyline>
+              <pxl-polyline id="sec7Polyline1" points="50,300; 150,200; 350,400; 450,300" smooth="1" arrowend="40" arrowstyle="filled" stroke="#f97316" strokewidth="6"></pxl-polyline>
               <pxl-text x="250" y="500" text="Zig-Zag" size="27" weight="700" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
 
               <!-- Right: U-Turn (Blue Scheme) -->
-              <pxl-polyline id="sec6Polyline2" points="600,200; 800,200; 900,300; 800,400; 650,400" smooth="1" arrowstart="0" arrowend="40" arrowstyle="line" stroke="#3b82f6" strokewidth="6"></pxl-polyline>
+              <pxl-polyline id="sec7Polyline2" points="600,200; 800,200; 900,300; 800,400; 650,400" smooth="1" arrowstart="0" arrowend="40" arrowstyle="line" stroke="#3b82f6" strokewidth="6"></pxl-polyline>
               <pxl-text x="750" y="500" text="U-Turn" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
@@ -703,9 +840,9 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 7: CENTER POINT                                           -->
+        <!-- SECTION 8: CENTER POINT                                           -->
         <!-- ================================================================= -->
-        <h2>7. Center Point</h2>
+        <h2>8. Center Point</h2>
         <p>A polyline rotates and scales around its center point (<code>x</code>, <code>y</code>). Because its points are measured from the center point, where the center sits along the polyline decides how it turns: around its first point, its middle, or its last point.</p>
 
         <div class="callout-info">
@@ -719,19 +856,19 @@
     &lt;!-- Top, center at the first point --&gt;
     &lt;pxl-polyline stroke="#f97316" strokewidth="4"
       points="0,0; 100,-50; 300,50; 400,0"
-      x="<mark id="sec7Polyline1XCode">300</mark>" y="<mark id="sec7Polyline1YCode">150</mark>" rotate="<mark id="sec7Polyline1RotateCode">0</mark>"&gt;
+      x="<mark id="sec8Polyline1XCode">300</mark>" y="<mark id="sec8Polyline1YCode">150</mark>" rotate="<mark id="sec8Polyline1RotateCode">0</mark>"&gt;
     &lt;/pxl-polyline&gt;
 
     &lt;!-- Middle, center at the midpoint --&gt;
     &lt;pxl-polyline stroke="#3b82f6" strokewidth="4"
       points="-200,0; -100,-50; 100,50; 200,0"
-      x="<mark id="sec7Polyline2XCode">500</mark>" y="<mark id="sec7Polyline2YCode">300</mark>" rotate="<mark id="sec7Polyline2RotateCode">0</mark>"&gt;
+      x="<mark id="sec8Polyline2XCode">500</mark>" y="<mark id="sec8Polyline2YCode">300</mark>" rotate="<mark id="sec8Polyline2RotateCode">0</mark>"&gt;
     &lt;/pxl-polyline&gt;
 
     &lt;!-- Bottom, center at the last point --&gt;
     &lt;pxl-polyline stroke="#22c55e" strokewidth="4"
       points="-400,0; -300,-50; -100,50; 0,0"
-      x="<mark id="sec7Polyline3XCode">700</mark>" y="<mark id="sec7Polyline3YCode">450</mark>" rotate="<mark id="sec7Polyline3RotateCode">0</mark>"&gt;
+      x="<mark id="sec8Polyline3XCode">700</mark>" y="<mark id="sec8Polyline3YCode">450</mark>" rotate="<mark id="sec8Polyline3RotateCode">0</mark>"&gt;
     &lt;/pxl-polyline&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -741,171 +878,71 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec7Polyline1Tab')">Top</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec7Polyline2Tab')">Middle</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec7Polyline3Tab')">Bottom</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec8Polyline1Tab')">Top</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec8Polyline2Tab')">Middle</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec8Polyline3Tab')">Bottom</button>
               </div>
             </div>
 
             <!-- Top Tab -->
-            <div class="tab-content active" id="sec7Polyline1Tab">
+            <div class="tab-content active" id="sec8Polyline1Tab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Center X</span> <span id="sec7Var1Val">300</span></label>
-                  <input type="range" min="0" max="1000" step="10" value="300" autocomplete="off" id="sec7Var1Input"
-                    oninput="document.getElementById('sec7Var1').setAttribute('value', this.value); document.getElementById('sec7Var1Val').innerText = this.value; document.getElementById('sec7Polyline1XCode').innerText = this.value;" data-mark="sec7Polyline1XCode">
+                  <label><span>Center X</span> <span id="sec8Var1Val">300</span></label>
+                  <input type="range" min="0" max="1000" step="10" value="300" autocomplete="off" id="sec8Var1Input"
+                    oninput="document.getElementById('sec8Var1').setAttribute('value', this.value); document.getElementById('sec8Var1Val').innerText = this.value; document.getElementById('sec8Polyline1XCode').innerText = this.value;" data-mark="sec8Polyline1XCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Center Y</span> <span id="sec7Var2Val">150</span></label>
-                  <input type="range" min="100" max="500" step="10" value="150" autocomplete="off" id="sec7Var2Input"
-                    oninput="document.getElementById('sec7Var2').setAttribute('value', this.value); document.getElementById('sec7Var2Val').innerText = this.value; document.getElementById('sec7Polyline1YCode').innerText = this.value;" data-mark="sec7Polyline1YCode">
+                  <label><span>Center Y</span> <span id="sec8Var2Val">150</span></label>
+                  <input type="range" min="100" max="500" step="10" value="150" autocomplete="off" id="sec8Var2Input"
+                    oninput="document.getElementById('sec8Var2').setAttribute('value', this.value); document.getElementById('sec8Var2Val').innerText = this.value; document.getElementById('sec8Polyline1YCode').innerText = this.value;" data-mark="sec8Polyline1YCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec7Polyline1RotateVal">0°</span></label>
-                  <input type="range" min="-90" max="90" step="5" value="0" autocomplete="off" id="sec7Polyline1RotateInput"
-                    oninput="document.getElementById('sec7Polyline1').setAttribute('rotate', this.value); document.getElementById('sec7Polyline1RotateVal').innerText = this.value + '°'; document.getElementById('sec7Polyline1RotateCode').innerText = this.value;" data-mark="sec7Polyline1RotateCode">
+                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec8Polyline1RotateVal">0°</span></label>
+                  <input type="range" min="-90" max="90" step="5" value="0" autocomplete="off" id="sec8Polyline1RotateInput"
+                    oninput="document.getElementById('sec8Polyline1').setAttribute('rotate', this.value); document.getElementById('sec8Polyline1RotateVal').innerText = this.value + '°'; document.getElementById('sec8Polyline1RotateCode').innerText = this.value;" data-mark="sec8Polyline1RotateCode">
                 </div>
               </div>
             </div>
 
             <!-- Middle Tab -->
-            <div class="tab-content" id="sec7Polyline2Tab">
+            <div class="tab-content" id="sec8Polyline2Tab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Center X</span> <span id="sec7Var3Val">500</span></label>
-                  <input type="range" min="0" max="1000" step="10" value="500" autocomplete="off" id="sec7Var3Input"
-                    oninput="document.getElementById('sec7Var3').setAttribute('value', this.value); document.getElementById('sec7Var3Val').innerText = this.value; document.getElementById('sec7Polyline2XCode').innerText = this.value;" data-mark="sec7Polyline2XCode">
+                  <label><span>Center X</span> <span id="sec8Var3Val">500</span></label>
+                  <input type="range" min="0" max="1000" step="10" value="500" autocomplete="off" id="sec8Var3Input"
+                    oninput="document.getElementById('sec8Var3').setAttribute('value', this.value); document.getElementById('sec8Var3Val').innerText = this.value; document.getElementById('sec8Polyline2XCode').innerText = this.value;" data-mark="sec8Polyline2XCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Center Y</span> <span id="sec7Var4Val">300</span></label>
-                  <input type="range" min="100" max="500" step="10" value="300" autocomplete="off" id="sec7Var4Input"
-                    oninput="document.getElementById('sec7Var4').setAttribute('value', this.value); document.getElementById('sec7Var4Val').innerText = this.value; document.getElementById('sec7Polyline2YCode').innerText = this.value;" data-mark="sec7Polyline2YCode">
+                  <label><span>Center Y</span> <span id="sec8Var4Val">300</span></label>
+                  <input type="range" min="100" max="500" step="10" value="300" autocomplete="off" id="sec8Var4Input"
+                    oninput="document.getElementById('sec8Var4').setAttribute('value', this.value); document.getElementById('sec8Var4Val').innerText = this.value; document.getElementById('sec8Polyline2YCode').innerText = this.value;" data-mark="sec8Polyline2YCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec7Polyline2RotateVal">0°</span></label>
-                  <input type="range" min="-90" max="90" step="5" value="0" autocomplete="off" id="sec7Polyline2RotateInput"
-                    oninput="document.getElementById('sec7Polyline2').setAttribute('rotate', this.value); document.getElementById('sec7Polyline2RotateVal').innerText = this.value + '°'; document.getElementById('sec7Polyline2RotateCode').innerText = this.value;" data-mark="sec7Polyline2RotateCode">
+                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec8Polyline2RotateVal">0°</span></label>
+                  <input type="range" min="-90" max="90" step="5" value="0" autocomplete="off" id="sec8Polyline2RotateInput"
+                    oninput="document.getElementById('sec8Polyline2').setAttribute('rotate', this.value); document.getElementById('sec8Polyline2RotateVal').innerText = this.value + '°'; document.getElementById('sec8Polyline2RotateCode').innerText = this.value;" data-mark="sec8Polyline2RotateCode">
                 </div>
               </div>
             </div>
 
             <!-- Bottom Tab -->
-            <div class="tab-content" id="sec7Polyline3Tab">
+            <div class="tab-content" id="sec8Polyline3Tab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Center X</span> <span id="sec7Var5Val">700</span></label>
-                  <input type="range" min="0" max="1000" step="10" value="700" autocomplete="off" id="sec7Var5Input"
-                    oninput="document.getElementById('sec7Var5').setAttribute('value', this.value); document.getElementById('sec7Var5Val').innerText = this.value; document.getElementById('sec7Polyline3XCode').innerText = this.value;" data-mark="sec7Polyline3XCode">
+                  <label><span>Center X</span> <span id="sec8Var5Val">700</span></label>
+                  <input type="range" min="0" max="1000" step="10" value="700" autocomplete="off" id="sec8Var5Input"
+                    oninput="document.getElementById('sec8Var5').setAttribute('value', this.value); document.getElementById('sec8Var5Val').innerText = this.value; document.getElementById('sec8Polyline3XCode').innerText = this.value;" data-mark="sec8Polyline3XCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Center Y</span> <span id="sec7Var6Val">450</span></label>
-                  <input type="range" min="100" max="500" step="10" value="450" autocomplete="off" id="sec7Var6Input"
-                    oninput="document.getElementById('sec7Var6').setAttribute('value', this.value); document.getElementById('sec7Var6Val').innerText = this.value; document.getElementById('sec7Polyline3YCode').innerText = this.value;" data-mark="sec7Polyline3YCode">
+                  <label><span>Center Y</span> <span id="sec8Var6Val">450</span></label>
+                  <input type="range" min="100" max="500" step="10" value="450" autocomplete="off" id="sec8Var6Input"
+                    oninput="document.getElementById('sec8Var6').setAttribute('value', this.value); document.getElementById('sec8Var6Val').innerText = this.value; document.getElementById('sec8Polyline3YCode').innerText = this.value;" data-mark="sec8Polyline3YCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec7Polyline3RotateVal">0°</span></label>
-                  <input type="range" min="-90" max="90" step="5" value="0" autocomplete="off" id="sec7Polyline3RotateInput"
-                    oninput="document.getElementById('sec7Polyline3').setAttribute('rotate', this.value); document.getElementById('sec7Polyline3RotateVal').innerText = this.value + '°'; document.getElementById('sec7Polyline3RotateCode').innerText = this.value;" data-mark="sec7Polyline3RotateCode">
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 7 Stage -->
-          <pxl-stage id="sec7Stage" ratio="5 / 3" class="demo-stage">
-            <pxl-layer>
-              <!-- Var1, Var2: Top center (x, y); Var3, Var4: Middle center (x, y); Var5, Var6: Bottom center (x, y) -->
-              <pxl-var id="sec7Var1" value="300"></pxl-var>
-              <pxl-var id="sec7Var2" value="150"></pxl-var>
-              <pxl-var id="sec7Var3" value="500"></pxl-var>
-              <pxl-var id="sec7Var4" value="300"></pxl-var>
-              <pxl-var id="sec7Var5" value="700"></pxl-var>
-              <pxl-var id="sec7Var6" value="450"></pxl-var>
-
-              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
-
-              <!-- Top: Center at First Point (Orange Scheme) -->
-              <pxl-polyline id="sec7Polyline1" x="ref.sec7Var1.value" y="ref.sec7Var2.value" points="0,0; 100,-50; 300,50; 400,0" rotate="0" stroke="#f97316" strokewidth="4"></pxl-polyline>
-              <pxl-circle x="ref.sec7Var1.value" y="ref.sec7Var2.value" r="6" fill="#fb923c"></pxl-circle>
-              <pxl-text x="ref.sec7Var1.value - 15" y="ref.sec7Var2.value" text="Center (x, y)" size="27" fill="#fb923c" font="monospace" align="right"></pxl-text>
-
-              <!-- Middle: Center at Midpoint (Blue Scheme) -->
-              <pxl-polyline id="sec7Polyline2" x="ref.sec7Var3.value" y="ref.sec7Var4.value" points="-200,0; -100,-50; 100,50; 200,0" rotate="0" stroke="#3b82f6" strokewidth="4"></pxl-polyline>
-              <pxl-circle x="ref.sec7Var3.value" y="ref.sec7Var4.value" r="6" fill="#60a5fa"></pxl-circle>
-              <pxl-text x="ref.sec7Var3.value + 15" y="ref.sec7Var4.value - 10" text="Center (x, y)" size="27" fill="#60a5fa" font="monospace" align="left" baseline="bottom"></pxl-text>
-
-              <!-- Bottom: Center at Last Point (Green Scheme) -->
-              <pxl-polyline id="sec7Polyline3" x="ref.sec7Var5.value" y="ref.sec7Var6.value" points="-400,0; -300,-50; -100,50; 0,0" rotate="0" stroke="#22c55e" strokewidth="4"></pxl-polyline>
-              <pxl-circle x="ref.sec7Var5.value" y="ref.sec7Var6.value" r="6" fill="#4ade80"></pxl-circle>
-              <pxl-text x="ref.sec7Var5.value + 15" y="ref.sec7Var6.value" text="Center (x, y)" size="27" fill="#4ade80" font="monospace" align="left"></pxl-text>
-            </pxl-layer>
-          </pxl-stage>
-        </div>
-
-
-        <!-- ================================================================= -->
-        <!-- SECTION 8: ANIMATED POINTS                                        -->
-        <!-- ================================================================= -->
-        <h2>8. Animated Points</h2>
-        <p>Every x and every y value can animate on its own, with <code>t</code>, the time in seconds, or with a time driver like <code>wave(2)</code>. Values can also follow a variable, and a variable can animate itself, so several points can share one animation. See <a href="animation.html">Animation</a> for all time drivers.</p>
-        <p>The wave's <code>phase</code> variable is <code>t * 3</code>, and each point adds its own offset (<code>+ 0.8</code>, <code>+ 1.6</code>, …): the points rise and fall one after another, so the wave travels along the polyline. Nine points, 50 apart, hold one full wave, and <code>smooth="1"</code> bends them into a clean curve. <code>y="300"</code> moves the whole wave down, so the points only hold the swing. The spring uses <code>mode="relative"</code>: every step is the same offset <code>ref.step.value</code>, so animating that one variable stretches and compresses the whole spring.</p>
-
-        <!-- Declarative HTML markup above stage -->
-        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;pxl-layer&gt;
-    &lt;pxl-var id="phase" value="t * <mark id="sec8SpeedCode">3</mark>"&gt;&lt;/pxl-var&gt;
-    &lt;pxl-var id="step" value="25 + wave(<mark id="sec8DurationCode">2</mark>) * 25"&gt;&lt;/pxl-var&gt;
-
-    &lt;!-- Left: Wave --&gt;
-    &lt;pxl-polyline y="300" stroke="#f97316" strokewidth="4" smooth="1"
-      points="50,sin(<mark id="sec8Polyline1PhaseRef1Code" class="highlight-reactive">ref.phase.value</mark>) * 60;
-              100,sin(<mark id="sec8Polyline1PhaseRef2Code" class="highlight-reactive">ref.phase.value</mark> + 0.8) * 60;
-              150,sin(<mark id="sec8Polyline1PhaseRef3Code" class="highlight-reactive">ref.phase.value</mark> + 1.6) * 60;
-              200,sin(<mark id="sec8Polyline1PhaseRef4Code" class="highlight-reactive">ref.phase.value</mark> + 2.4) * 60;
-              250,sin(<mark id="sec8Polyline1PhaseRef5Code" class="highlight-reactive">ref.phase.value</mark> + 3.2) * 60;
-              300,sin(<mark id="sec8Polyline1PhaseRef6Code" class="highlight-reactive">ref.phase.value</mark> + 4) * 60;
-              350,sin(<mark id="sec8Polyline1PhaseRef7Code" class="highlight-reactive">ref.phase.value</mark> + 4.8) * 60;
-              400,sin(<mark id="sec8Polyline1PhaseRef8Code" class="highlight-reactive">ref.phase.value</mark> + 5.6) * 60;
-              450,sin(<mark id="sec8Polyline1PhaseRef9Code" class="highlight-reactive">ref.phase.value</mark> + 6.4) * 60"&gt;
-    &lt;/pxl-polyline&gt;
-
-    &lt;!-- Right: Spring --&gt;
-    &lt;pxl-polyline stroke="#3b82f6" strokewidth="4" mode="relative"
-      points="750 - <mark id="sec8Polyline2StepRef1Code" class="highlight-reactive">ref.step.value</mark> * 3.5, 300; <mark id="sec8Polyline2StepRef2Code" class="highlight-reactive">ref.step.value</mark>,-50;
-              <mark id="sec8Polyline2StepRef3Code" class="highlight-reactive">ref.step.value</mark>,100; <mark id="sec8Polyline2StepRef4Code" class="highlight-reactive">ref.step.value</mark>,-100; <mark id="sec8Polyline2StepRef5Code" class="highlight-reactive">ref.step.value</mark>,100;
-              <mark id="sec8Polyline2StepRef6Code" class="highlight-reactive">ref.step.value</mark>,-100; <mark id="sec8Polyline2StepRef7Code" class="highlight-reactive">ref.step.value</mark>,100; <mark id="sec8Polyline2StepRef8Code" class="highlight-reactive">ref.step.value</mark>,-50"&gt;
-    &lt;/pxl-polyline&gt;
-  &lt;/pxl-layer&gt;
-&lt;/pxl-stage&gt;</code></pre>
-
-        <div class="demo-container">
-          <div class="demo-controls">
-            <div class="demo-controls-header">
-              <h3 class="demo-controls-title">Controls</h3>
-              <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec8Polyline1Tab')">Wave</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec8Polyline2Tab')">Spring</button>
-              </div>
-            </div>
-
-            <!-- Wave Tab -->
-            <div class="tab-content active" id="sec8Polyline1Tab">
-              <div class="playground-sliders">
-                <div class="control-group">
-                  <label><span>Speed <span class="indicator-dot"></span></span> <span id="sec8Var1Val">3</span></label>
-                  <input type="range" min="0" max="6" step="0.5" value="3" autocomplete="off" id="sec8Var1Input"
-                    oninput="document.getElementById('sec8Var1').setAttribute('value', 't * ' + this.value); document.getElementById('sec8Var1Val').innerText = this.value; document.getElementById('sec8SpeedCode').innerText = this.value;" data-mark="sec8SpeedCode, sec8Polyline1PhaseRef1Code, sec8Polyline1PhaseRef2Code, sec8Polyline1PhaseRef3Code, sec8Polyline1PhaseRef4Code, sec8Polyline1PhaseRef5Code, sec8Polyline1PhaseRef6Code, sec8Polyline1PhaseRef7Code, sec8Polyline1PhaseRef8Code, sec8Polyline1PhaseRef9Code">
-                </div>
-              </div>
-            </div>
-
-            <!-- Spring Tab -->
-            <div class="tab-content" id="sec8Polyline2Tab">
-              <div class="playground-sliders">
-                <div class="control-group">
-                  <label><span>Duration <span class="indicator-dot"></span></span> <span id="sec8Var2Val">2</span></label>
-                  <input type="range" min="0.5" max="5" step="0.5" value="2" autocomplete="off" id="sec8Var2Input"
-                    oninput="document.getElementById('sec8Var2').setAttribute('value', '25 + wave(' + this.value + ') * 25'); document.getElementById('sec8Var2Val').innerText = this.value; document.getElementById('sec8DurationCode').innerText = this.value;" data-mark="sec8DurationCode, sec8Polyline2StepRef1Code, sec8Polyline2StepRef2Code, sec8Polyline2StepRef3Code, sec8Polyline2StepRef4Code, sec8Polyline2StepRef5Code, sec8Polyline2StepRef6Code, sec8Polyline2StepRef7Code, sec8Polyline2StepRef8Code">
+                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec8Polyline3RotateVal">0°</span></label>
+                  <input type="range" min="-90" max="90" step="5" value="0" autocomplete="off" id="sec8Polyline3RotateInput"
+                    oninput="document.getElementById('sec8Polyline3').setAttribute('rotate', this.value); document.getElementById('sec8Polyline3RotateVal').innerText = this.value + '°'; document.getElementById('sec8Polyline3RotateCode').innerText = this.value;" data-mark="sec8Polyline3RotateCode">
                 </div>
               </div>
             </div>
@@ -914,31 +951,131 @@
           <!-- Section 8 Stage -->
           <pxl-stage id="sec8Stage" ratio="5 / 3" class="demo-stage">
             <pxl-layer>
+              <!-- Var1, Var2: Top center (x, y); Var3, Var4: Middle center (x, y); Var5, Var6: Bottom center (x, y) -->
+              <pxl-var id="sec8Var1" value="300"></pxl-var>
+              <pxl-var id="sec8Var2" value="150"></pxl-var>
+              <pxl-var id="sec8Var3" value="500"></pxl-var>
+              <pxl-var id="sec8Var4" value="300"></pxl-var>
+              <pxl-var id="sec8Var5" value="700"></pxl-var>
+              <pxl-var id="sec8Var6" value="450"></pxl-var>
+
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Top: Center at First Point (Orange Scheme) -->
+              <pxl-polyline id="sec8Polyline1" x="ref.sec8Var1.value" y="ref.sec8Var2.value" points="0,0; 100,-50; 300,50; 400,0" rotate="0" stroke="#f97316" strokewidth="4"></pxl-polyline>
+              <pxl-circle x="ref.sec8Var1.value" y="ref.sec8Var2.value" r="6" fill="#fb923c"></pxl-circle>
+              <pxl-text x="ref.sec8Var1.value - 15" y="ref.sec8Var2.value" text="Center (x, y)" size="27" fill="#fb923c" font="monospace" align="right"></pxl-text>
+
+              <!-- Middle: Center at Midpoint (Blue Scheme) -->
+              <pxl-polyline id="sec8Polyline2" x="ref.sec8Var3.value" y="ref.sec8Var4.value" points="-200,0; -100,-50; 100,50; 200,0" rotate="0" stroke="#3b82f6" strokewidth="4"></pxl-polyline>
+              <pxl-circle x="ref.sec8Var3.value" y="ref.sec8Var4.value" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-text x="ref.sec8Var3.value + 15" y="ref.sec8Var4.value - 10" text="Center (x, y)" size="27" fill="#60a5fa" font="monospace" align="left" baseline="bottom"></pxl-text>
+
+              <!-- Bottom: Center at Last Point (Green Scheme) -->
+              <pxl-polyline id="sec8Polyline3" x="ref.sec8Var5.value" y="ref.sec8Var6.value" points="-400,0; -300,-50; -100,50; 0,0" rotate="0" stroke="#22c55e" strokewidth="4"></pxl-polyline>
+              <pxl-circle x="ref.sec8Var5.value" y="ref.sec8Var6.value" r="6" fill="#4ade80"></pxl-circle>
+              <pxl-text x="ref.sec8Var5.value + 15" y="ref.sec8Var6.value" text="Center (x, y)" size="27" fill="#4ade80" font="monospace" align="left"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 9: ANIMATED POINTS                                        -->
+        <!-- ================================================================= -->
+        <h2>9. Animated Points</h2>
+        <p>Every x and every y value can animate on its own, with <code>t</code>, the time in seconds, or with a time driver like <code>wave(2)</code>. Values can also follow a variable, and a variable can animate itself, so several points can share one animation. See <a href="animation.html">Animation</a> for all time drivers.</p>
+        <p>The wave's <code>phase</code> variable is <code>t * 3</code>, and each point adds its own offset (<code>+ 0.8</code>, <code>+ 1.6</code>, …): the points rise and fall one after another, so the wave travels along the polyline. Nine points, 50 apart, hold one full wave. They are calculated at equal steps, so <code>smoothstyle="natural"</code> bends them into a clean sine (see Smooth Style above). <code>y="300"</code> moves the whole wave down, so the points only hold the swing. The spring uses <code>mode="relative"</code>: every step is the same offset <code>ref.step.value</code>, so animating that one variable stretches and compresses the whole spring.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-var id="phase" value="t * <mark id="sec9SpeedCode">3</mark>"&gt;&lt;/pxl-var&gt;
+    &lt;pxl-var id="step" value="25 + wave(<mark id="sec9DurationCode">2</mark>) * 25"&gt;&lt;/pxl-var&gt;
+
+    &lt;!-- Left: Wave --&gt;
+    &lt;pxl-polyline y="300" stroke="#f97316" strokewidth="4" smooth="1" smoothstyle="natural"
+      points="50,sin(<mark id="sec9Polyline1PhaseRef1Code" class="highlight-reactive">ref.phase.value</mark>) * 60;
+              100,sin(<mark id="sec9Polyline1PhaseRef2Code" class="highlight-reactive">ref.phase.value</mark> + 0.8) * 60;
+              150,sin(<mark id="sec9Polyline1PhaseRef3Code" class="highlight-reactive">ref.phase.value</mark> + 1.6) * 60;
+              200,sin(<mark id="sec9Polyline1PhaseRef4Code" class="highlight-reactive">ref.phase.value</mark> + 2.4) * 60;
+              250,sin(<mark id="sec9Polyline1PhaseRef5Code" class="highlight-reactive">ref.phase.value</mark> + 3.2) * 60;
+              300,sin(<mark id="sec9Polyline1PhaseRef6Code" class="highlight-reactive">ref.phase.value</mark> + 4) * 60;
+              350,sin(<mark id="sec9Polyline1PhaseRef7Code" class="highlight-reactive">ref.phase.value</mark> + 4.8) * 60;
+              400,sin(<mark id="sec9Polyline1PhaseRef8Code" class="highlight-reactive">ref.phase.value</mark> + 5.6) * 60;
+              450,sin(<mark id="sec9Polyline1PhaseRef9Code" class="highlight-reactive">ref.phase.value</mark> + 6.4) * 60"&gt;
+    &lt;/pxl-polyline&gt;
+
+    &lt;!-- Right: Spring --&gt;
+    &lt;pxl-polyline stroke="#3b82f6" strokewidth="4" mode="relative"
+      points="750 - <mark id="sec9Polyline2StepRef1Code" class="highlight-reactive">ref.step.value</mark> * 3.5, 300; <mark id="sec9Polyline2StepRef2Code" class="highlight-reactive">ref.step.value</mark>,-50;
+              <mark id="sec9Polyline2StepRef3Code" class="highlight-reactive">ref.step.value</mark>,100; <mark id="sec9Polyline2StepRef4Code" class="highlight-reactive">ref.step.value</mark>,-100; <mark id="sec9Polyline2StepRef5Code" class="highlight-reactive">ref.step.value</mark>,100;
+              <mark id="sec9Polyline2StepRef6Code" class="highlight-reactive">ref.step.value</mark>,-100; <mark id="sec9Polyline2StepRef7Code" class="highlight-reactive">ref.step.value</mark>,100; <mark id="sec9Polyline2StepRef8Code" class="highlight-reactive">ref.step.value</mark>,-50"&gt;
+    &lt;/pxl-polyline&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec9Polyline1Tab')">Wave</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec9Polyline2Tab')">Spring</button>
+              </div>
+            </div>
+
+            <!-- Wave Tab -->
+            <div class="tab-content active" id="sec9Polyline1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Speed <span class="indicator-dot"></span></span> <span id="sec9Var1Val">3</span></label>
+                  <input type="range" min="0" max="6" step="0.5" value="3" autocomplete="off" id="sec9Var1Input"
+                    oninput="document.getElementById('sec9Var1').setAttribute('value', 't * ' + this.value); document.getElementById('sec9Var1Val').innerText = this.value; document.getElementById('sec9SpeedCode').innerText = this.value;" data-mark="sec9SpeedCode, sec9Polyline1PhaseRef1Code, sec9Polyline1PhaseRef2Code, sec9Polyline1PhaseRef3Code, sec9Polyline1PhaseRef4Code, sec9Polyline1PhaseRef5Code, sec9Polyline1PhaseRef6Code, sec9Polyline1PhaseRef7Code, sec9Polyline1PhaseRef8Code, sec9Polyline1PhaseRef9Code">
+                </div>
+              </div>
+            </div>
+
+            <!-- Spring Tab -->
+            <div class="tab-content" id="sec9Polyline2Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Duration <span class="indicator-dot"></span></span> <span id="sec9Var2Val">2</span></label>
+                  <input type="range" min="0.5" max="5" step="0.5" value="2" autocomplete="off" id="sec9Var2Input"
+                    oninput="document.getElementById('sec9Var2').setAttribute('value', '25 + wave(' + this.value + ') * 25'); document.getElementById('sec9Var2Val').innerText = this.value; document.getElementById('sec9DurationCode').innerText = this.value;" data-mark="sec9DurationCode, sec9Polyline2StepRef1Code, sec9Polyline2StepRef2Code, sec9Polyline2StepRef3Code, sec9Polyline2StepRef4Code, sec9Polyline2StepRef5Code, sec9Polyline2StepRef6Code, sec9Polyline2StepRef7Code, sec9Polyline2StepRef8Code">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 9 Stage -->
+          <pxl-stage id="sec9Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
               <!-- Var1: Wave phase (the slider sets its speed); Var2: Spring step (the slider sets its duration in seconds) -->
-              <pxl-var id="sec8Var1" value="t * 3"></pxl-var>
-              <pxl-var id="sec8Var2" value="25 + wave(2) * 25"></pxl-var>
+              <pxl-var id="sec9Var1" value="t * 3"></pxl-var>
+              <pxl-var id="sec9Var2" value="25 + wave(2) * 25"></pxl-var>
 
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Left: Wave (Orange Scheme) -->
-              <pxl-polyline id="sec8Polyline1" y="300" points="50,sin(ref.sec8Var1.value) * 60; 100,sin(ref.sec8Var1.value + 0.8) * 60; 150,sin(ref.sec8Var1.value + 1.6) * 60; 200,sin(ref.sec8Var1.value + 2.4) * 60; 250,sin(ref.sec8Var1.value + 3.2) * 60; 300,sin(ref.sec8Var1.value + 4) * 60; 350,sin(ref.sec8Var1.value + 4.8) * 60; 400,sin(ref.sec8Var1.value + 5.6) * 60; 450,sin(ref.sec8Var1.value + 6.4) * 60" smooth="1" stroke="#f97316" strokewidth="4"></pxl-polyline>
+              <pxl-polyline id="sec9Polyline1" y="300" points="50,sin(ref.sec9Var1.value) * 60; 100,sin(ref.sec9Var1.value + 0.8) * 60; 150,sin(ref.sec9Var1.value + 1.6) * 60; 200,sin(ref.sec9Var1.value + 2.4) * 60; 250,sin(ref.sec9Var1.value + 3.2) * 60; 300,sin(ref.sec9Var1.value + 4) * 60; 350,sin(ref.sec9Var1.value + 4.8) * 60; 400,sin(ref.sec9Var1.value + 5.6) * 60; 450,sin(ref.sec9Var1.value + 6.4) * 60" smooth="1" smoothstyle="natural" stroke="#f97316" strokewidth="4"></pxl-polyline>
               <pxl-text x="250" y="500" text="Wave" size="27" weight="700" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
 
               <!-- Right: Spring (Blue Scheme) -->
-              <pxl-polyline id="sec8Polyline2" points="750 - ref.sec8Var2.value * 3.5, 300; ref.sec8Var2.value,-50; ref.sec8Var2.value,100; ref.sec8Var2.value,-100; ref.sec8Var2.value,100; ref.sec8Var2.value,-100; ref.sec8Var2.value,100; ref.sec8Var2.value,-50" mode="relative" stroke="#3b82f6" strokewidth="4"></pxl-polyline>
+              <pxl-polyline id="sec9Polyline2" points="750 - ref.sec9Var2.value * 3.5, 300; ref.sec9Var2.value,-50; ref.sec9Var2.value,100; ref.sec9Var2.value,-100; ref.sec9Var2.value,100; ref.sec9Var2.value,-100; ref.sec9Var2.value,100; ref.sec9Var2.value,-50" mode="relative" stroke="#3b82f6" strokewidth="4"></pxl-polyline>
               <pxl-text x="750" y="500" text="Spring" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 9: SHOWCASE                                               -->
+        <!-- SECTION 10: SHOWCASE                                              -->
         <!-- ================================================================= -->
-        <h2>9. Showcase</h2>
+        <h2>10. Showcase</h2>
         <p>An op-art grid inspired by Victor Vasarely's Vega series: the lines bow outward into a breathing sphere. Each curved line is one smooth polyline whose middle point follows a shared <code>bulge</code> variable. To meet the edge of the stage straight, each polyline mirrors its bulge outside the stage, so the edge is a middle point with a straight tangent instead of a free end. The straight grid lines sit in a static background <code>&lt;pxl-layer&gt;</code>, which the engine caches, so only the curves are redrawn each frame.</p>
 
         <div class="showcase-container">
-          <pxl-stage id="sec9Stage" ratio="1 / 1" class="showcase-stage">
+          <pxl-stage id="sec10Stage" ratio="1 / 1" class="showcase-stage">
             <!-- Static Background: undistorted grid, edge lines and axes (cached) -->
             <pxl-layer x="500" y="500">
               <pxl-grid step="50" stroke="#334155" strokewidth="2"></pxl-grid>
@@ -952,65 +1089,65 @@
 
             <!-- Animated Sphere: one bulge drives every curve -->
             <pxl-layer x="500" y="500">
-              <pxl-var id="sec9VarBulge" value="wave(3.5)"></pxl-var>
+              <pxl-var id="sec10VarBulge" value="wave(3.5)"></pxl-var>
 
               <!-- Vertical lines (bowing left and right) -->
-              <pxl-polyline points="-400 - ref.sec9VarBulge.value * 40,-1000; -400,-500; -400 - ref.sec9VarBulge.value * 40,0; -400,500; -400 - ref.sec9VarBulge.value * 40,1000" smooth="1.5" stroke="#0284c7" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-350 - ref.sec9VarBulge.value * 80,-1000; -350,-500; -350 - ref.sec9VarBulge.value * 80,0; -350,500; -350 - ref.sec9VarBulge.value * 80,1000" smooth="1.5" stroke="#0ea5e9" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-300 - ref.sec9VarBulge.value * 125,-1000; -300,-500; -300 - ref.sec9VarBulge.value * 125,0; -300,500; -300 - ref.sec9VarBulge.value * 125,1000" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-250 - ref.sec9VarBulge.value * 160,-1000; -250,-500; -250 - ref.sec9VarBulge.value * 160,0; -250,500; -250 - ref.sec9VarBulge.value * 160,1000" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-200 - ref.sec9VarBulge.value * 185,-1000; -200,-500; -200 - ref.sec9VarBulge.value * 185,0; -200,500; -200 - ref.sec9VarBulge.value * 185,1000" smooth="1.5" stroke="#7dd3fc" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-150 - ref.sec9VarBulge.value * 170,-1000; -150,-500; -150 - ref.sec9VarBulge.value * 170,0; -150,500; -150 - ref.sec9VarBulge.value * 170,1000" smooth="1.5" stroke="#a5f3fc" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-100 - ref.sec9VarBulge.value * 130,-1000; -100,-500; -100 - ref.sec9VarBulge.value * 130,0; -100,500; -100 - ref.sec9VarBulge.value * 130,1000" smooth="1.5" stroke="#e0f2fe" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-50 - ref.sec9VarBulge.value * 65,-1000; -50,-500; -50 - ref.sec9VarBulge.value * 65,0; -50,500; -50 - ref.sec9VarBulge.value * 65,1000" smooth="1.5" stroke="#ffffff" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="50 + ref.sec9VarBulge.value * 65,-1000; 50,-500; 50 + ref.sec9VarBulge.value * 65,0; 50,500; 50 + ref.sec9VarBulge.value * 65,1000" smooth="1.5" stroke="#ffffff" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="100 + ref.sec9VarBulge.value * 130,-1000; 100,-500; 100 + ref.sec9VarBulge.value * 130,0; 100,500; 100 + ref.sec9VarBulge.value * 130,1000" smooth="1.5" stroke="#e0f2fe" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="150 + ref.sec9VarBulge.value * 170,-1000; 150,-500; 150 + ref.sec9VarBulge.value * 170,0; 150,500; 150 + ref.sec9VarBulge.value * 170,1000" smooth="1.5" stroke="#a5f3fc" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="200 + ref.sec9VarBulge.value * 185,-1000; 200,-500; 200 + ref.sec9VarBulge.value * 185,0; 200,500; 200 + ref.sec9VarBulge.value * 185,1000" smooth="1.5" stroke="#7dd3fc" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="250 + ref.sec9VarBulge.value * 160,-1000; 250,-500; 250 + ref.sec9VarBulge.value * 160,0; 250,500; 250 + ref.sec9VarBulge.value * 160,1000" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="300 + ref.sec9VarBulge.value * 125,-1000; 300,-500; 300 + ref.sec9VarBulge.value * 125,0; 300,500; 300 + ref.sec9VarBulge.value * 125,1000" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="350 + ref.sec9VarBulge.value * 80,-1000; 350,-500; 350 + ref.sec9VarBulge.value * 80,0; 350,500; 350 + ref.sec9VarBulge.value * 80,1000" smooth="1.5" stroke="#0ea5e9" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="400 + ref.sec9VarBulge.value * 40,-1000; 400,-500; 400 + ref.sec9VarBulge.value * 40,0; 400,500; 400 + ref.sec9VarBulge.value * 40,1000" smooth="1.5" stroke="#0284c7" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-400 - ref.sec10VarBulge.value * 40,-1000; -400,-500; -400 - ref.sec10VarBulge.value * 40,0; -400,500; -400 - ref.sec10VarBulge.value * 40,1000" smooth="1.5" stroke="#0284c7" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-350 - ref.sec10VarBulge.value * 80,-1000; -350,-500; -350 - ref.sec10VarBulge.value * 80,0; -350,500; -350 - ref.sec10VarBulge.value * 80,1000" smooth="1.5" stroke="#0ea5e9" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-300 - ref.sec10VarBulge.value * 125,-1000; -300,-500; -300 - ref.sec10VarBulge.value * 125,0; -300,500; -300 - ref.sec10VarBulge.value * 125,1000" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-250 - ref.sec10VarBulge.value * 160,-1000; -250,-500; -250 - ref.sec10VarBulge.value * 160,0; -250,500; -250 - ref.sec10VarBulge.value * 160,1000" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-200 - ref.sec10VarBulge.value * 185,-1000; -200,-500; -200 - ref.sec10VarBulge.value * 185,0; -200,500; -200 - ref.sec10VarBulge.value * 185,1000" smooth="1.5" stroke="#7dd3fc" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-150 - ref.sec10VarBulge.value * 170,-1000; -150,-500; -150 - ref.sec10VarBulge.value * 170,0; -150,500; -150 - ref.sec10VarBulge.value * 170,1000" smooth="1.5" stroke="#a5f3fc" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-100 - ref.sec10VarBulge.value * 130,-1000; -100,-500; -100 - ref.sec10VarBulge.value * 130,0; -100,500; -100 - ref.sec10VarBulge.value * 130,1000" smooth="1.5" stroke="#e0f2fe" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-50 - ref.sec10VarBulge.value * 65,-1000; -50,-500; -50 - ref.sec10VarBulge.value * 65,0; -50,500; -50 - ref.sec10VarBulge.value * 65,1000" smooth="1.5" stroke="#ffffff" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="50 + ref.sec10VarBulge.value * 65,-1000; 50,-500; 50 + ref.sec10VarBulge.value * 65,0; 50,500; 50 + ref.sec10VarBulge.value * 65,1000" smooth="1.5" stroke="#ffffff" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="100 + ref.sec10VarBulge.value * 130,-1000; 100,-500; 100 + ref.sec10VarBulge.value * 130,0; 100,500; 100 + ref.sec10VarBulge.value * 130,1000" smooth="1.5" stroke="#e0f2fe" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="150 + ref.sec10VarBulge.value * 170,-1000; 150,-500; 150 + ref.sec10VarBulge.value * 170,0; 150,500; 150 + ref.sec10VarBulge.value * 170,1000" smooth="1.5" stroke="#a5f3fc" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="200 + ref.sec10VarBulge.value * 185,-1000; 200,-500; 200 + ref.sec10VarBulge.value * 185,0; 200,500; 200 + ref.sec10VarBulge.value * 185,1000" smooth="1.5" stroke="#7dd3fc" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="250 + ref.sec10VarBulge.value * 160,-1000; 250,-500; 250 + ref.sec10VarBulge.value * 160,0; 250,500; 250 + ref.sec10VarBulge.value * 160,1000" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="300 + ref.sec10VarBulge.value * 125,-1000; 300,-500; 300 + ref.sec10VarBulge.value * 125,0; 300,500; 300 + ref.sec10VarBulge.value * 125,1000" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="350 + ref.sec10VarBulge.value * 80,-1000; 350,-500; 350 + ref.sec10VarBulge.value * 80,0; 350,500; 350 + ref.sec10VarBulge.value * 80,1000" smooth="1.5" stroke="#0ea5e9" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="400 + ref.sec10VarBulge.value * 40,-1000; 400,-500; 400 + ref.sec10VarBulge.value * 40,0; 400,500; 400 + ref.sec10VarBulge.value * 40,1000" smooth="1.5" stroke="#0284c7" strokewidth="3"></pxl-polyline>
 
               <!-- Horizontal lines (bowing up and down) -->
-              <pxl-polyline points="-1000,-400 - ref.sec9VarBulge.value * 40; -500,-400; 0,-400 - ref.sec9VarBulge.value * 40; 500,-400; 1000,-400 - ref.sec9VarBulge.value * 40" smooth="1.5" stroke="#0284c7" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,-350 - ref.sec9VarBulge.value * 80; -500,-350; 0,-350 - ref.sec9VarBulge.value * 80; 500,-350; 1000,-350 - ref.sec9VarBulge.value * 80" smooth="1.5" stroke="#0ea5e9" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,-300 - ref.sec9VarBulge.value * 125; -500,-300; 0,-300 - ref.sec9VarBulge.value * 125; 500,-300; 1000,-300 - ref.sec9VarBulge.value * 125" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,-250 - ref.sec9VarBulge.value * 160; -500,-250; 0,-250 - ref.sec9VarBulge.value * 160; 500,-250; 1000,-250 - ref.sec9VarBulge.value * 160" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,-200 - ref.sec9VarBulge.value * 185; -500,-200; 0,-200 - ref.sec9VarBulge.value * 185; 500,-200; 1000,-200 - ref.sec9VarBulge.value * 185" smooth="1.5" stroke="#7dd3fc" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,-150 - ref.sec9VarBulge.value * 170; -500,-150; 0,-150 - ref.sec9VarBulge.value * 170; 500,-150; 1000,-150 - ref.sec9VarBulge.value * 170" smooth="1.5" stroke="#a5f3fc" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,-100 - ref.sec9VarBulge.value * 130; -500,-100; 0,-100 - ref.sec9VarBulge.value * 130; 500,-100; 1000,-100 - ref.sec9VarBulge.value * 130" smooth="1.5" stroke="#e0f2fe" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,-50 - ref.sec9VarBulge.value * 65; -500,-50; 0,-50 - ref.sec9VarBulge.value * 65; 500,-50; 1000,-50 - ref.sec9VarBulge.value * 65" smooth="1.5" stroke="#ffffff" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,50 + ref.sec9VarBulge.value * 65; -500,50; 0,50 + ref.sec9VarBulge.value * 65; 500,50; 1000,50 + ref.sec9VarBulge.value * 65" smooth="1.5" stroke="#ffffff" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,100 + ref.sec9VarBulge.value * 130; -500,100; 0,100 + ref.sec9VarBulge.value * 130; 500,100; 1000,100 + ref.sec9VarBulge.value * 130" smooth="1.5" stroke="#e0f2fe" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,150 + ref.sec9VarBulge.value * 170; -500,150; 0,150 + ref.sec9VarBulge.value * 170; 500,150; 1000,150 + ref.sec9VarBulge.value * 170" smooth="1.5" stroke="#a5f3fc" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,200 + ref.sec9VarBulge.value * 185; -500,200; 0,200 + ref.sec9VarBulge.value * 185; 500,200; 1000,200 + ref.sec9VarBulge.value * 185" smooth="1.5" stroke="#7dd3fc" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,250 + ref.sec9VarBulge.value * 160; -500,250; 0,250 + ref.sec9VarBulge.value * 160; 500,250; 1000,250 + ref.sec9VarBulge.value * 160" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,300 + ref.sec9VarBulge.value * 125; -500,300; 0,300 + ref.sec9VarBulge.value * 125; 500,300; 1000,300 + ref.sec9VarBulge.value * 125" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,350 + ref.sec9VarBulge.value * 80; -500,350; 0,350 + ref.sec9VarBulge.value * 80; 500,350; 1000,350 + ref.sec9VarBulge.value * 80" smooth="1.5" stroke="#0ea5e9" strokewidth="3"></pxl-polyline>
-              <pxl-polyline points="-1000,400 + ref.sec9VarBulge.value * 40; -500,400; 0,400 + ref.sec9VarBulge.value * 40; 500,400; 1000,400 + ref.sec9VarBulge.value * 40" smooth="1.5" stroke="#0284c7" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,-400 - ref.sec10VarBulge.value * 40; -500,-400; 0,-400 - ref.sec10VarBulge.value * 40; 500,-400; 1000,-400 - ref.sec10VarBulge.value * 40" smooth="1.5" stroke="#0284c7" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,-350 - ref.sec10VarBulge.value * 80; -500,-350; 0,-350 - ref.sec10VarBulge.value * 80; 500,-350; 1000,-350 - ref.sec10VarBulge.value * 80" smooth="1.5" stroke="#0ea5e9" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,-300 - ref.sec10VarBulge.value * 125; -500,-300; 0,-300 - ref.sec10VarBulge.value * 125; 500,-300; 1000,-300 - ref.sec10VarBulge.value * 125" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,-250 - ref.sec10VarBulge.value * 160; -500,-250; 0,-250 - ref.sec10VarBulge.value * 160; 500,-250; 1000,-250 - ref.sec10VarBulge.value * 160" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,-200 - ref.sec10VarBulge.value * 185; -500,-200; 0,-200 - ref.sec10VarBulge.value * 185; 500,-200; 1000,-200 - ref.sec10VarBulge.value * 185" smooth="1.5" stroke="#7dd3fc" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,-150 - ref.sec10VarBulge.value * 170; -500,-150; 0,-150 - ref.sec10VarBulge.value * 170; 500,-150; 1000,-150 - ref.sec10VarBulge.value * 170" smooth="1.5" stroke="#a5f3fc" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,-100 - ref.sec10VarBulge.value * 130; -500,-100; 0,-100 - ref.sec10VarBulge.value * 130; 500,-100; 1000,-100 - ref.sec10VarBulge.value * 130" smooth="1.5" stroke="#e0f2fe" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,-50 - ref.sec10VarBulge.value * 65; -500,-50; 0,-50 - ref.sec10VarBulge.value * 65; 500,-50; 1000,-50 - ref.sec10VarBulge.value * 65" smooth="1.5" stroke="#ffffff" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,50 + ref.sec10VarBulge.value * 65; -500,50; 0,50 + ref.sec10VarBulge.value * 65; 500,50; 1000,50 + ref.sec10VarBulge.value * 65" smooth="1.5" stroke="#ffffff" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,100 + ref.sec10VarBulge.value * 130; -500,100; 0,100 + ref.sec10VarBulge.value * 130; 500,100; 1000,100 + ref.sec10VarBulge.value * 130" smooth="1.5" stroke="#e0f2fe" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,150 + ref.sec10VarBulge.value * 170; -500,150; 0,150 + ref.sec10VarBulge.value * 170; 500,150; 1000,150 + ref.sec10VarBulge.value * 170" smooth="1.5" stroke="#a5f3fc" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,200 + ref.sec10VarBulge.value * 185; -500,200; 0,200 + ref.sec10VarBulge.value * 185; 500,200; 1000,200 + ref.sec10VarBulge.value * 185" smooth="1.5" stroke="#7dd3fc" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,250 + ref.sec10VarBulge.value * 160; -500,250; 0,250 + ref.sec10VarBulge.value * 160; 500,250; 1000,250 + ref.sec10VarBulge.value * 160" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,300 + ref.sec10VarBulge.value * 125; -500,300; 0,300 + ref.sec10VarBulge.value * 125; 500,300; 1000,300 + ref.sec10VarBulge.value * 125" smooth="1.5" stroke="#38bdf8" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,350 + ref.sec10VarBulge.value * 80; -500,350; 0,350 + ref.sec10VarBulge.value * 80; 500,350; 1000,350 + ref.sec10VarBulge.value * 80" smooth="1.5" stroke="#0ea5e9" strokewidth="3"></pxl-polyline>
+              <pxl-polyline points="-1000,400 + ref.sec10VarBulge.value * 40; -500,400; 0,400 + ref.sec10VarBulge.value * 40; 500,400; 1000,400 + ref.sec10VarBulge.value * 40" smooth="1.5" stroke="#0284c7" strokewidth="3"></pxl-polyline>
             </pxl-layer>
           </pxl-stage>
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 10: ELEMENT REFERENCE                                     -->
+        <!-- SECTION 11: ELEMENT REFERENCE                                     -->
         <!-- ================================================================= -->
-        <h2>10. Element Reference</h2>
+        <h2>11. Element Reference</h2>
         <p>The table below covers all attributes, runtime properties, and event handlers supported by <code>&lt;pxl-polyline&gt;</code>. Use the tabs to switch between polyline-specific features and common APIs shared across all shapes.</p>
 
         <div class="demo-controls">
           <div class="demo-controls-header">
             <div class="demo-tabs">
-              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec10PolylineTab')">Polyline</button>
-              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10StylingTab')">Styling</button>
-              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10TransformsTab')">Transforms</button>
-              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10EventsTab')">Events</button>
+              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec11PolylineTab')">Polyline</button>
+              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec11StylingTab')">Styling</button>
+              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec11TransformsTab')">Transforms</button>
+              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec11EventsTab')">Events</button>
             </div>
           </div>
 
           <!-- TAB 1: POLYLINE SPECIFIC ATTRIBUTES -->
-          <div class="tab-content active" id="sec10PolylineTab">
+          <div class="tab-content active" id="sec11PolylineTab">
             <div class="api-list">
               <div class="api-subheading">Polyline Path Attributes</div>
               <div class="api-item">
@@ -1049,6 +1186,19 @@
                 </div>
                 <div class="api-item-desc">
                   Turns the straight segments into a curve that passes through every point. A bare <code>smooth</code> or <code>true</code> is the same as <code>1</code>. The number sets the tension: <code>0</code> keeps the segments straight, higher values bend the curve further out. A point written twice stays a sharp corner.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">smoothstyle</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">'centripetal' | 'natural'</span>
+                    <span class="api-pill default-pill">default: 'centripetal'</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  How a smooth curve bends between the points. <code>'centripetal'</code> stays close to the straight path, for points placed by hand or measured; <code>'natural'</code> bends without steps at <code>smooth="1"</code>, for points calculated at equal steps. Has no effect without <code>smooth</code>; other values draw <code>'centripetal'</code>.
                 </div>
               </div>
 
@@ -1108,13 +1258,13 @@
           </div>
 
           <!-- TAB 2: COMMON STYLING -->
-          <docs-api-styling id="sec10StylingTab" class="tab-content"></docs-api-styling>
+          <docs-api-styling id="sec11StylingTab" class="tab-content"></docs-api-styling>
 
           <!-- TAB 3: TRANSFORMS & SPATIAL -->
-          <docs-api-transforms id="sec10TransformsTab" class="tab-content"></docs-api-transforms>
+          <docs-api-transforms id="sec11TransformsTab" class="tab-content"></docs-api-transforms>
 
           <!-- TAB 4: INTERACTIVE EVENTS -->
-          <docs-api-events id="sec10EventsTab" class="tab-content"></docs-api-events>
+          <docs-api-events id="sec11EventsTab" class="tab-content"></docs-api-events>
         </div>
 
       </div>

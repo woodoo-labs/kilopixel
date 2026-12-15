@@ -90,8 +90,8 @@
         <!-- Sharp Reference -->
         <pxl-polyline points="100,650; 300,800; 500,600; 700,800; 900,650" strokewidth="2" stroke="rgba(255,255,255,0.2)"></pxl-polyline>
         
-        <pxl-text x="100" y="600" text="smooth=true (Tension=1)" size="14" fill="#a1a1aa" align="start" baseline="alphabetic"></pxl-text>
-        <pxl-polyline points="100,650; 300,800; 500,600; 700,800; 900,650" smooth="true" strokewidth="12" linecap="round" stroke="#8b5cf6" arrowstart="auto" arrowend="auto" arrowstyle="filled"></pxl-polyline>
+        <pxl-text x="100" y="600" text="smooth=1 (Tension=1)" size="14" fill="#a1a1aa" align="start" baseline="alphabetic"></pxl-text>
+        <pxl-polyline points="100,650; 300,800; 500,600; 700,800; 900,650" smooth="1" strokewidth="12" linecap="round" stroke="#8b5cf6" arrowstart="auto" arrowend="auto" arrowstyle="filled"></pxl-polyline>
 
         <pxl-text x="100" y="720" text="smooth=0.5 (Tension=0.5)" size="14" fill="#a1a1aa" align="start" baseline="alphabetic"></pxl-text>
         <pxl-polyline points="100,770; 300,920; 500,720; 700,920; 900,770" smooth="0.5" strokewidth="12" linecap="round" stroke="#f43f5e" arrowstart="auto" arrowend="auto" arrowstyle="filled"></pxl-polyline>
@@ -105,7 +105,7 @@
         <pxl-polyline points="250,1150; 400,1350; 100,1350" closed="true" strokewidth="10" linecap="round" linejoin="round" stroke="#14b8a6" fill="rgba(20, 184, 166, 0.2)" arrowstart="auto" arrowend="auto" arrowstyle="filled"></pxl-polyline>
         
         <!-- A closed, smoothed shape -->
-        <pxl-polyline points="750,1150; 900,1250; 800,1400; 600,1300" closed="true" smooth="true" strokewidth="10" linecap="round" stroke="#eab308" fill="rgba(234, 179, 8, 0.2)" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-polyline>
+        <pxl-polyline points="750,1150; 900,1250; 800,1400; 600,1300" closed="true" smooth="1" strokewidth="10" linecap="round" stroke="#eab308" fill="rgba(234, 179, 8, 0.2)" arrowstart="auto" arrowend="auto" arrowstyle="line"></pxl-polyline>
 
         <!-- ========================================== -->
         <!-- SECTION 4: RELATIVE MODE & ANIMATION       -->
@@ -118,7 +118,7 @@
           <pxl-polyline 
             mode="relative" 
             points="0,0; -80,sin(t*2)*50; -80,sin(t*2 - 0.5)*50; -80,sin(t*2 - 1.0)*50; -80,sin(t*2 - 1.5)*50" 
-            smooth="true" 
+            smooth="1" 
             strokewidth="20" 
             linecap="round" 
             stroke="linear(0, ['#10b981', '#3b82f6'])" 
@@ -129,7 +129,7 @@
           <pxl-polyline 
             mode="relative" 
             points="0,0; 80,sin(t*2)*50; 80,sin(t*2 - 0.5)*50; 80,sin(t*2 - 1.0)*50; 80,sin(t*2 - 1.5)*50" 
-            smooth="true" 
+            smooth="1" 
             strokewidth="20" 
             linecap="round" 
             stroke="linear(0, ['#f43f5e', '#f59e0b'])" 

@@ -35,6 +35,7 @@ const KEYWORDS = {
   align: ['start', 'end', 'left', 'right', 'center'], baseline: ['alphabetic', 'top', 'middle', 'bottom', 'hanging', 'ideographic'],
   weight: ['normal', 'bold', 'bolder', 'lighter', '100', '200', '300', '400', '500', '600', '700', '800', '900'],
   fontstyle: ['normal', 'italic', 'oblique'], direction: ['ltr', 'rtl', 'inherit'], mode: ['absolute', 'relative'],
+  smoothstyle: ['centripetal', 'natural'],
   anchor: Object.keys(pxl.anchorX || {}),
   blend: ['source-over', 'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light',
     'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity', 'lighter', 'plus-lighter'],

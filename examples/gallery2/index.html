@@ -97,17 +97,17 @@
       <pxl-layer>
         <pxl-rect x="500" y="375" w="1000" h="750" fill="linear(90, ['#ff6f52', '#ffcf94'])"></pxl-rect>
         <pxl-circle x="330" y="290" r="140" fill="#fff0cf"></pxl-circle>
-        <pxl-polyline x="740 + sin(t / 5) * 60" y="130 + sin(t / 3) * 20" points="-44,wave(1.4) * -30; -20,-14; 0,0; 20,-14; 44,wave(1.4) * -30" smooth stroke="#0b3142" strokewidth="6" linecap="round"></pxl-polyline>
-        <pxl-polyline x="-loop(26) * 500" y="350" points="-250,0; 0,50; 250,0; 500,50; 750,0; 1000,50; 1250,0; 1500,50; 1750,0; 1800,900; -300,900" smooth closed fill="#2a94a0" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
-        <pxl-polyline x="loop(18) * 500 - 500" y="420" points="-250,0; 0,60; 250,0; 500,60; 750,0; 1000,60; 1250,0; 1500,60; 1750,0; 1800,900; -300,900" smooth closed fill="#1a7488" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
+        <pxl-polyline x="740 + sin(t / 5) * 60" y="130 + sin(t / 3) * 20" points="-44,wave(1.4) * -30; -20,-14; 0,0; 20,-14; 44,wave(1.4) * -30" smooth="1" stroke="#0b3142" strokewidth="6" linecap="round"></pxl-polyline>
+        <pxl-polyline x="-loop(26) * 500" y="350" points="-250,0; 0,50; 250,0; 500,50; 750,0; 1000,50; 1250,0; 1500,50; 1750,0; 1800,900; -300,900" smooth="1" closed fill="#2a94a0" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
+        <pxl-polyline x="loop(18) * 500 - 500" y="420" points="-250,0; 0,60; 250,0; 500,60; 750,0; 1000,60; 1250,0; 1500,60; 1750,0; 1800,900; -300,900" smooth="1" closed fill="#1a7488" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
         <pxl-group x="640" y="506 + cos(t * PI / 5 + 8.04) * 38" rotate="sin(t * PI / 5 + 8.04) * -18" zoom="1.25">
           <pxl-polyline points="-8,-185; -8,-30; -92,-30" closed fill="#fffaf0"></pxl-polyline>
           <pxl-polyline points="6,-150; 6,-30; 66,-30" closed fill="#ffd166"></pxl-polyline>
           <pxl-polyline points="-110,-18; 104,-18; 66,42; -72,42" closed fill="#c8283c"></pxl-polyline>
         </pxl-group>
-        <pxl-polyline x="-loop(10) * 500" y="490" points="-250,0; 0,80; 250,0; 500,80; 750,0; 1000,80; 1250,0; 1500,80; 1750,0; 1800,900; -300,900" smooth closed fill="#12566f" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
-        <pxl-polyline x="loop(8) * 500 - 500" y="570" points="-250,0; 0,80; 250,0; 500,80; 750,0; 1000,80; 1250,0; 1500,80; 1750,0; 1800,900; -300,900" smooth closed fill="#0d3f58" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
-        <pxl-polyline x="-loop(6) * 500" y="655" points="-250,0; 0,80; 250,0; 500,80; 750,0; 1000,80; 1250,0; 1500,80; 1750,0; 1800,900; -300,900" smooth closed fill="#0b2c3f" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
+        <pxl-polyline x="-loop(10) * 500" y="490" points="-250,0; 0,80; 250,0; 500,80; 750,0; 1000,80; 1250,0; 1500,80; 1750,0; 1800,900; -300,900" smooth="1" closed fill="#12566f" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
+        <pxl-polyline x="loop(8) * 500 - 500" y="570" points="-250,0; 0,80; 250,0; 500,80; 750,0; 1000,80; 1250,0; 1500,80; 1750,0; 1800,900; -300,900" smooth="1" closed fill="#0d3f58" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
+        <pxl-polyline x="-loop(6) * 500" y="655" points="-250,0; 0,80; 250,0; 500,80; 750,0; 1000,80; 1250,0; 1500,80; 1750,0; 1800,900; -300,900" smooth="1" closed fill="#0b2c3f" shadowcolor="rgba(5, 30, 45, 0.45)" shadowblur="30"></pxl-polyline>
       </pxl-layer>
     </pxl-stage>
   </div>
@@ -164,7 +164,7 @@
         <pxl-polyline x="800" y="190" points="0,-48; 0,0; -17,-30" stroke="#3a1a12" strokewidth="8" linecap="round"></pxl-polyline>
         <pxl-line x="430" y="545" y2="170" skewx="38" stroke="#ffd58a" strokewidth="440" linedash="[14.17 - ref.slat.value * 0.47, ref.slat.value * 0.47]"></pxl-line>
         <pxl-group x="640" y="650" zoom="1.2">
-          <pxl-polyline points="88,18; 150,30; 178,2; 160,-28 - pulse(5) * 26" smooth stroke="#2b1a24" strokewidth="17" linecap="round"></pxl-polyline>
+          <pxl-polyline points="88,18; 150,30; 178,2; 160,-28 - pulse(5) * 26" smooth="1" stroke="#2b1a24" strokewidth="17" linecap="round"></pxl-polyline>
           <pxl-ellipse rx="112" ry="46 + wave(4) * 4" fill="#2b1a24"></pxl-ellipse>
           <pxl-polyline x="-104" y="-14" points="-40,-12; -38,-58; -12,-38; 12,-38; 38,-58; 40,-12" closed fill="#2b1a24"></pxl-polyline>
           <pxl-ellipse x="-104" y="-10" rx="45" ry="37" fill="#2b1a24"></pxl-ellipse>
@@ -222,25 +222,25 @@
       <pxl-layer>
         <pxl-rect x="500" y="375" w="1000" h="750" fill="#fff3e2"></pxl-rect>
         <pxl-group id="cat1" x="250" y="108">
-          <pxl-polyline x="10" rotate="wave(2.3) * 20" points="0,10; -60,16; -92,-30" smooth stroke="#2b1a24" strokewidth="18" linecap="round"></pxl-polyline>
+          <pxl-polyline x="10" rotate="wave(2.3) * 20" points="0,10; -60,16; -92,-30" smooth="1" stroke="#2b1a24" strokewidth="18" linecap="round"></pxl-polyline>
           <pxl-rect id="body1" anchor="left" w="tween(1.2) * spring(ref.cat1.isHovered ? 602 : 512)" h="84" r="34" fill="#2b1a24"></pxl-rect>
           <pxl-polyline x="ref.body1.w + 16" points="-46,-26; -42,-78; -16,-54; 16,-54; 42,-78; 46,-26; 32,18; -32,18" smooth="0.5" closed fill="#2b1a24"></pxl-polyline>
           <pxl-line x="ref.body1.w + 16" y="-14" x1="-27" x2="27" stroke="#ffd166" strokewidth="4" linedash="[18, 18]"></pxl-line>
         </pxl-group>
         <pxl-group id="cat2" x="250" y="283">
-          <pxl-polyline x="10" rotate="wave(2.6) * 20" points="0,10; -60,16; -92,-30" smooth stroke="#2b1a24" strokewidth="18" linecap="round"></pxl-polyline>
+          <pxl-polyline x="10" rotate="wave(2.6) * 20" points="0,10; -60,16; -92,-30" smooth="1" stroke="#2b1a24" strokewidth="18" linecap="round"></pxl-polyline>
           <pxl-rect id="body2" anchor="left" w="tween(1.2) * spring(ref.cat2.isHovered ? 218 : 128)" h="84" r="34" fill="#2b1a24"></pxl-rect>
           <pxl-polyline x="ref.body2.w + 16" points="-46,-26; -42,-78; -16,-54; 16,-54; 42,-78; 46,-26; 32,18; -32,18" smooth="0.5" closed fill="#2b1a24"></pxl-polyline>
           <pxl-line x="ref.body2.w + 16" y="-14" x1="-18" x2="19" stroke="#ffd166" strokewidth="13" linecap="round" linedash="[0, 36]"></pxl-line>
         </pxl-group>
         <pxl-group id="cat3" x="250" y="458">
-          <pxl-polyline x="10" rotate="wave(2.9) * 20" points="0,10; -60,16; -92,-30" smooth stroke="#2b1a24" strokewidth="18" linecap="round"></pxl-polyline>
+          <pxl-polyline x="10" rotate="wave(2.9) * 20" points="0,10; -60,16; -92,-30" smooth="1" stroke="#2b1a24" strokewidth="18" linecap="round"></pxl-polyline>
           <pxl-rect id="body3" anchor="left" w="tween(1.2) * spring(ref.cat3.isHovered ? 186 : 96)" h="84" r="34" fill="#2b1a24"></pxl-rect>
           <pxl-polyline x="ref.body3.w + 16" points="-46,-26; -42,-78; -16,-54; 16,-54; 42,-78; 46,-26; 32,18; -32,18" smooth="0.5" closed fill="#2b1a24"></pxl-polyline>
           <pxl-line x="ref.body3.w + 16" y="-14" x1="-27" x2="27" stroke="#ffd166" strokewidth="4" linedash="[18, 18]"></pxl-line>
         </pxl-group>
         <pxl-group id="cat4" x="250" y="633">
-          <pxl-polyline x="10" rotate="wave(3.2) * 20" points="0,10; -60,16; -92,-30" smooth stroke="#2b1a24" strokewidth="18" linecap="round"></pxl-polyline>
+          <pxl-polyline x="10" rotate="wave(3.2) * 20" points="0,10; -60,16; -92,-30" smooth="1" stroke="#2b1a24" strokewidth="18" linecap="round"></pxl-polyline>
           <pxl-rect id="body4" anchor="left" w="tween(1.2) * spring(ref.cat4.isHovered ? 122 : 32)" h="84" r="34" fill="#2b1a24"></pxl-rect>
           <pxl-polyline x="ref.body4.w + 16" points="-46,-26; -42,-78; -16,-54; 16,-54; 42,-78; 46,-26; 32,18; -32,18" smooth="0.5" closed fill="#2b1a24"></pxl-polyline>
           <pxl-line x="ref.body4.w + 16" y="-14" x1="-18" x2="19" stroke="#ffd166" strokewidth="13" linecap="round" linedash="[0, 36]"></pxl-line>
@@ -301,27 +301,27 @@
         <pxl-rect x="500" y="375" w="1000" h="750" fill="linear(60, ['#0c3b2a', '#17633f'])"></pxl-rect>
         <pxl-line x="380" y1="640" y2="760" stroke="#26834a" strokewidth="24"></pxl-line>
         <pxl-group x="380" y="645">
-          <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#2f8f4e"></pxl-polyline>
+          <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#2f8f4e"></pxl-polyline>
           <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-            <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#3d9d50"></pxl-polyline>
+            <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#3d9d50"></pxl-polyline>
             <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-              <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#4cab53"></pxl-polyline>
+              <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#4cab53"></pxl-polyline>
               <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-                <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#5cb855"></pxl-polyline>
+                <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#5cb855"></pxl-polyline>
                 <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-                  <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#6ec457"></pxl-polyline>
+                  <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#6ec457"></pxl-polyline>
                   <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-                    <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#81cf59"></pxl-polyline>
+                    <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#81cf59"></pxl-polyline>
                     <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-                      <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#95d95d"></pxl-polyline>
+                      <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#95d95d"></pxl-polyline>
                       <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-                        <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#aae262"></pxl-polyline>
+                        <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#aae262"></pxl-polyline>
                         <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-                          <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#bfea68"></pxl-polyline>
+                          <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#bfea68"></pxl-polyline>
                           <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-                            <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#d4f170"></pxl-polyline>
+                            <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#d4f170"></pxl-polyline>
                             <pxl-group y="-84" rotate="ref.curl.value" zoom="0.91">
-                              <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth closed fill="#e9f67a"></pxl-polyline>
+                              <pxl-polyline points="0,12; -150,-76; -12,-34; 0,-100; 12,-34; 150,-76" smooth="1" closed fill="#e9f67a"></pxl-polyline>
                             </pxl-group>
                           </pxl-group>
                         </pxl-group>

@@ -1,6 +1,6 @@
 # Release 0.1: Scope
 
-- **Status**: 🟢 **Decided** (2026-12-12, R1–R5 as recommended; A1–A3, A6, B1 and B4 built; next: the decision on shape filters in Safari, A4)
+- **Status**: 🟢 **Decided** (2026-12-15, R1–R5 as recommended; A1–A3, A6, B1, B4 and B6 built; next: the decision on shape filters in Safari, A4)
 - **Date**: 2026-11-27
 - **Related**: `design/TODO.md` (every item below keeps its own entry), `.claude/CLAUDE.md` ("Pre-release", "Commits"), `design/done/2026-11-02_string_literals_in_expressions_plan.md` (today's rules for text in attributes), `design/done/2026-10-01_tween_animation_plan.md`
 - **Prototype**: `design/prototypes/2026-11-27_release_0_1/text_survey.js` (counts every `text="…"` value and every attribute value with backticks in `docs/`, `examples/`, `tests/`; §4.1)
@@ -42,6 +42,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 | B3 | `<pxl-image>` (TODO item, no plan) | images are a basic need | no plan yet; late loading is analysed in `design/done/2026-11-06_text_box_accuracy_plan.md` §7 |
 | B4 | `maxfps` and per-layer metrics (`design/done/2026-11-12_layer_throttling_plan.md`) | a heavy background layer needn't redraw 60 times per second; the monitor shows the effect per layer | added 2026-11-29; ✅ built 2026-11-29; its docs come with the Stage and Layer pages (C3) |
 | B5 | play, pause, stepping (TODO item, no plan) | pausing demos, debugging an animation frame by frame, reduced motion | added 2026-11-29; 💬; stepping backward decided with B1 (state carried between frames) |
+| B6 | `smoothstyle="natural"` (`design/done/2026-11-11_polyline_smoothstyle_plan.md`) | curves from formulas and waves from few points draw cleanly; it only adds an attribute | moved here from D on 2026-12-15; ✅ built 2026-12-15 |
 
 ### C. The Release Itself
 
@@ -55,7 +56,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 
 ### D. After 0.1
 
-Parked in `design/ideas/` on 2026-11-28, their TODO items removed: plot (`design/ideas/2026-09-07_plot_element_plan.md`), polygon (`design/ideas/2026-10-19_polygon_star_shape_plan.md`), `space` (`design/ideas/2026-10-30_space_attribute_plan.md`), `smoothstyle` (`design/ideas/2026-11-11_polyline_smoothstyle_plan.md`), `paintorder` and accessibility (focus, roles, `getBoundingClientRect()`: `design/ideas/2026-11-28_small_ideas_note.md`), and the other parked ideas there. Independent of the release: sorting the example pages (an overview page, `scratch/examples_overview/index.html` (not kept), was built on 2026-11-27).
+Parked in `design/ideas/` on 2026-11-28, their TODO items removed: plot (`design/ideas/2026-09-07_plot_element_plan.md`), polygon (`design/ideas/2026-10-19_polygon_star_shape_plan.md`), `space` (`design/ideas/2026-10-30_space_attribute_plan.md`), `paintorder` and accessibility (focus, roles, `getBoundingClientRect()`: `design/ideas/2026-11-28_small_ideas_note.md`), and the other parked ideas there. Independent of the release: sorting the example pages (an overview page, `scratch/examples_overview/index.html` (not kept), was built on 2026-11-27).
 
 ## 3. Order
 
@@ -160,6 +161,7 @@ The handler only changes a variable (assignment works since 2026-11-27); every h
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-15: B6 `smoothstyle` moved here from D and built.
 - 2026-12-12: A3 built; C4: Rules & Edge Cases written.
 - 2026-12-07: C3: Animation page written.
 - 2026-12-07: B1: `tween()` and `curve()` built; colors dropped.

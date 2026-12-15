@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~86KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~88KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -116,7 +116,7 @@ Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale
 | bare (`''`: `<pxl-polyline closed>`, `el.hidden = true`, `toggleAttribute`) | `true` | `''` | the class default |
 | removed (`removeAttribute`, `el.hidden = false`, a framework dropping `null`) | the default (`false`) | `0` | the class default |
 
-- Boolean attributes are those with a `false` / `true` default: `hidden`, `closed`, `smooth`, `pie`, `anticlockwise`, `labels`. Only bare, `"true"` and `"false"` are booleans: `closed="1"` is not `true`. Examples write `="true"` for readability.
+- Boolean attributes are those with a `false` / `true` default: `hidden`, `closed`, `smooth`, `pie`, `anticlockwise`, `labels`. Only bare, `"true"` and `"false"` are booleans: `closed="1"` is not `true`. Examples write `="true"` for readability, except `smooth`, which also takes a number and is written as one (`smooth="1"`).
 - The resolved value is static: removing an animated or reactive attribute also stops its animation or its updates.
 - Defaults that are `null` on purpose mean "not set" (rect `r1`–`r4` fall back to `r`; circle `end` / `sweep`: a full circle).
 - Not handled: whitespace-only values (`" "` parses to `0`) and invalid values (`miterlimit="abc"`).
@@ -369,6 +369,7 @@ On `<pxl-line>`, `<pxl-polyline>`, `<pxl-circle>`, `<pxl-ellipse>`: `arrowstart`
 - **Open, stroked paths only:** ignored with `pie`, `closed`, rings (`ir`, `irx` / `iry`), closed polylines, and without `stroke` (or `strokewidth="0"`). A full 360° sweep with arrows stays an open arc.
 - A path shorter than both shortenings shows only the heads. A 2-point polyline is straight even with `smooth`.
 - Polyline heads skip short end segments, so a tiny last step (noisy data) doesn't turn them: up to half the stroke width in all, never the last segment left. The head sits on the last point kept, where a smooth curve ends freely. No heads if all points are equal.
+- On `smoothstyle="natural"`, keep the last segment at least half as long as the one before: a shorter one turns the head away from the shaft. Points computed at equal steps meet this by themselves.
 - Geometry and formulas: `reference/ENGINE.md` "Arrowheads".
 
 ## 11. Shapes
@@ -419,13 +420,14 @@ Bounding box `{ left: -w·ax, right: w·(1 − ax), top: -h·ay, bottom: h·(1 �
 | `points` | none | `"x,y; x,y; …"`, see below |
 | `closed` | `false` | closes the path (strict: bare or `"true"`, not `"1"`) |
 | `smooth` | `false` | a curve through the points; a number scales every handle (`true` = `1`, `0` straight, negative: loops) |
+| `smoothstyle` | `'centripetal'` | how the curve bends: `'centripetal'` or `'natural'`, see Smoothing; any other value draws `'centripetal'`; no effect without `smooth` |
 | `mode` | `'absolute'` | `'relative'`: each point is relative to the previous one |
 | `arrowstart`, `arrowend`, `arrowstyle` | `0`, `0`, `'filled'` | §10, open polylines only |
 
 - **Points:** semicolons between points, commas between x and y; each coordinate is its own expression and animates on its own: `points="100,wave(2)*200; 200,wave(3)*200; 300,0"`. Commas inside parentheses belong to the expression (`min(a, b)`). An x without its y is dropped. At least 2 points.
 - **`points` property:** a string like the attribute, or an array, flat `[x0, y0, x1, y1, …]` or pairs `[[x0, y0], …]`, each coordinate a number or an expression string; an incomplete pair ends the list. With the same number of coordinates nothing is allocated (200 numbers: about 20 µs; `setAttribute()` with the same points about 110 µs). Reading `el.points` returns the evaluated coordinates, flat, in a new array.
 - **Invalid coordinate** (a `ref` not connected yet, `NaN`, a division by zero): the polyline draws nothing and isn't hit until all are valid, without a warning.
-- **Smoothing:** a centripetal Catmull-Rom spline (alpha 0.5, like D3 `curveCatmullRom`). Free ends of an open path get no handle. Duplicate points make a corner, and handles shrink continuously as points move together. Ending on the start point makes a corner there: for a smooth loop use `closed` and write each point once (`closed` only adds the closing segment). A 2-point polyline is straight.
+- **Smoothing:** `smooth` says how much the curve bends, `smoothstyle` how. `'centripetal'` (a centripetal Catmull-Rom spline, alpha 0.5, like D3 `curveCatmullRom`) suits points placed by hand or measured: the curve stays close to the straight path, also where the spacing changes, and a point moves only the segments next to it; free ends of an open path get no handle, and handles shrink continuously as points move together. `'natural'` (a natural cubic spline, like D3 `curveNatural`) suits points computed at equal steps (a formula, values at a fixed rate): the bend changes smoothly through every point, so a wave from a few points looks clean, and free ends run out without a bend; each point moves the whole curve a little, and next to a much shorter segment the curve swings out past the points, so keep the segments about equally long. Its curve is the one at `smooth="1"`: another number scales its handles as in the default, so the bend gets steps, and above 1 its handles, longer than the default's, swing out much sooner (the default comes closest to a round shape at about 1.5). In both, a point written twice makes a corner (`natural` splits the curve there, each part with free ends), and ending on the start point makes a corner there: for a smooth loop use `closed` and write each point once (`closed` only adds the closing segment). A 2-point polyline is straight. Design: `design/done/2026-11-11_polyline_smoothstyle_plan.md`.
 - **Reading points (internal, not in the public docs):** `ref.<id>.pN` is coordinate N (point k: `p(2k)`, `p(2k+1)`), as written: before the polyline's own transform (same-space readers only), offsets in relative mode, `undefined` for a removed coordinate. The docs recommend a `<pxl-var>` read by both shapes instead.
 
 ### 11.6 `<pxl-text>`

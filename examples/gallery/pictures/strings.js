@@ -17,7 +17,7 @@ gallery.add((() => {
       return `${x(i)} + ref.pull${i}.value * ${short(34 - i * 0.9, 1)} * min(${short(p, 3)} / ref.at${i}.value, ${short(1 - p, 3)} / (1 - ref.at${i}.value)),${y}`;
     });
     return `
-    <pxl-polyline points="${points.join('; ')}" smooth="true" stroke="${color(i)}" strokewidth="${short(5.4 - i * 0.19)}" linecap="round"></pxl-polyline>`;
+    <pxl-polyline points="${points.join('; ')}" smooth="1" stroke="${color(i)}" strokewidth="${short(5.4 - i * 0.19)}" linecap="round"></pxl-polyline>`;
   };
 
   return {
@@ -38,7 +38,7 @@ gallery.add((() => {
     <pxl-rect x="${x(i)}" y="${short((top(i) + bottom(i)) / 2)}" w="64" h="${short(bottom(i) - top(i))}" alpha="ref.glow${i}.value * 0.4" fill="linear(0, ['hsla(${Math.round(350 - i * 8.5)}, 92%, 66%, 0)', '${color(i)}', 'hsla(${Math.round(350 - i * 8.5)}, 92%, 66%, 0)'])"></pxl-rect>`)}${times(N, string)}
   </pxl-layer>
   <pxl-layer>
-    <pxl-polyline points="${Array.from({ length: N }, (_, i) => `${x(i)},${top(i)}`).join('; ')}" smooth="true" stroke="#ffcf5c" strokewidth="20" linecap="round"></pxl-polyline>
+    <pxl-polyline points="${Array.from({ length: N }, (_, i) => `${x(i)},${top(i)}`).join('; ')}" smooth="1" stroke="#ffcf5c" strokewidth="20" linecap="round"></pxl-polyline>
     <pxl-polyline points="${x(0)},${bottom(0)}; ${x(N - 1)},${bottom(N - 1)}" stroke="#ffcf5c" strokewidth="30" linecap="round"></pxl-polyline>${times(N, (i) => `
     <pxl-circle x="${x(i)}" y="${top(i)}" r="4.5" fill="#2b0b4f"></pxl-circle>
     <pxl-circle x="${x(i)}" y="${bottom(i)}" r="4.5" fill="#2b0b4f"></pxl-circle>`)}

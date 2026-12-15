@@ -360,7 +360,7 @@
                 <pxl-circle r="380" stroke="hsl(180 + sin(t * 0.8) * 35, 100, 65)" strokewidth="4 + wave(3) * 8" linecap="round" linedash="[1, 28]" dashoffset="t * -40" fill="none"></pxl-circle>
 
                 <!-- 2. Grand Organic Ribbon: Demonstrates rotating gradient stroke & fixed strokewidth -->
-                <pxl-polyline closed="true" smooth="true" 
+                <pxl-polyline closed="true" smooth="1" 
                   stroke="linear(t * 20, ['#00f2ff', '#a200ff', '#ff0055'])" strokewidth="8" fill="rgba(0, 242, 255, 0.03)"
                   points="
                     -320 - wave(2.1)*60, 0; 
@@ -383,8 +383,8 @@
                     -120, 240 + wave(2.2)*40
                   "></pxl-polyline>
 
-                <!-- 4. Sharp 8-Point Star: Demonstrates smooth="false", linejoin="miter", miterlimit="3", dynamic hue shift -->
-                <pxl-polyline closed="true" smooth="false" 
+                <!-- 4. Sharp 8-Point Star: Demonstrates straight segments, linejoin="miter", miterlimit="3", dynamic hue shift -->
+                <pxl-polyline closed="true"
                   stroke="hsl(330 + sin(t * 1.2) * 45, 100, 60)" strokewidth="4" linejoin="miter" miterlimit="3" linedash="[20, 10, 5, 10]" dashoffset="-t * 40" fill="none"
                   points="
                     0, -170 - wave(1.5)*20; 
@@ -409,8 +409,8 @@
                     -55, 110 + wave(1.5)*20
                   "></pxl-polyline>
 
-                <!-- 6. Inner Beveled Diamond: Demonstrates smooth="false" with linejoin="bevel" -->
-                <pxl-polyline closed="true" smooth="false" 
+                <!-- 6. Inner Beveled Diamond: Demonstrates straight segments with linejoin="bevel" -->
+                <pxl-polyline closed="true"
                   stroke="#fed7aa" strokewidth="3" linejoin="bevel" fill="none"
                   points="
                     0, -60 - wave(0.8)*15; 

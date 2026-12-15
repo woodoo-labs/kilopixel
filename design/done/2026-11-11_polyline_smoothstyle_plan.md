@@ -1,12 +1,12 @@
 # Polyline Smoothing: the Default Spline and `smoothstyle`
 
-- **Status**: 🟡 **Proposed** (2026-12-14, the default stays centripetal; `smoothstyle="natural"` the one alternative, after 0.1)
+- **Status**: ✅ **Implemented** (2026-12-15, for 0.1: `smoothstyle="natural"`, D1–D6 as recommended; the default stays centripetal)
 - **Date**: 2026-11-11
-- **Related**: `design/done/2026-10-23_smooth_polyline_spline_plan.md` (the centripetal spline, implemented 2026-10-24), `design/2026-11-27_release_0_1_plan.md` (`smoothstyle` parked until after the release; nothing here changes before it), `design/ideas/2026-09-07_plot_element_plan.md` §10 (`<pxl-plot>` samples at equal steps, §8), `design/ideas/2026-12-13_universal_arrow_path_plan.md` (heads on dense or jittery points, §6)
+- **Related**: `design/done/2026-10-23_smooth_polyline_spline_plan.md` (the centripetal spline, implemented 2026-10-24), `design/2026-11-27_release_0_1_plan.md` (B6: built for 0.1), `design/ideas/2026-09-07_plot_element_plan.md` §10 (`<pxl-plot>` samples at equal steps, §8), `design/ideas/2026-12-13_universal_arrow_path_plan.md` (heads on dense or jittery points, §6)
 - **Target Implementation**: `src/elements/shapes/polyline.js`, `tests/index.html`, `reference/KILOPIXEL.md` (Smoothing), `reference/ENGINE.md` (Polyline, Smooth), `docs/polyline.html` (new section, section 8 wave), `docs/walkthrough.html` section 9 (D3)
-- **Prototypes** (`design/prototypes/2026-11-11_polyline_smoothstyle/`): `spline_lab.html` (12 sets of points × the splines, drawn by the engine; `?v=` picks the columns), `arrow_lab.html` (10 arrows × the splines), `two_styles.html` (examples for both styles; a `smooth` number with `natural`), `overshoot.html` (are the points the highest and lowest of the curve), `curvature_comb.html` and `curvature_check.js` (steps in the bend), `sine_accuracy.js` (equal and uneven steps), `sec9_natural.js` (walkthrough section 9 and a figure eight with `natural`), `natural_smooth.js` (scaled handles or tension), `natural_last_segment.js` (heads on `natural`), `natural_polyline.js` and `natural_cost.js` (`natural` written into the engine: speed, garbage, size); `spline_error.js` and `spline_offset.js` (walkthrough section 9 sampling, cited by the plot plan)
+- **Prototypes** (`design/prototypes/2026-11-11_polyline_smoothstyle/`): `spline_lab.html` (12 sets of points × the splines, drawn by the engine; `?v=` picks the columns), `arrow_lab.html` (10 arrows × the splines), `two_styles.html` (examples for both styles; a `smooth` number with `natural`), `overshoot.html` (are the points the highest and lowest of the curve), `curvature_comb.html` and `curvature_check.js` (steps in the bend), `sine_accuracy.js` (equal and uneven steps), `sec9_natural.js` (walkthrough section 9 and a figure eight with `natural`), `natural_smooth.js` (scaled handles or tension), `natural_last_segment.js` (heads on `natural`), `natural_polyline.js` and `natural_cost.js` (`natural` written into the engine: speed, garbage, size); `spline_error.js` and `spline_offset.js` (walkthrough section 9 sampling, cited by the plot plan); `smoothstyle_lab.html` (the built engine in 16 examples with sliders, both styles, checked against its own solver) and `smooth_above_one.html` (`smooth` 0.5–2 in both styles)
 
-`smooth` keeps today's centripetal spline as the default: it suits points placed by hand and points whose spacing is uneven or unknown, so nothing changes before 0.1. After 0.1, `smoothstyle="natural"` adds a C2 spline for points computed at equal steps (formulas, waves, values at a fixed rate): it bends without steps and lies several times closer to the true curve there; arrowheads work on it while the last segment is at least half as long as the one before. The capped uniform spline proposed on 2026-12-13 is dropped: `natural` beats it on equal steps, the default on uneven ones. Next: nothing before 0.1; after it, D1, D2, D3, D5, D6.
+`smooth` keeps the centripetal spline as the default: it suits points placed by hand and points whose spacing is uneven or unknown. `smoothstyle="natural"` adds a C2 spline for points computed at equal steps (formulas, waves, values at a fixed rate): it bends without steps and lies several times closer to the true curve there; arrowheads work on it while the last segment is at least half as long as the one before. The capped uniform spline proposed on 2026-12-13 is dropped: `natural` beats it on equal steps, the default on uneven ones. Built on 2026-12-15 for 0.1, not after it as first planned (§ Built).
 
 ---
 
@@ -232,10 +232,23 @@ It goes wrong only when the last segment is much shorter than the one before. Fo
 4. KILOPIXEL.md, ENGINE.md, the docs section, section 8 on `natural`, walkthrough section 9 at 60 points; check the pages with `tools/compare.html`, the console, the tests.
 5. Plan to ✅, TODO item removed; plot plan §10 points to the shared code.
 
+## Built (2026-12-15)
+
+- **For 0.1, not after it:** picked up on 2026-12-14; an added attribute changes nothing that exists, so it doesn't wait for the release (release plan B6). D1–D6 as recommended.
+- **Engine** as §5, with D2: a repeated point ends a run with free ends (`solveRun()`); a closed path with one starts after its first repeat and wraps round, one without goes to `solveClosed()`; both use `solveFactored()`. `pxl.min.js` +2,054 B (87,809 → 89,863 B), gzipped +709 B (the prototype without D2: +1,375 / +485).
+- **Tests** as §9: `tests/index.html` "Polyline smoothstyle" (six tests), the default, empty and removed values from `tests/unit.html`.
+- **Docs:** `docs/polyline.html` section 5 "Smooth Style" with toggle buttons instead of a dropdown (two values, like `arrowstyle` on the same page). Its wave has a step of 1.2 per point and amplitude 95 (about 5 points per wave), so the difference shows at a glance; the animated wave (now section 9) is `natural`. Walkthrough section 9: 60 points on `natural` (D3).
+- **Checked** in a lab page of 16 examples with sliders, `smoothstyle_lab.html`: the engine's handles match an independent dense solver within 1e-13 at 540 slider settings, open and closed, with repeated points, `smooth` numbers and arrowheads.
+- **Uneven steps (§1) depend on the density:** with 8 points per wave the default is closer from about ±15 % (34 of 40 random cases at ±30 %), with 6 points per wave `natural` stays closer up to about ±30 %. The default stays the safe choice when the spacing isn't known.
+- **D6 checked again:** above 1 `natural` swings out much sooner than the default: its handles are longer at 1 already (about twice on points placed by hand) and get one at free ends. Off the true curve, a 5-point circle: default 10.2 / 3.7 / 17.7 at `smooth` 1 / 1.5 / 2, natural 1.9 / 16.3 / 34.4; a 9-point wave: default 10.4 / 7.1 / 12.0, natural 4.9 / 9.8 / 20.5 (`smooth_above_one.html`). Capping `natural` at 1 was considered and not chosen: one rule for both styles; the reference and docs advise `smooth="1"` with `natural`.
+- **Left:** nothing; `<pxl-plot>` can reuse the code (§8).
+
 ## Log
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-15: implemented for 0.1 (§ Built), moved to `design/done/`.
+- Status line until 2026-12-15: 🟡 **Proposed** (2026-12-14, the default stays centripetal; `smoothstyle="natural"` the one alternative, after 0.1)
 - 2026-12-14: the default stays centripetal, the capped uniform spline (D4 of 2026-12-13) is dropped, `natural` is the only further style (D5); uneven steps (§1), overshoot (§3), a `smooth` number with `natural` (D6, new), heads on `natural` (§6) and its cost (§5) measured.
 - Status line until 2026-12-14: 🟡 **Proposed** (2026-12-13, new default proposed: uniform with capped handles, D4, to decide before 0.1; `smoothstyle` parked until after 0.1)
 - 2026-12-13: steps in the bend measured (§1), capped uniform proposed as the default (D4), `natural` added (D5), D3 follows from D4, arrowheads measured (§6); the title was "Polyline `smoothstyle`: Uniform or Centripetal Spline".

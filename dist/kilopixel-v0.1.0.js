@@ -4552,7 +4552,8 @@ pxl.Polyline = class Polyline extends pxl.Shape {
 
   static defaults = {
     ...pxl.Shape.defaults,
-    closed: false, smooth: false, mode: 'absolute', arrowstart: 0, arrowend: 0, arrowstyle: 'filled'
+    closed: false, smooth: false, smoothstyle: 'centripetal', mode: 'absolute',
+    arrowstart: 0, arrowend: 0, arrowstyle: 'filled'
   };
 
   constructor() {
@@ -4573,6 +4574,14 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     // Reused buffers for trimming the first / last spline segment
     this._segment = new Float64Array(8);  // p1, cp1, cp2, p2
     this._split = new Float64Array(10);   // q0, r0, s, r1, q2
+
+    // smoothstyle="natural": whether this draw uses it (set once per draw for loadSegment()), the tangents (x, y per
+    // point) and the solver's factors and correction (one per point). Made on the first natural draw, again only when
+    // the number of points changes; a polyline that is never natural keeps the empty ones.
+    this._natural = false;
+    this._tangents = new Float64Array(0);
+    this._factors = new Float64Array(0);
+    this._correction = new Float64Array(0);
   }
 
   // --- Points ---
@@ -4697,6 +4706,8 @@ pxl.Polyline = class Polyline extends pxl.Shape {
 
     if (isSmooth) {
       const k3 = (typeof smooth === 'number' ? smooth : 1) / 3;
+      this._natural = this.values.smoothstyle === 'natural';
+      if (this._natural) this.solveNatural(first, last, closed);
       const startTrim = this.traceSmooth(ctx, len, closed, k3, hasStart, hasEnd, first, last);
       this.applyStyle(ctx, startTrim);
     } else {
@@ -4764,8 +4775,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     return startInset;
   }
 
-  // Centripetal Catmull-Rom through points first..last (design/done/2026-10-23_smooth_polyline_spline_plan.md).
-  // `k3` is smooth / 3. Arrows imply an open path with >= 2 segments between first and last. Returns the length the
+  // The smooth curve through points first..last, segment by segment from loadSegment(). `k3` is smooth / 3. Arrows imply an open path with >= 2 segments between first and last. Returns the length the
   // start head cuts off, for the dashes: the straight distance, like the trim (shorter than the curve by about 1 %
   // when the head is half the curve's radius).
   traceSmooth(ctx, len, closed, k3, hasStart, hasEnd, first, last) {
@@ -4814,17 +4824,35 @@ pxl.Polyline = class Polyline extends pxl.Shape {
   }
 
   // Loads segment i (point A = i to point B = i + 1) of the curve through points first..last as a cubic Bézier into
-  // this._segment. Centripetal handles (D3 curveCatmullRom), scaled by k3 = smooth / 3. On a closed path (always all
-  // points) neighbours wrap around; on an open path a missing neighbour (free end) counts as a zero-length side: no
-  // handle. End points skipped for arrows (draw()) are outside first..last, so they are never neighbours.
+  // this._segment, its handles scaled by k3 = smooth / 3: from the tangents solveNatural() found for this draw
+  // (smoothstyle="natural"), otherwise centripetal (D3 curveCatmullRom,
+  // design/done/2026-10-23_smooth_polyline_spline_plan.md). On a closed path (always all points) neighbours wrap
+  // around; on an open path a missing neighbour (free end) counts as a zero-length side: no handle. End points skipped
+  // for arrows (draw()) are outside first..last, so they are never neighbours.
   loadSegment(i, first, last, closed, k3) {
     const pts = this._flatCache, segment = this._segment;
     const len = last + 1;
     const a = i, b = closed ? (i + 1) % len : i + 1;
-    const p = closed ? (a - 1 + len) % len : a - 1;   // neighbour before A
-    const q = closed ? (b + 1) % len : b + 1;         // neighbour after B
 
     const ax = pts[a * 2], ay = pts[a * 2 + 1], bx = pts[b * 2], by = pts[b * 2 + 1];
+    segment[0] = ax;
+    segment[1] = ay;
+    segment[6] = bx;
+    segment[7] = by;
+
+    if (this._natural) {
+      // A point written twice gets no handles: a corner, as in the centripetal curve
+      const k = this.isSamePoint(a, b) ? 0 : k3;
+      const tangents = this._tangents, ta = (a - first) * 2, tb = (b - first) * 2;
+      segment[2] = ax + tangents[ta] * k;
+      segment[3] = ay + tangents[ta + 1] * k;
+      segment[4] = bx - tangents[tb] * k;
+      segment[5] = by - tangents[tb + 1] * k;
+      return;
+    }
+
+    const p = closed ? (a - 1 + len) % len : a - 1;   // neighbour before A
+    const q = closed ? (b + 1) % len : b + 1;         // neighbour after B
     const abx = bx - ax, aby = by - ay;
     const dAB = Math.sqrt(abx * abx + aby * aby), rAB = Math.sqrt(dAB);
 
@@ -4843,14 +4871,117 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     const fa = rPA > 1e-6 ? k3 / (rPA * (rPA + rAB)) : 0;
     const fb = rBQ > 1e-6 ? k3 / (rBQ * (rAB + rBQ)) : 0;
 
-    segment[0] = ax;
-    segment[1] = ay;
     segment[2] = ax + (dPA * abx + dAB * pax) * fa;
     segment[3] = ay + (dPA * aby + dAB * pay) * fa;
     segment[4] = bx - (dAB * bqx + dBQ * abx) * fb;
     segment[5] = by - (dAB * bqy + dBQ * aby) * fb;
-    segment[6] = bx;
-    segment[7] = by;
+  }
+
+  // --- Natural spline (smoothstyle="natural") ---
+
+  // Tangents D of the natural cubic spline through points first..last, into this._tangents (x, y per point, counted
+  // from first): its bend changes smoothly through every point and is zero at free ends. Per coordinate one
+  // tridiagonal system, D[j - 1] + 4 D[j] + D[j + 1] = 3 (P[j + 1] - P[j - 1]), at a free end
+  // 2 D[0] + D[1] = 3 (P[1] - P[0]), solved in O(n) (Thomas algorithm); both coordinates share the matrix, so its
+  // factors are computed once. A point written twice is a corner: the curve splits there into runs with free ends.
+  // Needs at least 3 points. Solved in every draw, since the points may change in every frame.
+  solveNatural(first, last, closed) {
+    const n = last - first + 1;
+    if (this._tangents.length !== this._pointCount) {
+      this._tangents = new Float64Array(this._pointCount);
+      this._factors = new Float64Array(this._pointCount / 2);
+      this._correction = new Float64Array(this._pointCount / 2);
+    }
+
+    // A closed path (first is 0) starts after a repeated point and goes round once; without one it is one loop
+    let origin = 0;
+    if (closed) {
+      origin = -1;
+      for (let j = 0; j < n && origin < 0; j++) {
+        if (this.isSamePoint(j, (j + 1) % n)) origin = (j + 1) % n;
+      }
+      if (origin < 0) {
+        this.solveClosed(n);
+        return;
+      }
+    }
+
+    // Runs from one repeated point to the next; an open path without one is a single run
+    let start = origin, count = 0;
+    for (let s = 0, j = origin; s < n; s++) {
+      const next = j + 1 === n ? 0 : j + 1;
+      count++;
+      if (s === n - 1 || this.isSamePoint(first + j, first + next)) {
+        this.solveRun(first, n, start, count);
+        start = next;
+        count = 0;
+      }
+      j = next;
+    }
+  }
+
+  // One run of `count` points with free ends, from point `start` (counted from first; on a closed path it may wrap
+  // round past the last of the n points). An end of the run uses its own segment; a single point between two repeats
+  // gets no tangent.
+  solveRun(first, n, start, count) {
+    const pts = this._flatCache, tangents = this._tangents, factors = this._factors, o = first * 2;
+    let w = 0;
+    for (let k = 0, j = start, prev = start; k < count; k++) {
+      const next = k === count - 1 ? j : j + 1 === n ? 0 : j + 1;
+      const before = k === 0 ? j : prev;
+      tangents[j * 2] = 3 * (pts[o + next * 2] - pts[o + before * 2]);
+      tangents[j * 2 + 1] = 3 * (pts[o + next * 2 + 1] - pts[o + before * 2 + 1]);
+      // Factors of the matrix (ones beside the diagonal): w[k] = 1 / (b[k] - w[k - 1])
+      w = factors[k] = 1 / ((count === 1 ? 1 : k === 0 || k === count - 1 ? 2 : 4) - w);
+      prev = j;
+      j = j + 1 === n ? 0 : j + 1;
+    }
+    this.solveFactored(tangents, start * 2, 2, count, n * 2);
+    this.solveFactored(tangents, start * 2 + 1, 2, count, n * 2);
+  }
+
+  // A closed path without repeated points (first is 0): the system wraps around. Its corners are folded into the first
+  // and last diagonal entries (gamma = -4), and the solution is corrected once (Sherman-Morrison).
+  solveClosed(n) {
+    const pts = this._flatCache, tangents = this._tangents, factors = this._factors, z = this._correction;
+    let w = 0;
+    for (let j = 0; j < n; j++) {
+      const p = j === 0 ? n - 1 : j - 1, q = j === n - 1 ? 0 : j + 1;
+      tangents[j * 2] = 3 * (pts[q * 2] - pts[p * 2]);
+      tangents[j * 2 + 1] = 3 * (pts[q * 2 + 1] - pts[p * 2 + 1]);
+      w = factors[j] = 1 / ((j === 0 ? 8 : j === n - 1 ? 4.25 : 4) - w);
+    }
+    this.solveFactored(tangents, 0, 2, n, n * 2);
+    this.solveFactored(tangents, 1, 2, n, n * 2);
+
+    z.fill(0, 0, n);
+    z[0] = -4;
+    z[n - 1] = 1;
+    this.solveFactored(z, 0, 1, n, n);
+    const zSum = 1 + z[0] - z[n - 1] / 4;
+    for (let c = 0; c < 2; c++) {
+      const k = (tangents[c] - tangents[(n - 1) * 2 + c] / 4) / zSum;
+      for (let j = 0; j < n; j++) tangents[j * 2 + c] -= k * z[j];
+    }
+  }
+
+  // Solves the factored system in place for the count values v[start], v[start + stride], …, wrapping round at size
+  solveFactored(v, start, stride, count, size) {
+    const factors = this._factors;
+    let i = start, prev = 0;
+    for (let k = 0; k < count; k++) {
+      prev = v[i] = (v[i] - prev) * factors[k];
+      i += stride;
+      if (i >= size) i -= size;
+    }
+    i -= stride;
+    if (i < 0) i += size;
+    for (let k = count - 2; k >= 0; k--) {
+      const next = i;
+      i -= stride;
+      if (i < 0) i += size;
+      v[i] -= factors[k] * v[next];
+    }
   }
 
   // Curve parameter on this._segment where the curve is `dist` away from its start (or end) in a straight line,
@@ -4871,9 +5002,9 @@ pxl.Polyline = class Polyline extends pxl.Shape {
 
   // A smooth curve can leave the box of its points, but each Bézier segment stays inside the box of its four control
   // points: the hit box adds the handles (also for smooth > 1 or < 0, and closed paths). Arrow trims only shorten
-  // the curve, end points skipped for arrows (draw()) only take a handle away (a free end), and arrowheads are in
-  // hitPadding(). From the current values, like getBoundingBox(), so a shape changed with setAttribute() is hit at
-  // its new place.
+  // the curve, end points skipped for arrows (draw()) only take a handle away (a free end) or, on a natural curve,
+  // move it by about their length (at most half the stroke width), and arrowheads are in hitPadding(). From the current
+  // values, like getBoundingBox(), so a shape changed with setAttribute() is hit at its new place.
   getHitBox() {
     const smooth = this.values.smooth;
     if (smooth === false || smooth === null || this._pointCount < 6) return this.getBoundingBox();
@@ -4894,6 +5025,8 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     const len = this._pointCount / 2, closed = this.values.closed === true;
     const k3 = (typeof smooth === 'number' ? smooth : 1) / 3;
     const count = closed ? len : len - 1;
+    this._natural = this.values.smoothstyle === 'natural';
+    if (this._natural) this.solveNatural(0, len - 1, closed);
     for (let i = 0; i < count; i++) {
       this.loadSegment(i, 0, len - 1, closed, k3);
       for (let j = 2; j < 6; j += 2) {
