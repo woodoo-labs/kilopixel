@@ -25,6 +25,8 @@ text.align = 'center';
 const stage = document.querySelector('pxl-stage')!;
 stage.ratio = 2;
 stage.alwaysrender = true;
+stage.paused = true;
+const paused: boolean = stage.paused;
 const ratio: number = stage.ratio;
 const mouseX: unknown = stage.values.mouseX;
 

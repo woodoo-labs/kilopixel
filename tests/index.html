@@ -3756,7 +3756,7 @@
         // The observer's reports by hand: a tab in the background gets none
         const RealObserver = window.IntersectionObserver;
         let report;
-        window.IntersectionObserver = class { constructor(callback) { report = (isIntersecting) => callback([{ isIntersecting }]); } observe() {} disconnect() {} };
+        window.IntersectionObserver = class { constructor(callback) { report = (isIntersecting) => callback([{ isIntersecting, intersectionRatio: isIntersecting ? 1 : 0 }]); } observe() {} disconnect() {} };
         try {
           stage.observeVisibility();
         } finally {
@@ -3772,6 +3772,31 @@
         report(true); // in view already: no pause
         stage._frameCallback(base + 10100);
         scExpectX(10, '100 ms later');
+      }));
+
+    test('visibility: a stage that only touches the edge of the visible area (a carousel slide beside the current one) draws no frames; it draws once it shows', () =>
+      withStage(SC_STAGE, (stage) => {
+        // The observer's reports by hand: a tab in the background gets none. Touching the edge, the observer reports
+        // isIntersecting with a ratio of 0.
+        const RealObserver = window.IntersectionObserver;
+        let report, options;
+        window.IntersectionObserver = class { constructor(callback, init) { options = init; report = (isIntersecting, intersectionRatio) => callback([{ isIntersecting, intersectionRatio }]); } observe() {} disconnect() {} };
+        const realRequest = stage.requestRender;
+        let requests = 0;
+        stage.requestRender = function() { requests++; realRequest.call(this); };
+        try {
+          stage.observeVisibility();
+          report(true, 0);
+          if (stage._isVisible) throw new Error('a stage touching the edge counts as visible');
+          if (requests !== 0) throw new Error(`a stage touching the edge asked for ${requests} frames`);
+          // Without a threshold above 0 the observer would not report the step from touching to showing
+          if (!options?.threshold?.some((v) => v > 0)) throw new Error(`thresholds ${JSON.stringify(options?.threshold)}: none above 0`);
+          report(true, 0.25);
+          if (!stage._isVisible || requests !== 1) throw new Error(`a quarter shown: visible ${stage._isVisible}, ${requests} frame requests`);
+        } finally {
+          window.IntersectionObserver = RealObserver;
+          stage.requestRender = realRequest;
+        }
       }));
 
     test('stage clock: a steady 1 fps (a throttled window) runs at full speed after its first slow frame; a pause after it adds at most 1 s', () =>
@@ -4342,6 +4367,122 @@
           if (drawn.join() !== '60,90' || evaluations !== 5) throw new Error(`drawn at ${drawn}, ${evaluations} evaluations in 5 frames`);
         }));
     }
+
+    // ===================================================================
+    // Paused stages (design/done/2026-12-17_stage_paused_plan.md)
+    // ===================================================================
+    section('Paused stages');
+
+    test('paused: the clock stands still over frames; playing again goes on where it stopped (its first frame adds no time)', () =>
+      withStage(SC_STAGE, (stage) => {
+        const base = performance.now();
+        stage._frameCallback(base);
+        stage._frameCallback(base + 100);
+        stage.paused = true;
+        stage._frameCallback(base + 200);
+        stage._frameCallback(base + 1200);
+        scExpectX(10, 'paused for 1.1 s');
+        stage.paused = false;
+        stage._frameCallback(base + 1300);
+        scExpectX(10, 'the first frame after play');
+        stage._frameCallback(base + 1350);
+        scExpectX(15, '50 ms after play');
+      }));
+
+    test('paused: no frame is asked for animated layers, stage-level animated variables or motion; the sleep of a maxfps layer is cleared', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="paTime" value="t"></pxl-var>
+          <pxl-var id="paTarget" value="0"></pxl-var>
+          <pxl-layer><pxl-circle x="spring(ref.paTarget.value)" r="5"></pxl-circle><pxl-circle x="t * 100" r="5"></pxl-circle></pxl-layer>
+        </pxl-stage>
+        <pxl-stage alwaysrender><pxl-layer maxfps="1"><pxl-circle x="t * 100" r="5"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage, box) => {
+        const base = performance.now();
+        stage._frameCallback(base);
+        stage._frameCallback(base + 16);
+        el('paTarget').value = 100;
+        stage._frameCallback(base + 32);
+        const playing = stage.nextFrameTime(stage._clock) === stage._clock && stage.scheduler.hasMotion;
+        stage.paused = true;
+        const paused = stage.nextFrameTime(stage._clock);
+        stage.paused = false;
+        if (!playing || paused !== Infinity || stage.nextFrameTime(stage._clock) !== stage._clock) {
+          throw new Error(`a frame asked while playing: ${playing}; paused: next frame at ${paused}`);
+        }
+        const throttled = box.querySelectorAll('pxl-stage')[1];
+        throttled.resize();
+        throttled._frameCallback(base);
+        throttled._frameCallback(base + 16);
+        const sleeping = throttled._sleepTimer !== 0;
+        throttled.paused = true;
+        const cleared = throttled._sleepTimer === 0;
+        throttled._frameCallback(base + 1100);
+        if (!sleeping || !cleared || throttled._sleepTimer !== 0) {
+          throw new Error(`sleeping before: ${sleeping}, cleared on pause: ${cleared}, a timer after a paused frame: ${throttled._sleepTimer !== 0}`);
+        }
+      }));
+
+    test('paused: a change draws at the stopped clock, also in a maxfps layer between its windows; a layer that is only animated is not updated', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender>
+          <pxl-layer id="paMoving"><pxl-circle id="paBall" x="t * 100" r="5"></pxl-circle></pxl-layer>
+          <pxl-layer id="paStill" maxfps="1"><pxl-circle id="paDot" x="500" y="300" r="10" fill="#000"></pxl-circle></pxl-layer>
+        </pxl-stage></div>`, (stage) => {
+        const base = performance.now();
+        stage._frameCallback(base);
+        stage._frameCallback(base + 100);
+        stage.paused = true;
+        let updates = 0;
+        const moving = el('paMoving');
+        moving.update = function(t) { updates++; pxl.Layer.prototype.update.call(this, t); };
+        el('paDot').r = 20;
+        stage._frameCallback(base + 300);
+        const state = { r: pxl.nodes.paDot.r, dirty: el('paStill').isDirty, x: pxl.nodes.paBall.x, updates, next: stage.nextFrameTime(stage._clock) };
+        delete moving.update;
+        if (state.r !== 20 || state.dirty || Math.abs(state.x - 10) > 1e-6 || state.updates !== 0 || state.next !== Infinity) {
+          throw new Error(JSON.stringify(state));
+        }
+      }));
+
+    test('paused: a spring target set while paused moves only after play', () =>
+      withStage(moStage('x="spring(ref.moTarget.value)"'), (stage) => {
+        const base = performance.now();
+        stage._frameCallback(base);
+        stage._frameCallback(base + 16);
+        stage.paused = true;
+        el('moTarget').value = 100;
+        stage._frameCallback(base + 100);
+        stage._frameCallback(base + 600);
+        const whilePaused = moX();
+        stage.paused = false;
+        stage._frameCallback(base + 700);
+        const firstAfterPlay = moX();
+        stage._frameCallback(base + 750);
+        if (whilePaused !== 0 || firstAfterPlay !== 0 || !(moX() > 0)) {
+          throw new Error(`paused ${whilePaused}, first frame after play ${firstAfterPlay}, 50 ms later ${moX()}`);
+        }
+      }));
+
+    test('paused: a stage connected paused draws its first picture at t = 0, then asks for no frames', () =>
+      withStage(`<div style="width: 500px"><pxl-stage paused alwaysrender><pxl-layer>
+          <pxl-circle id="paFirst" x="t * 100 + 5" r="5"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
+        const x = pxl.nodes.paFirst.x, next = stage.nextFrameTime(stage._clock);
+        if (!stage.values.paused || x !== 5 || next !== Infinity) throw new Error(`paused ${stage.values.paused}, x ${x}, next frame at ${next}`);
+      }));
+
+    test('paused: a handler toggles it (ref.<id>.paused = …), and a label reads the published ref.<id>.paused', () =>
+      withStage(`<div style="width: 500px"><pxl-stage id="paStage" alwaysrender><pxl-layer>
+          <pxl-circle id="paButton" x="500" y="300" r="50" fill="#000" pxl-on-click="ref.paStage.paused = !ref.paStage.paused"></pxl-circle>
+          <pxl-text id="paLabel" x="500" y="100" text="\${ref.paStage.paused ? 'Play' : 'Pause'}"></pxl-text>
+        </pxl-layer></pxl-stage></div>`, (stage) => {
+        const seen = [];
+        stage.render();
+        seen.push(pxl.nodes.paLabel.text);
+        el('paButton').click();
+        stage.render();
+        seen.push(stage.getAttribute('paused'), pxl.nodes.paLabel.text);
+        el('paButton').click();
+        stage.render();
+        seen.push(stage.hasAttribute('paused'), pxl.nodes.paLabel.text);
+        if (seen.join() !== 'Pause,,Play,false,Pause') throw new Error(seen.join());
+      }));
 
     // ===================================================================
     // Polyline smoothstyle (design/done/2026-11-11_polyline_smoothstyle_plan.md §9)

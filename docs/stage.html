@@ -193,6 +193,87 @@
           <p class="callout-body">A parent that takes its width from its content, such as a wrapper centered in a flex container or an <code>inline-block</code> element, gives the stage no width. The stage is then 300 CSS pixels wide, like a <code>&lt;canvas&gt;</code>. Give the parent or the stage a width, as in <a href="installation.html">Installation</a>, section 2.</p>
         </div>
 
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: PAUSING                                                -->
+        <!-- ================================================================= -->
+        <h2>3. Pausing</h2>
+        <p>Set <code>paused</code> on a stage to stop it, like a paused video: its time <code>t</code> stops, and nothing on it moves. Remove the attribute or set it to <code>false</code>, and the stage goes on where it stopped. A paused stage still reacts to the pointer and draws every change, so a play button on the stage works. In the demo below, the button pauses and plays the stage, and it lights up under the pointer also while the stage is paused.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" paused="<mark id="sec3StagePausedCode">false</mark>"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Square, turns with t --&gt;
+    &lt;pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      rotate="t * 45"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Bottom: Button, toggles paused --&gt;
+    &lt;pxl-group id="button" pxl-on-click="ref.main.paused = !ref.main.paused"&gt;
+      &lt;pxl-rect x="500" y="530" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+        fill="ref.button.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-text x="500" y="530" size="27" fill="#1d4ed8"
+        text="${ref.main.paused ? 'Play' : 'Pause'}"&gt;
+      &lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3StageTab')">Stage</button>
+              </div>
+            </div>
+
+            <!-- Stage Tab -->
+            <div class="tab-content active" id="sec3StageTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Paused <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group" id="sec3StagePausedGroup">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec3Stage').setAttribute('paused', 'false'); pxlDocs.updateToggle(this, null, 'sec3StagePausedCode', 'false');">false</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec3Stage').setAttribute('paused', 'true'); pxlDocs.updateToggle(this, null, 'sec3StagePausedCode', 'true');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3 Stage: the button on the stage toggles paused; sec3SyncPaused() keeps the controls in step -->
+          <pxl-stage id="sec3Stage" ratio="5 / 3" class="demo-stage" paused="false">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Square (Orange): turns with t -->
+              <pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4" rotate="t * 45"></pxl-rect>
+              <pxl-text x="500" y="440" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
+
+              <!-- Button (Blue): a group, so a click on the label counts too; toggles paused, lights up under the pointer -->
+              <pxl-group id="sec3Button" pxl-on-click="ref.sec3Stage.paused = !ref.sec3Stage.paused">
+                <pxl-rect x="500" y="530" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+                  fill="ref.sec3Button.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
+                <pxl-text x="500" y="530" size="27" fill="#1d4ed8" text="${ref.sec3Stage.paused ? 'Play' : 'Pause'}"></pxl-text>
+              </pxl-group>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <p>The button's handler assigns the property, <code>ref.main.paused = !ref.main.paused</code>, and its label reads <code>ref.main.paused</code>. From JavaScript, <code>stage.paused = true</code> does the same as the attribute.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Several Stages on a Page</p>
+          <p class="callout-body">A stage scrolled out of view stops by itself and goes on when it comes back. A page that shows several busy stages at once, such as a gallery, can pause all but the one the reader looks at.</p>
+        </div>
+
+        <div class="callout-info">
+          <p class="callout-title">A Stage Without Interaction</p>
+          <p class="callout-body">A paused stage still reacts to the pointer. To stop that too, add the HTML <code>inert</code> attribute: <code>&lt;pxl-stage paused inert&gt;</code>.</p>
+        </div>
+
       </div>
     </main>
 
@@ -245,6 +326,17 @@
 
     sec2FitSlider();
     window.addEventListener('resize', sec2FitSlider);
+
+    // Section 3: the button on the stage changes the paused attribute itself, so the toggle and the code mark follow
+    // the attribute, not only the controls
+    function sec3SyncPaused() {
+      const value = String(document.getElementById('sec3Stage').paused); // the property: a handler writes paused bare
+      if (document.getElementById('sec3StagePausedCode').innerText === value) return;
+      const btn = [...document.querySelectorAll('#sec3StagePausedGroup .toggle-btn')].find((b) => b.innerText === value);
+      pxlDocs.updateToggle(btn, null, 'sec3StagePausedCode', value);
+    }
+
+    new MutationObserver(sec3SyncPaused).observe(document.getElementById('sec3Stage'), { attributes: true, attributeFilter: ['paused'] });
   </script>
 </body>
 </html>

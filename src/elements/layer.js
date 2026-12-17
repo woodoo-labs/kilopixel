@@ -173,7 +173,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._windowFrame = pxl._frame;
     const maxfps = this.values.maxfps;
     this._isWindowOpen = true;
-    if (!pxl.isFrameLimit(maxfps)) return true;
+    // A paused stage's clock stands still, so the next window would never come: a change draws at once
+    if (!pxl.isFrameLimit(maxfps) || this.stage.values.paused) return true;
 
     // The next window is one interval of the current maxfps after the last one, so a changed or animated maxfps takes
     // effect at once (from 1 to 60: the next frame). Frames rendered by hand may go back in time.
@@ -192,9 +193,11 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   }
 
   // When this layer needs the next frame (Stage.nextFrameTime()): Infinity when it has nothing to do, its next window
-  // while it is throttled, otherwise t
+  // while it is throttled, otherwise t. On a paused stage only a change is something to do, and it draws at once.
   nextFrameTime(t) {
-    if (!this.hasAnimatedContent && !this.isDirty && !this._isCompositingDirty) return Infinity;
+    const hasChange = this.isDirty || this._isCompositingDirty;
+    if (this.stage.values.paused) return hasChange ? t : Infinity;
+    if (!this.hasAnimatedContent && !hasChange) return Infinity;
     const maxfps = this.values.maxfps;
     if (this._isWindowForced || !pxl.isFrameLimit(maxfps)) return t;
     return this._lastWindow + 1 / maxfps;

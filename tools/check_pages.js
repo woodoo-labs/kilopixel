@@ -29,7 +29,7 @@ const pxl = context.pxl;
 const attributesOf = (tag) => registry.get(tag)?.observedAttributes;
 const defaultsOf = (tag) => registry.get(tag)?.defaults || {};
 
-const GLOBAL_ATTRS = new Set(['id', 'class', 'style', 'hidden', 'slot', 'title', 'lang', 'dir', 'tabindex', 'role']);
+const GLOBAL_ATTRS = new Set(['id', 'class', 'style', 'hidden', 'slot', 'title', 'lang', 'dir', 'tabindex', 'role', 'inert']);
 const KEYWORDS = {
   linecap: ['butt', 'round', 'square'], linejoin: ['miter', 'round', 'bevel'], arrowstyle: ['filled', 'line'],
   align: ['start', 'end', 'left', 'right', 'center'], baseline: ['alphabetic', 'top', 'middle', 'bottom', 'hanging', 'ideographic'],

@@ -88,6 +88,7 @@ function specialTypes(pxl) {
     value: { set: 'unknown', get: 'unknown' }, // <pxl-var>: any value, also arrays and objects
     ratio: { set: 'number | string | false', get: 'number' }, // <pxl-stage>: writes the attribute
     alwaysrender: { set: 'boolean | string', get: 'boolean' },
+    paused: { set: 'boolean | string', get: 'boolean' },
     // Numbers whose default null means "not set"
     r: KINDS.nullableNumber, r1: KINDS.nullableNumber, r2: KINDS.nullableNumber, r3: KINDS.nullableNumber,
     r4: KINDS.nullableNumber, end: KINDS.nullableNumber, sweep: KINDS.nullableNumber, reveal: KINDS.nullableNumber

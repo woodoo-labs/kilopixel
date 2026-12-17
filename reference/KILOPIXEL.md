@@ -92,7 +92,7 @@ Text with digits next to operators, parentheses or brackets looks like code (`la
 
 ### 3.4 Time Drivers
 
-`t` is the **stage's** time in **seconds**: 0 at the stage's first draw, then the real time between its frames. A stage plays while it is on screen, like an autoplaying video: scrolled out of view and back, it goes on where it stopped, and any other gap it didn't plan (a hidden tab, a long task) adds at most 0.25 s. So an intro (`w="clamp(t * 200, 0, 800)"`, `tween()`) plays from its start when the stage is seen, also a stage below the fold or mounted later. Each stage has its own `t`. A steady slow frame rate is no pause: a throttled window at 1 fps or a heavy page keeps the speed of its motion (a gap counts in full up to 1 s when the one before it was slow too). `t` is for motion; clocks and countdowns that must keep real time use `time()` (a countdown `60 - t` stops while the stage is out of view). Design: `design/done/2026-12-04_stage_clock_plan.md`.
+`t` is the **stage's** time in **seconds**: 0 at the stage's first draw, then the real time between its frames. A stage plays while it is on screen and not `paused` (§6.1), like an autoplaying video: scrolled out of view and back, or paused and played again, it goes on where it stopped, and any other gap it didn't plan (a hidden tab, a long task) adds at most 0.25 s. So an intro (`w="clamp(t * 200, 0, 800)"`, `tween()`) plays from its start when the stage is seen, also a stage below the fold or mounted later. Each stage has its own `t`. A steady slow frame rate is no pause: a throttled window at 1 fps or a heavy page keeps the speed of its motion (a gap counts in full up to 1 s when the one before it was slow too). `t` is for motion; clocks and countdowns that must keep real time use `time()` (a countdown `60 - t` stops while the stage is out of view). Design: `design/done/2026-12-04_stage_clock_plan.md`.
 
 Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale, add to offset (`r="30 + wave(2) * 70"`, `fill="hsl(loop(5) * 360, 80, 50)"`).
 
@@ -149,7 +149,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 - No reflection: a property doesn't write the attribute. The last change wins; setting an attribute to the text it already has is no change.
 - **`text` is literal** as a property (so is every template attribute, §3.1): shown as it is, also with `${` and backslashes (`C:\notes` stays one line; a line break is a newline character, `el.text = 'a\nb'` in JavaScript), never compiled, because frameworks bind data to it (compiling would run `alert(1)` or fail on `Q1 - 2024`). Every other string property is code like an attribute value: never pass untrusted strings to them (colors from data: `#hex`, `rgb()` and the CSS color functions stay text).
 - Values set before the element upgraded (a script loaded late) are applied on connect, after the attributes, so a framework value wins over server HTML.
-- Special: `<pxl-polyline>` `points` (§11.5); `<pxl-var>` `value` also asks for a frame; `<pxl-stage>` `ratio` and `alwaysrender` write the attribute (`false`, `null`, `undefined` remove it); `id` and `hidden` are the native ones (`hidden` reflects).
+- Special: `<pxl-polyline>` `points` (§11.5); `<pxl-var>` `value` also asks for a frame; `<pxl-stage>` `ratio`, `alwaysrender` and `paused` write the attribute (`false`, `null`, `undefined` remove it); `id` and `hidden` are the native ones (`hidden` reflects).
 - Cost: a number property about 0.5 µs per set, `setAttribute()` about 4–5 µs, a new CSS color string about 1 µs. Nothing per frame.
 
 ### 3.8 Motion Functions
@@ -230,8 +230,9 @@ Every `px` value in the final string is multiplied by `u`, also in backticks (``
 |---|---|---|
 | `ratio` | `16 / 9` | CSS `aspect-ratio`; an expression (`10 / 3`); bare or removed: `16 / 9` |
 | `alwaysrender` | `false` | `true` or bare: keep rendering when scrolled out of view (normally an `IntersectionObserver` pauses it, also inside scroll containers) |
+| `paused` | `false` | `true` or bare: the stage clock `t` stops and nothing animated asks for frames (motion, `time()`, `maxfps` windows), like a paused `<video>`; changes are still drawn at once (hover, handlers, attributes), so a play button on the stage works. Removed, the stage goes on where it stopped. A stage paused from the start draws its first picture (`t = 0`). Motion started while paused (`spring()` to a new target) moves after play. Toggle in a handler: `ref.main.paused = !ref.main.paused`. A paused stage without interaction adds the HTML `inert` attribute. Design: `design/done/2026-12-17_stage_paused_plan.md` |
 
-Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units, default `500`), `isHovered`, `width` (always 1000), `height` (`1000 / ratio`), and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13). `toLocal(ref.<stage>, …)` returns `0` (no frame of its own).
+Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units, default `500`), `isHovered`, `paused`, `width` (always 1000), `height` (`1000 / ratio`), and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13). `toLocal(ref.<stage>, …)` returns `0` (no frame of its own).
 
 - Default styles: `display: block`, `position: relative`, `width: 100%`; any page CSS wins. Only `aspect-ratio` is written inline.
 - A parent that sizes itself to its content (centered flex item, `inline-block`, absolute card) would give the stage 0 width: it then reports 300 px like `<canvas>` (custom state `:state(fallback)`, shrinkable as a flex or grid item).

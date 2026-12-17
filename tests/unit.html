@@ -814,7 +814,7 @@
       }
     });
 
-    test('pxl-stage: the ratio and alwaysrender properties write the attribute; false, null and undefined remove it', () => {
+    test('pxl-stage: the ratio, alwaysrender and paused properties write the attribute; false, null and undefined remove it', () => {
       const stage = document.createElement('pxl-stage'), seen = [];
       stage.ratio = 2;
       seen.push(stage.getAttribute('ratio'), stage.ratio, stage.values.height);
@@ -824,7 +824,21 @@
       seen.push(stage.getAttribute('alwaysrender'), stage.alwaysrender);
       stage.alwaysrender = false;
       seen.push(stage.hasAttribute('alwaysrender'), stage.alwaysrender);
-      if (seen.join(',') !== '2,2,500,false,1.778,,true,false,false') throw new Error(seen.join(','));
+      stage.paused = true;
+      seen.push(stage.getAttribute('paused'), stage.paused, stage.values.paused);
+      stage.paused = null;
+      seen.push(stage.hasAttribute('paused'), stage.paused);
+      if (seen.join(',') !== '2,2,500,false,1.778,,true,false,false,,true,true,false,false') throw new Error(seen.join(','));
+    });
+
+    test('pxl-stage: paused bare or "true" pauses; "false", another value and a removed attribute play', () => {
+      const stage = document.createElement('pxl-stage'), seen = [];
+      for (const value of ['', 'true', 'false', 'yes', null]) {
+        if (value === null) stage.removeAttribute('paused');
+        else stage.setAttribute('paused', value);
+        seen.push(stage.paused);
+      }
+      if (seen.join(',') !== 'true,true,false,false,false') throw new Error(seen.join(','));
     });
 
     test('pxl-text: a string set as the text property is text, never code, also with ${…}; the attribute is a template', () => {

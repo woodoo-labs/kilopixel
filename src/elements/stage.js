@@ -61,7 +61,7 @@ pxl.hideShapeTag = function(tag) {
 pxl.addDefaultStyles(document);
 
 pxl.Stage = class Stage extends HTMLElement {
-  static get observedAttributes() { return ['ratio', 'alwaysrender', 'id']; }
+  static get observedAttributes() { return ['ratio', 'alwaysrender', 'paused', 'id']; }
 
   // Browser events handled by the stage's InteractionEngine (its handleEvent). The second list is handled in the
   // capture phase, when the event arrives: over a shape, the browser's event is stopped there and dispatched on the
@@ -101,7 +101,7 @@ pxl.Stage = class Stage extends HTMLElement {
     // Published as ref.<id>.*; the monitor's fps, renderAvg, renderMax and load once per second (publishMetrics())
     this.values = {
       mouseX: 500, mouseY: 500, isHovered: false, width: 1000, height: 1000 / this._parsedRatio,
-      fps: 0, renderAvg: 0, renderMax: 0, load: 0
+      fps: 0, renderAvg: 0, renderMax: 0, load: 0, paused: false
     };
     Object.defineProperty(this.values, '$node', { value: this, enumerable: false, writable: false });
     this.assigningRef = null; // what ref.<id> returns in handlers (pxl.handlerRef), created on first use
@@ -131,8 +131,11 @@ pxl.Stage = class Stage extends HTMLElement {
       const gap = this._lastFrameTime < 0 ? 0 : Math.max(0, now - this._lastFrameTime) / 1000;
       if (now > this._lastFrameTime) this._lastFrameTime = now;
       const allowed = Math.max(pxl.MAX_CLOCK_GAP, Math.min(2 * this._lastSlowness, pxl.MAX_SLOW_FRAME));
-      this._clock += Math.min(gap, this._plannedWait + allowed);
-      this._lastSlowness = Math.max(0, gap - this._plannedWait);
+      // Paused, the clock stands still: frames come only for changes, drawn at the stopped t
+      if (!this.values.paused) {
+        this._clock += Math.min(gap, this._plannedWait + allowed);
+        this._lastSlowness = Math.max(0, gap - this._plannedWait);
+      }
       this.render();
     };
     // The t of the frame being drawn, NaN outside a frame (src/motion.js)
@@ -166,6 +169,14 @@ pxl.Stage = class Stage extends HTMLElement {
     this.reflectAttribute('alwaysrender', value);
   }
 
+  get paused() {
+    return this.values.paused;
+  }
+
+  set paused(value) {
+    this.reflectAttribute('paused', value);
+  }
+
   reflectAttribute(name, value) {
     if (value === false || value === null || value === undefined) this.removeAttribute(name);
     else this.setAttribute(name, value === true ? '' : String(value));
@@ -190,6 +201,22 @@ pxl.Stage = class Stage extends HTMLElement {
       } else if (this.isConnected) {
         this.observeVisibility();
       }
+    } else if (name === 'paused') {
+      // Like a <video>: the clock stops and nothing animated asks for frames, but changes still draw (hover, handlers,
+      // attributes), so a play button on the stage works. Playing again goes on where it stopped: the next frame adds
+      // no time. Design: design/done/2026-12-17_stage_paused_plan.md
+      const paused = newValue === '' || newValue === 'true';
+      if (paused === this.values.paused) return;
+      this.values.paused = paused;
+      if (paused) {
+        clearTimeout(this._sleepTimer);
+        this._sleepTimer = 0;
+        this._plannedWait = 0;
+      } else {
+        this._lastFrameTime = -1;
+      }
+      pxl.markChanged(this);
+      this.requestRender();
     }
   }
 
@@ -276,18 +303,20 @@ pxl.Stage = class Stage extends HTMLElement {
     return value === 'true' || value === '';
   }
 
-  // Pauses rendering while the stage is out of view
+  // Pauses rendering while the stage is out of view. A stage that only touches the edge of the visible area counts as
+  // out of view: the observer calls that intersecting (0 px wide), and in a carousel the slides beside the current one
+  // touch its edge. The second threshold reports the step from touching to showing.
   observeVisibility() {
     if (this._intersectionObserver) return;
     this._intersectionObserver = new IntersectionObserver((entries) => {
       const wasVisible = this._isVisible;
-      this._isVisible = entries[0].isIntersecting;
+      this._isVisible = entries[0].intersectionRatio > 0;
       if (!this._isVisible) return;
       // The time out of view doesn't count, not even pxl.MAX_CLOCK_GAP: a stage below the fold has drawn a frame on
       // load, and a short tween() would start half finished
       if (!wasVisible) this._lastFrameTime = -1;
       this.requestRender();
-    });
+    }, { threshold: [0, 0.001] });
     this._intersectionObserver.observe(this);
   }
 
@@ -434,13 +463,15 @@ pxl.Stage = class Stage extends HTMLElement {
     this.scheduler.evaluateSources(t);
 
     // Part 2, the walk: every other expression with t. Stage-level variables, then the layers that changed or have
-    // animated content (the clock must notice the next second) and whose maxfps window is open.
+    // animated content (the clock must notice the next second) and whose maxfps window is open. Paused, t stands
+    // still: a layer that is only animated would compute the same values again.
+    const isAnimating = !this.values.paused;
     for (let i = 0; i < this._variables.length; i++) {
       this._variables[i].update(t);
     }
     for (let i = 0; i < this.layers.length; i++) {
       const layer = this.layers[i];
-      if ((layer.isDirty || layer.hasAnimatedContent) && layer.isInWindow(t)) layer.update(t);
+      if ((layer.isDirty || (isAnimating && layer.hasAnimatedContent)) && layer.isInWindow(t)) layer.update(t);
     }
 
     // Part 3: the reactive values that nobody reads, when a source changed
@@ -458,11 +489,13 @@ pxl.Stage = class Stage extends HTMLElement {
 
   // The keep-alive (design/done/2026-11-20_evaluation_model_plan.md, step 2): when the next frame is needed. t while
   // anything is moving or animated, or a layer is still dirty (one whose update failed keeps its request); a later time
-  // when only throttled layers wait for their window; Infinity when nothing does.
+  // when only throttled layers wait for their window; Infinity when nothing does. Paused, only a change needs a frame.
   nextFrameTime(t) {
-    if (this.scheduler.hasMotion) return t;
-    for (let i = 0; i < this._variables.length; i++) {
-      if (this._variables[i].isAnimated) return t;
+    if (!this.values.paused) {
+      if (this.scheduler.hasMotion) return t;
+      for (let i = 0; i < this._variables.length; i++) {
+        if (this._variables[i].isAnimated) return t;
+      }
     }
     let next = Infinity;
     for (let i = 0; i < this.layers.length; i++) {
