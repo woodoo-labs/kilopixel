@@ -145,17 +145,15 @@
       highlight();
     };
 
-    // The current slide is known once a swipe or a smooth scroll has settled
-    let settle = 0;
+    // The current slide is the one covering more than half the carousel, also while a swipe or a smooth scroll is still
+    // moving: it plays as it slides in, not only once the scroll has ended
     track.addEventListener('scroll', () => {
-      clearTimeout(settle);
-      settle = setTimeout(() => {
-        const index = Math.round(track.scrollLeft / track.clientWidth);
-        if (index === carousel.index) return;
-        carousel.index = index;
-        carousel.show();
-        update();
-      }, 120);
+      if (track.clientWidth === 0) return;
+      const index = clamp(Math.round(track.scrollLeft / track.clientWidth), 0, slides.length - 1);
+      if (index === carousel.index) return;
+      carousel.index = index;
+      carousel.show();
+      update();
     }, { passive: true });
 
     return carousel;
