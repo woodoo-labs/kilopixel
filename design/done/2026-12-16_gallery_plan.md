@@ -1,6 +1,6 @@
 # Gallery: Topic Carousels With Imported Stages
 
-- **Status**: 🟢 **Decided** (2026-12-17, carousels with imported stages; D2, D3, D6, D7 revised, D8–D10 added)
+- **Status**: ✅ **Implemented** (2026-12-17, 9 examples in 3 topics; more examples and adapting pictures left, TODO)
 - **Size**: feature (a docs page, a folder of example pages, a script, CSS, a check)
 - **Related**: `design/done/2026-12-17_stage_paused_plan.md` (D10), `tools/examples_overview.js` (sorting the examples)
 - **Prototype**: `design/prototypes/2026-12-16_gallery/` (run `make_examples.js`, then open `/design/prototypes/2026-12-16_gallery/`; `?many` for 108 slides)
@@ -8,8 +8,8 @@
 `docs/gallery.html` keeps its carousels, one per topic. Each slide is a link to an example page in `docs/gallery/`;
 near the screen the gallery fetches the page and imports its square `<pxl-stage>` into the slide (a spinner until it
 has drawn), far away it removes it again. One stage plays, the current slide of the carousel most in view; the others
-are `paused`. Under each carousel: the example's title and text, View source and Download. **Decided** 2026-12-17
-(D1–D10, §4). **Next**: the first topics and examples (§6), then the build (§8).
+are `paused`. Under each carousel: the example's title and text, View source and Download. Built 2026-12-17 with the
+prototype's 9 examples (§9). **Left**: more examples, adapting pictures to square (§6, TODO "Docs: Gallery").
 
 ---
 
@@ -139,3 +139,15 @@ Both change checks, so they need the user's OK when they are built:
 
 **Not in this plan**: a pause button per example and pausing for `prefers-reduced-motion` (TODO "Play, Pause and
 Stepping").
+
+## 9. Built (2026-12-17)
+
+- **Examples**: the prototype's 9 in its 3 topics (§6), written once into `docs/gallery/` by `make_examples.js` and
+  kept by hand from now on. Showcases exist twice for now (§6, open): the docs page keeps its own.
+- **Files**: `docs/gallery.html` (the placeholder stages, its `<style>` block and inline scripts gone),
+  `docs/js/gallery.js` (the prototype's script), the rules in `docs/css/docs.css`, `docs/DOCS_STANDARDS.md` §8.
+- **Checks**: the gallery check is a build check in `tools/check_build.js` (§7); the page sweep covers
+  `docs/gallery/*.html` (97 pages). `tools/check_pages.js` already walked subfolders.
+- **Measured** (headless Chrome, as §3): one stage draws with one carousel in view and with two half in view, on a
+  desktop and on the slow phone; 159 ms CPU per second on a desktop with two carousels half in view (the prototype page:
+  111; the difference isn't looked into, one stage draws on both); no console messages.

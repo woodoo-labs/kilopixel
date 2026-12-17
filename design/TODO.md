@@ -70,10 +70,9 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - Shapes and groups can be dragged without engine support: `isPressed`, `ref.<stage>.mouseX` / `mouseY`, a `<pxl-var>` per coordinate, `pxl-on-down` / `pxl-on-up` (keeps the grab offset). Open: shapes in transformed layers and groups, a release outside the stage, the cursor (`pointer` by default, `grab` is the convention).
 
 ## Docs: Gallery
-- **Status**: 🟢 **Decided**
-- **Plan**: `design/2026-12-16_gallery_plan.md`
-- `docs/gallery.html` keeps a carousel per topic; each slide imports the square stage of an example page in `docs/gallery/` when near the view (a spinner meanwhile), one stage plays and the others are `paused`; View source and Download under each carousel.
-- **Decided**: D1–D10 (plan §4): ids unique across the examples, checked. **Next**: the first topics and examples (plan §6), then the build (plan §8).
+- **Status**: 🟢 **Decided** (built with 9 examples: `design/done/2026-12-16_gallery_plan.md`; what is left follows its rules)
+- More examples, sorted with `tools/examples_overview.js`: the square docs showcases and test pages, then pictures of `examples/gallery/`, `examples/gallery2/` and test pages adapted to square in plain HTML (plan §6); then remove `examples/gallery/` and `examples/gallery2/`.
+- **Open**: a showcase exists on its docs page and in the gallery: keep both, or the docs page links to the gallery.
 
 ## Grid Density and Labels
 - **Status**: 💬 **Discussion** (no plan yet; decide with the Grid docs page, release plan C3)

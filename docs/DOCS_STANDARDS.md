@@ -178,3 +178,14 @@ An optional, animated composition near the end of a feature page that shows the 
 * **Two layers:** shapes that never change in a background layer, animated shapes in a foreground layer, so the static layer isn't redrawn every frame.
 * **Free colors and sizes:** §2's colors, stroke widths and `size="27"` don't apply.
 * **One paragraph** below the heading: what the composition shows (an homage, if there is one) and which technique it uses, in the tone of §6.
+
+## 8. Gallery
+
+`gallery.html` has one numbered section per topic with one sentence and a carousel. Each slide is a link to an example page: `<a class="gallery-slide" href="gallery/clock.html">Clock</a>`. `js/gallery.js` (loaded after Prism, on this page only) imports the page's stage into the slide when it is near the view, plays one stage at a time and adds the controls, the caption, View source and Download. Design: `design/done/2026-12-16_gallery_plan.md`.
+
+* **An example page** in `docs/gallery/` is one complete page without the docs layout: `<title>Name | Kilopixel</title>`, `<meta name="description">` (shown as the caption), a short `<style>` that centers the stage, `<script src="../js/pxl.min.js">` and nothing else in the head.
+* **One stage:** `<pxl-stage id="<file name>" ratio="1 / 1">`, its background in its `style` attribute (the page's CSS stays behind when the gallery imports the stage).
+* **Plain HTML only:** no script besides the engine; markup made by JavaScript is written out once.
+* **Ids** are unique across all example pages and `gallery.html`: the gallery shows several stages on one page, where ids are global.
+* **Free colors and sizes**, as in a showcase (§7).
+* `tools/check_build.js` checks the slides, the pages, their stages and scripts, and the ids.

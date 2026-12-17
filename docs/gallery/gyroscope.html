@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gyroscope | Kilopixel</title>
+  <meta name="description" content="A celestial gyroscope built from ellipses: four tilted orbits rotate at different speeds, each carrying a short arc with an arrowhead (sweep, arrowend). The faint rings behind them sit in a background &lt;pxl-layer> that is drawn once.">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { display: grid; place-items: center; background: #fff; }
+    pxl-stage { display: block; overflow: hidden; width: min(100vw, 100dvh); }
+  </style>
+  <script src="../js/pxl.min.js"></script>
+</head>
+<body>
+  <pxl-stage id="gyroscope" style="background: #030305" ratio="1 / 1">
+    <!-- Static Celestial Background -->
+    <pxl-layer blend="screen">
+      <pxl-grid stroke="#1e293b" major="4" step="50"></pxl-grid>
+      <!-- Deep Space Nebula Rings -->
+      <pxl-ellipse x="500" y="500" rx="460" ry="240" rotate="30" stroke="#38bdf822" strokewidth="2" linedash="[8, 16]"></pxl-ellipse>
+      <pxl-ellipse x="500" y="500" rx="420" ry="210" rotate="-20" stroke="#818cf822" strokewidth="2" linedash="[4, 12]"></pxl-ellipse>
+      <pxl-ellipse x="500" y="500" rx="380" ry="180" rotate="65" stroke="#c084fc22" strokewidth="2"></pxl-ellipse>
+      <pxl-ellipse x="500" y="500" rx="480" ry="120" irx="440" iry="90" rotate="-45" fill="#38bdf811" stroke="#0ea5e933" strokewidth="2"></pxl-ellipse>
+      <pxl-ellipse x="500" y="500" rx="300" ry="80" irx="260" iry="60" rotate="15" fill="#f43f5e11" stroke="#fb718533" strokewidth="2"></pxl-ellipse>
+    </pxl-layer>
+
+    <!-- Animated Orbital Gyroscope -->
+    <pxl-layer>
+      <!-- Outer Gimbal Track -->
+      <pxl-ellipse x="500" y="500" rx="440" ry="190" rotate="t * 10" stroke="#38bdf8" strokewidth="3" linedash="[30, 20]"></pxl-ellipse>
+      <pxl-ellipse x="500" y="500" rx="440" ry="190" rotate="t * 10" sweep="40" stroke="#0284c7" strokewidth="7" arrowend="22" arrowstyle="filled"></pxl-ellipse>
+
+      <!-- Mid Inclined Ring -->
+      <pxl-ellipse x="500" y="500" rx="360" ry="150" rotate="-t * 15 + 40" stroke="#818cf8" strokewidth="3" linedash="[20, 15]"></pxl-ellipse>
+      <pxl-ellipse x="500" y="500" rx="360" ry="150" rotate="-t * 15 + 40" start="90" sweep="50" stroke="#6366f1" strokewidth="7" arrowend="22" arrowstyle="filled"></pxl-ellipse>
+
+      <!-- Inner Fast Ring -->
+      <pxl-ellipse x="500" y="500" rx="280" ry="110" rotate="t * 22 - 35" stroke="#f472b6" strokewidth="3" linedash="[15, 10]"></pxl-ellipse>
+      <pxl-ellipse x="500" y="500" rx="280" ry="110" rotate="t * 22 - 35" start="180" sweep="60" stroke="#ec4899" strokewidth="7" arrowend="20" arrowstyle="filled"></pxl-ellipse>
+
+      <!-- High-tilt Polar Ring -->
+      <pxl-ellipse x="500" y="500" rx="200" ry="70" rotate="-t * 30 + 80" stroke="#34d399" strokewidth="3" linedash="[10, 10]"></pxl-ellipse>
+      <pxl-ellipse x="500" y="500" rx="200" ry="70" rotate="-t * 30 + 80" start="-45" sweep="45" stroke="#10b981" strokewidth="6" arrowend="18" arrowstyle="filled"></pxl-ellipse>
+
+      <!-- Central Celestial Core -->
+      <pxl-ellipse x="500" y="500" rx="70" ry="70" fill="#fbbf24" stroke="#f59e0b" strokewidth="4"></pxl-ellipse>
+      <pxl-ellipse x="500" y="500" rx="110" ry="32" rotate="-20" stroke="#fde68a" strokewidth="3" fill="#fde68a22"></pxl-ellipse>
+    </pxl-layer>
+  </pxl-stage>
+</body>
+</html>

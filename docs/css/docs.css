@@ -950,3 +950,169 @@ docs-sidebar {
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
 }
+
+/* --- Gallery (gallery.html, docs/js/gallery.js) --- */
+.gallery-showcase {
+  margin-bottom: 3.5rem;
+}
+
+/* As large as the column allows, and never taller than the screen: the square stage and its controls fit on one screen
+   (230px: the header, the controls, the gaps) */
+.gallery-carousel {
+  width: min(100%, calc(100dvh - 230px));
+  margin: 1.5rem auto 0;
+}
+
+.gallery-track-wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background: #030305;
+}
+
+.gallery-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.gallery-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* A slide is a link to the example page: without JavaScript it opens the page */
+.docs-content a.gallery-slide {
+  flex: 0 0 100%;
+  aspect-ratio: 1;
+  position: relative;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  color: transparent;
+  text-decoration: none;
+  cursor: default;
+}
+
+/* While the slide's page loads: a spinner in the middle of the empty slide. The stage covers it and fades in two frames
+   after the import, once it has drawn. */
+.gallery-slide::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 14px);
+  top: calc(50% - 14px);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(148, 163, 184, 0.25);
+  border-top-color: #94a3b8;
+  animation: gallery-spin 0.8s linear infinite;
+}
+
+@keyframes gallery-spin {
+  to { transform: rotate(360deg); }
+}
+
+.gallery-slide pxl-stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.25s;
+}
+
+.gallery-slide pxl-stage.loading {
+  opacity: 0;
+}
+
+.gallery-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.gallery-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: #fff;
+  color: var(--text-main);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.gallery-btn:hover {
+  border-color: #cbd5e1;
+  color: var(--text-heading);
+}
+
+.gallery-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gallery-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.gallery-dot.active {
+  width: 24px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+/* The example's title and text, from its page, then the source and the download */
+.gallery-caption {
+  margin-top: 1rem;
+}
+
+.gallery-caption strong {
+  color: var(--text-heading);
+}
+
+.gallery-caption p {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.gallery-links {
+  display: flex;
+  gap: 1.25rem;
+  font-size: 0.9rem;
+}
+
+.gallery-links button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.gallery-links button:hover {
+  color: var(--accent-hover);
+}
+
+.docs-content pre.gallery-source {
+  max-height: 480px;
+  overflow: auto;
+  margin-top: 0.75rem;
+}

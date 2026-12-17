@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clockwork | Kilopixel</title>
+  <meta name="description" content="A clockwork in which three rings take one step every second, each with its own function: the outer ring turns with spring(), the middle one with ease() in the other direction, and the inner one with follow(). All parts appear one after the other with tween(), the inner balls jump with bounce(), and the center beats with curve().">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { display: grid; place-items: center; background: #fff; }
+    pxl-stage { display: block; overflow: hidden; width: min(100vw, 100dvh); }
+  </style>
+  <script src="../js/pxl.min.js"></script>
+</head>
+<body>
+  <pxl-stage id="clockwork" style="background: #030305" ratio="1 / 1">
+    <!-- Static Background: the tracks of the rings and a mark for every step -->
+    <pxl-layer x="500" y="500">
+      <pxl-circle r="340" fill="#0b1120" stroke="#1e293b" strokewidth="3"></pxl-circle>
+      <pxl-circle r="260" fill="none" stroke="#1e293b" strokewidth="3"></pxl-circle>
+      <pxl-circle r="142" fill="none" stroke="#1e293b" strokewidth="3" linedash="[4, 12]"></pxl-circle>
+      <pxl-circle r="485" fill="none" stroke="#334155" strokewidth="6" linedash="[6.35, 120.62]"></pxl-circle>
+    </pxl-layer>
+
+    <!-- Animated Clockwork -->
+    <pxl-layer x="500" y="500">
+      <pxl-var id="sec11VarHue" value="loop(30) * 360"></pxl-var>
+
+      <!-- Outer Ring: 24 bars, spring() -->
+      <pxl-group rotate="spring(floor(t) * 15, 0.6, 0.6)">
+        <pxl-rect rotate="0" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0) * (70 + sin(t * PI / 2 + 0 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 0, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="15" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.05) * (70 + sin(t * PI / 2 + 1 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 15, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="30" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.1) * (70 + sin(t * PI / 2 + 2 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 30, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="45" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.15) * (70 + sin(t * PI / 2 + 3 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 45, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="60" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.2) * (70 + sin(t * PI / 2 + 4 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 60, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="75" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.25) * (70 + sin(t * PI / 2 + 5 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 75, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="90" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.3) * (70 + sin(t * PI / 2 + 6 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 90, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="105" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.35) * (70 + sin(t * PI / 2 + 7 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 105, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="120" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.4) * (70 + sin(t * PI / 2 + 8 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 120, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="135" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.45) * (70 + sin(t * PI / 2 + 9 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 135, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="150" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.5) * (70 + sin(t * PI / 2 + 10 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 150, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="165" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.55) * (70 + sin(t * PI / 2 + 11 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 165, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="180" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.6) * (70 + sin(t * PI / 2 + 12 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 180, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="195" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.65) * (70 + sin(t * PI / 2 + 13 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 195, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="210" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.7) * (70 + sin(t * PI / 2 + 14 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 210, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="225" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.75) * (70 + sin(t * PI / 2 + 15 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 225, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="240" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.8) * (70 + sin(t * PI / 2 + 16 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 240, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="255" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.85) * (70 + sin(t * PI / 2 + 17 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 255, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="270" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.9) * (70 + sin(t * PI / 2 + 18 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 270, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="285" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 0.95) * (70 + sin(t * PI / 2 + 19 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 285, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="300" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 1) * (70 + sin(t * PI / 2 + 20 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 300, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="315" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 1.05) * (70 + sin(t * PI / 2 + 21 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 315, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="330" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 1.1) * (70 + sin(t * PI / 2 + 22 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 330, 90, 60)"></pxl-rect>
+        <pxl-rect rotate="345" dy="-350" w="34" r="10" anchor="bottom" h="tween(0.8, 'back', 1.15) * (70 + sin(t * PI / 2 + 23 * PI / 4) * 35)" fill="hsl(ref.sec11VarHue.value + 345, 90, 60)"></pxl-rect>
+      </pxl-group>
+
+      <!-- Middle Ring: 12 balls, ease() -->
+      <pxl-group rotate="ease(floor(t) * -30, 0.7, 'inOut')">
+        <pxl-circle rotate="0" dy="-260" r="tween(0.8, 'elastic', 0.8) * 30" fill="hsl(ref.sec11VarHue.value + 180, 85, 60)"></pxl-circle>
+        <pxl-circle rotate="30" dy="-260" r="tween(0.8, 'elastic', 0.86) * 18" fill="hsl(ref.sec11VarHue.value + 210, 85, 75)"></pxl-circle>
+        <pxl-circle rotate="60" dy="-260" r="tween(0.8, 'elastic', 0.92) * 30" fill="hsl(ref.sec11VarHue.value + 240, 85, 60)"></pxl-circle>
+        <pxl-circle rotate="90" dy="-260" r="tween(0.8, 'elastic', 0.98) * 18" fill="hsl(ref.sec11VarHue.value + 270, 85, 75)"></pxl-circle>
+        <pxl-circle rotate="120" dy="-260" r="tween(0.8, 'elastic', 1.04) * 30" fill="hsl(ref.sec11VarHue.value + 300, 85, 60)"></pxl-circle>
+        <pxl-circle rotate="150" dy="-260" r="tween(0.8, 'elastic', 1.1) * 18" fill="hsl(ref.sec11VarHue.value + 330, 85, 75)"></pxl-circle>
+        <pxl-circle rotate="180" dy="-260" r="tween(0.8, 'elastic', 1.16) * 30" fill="hsl(ref.sec11VarHue.value + 360, 85, 60)"></pxl-circle>
+        <pxl-circle rotate="210" dy="-260" r="tween(0.8, 'elastic', 1.22) * 18" fill="hsl(ref.sec11VarHue.value + 390, 85, 75)"></pxl-circle>
+        <pxl-circle rotate="240" dy="-260" r="tween(0.8, 'elastic', 1.28) * 30" fill="hsl(ref.sec11VarHue.value + 420, 85, 60)"></pxl-circle>
+        <pxl-circle rotate="270" dy="-260" r="tween(0.8, 'elastic', 1.34) * 18" fill="hsl(ref.sec11VarHue.value + 450, 85, 75)"></pxl-circle>
+        <pxl-circle rotate="300" dy="-260" r="tween(0.8, 'elastic', 1.4) * 30" fill="hsl(ref.sec11VarHue.value + 480, 85, 60)"></pxl-circle>
+        <pxl-circle rotate="330" dy="-260" r="tween(0.8, 'elastic', 1.46) * 18" fill="hsl(ref.sec11VarHue.value + 510, 85, 75)"></pxl-circle>
+      </pxl-group>
+
+      <!-- Inner Ring: 6 balls, follow(), they jump off the center once per second -->
+      <pxl-group rotate="follow(floor(t) * 60, 0.9)">
+        <pxl-circle rotate="0" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.5) * 26" fill="#f8fafc"></pxl-circle>
+        <pxl-circle rotate="60" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.58) * 26" fill="#f8fafc"></pxl-circle>
+        <pxl-circle rotate="120" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.66) * 26" fill="#f8fafc"></pxl-circle>
+        <pxl-circle rotate="180" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.74) * 26" fill="#f8fafc"></pxl-circle>
+        <pxl-circle rotate="240" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.82) * 26" fill="#f8fafc"></pxl-circle>
+        <pxl-circle rotate="300" dy="-112 - bounce(1) * 60" r="tween(0.6, 'back', 1.9) * 26" fill="#f8fafc"></pxl-circle>
+      </pxl-group>
+
+      <!-- Center, beats with every step -->
+      <pxl-circle r="tween(1, 'elastic', 0.3) * (62 + curve(1 - loop(1), 'in') * 20)" fill="hsl(ref.sec11VarHue.value + 30, 95, 60)"></pxl-circle>
+    </pxl-layer>
+  </pxl-stage>
+</body>
+</html>

@@ -360,7 +360,7 @@ function runTypeChecks() {
 }
 
 async function runSweep() {
-  const pages = pagesToSweep.length > 0 ? pagesToSweep : [...htmlFiles('docs'), ...htmlFiles('examples')];
+  const pages = pagesToSweep.length > 0 ? pagesToSweep : [...htmlFiles('docs'), ...htmlFiles('docs/gallery'), ...htmlFiles('examples')];
   const start = Date.now();
   let loaded, how;
   if (typeof WebSocket === 'undefined') {

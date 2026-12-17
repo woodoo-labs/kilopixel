@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rhythm | Kilopixel</title>
+  <meta name="description" content="A geometric mosaic inspired by Sonia Delaunay, built from concentric rings and ring segments (ir, start, sweep). The still shapes sit in a background &lt;pxl-layer> that is drawn once; only the dashed ring and the pie wedge in front of it rotate.">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { display: grid; place-items: center; background: #fff; }
+    pxl-stage { display: block; overflow: hidden; width: min(100vw, 100dvh); }
+  </style>
+  <script src="../js/pxl.min.js"></script>
+</head>
+<body>
+  <pxl-stage id="rhythm" style="background: #030305" ratio="1 / 1">
+    <!-- Static Background -->
+    <pxl-layer blend="screen" y="200">
+      <!-- Hub 1: Center Left -->
+      <pxl-circle x="350" y="250" r="200" ir="150" start="90" sweep="180" fill="#ef4444"></pxl-circle>
+      <pxl-circle x="350" y="250" r="200" ir="150" start="-90" sweep="180" fill="#facc15"></pxl-circle>
+      <pxl-circle x="350" y="250" r="150" ir="90" start="0" sweep="180" fill="#3b82f6"></pxl-circle>
+      <pxl-circle x="350" y="250" r="150" ir="90" start="180" sweep="180" fill="#22c55e"></pxl-circle>
+      <pxl-circle x="350" y="250" r="90" ir="30" start="45" sweep="180" fill="#f97316"></pxl-circle>
+      <pxl-circle x="350" y="250" r="90" ir="30" start="225" sweep="180" fill="#a855f7"></pxl-circle>
+      <pxl-circle x="350" y="250" r="30" ir="0" start="0" sweep="360" fill="#1e3a8a"></pxl-circle>
+
+      <!-- Hub 2: Top Right -->
+      <pxl-circle x="650" y="150" r="250" ir="180" start="180" sweep="180" fill="#7dd3fc"></pxl-circle>
+      <pxl-circle x="650" y="150" r="180" ir="120" start="90" sweep="90" fill="#ef4444"></pxl-circle>
+      <pxl-circle x="650" y="150" r="180" ir="120" start="180" sweep="90" fill="#facc15"></pxl-circle>
+      <pxl-circle x="650" y="150" r="180" ir="120" start="270" sweep="90" fill="#ec4899"></pxl-circle>
+      <pxl-circle x="650" y="150" r="120" ir="0" start="0" sweep="180" fill="#22c55e"></pxl-circle>
+      <pxl-circle x="650" y="150" r="120" ir="0" start="180" sweep="180" fill="#f97316"></pxl-circle>
+
+      <!-- Hub 3: Bottom Right -->
+      <pxl-circle x="700" y="400" r="180" ir="140" start="0" sweep="180" fill="#1e3a8a"></pxl-circle>
+      <pxl-circle x="700" y="400" r="180" ir="140" start="180" sweep="180" fill="#facc15"></pxl-circle>
+      <pxl-circle x="700" y="400" r="140" ir="80" start="45" sweep="90" fill="#ec4899"></pxl-circle>
+      <pxl-circle x="700" y="400" r="140" ir="80" start="135" sweep="90" fill="#3b82f6"></pxl-circle>
+      <pxl-circle x="700" y="400" r="140" ir="80" start="225" sweep="180" fill="#ef4444"></pxl-circle>
+      <pxl-circle x="700" y="400" r="80" ir="0" start="0" sweep="360" fill="#facc15"></pxl-circle>
+
+      <!-- Floating Shards -->
+      <pxl-circle x="500" y="275" r="300" ir="280" start="45" sweep="45" fill="#f97316"></pxl-circle>
+      <pxl-circle x="500" y="275" r="300" ir="280" start="135" sweep="45" fill="#22c55e"></pxl-circle>
+      <pxl-circle x="500" y="275" r="300" ir="280" start="225" sweep="45" fill="#7dd3fc"></pxl-circle>
+      <pxl-circle x="500" y="275" r="300" ir="280" start="315" sweep="45" fill="#a855f7"></pxl-circle>
+    </pxl-layer>
+
+    <!-- Animated Foreground -->
+    <pxl-layer y="200">
+      <pxl-circle x="500" y="275" r="450" ir="440" stroke="#ffffff" strokewidth="6" linedash="[20, 30]" rotate="t * 15"></pxl-circle>
+      <pxl-circle x="500" y="275" r="450" ir="0" pie="true" sweep="15" fill="#ffffff44" rotate="-t * 20"></pxl-circle>
+    </pxl-layer>
+  </pxl-stage>
+</body>
+</html>

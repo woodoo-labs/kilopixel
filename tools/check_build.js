@@ -2,7 +2,8 @@
 // - the checks build.js runs before building (top-level declarations, trailing whitespace, the underscore rule)
 //   refuse what they should, tested with small examples kept in memory;
 // - the committed build output matches the sources (catches a forgotten `node build.js`, e.g. on the other laptop);
-// - the sizes written in the docs match the build (CLAUDE.md "File size after a build").
+// - the sizes written in the docs match the build (CLAUDE.md "File size after a build");
+// - the gallery's example pages fit what gallery.html and its download need (design/done/2026-12-16_gallery_plan.md §7).
 // Usage: node tools/check_build.js → one line per check; exit code 1 if one fails. Also run by tools/run_tests.js.
 const fs = require('fs');
 const path = require('path');
@@ -154,6 +155,43 @@ check('the sizes of pxl.min.js in installation.html and KILOPIXEL.md match the b
   if (!installation.includes(`Download pxl.min.js (~${kb}KB)`)) wrong.push(`installation.html download button: ~${kb}KB`);
   if (!read('reference/KILOPIXEL.md').includes(`**Total Source**: ~${kb}KB minified`)) wrong.push(`KILOPIXEL.md header: ~${kb}KB minified`);
   if (wrong.length > 0) throw new Error(`expected ${wrong.join('; ')}`);
+});
+
+// --- The gallery (design/done/2026-12-16_gallery_plan.md §7) ---
+
+// gallery.html imports each example's stage into the page, where ids are global (ref.<id>), and the download is the
+// file itself: every slide needs its page and every page a slide; each page has a title, a description, one square
+// stage whose id is the file name, and no script but the engine; no id is used twice across them and gallery.html.
+check('every gallery example has a slide, one square stage named after its file, no other script, unique ids', () => {
+  const problems = [];
+  const files = fs.readdirSync(path.join(ROOT, 'docs/gallery')).filter((f) => f.endsWith('.html')).sort();
+  const gallery = read('docs/gallery.html');
+  const slides = [...gallery.matchAll(/<a class="gallery-slide" href="gallery\/([^"]+)"/g)].map((m) => m[1]);
+  for (const slide of slides) if (!files.includes(slide)) problems.push(`slide ${slide}: no such page`);
+  for (const file of files) if (!slides.includes(file)) problems.push(`${file}: no slide in gallery.html`);
+  const owners = new Map();
+  const claim = (text, owner) => {
+    for (const [, id] of text.matchAll(/<[a-z][\w-]*\b[^>]*?\sid="([^"]+)"/g)) {
+      if (owners.has(id) && owners.get(id) !== owner) problems.push(`id "${id}" in ${owners.get(id)} and ${owner}`);
+      owners.set(id, owner);
+    }
+  };
+  claim(gallery, 'gallery.html');
+  for (const file of files) {
+    const page = read(`docs/gallery/${file}`);
+    const stages = [...page.matchAll(/<pxl-stage\b[^>]*>/g)].map((m) => m[0]);
+    const scripts = [...page.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+    if (!/<title>[^<]+ \| Kilopixel<\/title>/.test(page)) problems.push(`${file}: no <title>… | Kilopixel</title>`);
+    if (!/<meta name="description" content="[^"]+">/.test(page)) problems.push(`${file}: no <meta name="description">`);
+    if (stages.length !== 1) problems.push(`${file}: ${stages.length} stages, expected 1`);
+    else {
+      if (!stages[0].includes(`id="${file.slice(0, -5)}"`)) problems.push(`${file}: the stage's id is not "${file.slice(0, -5)}"`);
+      if (!stages[0].includes('ratio="1 / 1"')) problems.push(`${file}: the stage is not ratio="1 / 1"`);
+    }
+    if (scripts.length !== 1 || scripts[0] !== '<script src="../js/pxl.min.js">') problems.push(`${file}: expected only <script src="../js/pxl.min.js">`);
+    claim(page, file);
+  }
+  if (problems.length > 0) throw new Error(problems.join('; '));
 });
 
 // Runs every check; returns { passed, total, failures: [{ name, error }] }
