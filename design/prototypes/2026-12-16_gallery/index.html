@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gallery | Kilopixel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/docs/css/docs.css">
+  <link href="https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-ghcolors.min.css" rel="stylesheet" />
+  <script src="/docs/js/layout.js"></script>
+
+  <!-- Prototype: these rules would go into docs/css/docs.css -->
+  <style>
+    /* ---- Overview: one grid of cards per topic ---- */
+    .gallery-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin: 24px 0 48px;
+    }
+
+    .docs-content a.gallery-card {
+      display: block;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      color: var(--text-heading);
+      text-decoration: none;
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+
+    .docs-content a.gallery-card:hover,
+    .docs-content a.gallery-card:focus-visible {
+      border-color: #94a3b8;
+      color: var(--text-heading);
+    }
+
+    .gallery-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      background: var(--code-bg);
+    }
+
+    .gallery-card span {
+      display: block;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border-top: 1px solid var(--border-color);
+    }
+
+    /* Narrow phones: one swipe row per topic, the next card peeks in */
+    @media (max-width: 560px) {
+      .gallery-row {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        gap: 12px;
+        margin-left: -20px;
+        margin-right: -20px;
+        padding: 0 20px;
+        scroll-padding: 0 20px;
+      }
+
+      .docs-content a.gallery-card {
+        flex: 0 0 min(64%, 260px);
+        scroll-snap-align: start;
+      }
+    }
+
+    /* ---- Viewer: one example at a time, the whole screen ---- */
+    .gallery-viewer {
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: #fff;
+      color: var(--text-main);
+    }
+
+    /* Wide screens: one bar on top (title and text, tabs, actions, navigation), the stage below */
+    .gallery-viewer[open] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-areas:
+        "caption tabs actions nav"
+        "text    tabs actions nav"
+        "view    view view    view";
+      column-gap: 16px;
+    }
+
+    body:has(.gallery-viewer[open]) {
+      overflow: hidden;
+    }
+
+    .gallery-viewer:focus {
+      outline: none;
+    }
+
+    .gallery-viewer::backdrop {
+      background: #fff;
+    }
+
+    .gallery-caption {
+      grid-area: caption;
+      min-width: 0;
+      padding: 10px 0 0 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gallery-caption strong {
+      color: var(--text-heading);
+      font-weight: 600;
+    }
+
+    .gallery-caption small {
+      margin-left: 8px;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .gallery-text {
+      grid-area: text;
+      margin: 2px 0 0;
+      padding: 0 0 10px 16px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .gallery-tabs { grid-area: tabs; align-self: center; }
+    .gallery-actions { grid-area: actions; align-self: center; display: flex; gap: 6px; }
+    .gallery-nav { grid-area: nav; align-self: center; display: flex; gap: 6px; padding-right: 16px; }
+
+    .gallery-tabs .tab-btn {
+      padding: 8px 4px;
+      margin-right: 8px;
+    }
+
+    .gallery-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text-main);
+      font: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .gallery-icon:hover {
+      border-color: #94a3b8;
+      color: var(--text-heading);
+    }
+
+    .gallery-icon svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .gallery-view {
+      grid-area: view;
+      min-height: 0;
+      display: flex;
+      padding: 16px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .gallery-view iframe {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: #fff;
+    }
+
+    .gallery-view pre {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      padding: 16px 20px;
+      overflow: auto;
+      border-radius: 8px;
+      background: var(--code-bg);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      tab-size: 2;
+    }
+
+    /* Phones held sideways: no room for the text */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .gallery-text { display: none; }
+      .gallery-caption { align-self: center; padding: 6px 0 6px 12px; }
+      .gallery-nav { padding-right: 12px; }
+      .gallery-view { padding: 0; }
+    }
+
+    /* Tall screens: title and navigation on top, the square stage across the full width, the text below it, the
+       tabs and actions at the bottom within reach of the thumb. The code takes the stage's place and the text's */
+    @media (orientation: portrait) {
+      .gallery-viewer[open] {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto auto minmax(0, 1fr);
+        grid-template-areas:
+          "caption nav"
+          "view    view"
+          "text    text"
+          "tabs    actions";
+        column-gap: 8px;
+      }
+
+      .gallery-caption { align-self: center; padding: 8px 0 8px 12px; }
+      .gallery-nav { padding: 8px 12px 8px 0; }
+
+      .gallery-view {
+        aspect-ratio: 1;
+        max-height: 72dvh;
+        padding: 0;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .gallery-text {
+        display: block;
+        margin: 0;
+        padding: 12px 16px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+
+      .gallery-tabs,
+      .gallery-actions {
+        align-self: end;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom));
+      }
+
+      .gallery-tabs { padding-left: 12px; }
+      .gallery-actions { padding-right: 12px; }
+
+      .gallery-viewer.is-code[open] { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+      .gallery-viewer.is-code .gallery-view { aspect-ratio: auto; max-height: none; }
+      .gallery-viewer.is-code .gallery-text { display: none; }
+      .gallery-viewer.is-code .gallery-tabs,
+      .gallery-viewer.is-code .gallery-actions { padding-top: 8px; }
+      .gallery-view pre { border-radius: 0; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <docs-header></docs-header>
+
+  <div class="layout-container">
+    <docs-sidebar></docs-sidebar>
+
+    <main class="docs-content">
+      <div class="docs-inner">
+        <h1>Gallery</h1>
+        <p class="lead">Pictures and small apps made with Kilopixel. Each one is a complete HTML page: open it, read its markup, or download it and change it.</p>
+
+        <h2>1. Art</h2>
+        <p>Homages to painters, made from a handful of shapes.</p>
+        <div class="gallery-row">
+          <a class="gallery-card" href="examples/rhythm.html"><img src="thumbs/rhythm.webp" alt="" loading="lazy"><span>Rhythm</span></a>
+          <a class="gallery-card" href="examples/vega.html"><img src="thumbs/vega.webp" alt="" loading="lazy"><span>Vega</span></a>
+          <a class="gallery-card" href="examples/mobile.html"><img src="thumbs/mobile.webp" alt="" loading="lazy"><span>Mobile</span></a>
+        </div>
+
+        <h2>2. Motion</h2>
+        <p>Patterns that turn, swing and chase each other.</p>
+        <div class="gallery-row">
+          <a class="gallery-card" href="examples/moire.html"><img src="thumbs/moire.webp" alt="" loading="lazy"><span>Moiré</span></a>
+          <a class="gallery-card" href="examples/gyroscope.html"><img src="thumbs/gyroscope.webp" alt="" loading="lazy"><span>Gyroscope</span></a>
+          <a class="gallery-card" href="examples/pursuit.html"><img src="thumbs/pursuit.webp" alt="" loading="lazy"><span>Pursuit</span></a>
+        </div>
+
+        <h2>3. Signs &amp; Time</h2>
+        <p>Text that moves, and clocks.</p>
+        <div class="gallery-row">
+          <a class="gallery-card" href="examples/truisms.html"><img src="thumbs/truisms.webp" alt="" loading="lazy"><span>Truisms</span></a>
+          <a class="gallery-card" href="examples/clockwork.html"><img src="thumbs/clockwork.webp" alt="" loading="lazy"><span>Clockwork</span></a>
+          <a class="gallery-card" href="examples/clock.html"><img src="thumbs/clock.webp" alt="" loading="lazy"><span>Clock</span></a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="gallery-viewer" id="viewer" aria-labelledby="viewerTitle" tabindex="-1">
+    <!-- Grid areas: wide screens put everything but the view in one bar on top; tall screens put the title and
+         navigation above the stage, the text and the actions below it -->
+    <div class="gallery-caption"><strong id="viewerTitle"></strong><small id="viewerPosition"></small></div>
+    <p class="gallery-text" id="viewerText"></p>
+    <div class="gallery-tabs">
+      <button type="button" class="tab-btn active" id="showStage">Stage</button><button type="button" class="tab-btn" id="showCode">Code</button>
+    </div>
+    <div class="gallery-actions">
+      <button type="button" class="gallery-icon" id="copy">Copy</button>
+      <button type="button" class="gallery-icon" id="download">Download</button>
+    </div>
+    <div class="gallery-nav">
+      <button type="button" class="gallery-icon" id="prev" aria-label="Previous example"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button type="button" class="gallery-icon" id="next" aria-label="Next example"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button type="button" class="gallery-icon" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="gallery-view" id="view">
+      <pre class="language-html" id="code" hidden><code class="language-html" id="codeText"></code></pre>
+    </div>
+  </dialog>
+
+  <script>
+    // One example is live at a time: opening one replaces the iframe of the one before, closing removes it.
+    // The iframe shows the example page itself; the code view and the download use the same file.
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const cards = [...document.querySelectorAll('.gallery-card')];
+      let index = -1, source = '';
+
+      // The page as a download: the engine from the docs site on GitHub Pages, so the file works when opened anywhere.
+      // (raw.githubusercontent.com can't serve it: it sends scripts as text/plain with nosniff, and browsers refuse them)
+      const ENGINE = 'https://woodoo-labs.github.io/kilopixel/js/pxl.min.js';
+      const portable = (text) => text.replace(/(<script src=")[^"]*pxl\.min\.js(")/, `$1${ENGINE}$2`);
+
+      async function open(i) {
+        index = (i + cards.length) % cards.length;
+        const card = cards[index];
+        const row = [...card.parentElement.children];
+        const topic = card.parentElement.previousElementSibling.previousElementSibling.textContent.replace(/^\d+\.\s*/, '');
+        const url = new URL(card.getAttribute('href'), location).href;
+
+        $('viewerTitle').textContent = card.textContent;
+        $('viewerPosition').textContent = `${topic} · ${row.indexOf(card) + 1} / ${row.length}`;
+        $('viewerText').textContent = '';
+        history.replaceState(null, '', `#${card.getAttribute('href').match(/([^/]+)\.html$/)[1]}`);
+
+        $('view').querySelector('iframe')?.remove();
+        const frame = document.createElement('iframe');
+        frame.title = card.textContent;
+        frame.src = url;
+        frame.hidden = !$('code').hidden;
+        $('view').prepend(frame);
+        if (!$('viewer').open) {
+          $('viewer').showModal();
+          $('viewer').focus();
+        }
+
+        source = '';
+        const text = await (await fetch(url)).text();
+        if (index !== cards.indexOf(card)) return;
+        source = portable(text);
+        $('viewerText').textContent = new DOMParser().parseFromString(text, 'text/html').querySelector('meta[name="description"]')?.content ?? '';
+        $('codeText').textContent = source;
+        if (!$('code').hidden && window.Prism) Prism.highlightElement($('codeText'));
+      }
+
+      function view(code) {
+        $('code').hidden = !code;
+        $('view').querySelector('iframe').hidden = code;
+        $('viewer').classList.toggle('is-code', code);
+        $('showStage').classList.toggle('active', !code);
+        $('showCode').classList.toggle('active', code);
+        if (code && window.Prism) Prism.highlightElement($('codeText'));
+      }
+
+      function close() {
+        $('view').querySelector('iframe')?.remove();
+        if ($('viewer').open) $('viewer').close();
+        history.replaceState(null, '', location.pathname);
+      }
+
+      cards.forEach((card, i) => card.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        open(i);
+      }));
+      $('prev').addEventListener('click', () => open(index - 1));
+      $('next').addEventListener('click', () => open(index + 1));
+      $('showStage').addEventListener('click', () => view(false));
+      $('showCode').addEventListener('click', () => view(true));
+      $('close').addEventListener('click', close);
+      $('viewer').addEventListener('close', close);
+      $('copy').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(source); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Blocked'; }
+        setTimeout(() => ($('copy').textContent = 'Copy'), 1500);
+      });
+      $('download').addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([source], { type: 'text/html' }));
+        link.download = cards[index].getAttribute('href').split('/').pop();
+        link.click();
+        URL.revokeObjectURL(link.href);
+      });
+      addEventListener('keydown', (event) => {
+        if (!$('viewer').open || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'ArrowLeft') open(index - 1);
+        if (event.key === 'ArrowRight') open(index + 1);
+      });
+
+      const fromHash = cards.findIndex((card) => card.getAttribute('href').endsWith(`/${location.hash.slice(1)}.html`));
+      if (location.hash && fromHash >= 0) open(fromHash);
+    })();
+  </script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+</body>
+</html>
