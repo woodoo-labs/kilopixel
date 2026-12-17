@@ -151,3 +151,6 @@ Stepping").
 - **Measured** (headless Chrome, as §3): one stage draws with one carousel in view and with two half in view, on a
   desktop and on the slow phone; 159 ms CPU per second on a desktop with two carousels half in view (the prototype page:
   111; the difference isn't looked into, one stage draws on both); no console messages.
+- **Opened from disk** (`file://`), browsers refuse `fetch()`, so no stage can be imported: there every slide is an
+  "Open …" link to its example page (which runs from disk), and the caption says to use a web server; View source and
+  Download are hidden. A failed fetch over http (offline, a missing page) turns that slide into the same link.

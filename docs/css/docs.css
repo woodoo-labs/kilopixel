@@ -1029,6 +1029,24 @@ docs-sidebar {
   opacity: 0;
 }
 
+/* A slide whose page couldn't be fetched (a page opened from disk): a link that opens the example page */
+.docs-content a.gallery-slide.failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e2e8f0;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.docs-content a.gallery-slide.failed:hover {
+  text-decoration: underline;
+}
+
+.gallery-slide.failed::before {
+  display: none;
+}
+
 .gallery-controls {
   display: flex;
   align-items: center;

@@ -6,7 +6,8 @@
 // stage at once. Every other slide is empty (a spinner) and loses its stage again. Only one stage plays: the current
 // slide of the carousel most in view. The others are paused (they show their picture and cost nothing). Under each
 // carousel: the example's title and text from its page, View source and Download. Without JavaScript a slide opens the
-// example page.
+// example page, and so does a slide whose page can't be fetched: browsers refuse fetch() on a page opened from disk
+// (file://), so there every slide becomes an "Open …" link at once and the caption says why.
 (() => {
   // Downloads load the engine from GitHub Pages, so a saved page works when opened anywhere
   const ENGINE = 'https://woodoo-labs.github.io/kilopixel/js/pxl.min.js';
@@ -17,7 +18,11 @@
   // download link for that source
   function load(url) {
     if (!pages.has(url)) {
-      pages.set(url, fetch(url).then((response) => response.text()).then((text) => {
+      if (location.protocol === 'file:') return Promise.reject(new Error('file://: no fetch'));
+      pages.set(url, fetch(url).then((response) => {
+        if (!response.ok) throw new Error(`${url}: ${response.status}`);
+        return response.text();
+      }).then((text) => {
         const page = new DOMParser().parseFromString(text, 'text/html');
         const source = text.replace(/(<script src=")[^"]*pxl\.min\.js(")/, `$1${ENGINE}$2`);
         return {
@@ -35,12 +40,28 @@
   // ---- Stages in and out ----
 
   let playing = null; // the slide whose stage plays
+  const NO_FETCH = 'The pictures can\'t be loaded into this page: browsers don\'t fetch files for a page opened from disk. '
+    + 'Open each picture on its own, or open this page through a web server (the docs site, or node tools/serve.js in '
+    + 'the repository).';
+
+  // The slide's page couldn't be fetched: the slide becomes a link that opens the page
+  function fail(slide) {
+    slide.classList.add('failed');
+    slide.textContent = `Open ${slide.getAttribute('aria-label')}`;
+  }
 
   async function attach(slide) {
-    if (slide.loading || slide.querySelector('pxl-stage')) return;
+    if (slide.loading || slide.querySelector('pxl-stage') || slide.classList.contains('failed')) return;
     slide.loading = true;
-    const page = await load(slide.href);
-    slide.loading = false;
+    let page;
+    try {
+      page = await load(slide.href);
+    } catch {
+      fail(slide);
+      return;
+    } finally {
+      slide.loading = false;
+    }
     if (!slide.wanted || slide.querySelector('pxl-stage')) return;
     const stage = page.stage.cloneNode(true);
     stage.toggleAttribute('paused', slide !== playing); // a stage connected paused still draws its first picture
@@ -61,7 +82,7 @@
     for (const slide of slides) {
       slide.setAttribute('aria-label', slide.textContent);
       slide.textContent = '';
-      slide.addEventListener('click', (event) => event.preventDefault());
+      slide.addEventListener('click', (event) => { if (!slide.classList.contains('failed')) event.preventDefault(); });
     }
 
     element.insertAdjacentHTML('beforeend', `
@@ -101,8 +122,20 @@
     carousel.show = async () => {
       dots.forEach((dot, i) => dot.classList.toggle('active', i === carousel.index));
       const slide = slides[carousel.index];
-      const page = await load(slide.href);
+      let page;
+      try {
+        page = await load(slide.href);
+      } catch {
+        page = null;
+      }
       if (slides[carousel.index] !== slide) return;
+      element.querySelector('.gallery-links').hidden = !page;
+      if (!page) {
+        pre.hidden = true;
+        element.querySelector('.gallery-caption strong').textContent = slide.getAttribute('aria-label');
+        element.querySelector('.gallery-caption p').textContent = NO_FETCH;
+        return;
+      }
       element.querySelector('.gallery-caption strong').textContent = page.title;
       element.querySelector('.gallery-caption p').textContent = page.text;
       link.href = page.download;
@@ -148,6 +181,13 @@
   }
 
   if (carousels.length === 0) return;
+  if (location.protocol === 'file:') {
+    for (const c of carousels) {
+      c.slides.forEach(fail);
+      c.show();
+    }
+    return;
+  }
   const near = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       const carousel = carousels.find((c) => c.element === entry.target);
