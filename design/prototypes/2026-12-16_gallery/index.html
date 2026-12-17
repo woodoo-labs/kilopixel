@@ -8,265 +8,134 @@
   <link rel="stylesheet" href="/docs/css/docs.css">
   <link href="https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-ghcolors.min.css" rel="stylesheet" />
   <script src="/docs/js/layout.js"></script>
+  <script src="/docs/js/pxl.min.js"></script>
 
-  <!-- Prototype: these rules would go into docs/css/docs.css -->
+  <!-- Prototype of design/2026-12-16_gallery_plan.md. Run make_examples.js first. ?many repeats the topics to 108 slides
+       (repeated examples share their ids: the console warns, which the gallery's id check prevents for real files).
+       The styles would go into docs/css/docs.css, the script into docs/js/gallery.js. -->
   <style>
-    /* ---- Overview: one grid of cards per topic ---- */
-    .gallery-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin: 24px 0 48px;
+    .gallery-showcase { margin-bottom: 3.5rem; }
+
+    /* As large as the window allows: the square stage and its controls fit on one screen */
+    .gallery-carousel {
+      width: min(100%, calc(100dvh - 230px));
+      margin: 1.5rem auto 0;
     }
 
-    .docs-content a.gallery-card {
-      display: block;
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      overflow: hidden;
-      color: var(--text-heading);
-      text-decoration: none;
-      background: #fff;
-      transition: border-color 0.2s;
-    }
-
-    .docs-content a.gallery-card:hover,
-    .docs-content a.gallery-card:focus-visible {
-      border-color: #94a3b8;
-      color: var(--text-heading);
-    }
-
-    .gallery-card img {
-      display: block;
+    .gallery-track-wrapper {
+      position: relative;
       width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      background: #030305;
+    }
+
+    .gallery-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .gallery-track::-webkit-scrollbar { display: none; }
+
+    /* A slide is a link to the example page: without JavaScript it opens the page */
+    .docs-content a.gallery-slide {
+      flex: 0 0 100%;
       aspect-ratio: 1;
-      object-fit: cover;
-      background: var(--code-bg);
+      position: relative;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      color: transparent;
+      text-decoration: none;
+      cursor: default;
     }
 
-    .gallery-card span {
+    .gallery-slide pxl-stage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       display: block;
-      padding: 10px 14px;
-      font-size: 0.9rem;
-      font-weight: 500;
-      border-top: 1px solid var(--border-color);
     }
 
-    /* Narrow phones: one swipe row per topic, the next card peeks in */
-    @media (max-width: 560px) {
-      .gallery-row {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-        gap: 12px;
-        margin-left: -20px;
-        margin-right: -20px;
-        padding: 0 20px;
-        scroll-padding: 0 20px;
-      }
-
-      .docs-content a.gallery-card {
-        flex: 0 0 min(64%, 260px);
-        scroll-snap-align: start;
-      }
+    .gallery-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+      margin-top: 1rem;
     }
 
-    /* ---- Viewer: one example at a time, the whole screen ---- */
-    .gallery-viewer {
-      width: 100vw;
-      height: 100dvh;
-      max-width: none;
-      max-height: none;
-      margin: 0;
-      padding: 0;
-      border: none;
+    .gallery-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-color);
       background: #fff;
       color: var(--text-main);
-    }
-
-    /* Wide screens: one bar on top (title and text, tabs, actions, navigation), the stage below */
-    .gallery-viewer[open] {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto auto;
-      grid-template-rows: auto auto minmax(0, 1fr);
-      grid-template-areas:
-        "caption tabs actions nav"
-        "text    tabs actions nav"
-        "view    view view    view";
-      column-gap: 16px;
-    }
-
-    body:has(.gallery-viewer[open]) {
-      overflow: hidden;
-    }
-
-    .gallery-viewer:focus {
-      outline: none;
-    }
-
-    .gallery-viewer::backdrop {
-      background: #fff;
-    }
-
-    .gallery-caption {
-      grid-area: caption;
-      min-width: 0;
-      padding: 10px 0 0 16px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .gallery-caption strong {
-      color: var(--text-heading);
-      font-weight: 600;
-    }
-
-    .gallery-caption small {
-      margin-left: 8px;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-    }
-
-    .gallery-text {
-      grid-area: text;
-      margin: 2px 0 0;
-      padding: 0 0 10px 16px;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      line-height: 1.4;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .gallery-tabs { grid-area: tabs; align-self: center; }
-    .gallery-actions { grid-area: actions; align-self: center; display: flex; gap: 6px; }
-    .gallery-nav { grid-area: nav; align-self: center; display: flex; gap: 6px; padding-right: 16px; }
-
-    .gallery-tabs .tab-btn {
-      padding: 8px 4px;
-      margin-right: 8px;
-    }
-
-    .gallery-icon {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 36px;
-      height: 36px;
-      padding: 0 10px;
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--text-main);
-      font: inherit;
-      font-size: 0.85rem;
       cursor: pointer;
     }
 
-    .gallery-icon:hover {
-      border-color: #94a3b8;
-      color: var(--text-heading);
+    .gallery-btn:hover { border-color: #cbd5e1; color: var(--text-heading); }
+
+    .gallery-dots { display: flex; align-items: center; gap: 0.5rem; }
+
+    .gallery-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.25s ease;
     }
 
-    .gallery-icon svg {
-      width: 16px;
-      height: 16px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
+    .gallery-dot.active { background: var(--accent); width: 24px; border-radius: 4px; }
 
-    .gallery-view {
-      grid-area: view;
-      min-height: 0;
-      display: flex;
-      padding: 16px;
-      border-top: 1px solid var(--border-color);
-    }
+    /* The example's title and text, from its page, then the source and the download */
+    .gallery-caption { margin-top: 1rem; }
+    .gallery-caption strong { color: var(--text-heading); }
+    .gallery-caption p { margin: 0.25rem 0 0.5rem; color: var(--text-muted); font-size: 0.9rem; }
+    .gallery-links { display: flex; gap: 1.25rem; font-size: 0.9rem; }
 
-    .gallery-view iframe {
-      flex: 1;
-      min-width: 0;
+    .gallery-links button {
+      padding: 0;
       border: none;
-      background: #fff;
+      background: none;
+      font: inherit;
+      font-weight: 500;
+      color: var(--accent);
+      cursor: pointer;
     }
 
-    .gallery-view pre {
-      flex: 1;
-      min-width: 0;
-      margin: 0;
-      padding: 16px 20px;
-      overflow: auto;
-      border-radius: 8px;
-      background: var(--code-bg);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.55;
-      tab-size: 2;
+    .gallery-links button:hover { color: var(--accent-hover); }
+
+    .docs-content pre.gallery-source { max-height: 480px; overflow: auto; margin-top: 0.75rem; }
+  
+    /* While the slide's page loads: a spinner in the middle of the empty slide. The stage covers it and fades in
+       two frames after the import, once it has drawn. */
+    .gallery-slide::before {
+      content: "";
+      position: absolute;
+      left: calc(50% - 14px);
+      top: calc(50% - 14px);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(148, 163, 184, 0.25);
+      border-top-color: #94a3b8;
+      animation: gallery-spin 0.8s linear infinite;
     }
 
-    /* Phones held sideways: no room for the text */
-    @media (orientation: landscape) and (max-height: 500px) {
-      .gallery-text { display: none; }
-      .gallery-caption { align-self: center; padding: 6px 0 6px 12px; }
-      .gallery-nav { padding-right: 12px; }
-      .gallery-view { padding: 0; }
-    }
-
-    /* Tall screens: title and navigation on top, the square stage across the full width, the text below it, the
-       tabs and actions at the bottom within reach of the thumb. The code takes the stage's place and the text's */
-    @media (orientation: portrait) {
-      .gallery-viewer[open] {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-rows: auto auto auto minmax(0, 1fr);
-        grid-template-areas:
-          "caption nav"
-          "view    view"
-          "text    text"
-          "tabs    actions";
-        column-gap: 8px;
-      }
-
-      .gallery-caption { align-self: center; padding: 8px 0 8px 12px; }
-      .gallery-nav { padding: 8px 12px 8px 0; }
-
-      .gallery-view {
-        aspect-ratio: 1;
-        max-height: 72dvh;
-        padding: 0;
-        border-bottom: 1px solid var(--border-color);
-      }
-
-      .gallery-text {
-        display: block;
-        margin: 0;
-        padding: 12px 16px;
-        font-size: 0.9rem;
-        line-height: 1.5;
-      }
-
-      .gallery-tabs,
-      .gallery-actions {
-        align-self: end;
-        padding-bottom: calc(12px + env(safe-area-inset-bottom));
-      }
-
-      .gallery-tabs { padding-left: 12px; }
-      .gallery-actions { padding-right: 12px; }
-
-      .gallery-viewer.is-code[open] { grid-template-rows: auto minmax(0, 1fr) auto auto; }
-      .gallery-viewer.is-code .gallery-view { aspect-ratio: auto; max-height: none; }
-      .gallery-viewer.is-code .gallery-text { display: none; }
-      .gallery-viewer.is-code .gallery-tabs,
-      .gallery-viewer.is-code .gallery-actions { padding-top: 8px; }
-      .gallery-view pre { border-radius: 0; font-size: 12px; }
-    }
+    @keyframes gallery-spin { to { transform: rotate(360deg); } }
+    .gallery-slide pxl-stage { transition: opacity 0.25s; }
+    .gallery-slide pxl-stage.loading { opacity: 0; }
   </style>
 </head>
 <body>
@@ -277,149 +146,215 @@
     <docs-sidebar></docs-sidebar>
 
     <main class="docs-content">
-      <div class="docs-inner">
+      <div class="docs-inner" id="inner">
         <h1>Gallery</h1>
-        <p class="lead">Pictures and small apps made with Kilopixel. Each one is a complete HTML page: open it, read its markup, or download it and change it.</p>
+        <p class="lead">Pictures made with Kilopixel, by topic. Swipe through a topic; every picture is a complete page whose source you can read and download.</p>
 
-        <h2>1. Art</h2>
-        <p>Homages to painters, made from a handful of shapes.</p>
-        <div class="gallery-row">
-          <a class="gallery-card" href="examples/rhythm.html"><img src="thumbs/rhythm.webp" alt="" loading="lazy"><span>Rhythm</span></a>
-          <a class="gallery-card" href="examples/vega.html"><img src="thumbs/vega.webp" alt="" loading="lazy"><span>Vega</span></a>
-          <a class="gallery-card" href="examples/mobile.html"><img src="thumbs/mobile.webp" alt="" loading="lazy"><span>Mobile</span></a>
-        </div>
+        <section class="gallery-showcase">
+          <h2>1. Art</h2>
+          <p>Homages to painters, made from a handful of shapes.</p>
+          <div class="gallery-carousel"><div class="gallery-track-wrapper"><div class="gallery-track">
+            <a class="gallery-slide" href="examples/rhythm.html">Rhythm</a>
+            <a class="gallery-slide" href="examples/vega.html">Vega</a>
+            <a class="gallery-slide" href="examples/mobile.html">Mobile</a>
+          </div></div></div>
+        </section>
 
-        <h2>2. Motion</h2>
-        <p>Patterns that turn, swing and chase each other.</p>
-        <div class="gallery-row">
-          <a class="gallery-card" href="examples/moire.html"><img src="thumbs/moire.webp" alt="" loading="lazy"><span>Moiré</span></a>
-          <a class="gallery-card" href="examples/gyroscope.html"><img src="thumbs/gyroscope.webp" alt="" loading="lazy"><span>Gyroscope</span></a>
-          <a class="gallery-card" href="examples/pursuit.html"><img src="thumbs/pursuit.webp" alt="" loading="lazy"><span>Pursuit</span></a>
-        </div>
+        <section class="gallery-showcase">
+          <h2>2. Motion</h2>
+          <p>Patterns that turn, swing and chase each other.</p>
+          <div class="gallery-carousel"><div class="gallery-track-wrapper"><div class="gallery-track">
+            <a class="gallery-slide" href="examples/moire.html">Moiré</a>
+            <a class="gallery-slide" href="examples/gyroscope.html">Gyroscope</a>
+            <a class="gallery-slide" href="examples/pursuit.html">Pursuit</a>
+          </div></div></div>
+        </section>
 
-        <h2>3. Signs &amp; Time</h2>
-        <p>Text that moves, and clocks.</p>
-        <div class="gallery-row">
-          <a class="gallery-card" href="examples/truisms.html"><img src="thumbs/truisms.webp" alt="" loading="lazy"><span>Truisms</span></a>
-          <a class="gallery-card" href="examples/clockwork.html"><img src="thumbs/clockwork.webp" alt="" loading="lazy"><span>Clockwork</span></a>
-          <a class="gallery-card" href="examples/clock.html"><img src="thumbs/clock.webp" alt="" loading="lazy"><span>Clock</span></a>
-        </div>
+        <section class="gallery-showcase">
+          <h2>3. Signs &amp; Time</h2>
+          <p>Text that moves, and clocks.</p>
+          <div class="gallery-carousel"><div class="gallery-track-wrapper"><div class="gallery-track">
+            <a class="gallery-slide" href="examples/truisms.html">Truisms</a>
+            <a class="gallery-slide" href="examples/clockwork.html">Clockwork</a>
+            <a class="gallery-slide" href="examples/clock.html">Clock</a>
+          </div></div></div>
+        </section>
       </div>
     </main>
   </div>
 
-  <dialog class="gallery-viewer" id="viewer" aria-labelledby="viewerTitle" tabindex="-1">
-    <!-- Grid areas: wide screens put everything but the view in one bar on top; tall screens put the title and
-         navigation above the stage, the text and the actions below it -->
-    <div class="gallery-caption"><strong id="viewerTitle"></strong><small id="viewerPosition"></small></div>
-    <p class="gallery-text" id="viewerText"></p>
-    <div class="gallery-tabs">
-      <button type="button" class="tab-btn active" id="showStage">Stage</button><button type="button" class="tab-btn" id="showCode">Code</button>
-    </div>
-    <div class="gallery-actions">
-      <button type="button" class="gallery-icon" id="copy">Copy</button>
-      <button type="button" class="gallery-icon" id="download">Download</button>
-    </div>
-    <div class="gallery-nav">
-      <button type="button" class="gallery-icon" id="prev" aria-label="Previous example"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <button type="button" class="gallery-icon" id="next" aria-label="Next example"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
-      <button type="button" class="gallery-icon" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </div>
-    <div class="gallery-view" id="view">
-      <pre class="language-html" id="code" hidden><code class="language-html" id="codeText"></code></pre>
-    </div>
-  </dialog>
+  <script>
+    // Prototype only, ?many: 12 topics of 9 slides from the 9 examples; ?n=… makes every slide a file of its own for the
+    // browser's cache, as 108 real files would be
+    if (new URLSearchParams(location.search).has('many')) {
+      const files = ['rhythm', 'vega', 'mobile', 'moire', 'gyroscope', 'pursuit', 'truisms', 'clockwork', 'clock'];
+      const inner = document.getElementById('inner');
+      inner.querySelectorAll('.gallery-showcase').forEach((s) => s.remove());
+      let n = 0;
+      for (let topic = 1; topic <= 12; topic++) {
+        const slides = files.map((_, i) => files[(i + topic) % files.length])
+          .map((f) => `<a class="gallery-slide" href="examples/${f}.html?n=${++n}">${f}</a>`);
+        inner.insertAdjacentHTML('beforeend', `<section class="gallery-showcase"><h2>${topic}. Topic ${topic}</h2><p>Nine examples.</p>
+          <div class="gallery-carousel"><div class="gallery-track-wrapper"><div class="gallery-track">${slides.join('')}</div></div></div></section>`);
+      }
+    }
+  </script>
 
   <script>
-    // One example is live at a time: opening one replaces the iframe of the one before, closing removes it.
-    // The iframe shows the example page itself; the code view and the download use the same file.
+    // Each slide is a link to an example page; without JavaScript it opens the page. A slide gets the page's <pxl-stage>
+    // when its carousel is within one screen of the view and the slide is the carousel's current one; the carousel most
+    // in view also gets the slides beside its current one, so a swipe shows a stage at once. Every other slide is empty
+    // (a spinner) and loses its stage again. Only one stage plays: the current slide of the carousel most in view. The
+    // others are paused (they show their picture and cost nothing); stages out of view rest anyway.
     (() => {
-      const $ = (id) => document.getElementById(id);
-      const cards = [...document.querySelectorAll('.gallery-card')];
-      let index = -1, source = '';
-
-      // The page as a download: the engine from the docs site on GitHub Pages, so the file works when opened anywhere.
-      // (raw.githubusercontent.com can't serve it: it sends scripts as text/plain with nosniff, and browsers refuse them)
       const ENGINE = 'https://woodoo-labs.github.io/kilopixel/js/pxl.min.js';
-      const portable = (text) => text.replace(/(<script src=")[^"]*pxl\.min\.js(")/, `$1${ENGINE}$2`);
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      const pages = new Map();   // url → promise of { stage, title, text, source, download }
+      window.galleryTimes = [];  // prototype: { fetch, show } in ms per import
 
-      async function open(i) {
-        index = (i + cards.length) % cards.length;
-        const card = cards[index];
-        const row = [...card.parentElement.children];
-        const topic = card.parentElement.previousElementSibling.previousElementSibling.textContent.replace(/^\d+\.\s*/, '');
-        const url = new URL(card.getAttribute('href'), location).href;
+      function load(url) {
+        if (!pages.has(url)) pages.set(url, fetch(url).then((r) => r.text()).then((text) => {
+          const page = new DOMParser().parseFromString(text, 'text/html');
+          const source = text.replace(/(<script src=")[^"]*pxl\.min\.js(")/, `$1${ENGINE}$2`);
+          return {
+            stage: page.querySelector('pxl-stage'),
+            title: page.title.replace(/ \| Kilopixel$/, ''),
+            text: page.querySelector('meta[name="description"]')?.content ?? '',
+            source,
+            download: URL.createObjectURL(new Blob([source], { type: 'text/html' }))
+          };
+        }));
+        return pages.get(url);
+      }
 
-        $('viewerTitle').textContent = card.textContent;
-        $('viewerPosition').textContent = `${topic} · ${row.indexOf(card) + 1} / ${row.length}`;
-        $('viewerText').textContent = '';
-        history.replaceState(null, '', `#${card.getAttribute('href').match(/([^/]+)\.html$/)[1]}`);
+      // ---- Stages in and out ----
 
-        $('view').querySelector('iframe')?.remove();
-        const frame = document.createElement('iframe');
-        frame.title = card.textContent;
-        frame.src = url;
-        frame.hidden = !$('code').hidden;
-        $('view').prepend(frame);
-        if (!$('viewer').open) {
-          $('viewer').showModal();
-          $('viewer').focus();
+      let playing = null; // the slide whose stage plays
+
+      async function attach(slide) {
+        if (slide.loading || slide.querySelector('pxl-stage')) return;
+        slide.loading = true;
+        const t0 = performance.now();
+        const page = await load(slide.href);
+        const t1 = performance.now();
+        slide.loading = false;
+        if (!slide.wanted || slide.querySelector('pxl-stage')) return;
+        const stage = page.stage.cloneNode(true);
+        stage.toggleAttribute('paused', slide !== playing); // paused from the start: it draws its first picture
+        stage.classList.add('loading');
+        slide.append(stage);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          stage.classList.remove('loading');
+          galleryTimes.push({ fetch: Math.round(t1 - t0), show: Math.round(performance.now() - t1) });
+        }));
+      }
+
+      const detach = (slide) => slide.querySelector('pxl-stage')?.remove();
+
+      // ---- Carousels ----
+
+      const carousels = [...document.querySelectorAll('.gallery-carousel')].map((element) => {
+        const track = element.querySelector('.gallery-track');
+        const slides = [...track.querySelectorAll('.gallery-slide')];
+        for (const slide of slides) {
+          slide.setAttribute('aria-label', slide.textContent);
+          slide.textContent = '';
+          slide.addEventListener('click', (event) => event.preventDefault());
         }
 
-        source = '';
-        const text = await (await fetch(url)).text();
-        if (index !== cards.indexOf(card)) return;
-        source = portable(text);
-        $('viewerText').textContent = new DOMParser().parseFromString(text, 'text/html').querySelector('meta[name="description"]')?.content ?? '';
-        $('codeText').textContent = source;
-        if (!$('code').hidden && window.Prism) Prism.highlightElement($('codeText'));
+        element.insertAdjacentHTML('beforeend', `
+          <div class="gallery-controls">
+            <button type="button" class="gallery-btn" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <div class="gallery-dots">${slides.map(() => '<span class="gallery-dot"></span>').join('')}</div>
+            <button type="button" class="gallery-btn" aria-label="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+          </div>
+          <div class="gallery-caption">
+            <strong></strong>
+            <p></p>
+            <div class="gallery-links"><button type="button" aria-expanded="false">View source</button><a href="#" download>Download</a></div>
+            <pre class="gallery-source language-html" hidden><code class="language-html"></code></pre>
+          </div>`);
+
+        const carousel = { element, track, slides, index: 0, ratio: 0, near: false, shown: false };
+        const [prev, next] = element.querySelectorAll('.gallery-btn');
+        const dots = [...element.querySelectorAll('.gallery-dot')];
+        const toggle = element.querySelector('.gallery-links button');
+        const pre = element.querySelector('.gallery-source');
+        const go = (i) => track.scrollTo({ left: clamp(i, 0, slides.length - 1) * track.clientWidth });
+
+        prev.addEventListener('click', () => go(carousel.index - 1));
+        next.addEventListener('click', () => go(carousel.index + 1));
+        dots.forEach((dot, i) => dot.addEventListener('click', () => go(i)));
+        toggle.addEventListener('click', () => {
+          pre.hidden = !pre.hidden;
+          toggle.setAttribute('aria-expanded', String(!pre.hidden));
+          toggle.textContent = pre.hidden ? 'View source' : 'Hide source';
+          if (!pre.hidden && window.Prism) Prism.highlightElement(pre.firstElementChild);
+        });
+
+        // The caption, source and download follow the current slide; loaded once the carousel is near
+        carousel.show = async () => {
+          dots.forEach((dot, i) => dot.classList.toggle('active', i === carousel.index));
+          const slide = slides[carousel.index];
+          const page = await load(slide.href);
+          if (slides[carousel.index] !== slide) return;
+          element.querySelector('.gallery-caption strong').textContent = page.title;
+          element.querySelector('.gallery-caption p').textContent = page.text;
+          const link = element.querySelector('.gallery-links a');
+          link.href = page.download;
+          link.download = new URL(slide.href).pathname.split('/').pop();
+          link.textContent = `Download ${link.download}`;
+          pre.firstElementChild.textContent = page.source;
+          if (!pre.hidden && window.Prism) Prism.highlightElement(pre.firstElementChild);
+        };
+
+        let settle = 0;
+        track.addEventListener('scroll', () => {
+          clearTimeout(settle);
+          settle = setTimeout(() => {
+            const index = Math.round(track.scrollLeft / track.clientWidth);
+            if (index === carousel.index) return;
+            carousel.index = index;
+            carousel.show();
+            update();
+          }, 120);
+        }, { passive: true });
+
+        return carousel;
+      });
+
+      // Which slides have a stage, and which one plays
+      function update() {
+        const best = carousels.reduce((a, b) => (b.ratio > a.ratio ? b : a));
+        playing = best.ratio > 0 ? best.slides[best.index] : null;
+        for (const carousel of carousels) {
+          const reach = carousel === best && best.ratio > 0 ? 1 : 0;
+          carousel.slides.forEach((slide, i) => {
+            slide.wanted = carousel.near && Math.abs(i - carousel.index) <= reach;
+            if (!slide.wanted) detach(slide);
+            const stage = slide.querySelector('pxl-stage');
+            if (stage) stage.paused = slide !== playing;
+          });
+        }
+        // The current slides first, the one most in view before all
+        const order = carousels.filter((c) => c.near).sort((a, b) => b.ratio - a.ratio);
+        for (const c of order) attach(c.slides[c.index]);
+        for (const c of order) c.slides.filter((s) => s.wanted).forEach(attach);
       }
 
-      function view(code) {
-        $('code').hidden = !code;
-        $('view').querySelector('iframe').hidden = code;
-        $('viewer').classList.toggle('is-code', code);
-        $('showStage').classList.toggle('active', !code);
-        $('showCode').classList.toggle('active', code);
-        if (code && window.Prism) Prism.highlightElement($('codeText'));
-      }
-
-      function close() {
-        $('view').querySelector('iframe')?.remove();
-        if ($('viewer').open) $('viewer').close();
-        history.replaceState(null, '', location.pathname);
-      }
-
-      cards.forEach((card, i) => card.addEventListener('click', (event) => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-        event.preventDefault();
-        open(i);
-      }));
-      $('prev').addEventListener('click', () => open(index - 1));
-      $('next').addEventListener('click', () => open(index + 1));
-      $('showStage').addEventListener('click', () => view(false));
-      $('showCode').addEventListener('click', () => view(true));
-      $('close').addEventListener('click', close);
-      $('viewer').addEventListener('close', close);
-      $('copy').addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(source); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Blocked'; }
-        setTimeout(() => ($('copy').textContent = 'Copy'), 1500);
-      });
-      $('download').addEventListener('click', () => {
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([source], { type: 'text/html' }));
-        link.download = cards[index].getAttribute('href').split('/').pop();
-        link.click();
-        URL.revokeObjectURL(link.href);
-      });
-      addEventListener('keydown', (event) => {
-        if (!$('viewer').open || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (event.key === 'ArrowLeft') open(index - 1);
-        if (event.key === 'ArrowRight') open(index + 1);
-      });
-
-      const fromHash = cards.findIndex((card) => card.getAttribute('href').endsWith(`/${location.hash.slice(1)}.html`));
-      if (location.hash && fromHash >= 0) open(fromHash);
+      const near = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          const carousel = carousels.find((c) => c.element === entry.target);
+          if (entry.isIntersecting && !carousel.shown) { carousel.shown = true; carousel.show(); }
+          carousel.near = entry.isIntersecting;
+        }
+        update();
+      }, { rootMargin: '100% 0px' });
+      const seen = new IntersectionObserver((entries) => {
+        for (const entry of entries) carousels.find((c) => c.track === entry.target).ratio = entry.intersectionRatio;
+        update();
+      }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+      for (const c of carousels) { near.observe(c.element); seen.observe(c.track); }
     })();
   </script>
 

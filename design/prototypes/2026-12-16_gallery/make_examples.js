@@ -2,6 +2,8 @@
 // large as the window allows. Sources, all with square stages already: the showcases of seven docs pages and two test
 // pages without their telemetry (FPS counters, HUD layers). fromGallery() takes a picture of examples/gallery/, its
 // markup made by JavaScript written out as plain HTML; none of them is square yet.
+// The gallery puts several stages on one page, where ids are global (ref.<id>): the stage's id is the file name, and an
+// id used in two examples stops the run (the check the plan asks for, §7).
 // Usage: node design/prototypes/2026-12-16_gallery/make_examples.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
@@ -77,8 +79,9 @@ const TOPICS = {
 
 const escape = (text) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-const page = ({ title, text, background, stage: plain }) => {
-  const stage = background ? plain.replace(/<pxl-stage\b/, `<pxl-stage style="background: ${background}"`) : plain;
+const page = ({ id, title, text, background, stage: plain }) => {
+  const named = plain.replace(/<pxl-stage\b([^>]*?)\s+id="[^"]*"/, '<pxl-stage$1').replace(/<pxl-stage\b/, `<pxl-stage id="${id}"`);
+  const stage = background ? named.replace(/<pxl-stage id="[^"]*"/, (tag) => `${tag} style="background: ${background}"`) : named;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -99,6 +102,18 @@ ${stage.split('\n').map((l) => (l ? `  ${l}` : l)).join('\n')}
 </html>
 `;
 };
+
+// Ids across all examples (in the body: the stage's id is the file name, set by page())
+const owners = new Map();
+for (const examples of Object.values(TOPICS)) {
+  for (const example of examples) {
+    const body = page(example).split('<body>')[1];
+    for (const [, id] of body.matchAll(/<[a-z-]+\b[^>]*?\sid="([^"]+)"/g)) {
+      if (owners.has(id) && owners.get(id) !== example.id) throw new Error(`id "${id}" in both ${owners.get(id)} and ${example.id}`);
+      owners.set(id, example.id);
+    }
+  }
+}
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });

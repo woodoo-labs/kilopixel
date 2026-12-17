@@ -72,8 +72,8 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Docs: Gallery
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-16_gallery_plan.md`
-- `docs/gallery.html` as topics with still thumbnails; a full-screen viewer runs one example at a time in an iframe and downloads it as a working page. Each example is one complete page in `docs/gallery/` with a square stage, from the docs showcases, test pages, `examples/gallery/` and `examples/gallery2/`.
-- **Decided**: D1–D7 (plan §4): square stages only, downloads load the engine from GitHub Pages, a Code tab. **Next**: the first topics and examples (plan §6), then the build (plan §8).
+- `docs/gallery.html` keeps a carousel per topic; each slide imports the square stage of an example page in `docs/gallery/` when near the view (a spinner meanwhile), one stage plays and the others are `paused`; View source and Download under each carousel.
+- **Decided**: D1–D10 (plan §4): ids unique across the examples, checked. **Next**: the first topics and examples (plan §6), then the build (plan §8).
 
 ## Grid Density and Labels
 - **Status**: 💬 **Discussion** (no plan yet; decide with the Grid docs page, release plan C3)
