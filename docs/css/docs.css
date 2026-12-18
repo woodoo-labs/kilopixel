@@ -450,25 +450,11 @@ docs-sidebar {
   margin-top: 1rem;
 }
 
-/* A demo that shows a piece of a page with a small stage next to text: no border or background, so it doesn't look
-   like a stage */
-.demo-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25em;
-  min-height: 170px;
-  padding: 24px;
-  color: #0f172a;
-  font-size: 32px;
-  font-weight: 700;
-}
-
-/* A demo with several small icons or logos next to their names, three in a row (two on a phone): a click picks one. Sizes in em, so the
+/* A demo with several small icons, logos or charts next to their names, three in a row (two on a phone): a click picks one. Sizes in em, so the
    whole grid follows its font size */
 .demo-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(max(6.75em, 30%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(7.5em, 30%), 1fr));
   gap: 8px;
   padding: 24px 0;
   font-size: 1.25em;
@@ -504,6 +490,22 @@ docs-sidebar {
 
 .demo-picker.icons pxl-stage {
   width: 1.5em;
+}
+
+/* Name, chart and value in one row, wider than an icon with its name */
+.demo-picker.sparklines {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15em, 30%)), 1fr));
+  font-size: 1em;
+}
+
+.demo-picker.sparklines button {
+  flex-wrap: wrap;
+  gap: 0.4em;
+  font-weight: 400;
+}
+
+.demo-picker.sparklines pxl-stage {
+  width: 5em;
 }
 
 .demo-container {
