@@ -223,12 +223,12 @@
         <!-- ================================================================= -->
         <h2>3. Tiny Stages</h2>
         <p>A stage can be as small as a logo or an icon. It is still 1000 wide, so its lines shrink with it: on a stage 24 CSS pixels wide, a <code>strokewidth</code> of 10 is a quarter of a pixel and almost disappears. Draw small stages with thick strokes: a <code>strokewidth</code> of 80 is about 2 CSS pixels there.</p>
-        <p>Next to text, give the stage a width in <code>em</code>, such as <code>1.5em</code>: it grows and shrinks with the font size. To center an icon or a logo next to a heading, make the heading a flex container with <code>align-items: center</code>. Inside running text, give the stage <code>display: inline-block</code>. In the demo below, the Icon tab compares thin and thick strokes, the Logo tab shows an animated stage, and the Sparkline tab a live line inside a sentence.</p>
+        <p>Next to text, give the stage a width in <code>em</code>, such as <code>1.5em</code>: it grows and shrinks with the font size. To center an icon or a logo next to a heading, make the heading a flex container with <code>align-items: center</code>. Inside running text, give the stage <code>display: inline-block</code>. In the demo below, Font Size changes only the text, and the stage follows. The Icon tab compares thin and thick strokes, the Logo tab shows an animated stage, and the Sparkline tab a live line inside a sentence.</p>
 
         <!-- Declarative HTML markup above stage: one snippet per tab, the others hidden -->
         <pre id="sec3IconSnippet"><code class="language-html">&lt;style&gt;
-  h1 { display: flex; align-items: center; gap: 0.25em; }
-  .icon { width: <mark id="sec3Stage1WidthCode">1.5em</mark>; }
+  h1 { font-size: <mark id="sec3IconSizeCode">2em</mark>; display: flex; align-items: center; gap: 0.25em; }
+  .icon { width: <mark id="sec3Stage1WidthCode" class="highlight-reactive">1.5em</mark>; }
 &lt;/style&gt;
 
 &lt;h1&gt;
@@ -244,8 +244,8 @@
   Checklist
 &lt;/h1&gt;</code></pre>
         <pre id="sec3LogoSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
-  h1 { display: flex; align-items: center; gap: 0.25em; }
-  .logo { width: <mark id="sec3Stage2WidthCode">1.25em</mark>; }
+  h1 { font-size: <mark id="sec3LogoSizeCode">2em</mark>; display: flex; align-items: center; gap: 0.25em; }
+  .logo { width: <mark id="sec3Stage2WidthCode" class="highlight-reactive">2em</mark>; }
 &lt;/style&gt;
 
 &lt;h1&gt;
@@ -266,8 +266,8 @@
   Orbit
 &lt;/h1&gt;</code></pre>
         <pre id="sec3SparklineSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
-  p { font-size: <mark id="sec3SparklineSizeCode">20px</mark>; }
-  .sparkline { display: inline-block; vertical-align: middle; width: 5em; }
+  p { font-size: <mark id="sec3SparklineSizeCode">1.25em</mark>; }
+  .sparkline { display: inline-block; vertical-align: middle; width: <mark id="sec3Stage3WidthCode" class="highlight-reactive">5em</mark>; }
 &lt;/style&gt;
 
 &lt;p&gt;
@@ -305,9 +305,9 @@
             <div class="tab-content active" id="sec3IconTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Icon Width <span class="indicator-dot"></span></span> <span id="sec3Stage1WidthVal">1.5em</span></label>
-                  <input type="range" min="0.75" max="3.75" step="0.05" value="1.5" autocomplete="off" id="sec3Stage1WidthInput" data-mark="sec3Stage1WidthCode"
-                    oninput="document.getElementById('sec3Stage1').style.width = this.value + 'em'; document.getElementById('sec3Stage1WidthVal').innerText = this.value + 'em'; document.getElementById('sec3Stage1WidthCode').innerText = this.value + 'em';">
+                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3IconSizeVal">2em</span></label>
+                  <input type="range" min="1" max="2.5" step="0.1" value="2" autocomplete="off" id="sec3IconSizeInput" data-mark="sec3IconSizeCode, sec3Stage1WidthCode"
+                    oninput="document.getElementById('sec3IconDemo').style.fontSize = this.value + 'em'; document.getElementById('sec3IconSizeVal').innerText = this.value + 'em'; document.getElementById('sec3IconSizeCode').innerText = this.value + 'em';">
                 </div>
                 <div class="control-group">
                   <label><span>Strokes <span class="indicator-dot"></span></span></label>
@@ -323,9 +323,9 @@
             <div class="tab-content" id="sec3LogoTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Logo Width <span class="indicator-dot"></span></span> <span id="sec3Stage2WidthVal">1.25em</span></label>
-                  <input type="range" min="0.75" max="3.75" step="0.05" value="1.25" autocomplete="off" id="sec3Stage2WidthInput" data-mark="sec3Stage2WidthCode"
-                    oninput="document.getElementById('sec3Stage2').style.width = this.value + 'em'; document.getElementById('sec3Stage2WidthVal').innerText = this.value + 'em'; document.getElementById('sec3Stage2WidthCode').innerText = this.value + 'em';">
+                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3LogoSizeVal">2em</span></label>
+                  <input type="range" min="1" max="2.5" step="0.1" value="2" autocomplete="off" id="sec3LogoSizeInput" data-mark="sec3LogoSizeCode, sec3Stage2WidthCode"
+                    oninput="document.getElementById('sec3LogoDemo').style.fontSize = this.value + 'em'; document.getElementById('sec3LogoSizeVal').innerText = this.value + 'em'; document.getElementById('sec3LogoSizeCode').innerText = this.value + 'em';">
                 </div>
                 <div class="control-group">
                   <label><span>Moon Radius</span> <span id="sec3Circle2RVal">90</span></label>
@@ -339,9 +339,9 @@
             <div class="tab-content" id="sec3SparklineTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3SparklineSizeVal">20px</span></label>
-                  <input type="range" min="14" max="32" step="1" value="20" autocomplete="off" id="sec3SparklineSizeInput" data-mark="sec3SparklineSizeCode"
-                    oninput="document.getElementById('sec3SparklineText').style.fontSize = this.value + 'px'; document.getElementById('sec3SparklineSizeVal').innerText = this.value + 'px'; document.getElementById('sec3SparklineSizeCode').innerText = this.value + 'px';">
+                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3SparklineSizeVal">1.25em</span></label>
+                  <input type="range" min="0.75" max="2" step="0.05" value="1.25" autocomplete="off" id="sec3SparklineSizeInput" data-mark="sec3SparklineSizeCode, sec3Stage3WidthCode"
+                    oninput="document.getElementById('sec3SparklineDemo').style.fontSize = this.value + 'em'; document.getElementById('sec3SparklineSizeVal').innerText = this.value + 'em'; document.getElementById('sec3SparklineSizeCode').innerText = this.value + 'em';">
                 </div>
                 <div class="control-group">
                   <label><span>Heart Rate <span class="indicator-dot"></span></span> <span id="sec3Var1Val">72</span></label>
@@ -363,7 +363,7 @@
             Checklist
           </div>
           <div class="demo-page" id="sec3LogoDemo" style="display: none;">
-            <pxl-stage id="sec3Stage2" ratio="1 / 1" style="width: 1.25em;">
+            <pxl-stage id="sec3Stage2" ratio="1 / 1" style="width: 2em;">
               <pxl-layer x="500" y="500" rotate="-25">
                 <!-- Behind the planet: half of the orbit, and the moon -->
                 <pxl-ellipse rx="430" ry="160" start="180" sweep="180" strokewidth="50" stroke="linear(0, ['#ec4899', '#8b5cf6'])"></pxl-ellipse>
@@ -377,8 +377,8 @@
             </pxl-stage>
             Orbit
           </div>
-          <div class="demo-page" id="sec3SparklineDemo" style="display: none;">
-            <div id="sec3SparklineText" style="font-size: 20px; font-weight: 400;">
+          <div class="demo-page" id="sec3SparklineDemo" style="display: none; font-size: 1.25em;">
+            <div id="sec3SparklineText" style="font-weight: 400;">
               Heart rate
               <pxl-stage id="sec3Stage3" ratio="4 / 1" style="display: inline-block; vertical-align: middle; width: 5em;">
                 <!-- Var1: beats per minute -->
