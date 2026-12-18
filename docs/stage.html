@@ -223,48 +223,223 @@
         <!-- ================================================================= -->
         <h2>3. Tiny Stages</h2>
         <p>A stage can be as small as a logo or an icon. It is still 1000 wide, so its lines shrink with it: on a stage 24 CSS pixels wide, a <code>strokewidth</code> of 10 is a quarter of a pixel and almost disappears. Draw small stages with thick strokes: a <code>strokewidth</code> of 80 is about 2 CSS pixels there.</p>
-        <p>Next to text, give the stage a width in <code>em</code>, such as <code>1.5em</code>: it grows and shrinks with the font size. To center an icon or a logo next to a heading, make the heading a flex container with <code>align-items: center</code>. Inside running text, give the stage <code>display: inline-block</code>. In the demo below, Font Size changes only the text, and the stage follows. The Icon tab compares thin and thick strokes, the Logo tab shows an animated stage, and the Sparkline tab a live line inside a sentence.</p>
+        <p>Next to text, give the stage a width in <code>em</code>, such as <code>1.5em</code>: it grows and shrinks with the font size. To center an icon or a logo in a heading, make the heading a flex container with <code>align-items: center</code>. Inside running text, give the stage <code>display: inline-block</code>. In the demo below, Font Size changes only the text, and the stage follows. The Icon tab compares thin and thick strokes on nine icons, the Logo tab shows nine animated logos, and the Sparkline tab a live line inside a sentence. Click an icon or a logo to see its code.</p>
+        <p>Animate an icon only if the motion says something: a bell rings for a new message, arrows turn while data loads, a check mark draws itself when something is done. Icons for a place or an action, such as Home and Search, stay still. The motion functions are on the <a href="animation.html">Animation</a> page.</p>
 
         <!-- Declarative HTML markup above stage: one snippet per tab, the others hidden -->
         <pre id="sec3IconSnippet"><code class="language-html">&lt;style&gt;
-  h1 { font-size: <mark id="sec3IconSizeCode">2em</mark>; display: flex; align-items: center; gap: 0.25em; }
-  .icon { width: <mark id="sec3Stage1WidthCode" class="highlight-reactive">1.5em</mark>; }
+  h1 { font-size: <mark id="sec3IconSizeCode">1.25em</mark>; display: flex; align-items: center; gap: 0.25em; }
+  .icon { width: <mark id="sec3IconWidthCode" class="highlight-reactive">1.5em</mark>; }
 &lt;/style&gt;
 
-&lt;h1&gt;
+<span id="sec3DoneCode">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
-      &lt;!-- Ring --&gt;
-      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec3Circle1StrokewidthCode">80</mark>" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec3Done1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
 
-      &lt;!-- Check Mark --&gt;
-      &lt;pxl-polyline points="310,520; 450,660; 700,370" strokewidth="<mark id="sec3Polyline1StrokewidthCode">80</mark>" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;!-- Check mark, draws itself once --&gt;
+      &lt;pxl-polyline points="310,520; 450,660; 700,370" linedash="600" dashoffset="600 - tween(0.6, 'inOut', 0.4) * 600" strokewidth="<mark id="sec3Done2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
-  Checklist
-&lt;/h1&gt;</code></pre>
+  Done
+&lt;/h1&gt;</span><span id="sec3SearchCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-circle x="430" y="430" r="300" strokewidth="<mark id="sec3Search1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-line x1="650" y1="650" x2="880" y2="880" strokewidth="<mark id="sec3Search2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Search
+&lt;/h1&gt;</span><span id="sec3HomeCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-polyline points="100,500; 500,130; 900,500" strokewidth="<mark id="sec3Home1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline points="220,440; 220,870; 780,870; 780,440" strokewidth="<mark id="sec3Home2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-line x1="500" y1="870" x2="500" y2="640" strokewidth="<mark id="sec3Home3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Home
+&lt;/h1&gt;</span><span id="sec3ProfileCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-circle x="500" y="290" r="190" strokewidth="<mark id="sec3Profile1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="910" r="330" start="180" sweep="180" strokewidth="<mark id="sec3Profile2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Profile
+&lt;/h1&gt;</span><span id="sec3ClockCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;!-- Ring, fills with the seconds --&gt;
+      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec3Clock1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#fed7aa"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="500" r="400" start="-90" sweep="ease(floor(time('s')) * 6)" strokewidth="<mark id="sec3Clock2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+
+      &lt;!-- Hour and minute hand, show the real time --&gt;
+      &lt;pxl-line x="500" y="500" y2="-170" rotate="time('h') * 30" strokewidth="<mark id="sec3Clock3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-line x="500" y="500" y2="-260" rotate="time('m') * 6" strokewidth="<mark id="sec3Clock4StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Clock
+&lt;/h1&gt;</span><span id="sec3AlertsCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;!-- Bell, gets a short push every three seconds and rings out --&gt;
+      &lt;pxl-group x="500" y="100" rotate="spring(t % 3 &gt; 2.9 ? 16 : 0, 0.4, 0.85)"&gt;
+        &lt;pxl-polyline points="-290,560; -210,430; -210,250; 0,40; 210,250; 210,430; 290,560" smooth strokewidth="<mark id="sec3Alerts1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+        &lt;pxl-line x1="-290" y1="560" x2="290" y2="560" strokewidth="<mark id="sec3Alerts2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+        &lt;pxl-line x1="-70" y1="730" x2="70" y2="730" strokewidth="<mark id="sec3Alerts3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+      &lt;/pxl-group&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Alerts
+&lt;/h1&gt;</span><span id="sec3SyncCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;!-- Both arrows, half a turn every 1.5 seconds --&gt;
+      &lt;pxl-group x="500" y="500" rotate="spring(floor(t / 1.5) * 180, 0.8)"&gt;
+        &lt;pxl-circle r="350" start="10" sweep="125" arrowend="260" strokewidth="<mark id="sec3Sync1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+        &lt;pxl-circle r="350" start="190" sweep="125" arrowend="260" strokewidth="<mark id="sec3Sync2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;/pxl-group&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Sync
+&lt;/h1&gt;</span><span id="sec3ChatCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-polyline points="300,740; 300,920; 500,740" strokewidth="<mark id="sec3Chat1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-rect x="500" y="430" w="840" h="620" r="180" strokewidth="<mark id="sec3Chat2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-rect&gt;
+
+      &lt;!-- Three dots, hop one after another, then one beat of rest --&gt;
+      &lt;pxl-circle x="300" y="spring(floor(t * 4) % 4 === 0 ? 360 : 450, 0.4)" r="60" fill="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="spring(floor(t * 4) % 4 === 1 ? 360 : 450, 0.4)" r="60" fill="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="700" y="spring(floor(t * 4) % 4 === 2 ? 360 : 450, 0.4)" r="60" fill="#f97316"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Chat
+&lt;/h1&gt;</span><span id="sec3DownloadCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-polyline points="120,640; 120,880; 880,880; 880,640" strokewidth="<mark id="sec3Download1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+
+      &lt;!-- Arrow, lifts and drops into the tray --&gt;
+      &lt;pxl-group y="spring(t % 2 &lt; 0.5 ? -50 : 70, 0.5, 0.5)"&gt;
+        &lt;pxl-line x1="500" y1="90" x2="500" y2="570" strokewidth="<mark id="sec3Download2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+        &lt;pxl-polyline points="310,390; 500,580; 690,390" strokewidth="<mark id="sec3Download3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;/pxl-group&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Download
+&lt;/h1&gt;</span></code></pre>
         <pre id="sec3LogoSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
-  h1 { font-size: <mark id="sec3LogoSizeCode">2em</mark>; display: flex; align-items: center; gap: 0.25em; }
-  .logo { width: <mark id="sec3Stage2WidthCode" class="highlight-reactive">2em</mark>; }
+  h1 { font-size: <mark id="sec3LogoSizeCode">1.25em</mark>; display: flex; align-items: center; gap: 0.25em; }
+  .logo { width: <mark id="sec3LogoWidthCode" class="highlight-reactive">2em</mark>; }
 &lt;/style&gt;
 
-&lt;h1&gt;
+<span id="sec3BloomCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
-    &lt;pxl-layer x="500" y="500" rotate="-25"&gt;
-      &lt;!-- Behind the planet: half of the orbit, and the moon --&gt;
-      &lt;pxl-ellipse rx="430" ry="160" start="180" sweep="180" strokewidth="50" stroke="linear(0, ['#ec4899', '#8b5cf6'])"&gt;&lt;/pxl-ellipse&gt;
-      &lt;pxl-circle id="moon" x="cos(t * 2) * 430" y="sin(t * 2) * 160" r="<mark id="sec3Circle2RCode">90</mark> + sin(t * 2) * 25" fill="#f97316"&gt;&lt;/pxl-circle&gt;
-
-      &lt;!-- Planet --&gt;
-      &lt;pxl-circle r="270" fill="radial([0.35, 0.3, 'farthest-corner'], ['#93c5fd', '#1d4ed8'])"&gt;&lt;/pxl-circle&gt;
-
-      &lt;!-- In front: the other half, and a copy of the moon, hidden while the moon is behind --&gt;
-      &lt;pxl-ellipse rx="430" ry="160" start="0" sweep="180" strokewidth="50" stroke="linear(0, ['#ec4899', '#8b5cf6'])"&gt;&lt;/pxl-ellipse&gt;
-      &lt;pxl-circle x="ref.moon.x" y="ref.moon.y" r="<mark id="sec3Circle3RCode" class="highlight-reactive">ref.moon.r</mark>" hidden="ref.moon.y &lt; 0" fill="#f97316"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 0" rx="205" ry="115" fill="hsl(0, 85%, 65%)" blend="multiply"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 45" rx="205" ry="115" fill="hsl(45, 85%, 65%)" blend="multiply"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 90" rx="205" ry="115" fill="hsl(90, 85%, 65%)" blend="multiply"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 135" rx="205" ry="115" fill="hsl(135, 85%, 65%)" blend="multiply"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 180" rx="205" ry="115" fill="hsl(180, 85%, 65%)" blend="multiply"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 225" rx="205" ry="115" fill="hsl(225, 85%, 65%)" blend="multiply"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 270" rx="205" ry="115" fill="hsl(270, 85%, 65%)" blend="multiply"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 315" rx="205" ry="115" fill="hsl(315, 85%, 65%)" blend="multiply"&gt;&lt;/pxl-ellipse&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
-  Orbit
-&lt;/h1&gt;</code></pre>
+  Bloom
+&lt;/h1&gt;</span><span id="sec3LoopCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;!-- Track, and a comet: one dash that runs along the same line --&gt;
+      &lt;pxl-polyline points="930,500; 798,722; 623,658; 500,500; 377,342; 202,278; 70,500; 202,722; 377,658; 500,500; 623,342; 798,278" closed smooth smoothstyle="natural" strokewidth="50" stroke="#e0e7ff"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline points="930,500; 798,722; 623,658; 500,500; 377,342; 202,278; 70,500; 202,722; 377,658; 500,500; 623,342; 798,278" closed smooth smoothstyle="natural" linedash="[300, 2388]" dashoffset="-loop(3) * 2688" linecap="round" strokewidth="110" stroke="linear(0, ['#4f46e5', '#ec4899'])"&gt;&lt;/pxl-polyline&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Loop
+&lt;/h1&gt;</span><span id="sec3FluidCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-polyline x="500" y="500" rotate="t * 20" points="0,-420 + wave(3) * 130; 420 - wave(4) * 130,0; 0,420 - wave(5) * 130; -420 + wave(3.5) * 130,0" closed smooth="1.4" fill="conic(t * 60, ['#06b6d4', '#8b5cf6', '#ec4899', '#f97316', '#06b6d4'])"&gt;&lt;/pxl-polyline&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Fluid
+&lt;/h1&gt;</span><span id="sec3TempoCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-rect x="140" y="500" w="120" h="200 + wave(0.9) * 400" r="60" fill="#6366f1"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="320" y="500" w="120" h="200 + wave(0.7) * 600" r="60" fill="#8b5cf6"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="500" y="500" w="120" h="200 + wave(1.1) * 700" r="60" fill="#d946ef"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="680" y="500" w="120" h="200 + wave(0.8) * 550" r="60" fill="#ec4899"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="860" y="500" w="120" h="200 + wave(1) * 350" r="60" fill="#f43f5e"&gt;&lt;/pxl-rect&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Tempo
+&lt;/h1&gt;</span><span id="sec3HaloCode">&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-circle x="500" y="500" r="410" sweep="250" rotate="t * 90" linecap="round" strokewidth="90" stroke="linear(45, ['#22d3ee', '#3b82f6'])"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="500" r="270" sweep="220" rotate="t * -140" linecap="round" strokewidth="90" stroke="linear(45, ['#a78bfa', '#ec4899'])"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="500" r="130" sweep="200" rotate="t * 220" linecap="round" strokewidth="90" stroke="linear(45, ['#fbbf24', '#f97316'])"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Halo
+&lt;/h1&gt;</span><span id="sec3StackCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-polyline x="500" y="560 + wave(3) * 180" points="-420,0; 0,-210; 420,0; 0,210" closed fill="#4338ca" alpha="0.9"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline x="500" y="500" points="-420,0; 0,-210; 420,0; 0,210" closed fill="#818cf8" alpha="0.9"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline x="500" y="440 - wave(3) * 180" points="-420,0; 0,-210; 420,0; 0,210" closed fill="#22d3ee" alpha="0.9"&gt;&lt;/pxl-polyline&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Stack
+&lt;/h1&gt;</span><span id="sec3LookoutCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer x="500" y="500" scaley="1 - pow(pulse(3), 25) * 0.9"&gt;
+      &lt;!-- Eye, the layer blinks with scaley --&gt;
+      &lt;pxl-ellipse rx="450" ry="300" fill="#0f172a"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-ellipse rx="385" ry="235" fill="#ffffff"&gt;&lt;/pxl-ellipse&gt;
+      
+      &lt;!-- Iris, looks left, ahead and right --&gt;
+      &lt;pxl-group x="spring(floor(t) % 3 - 1, 0.5) * 150"&gt;
+        &lt;pxl-circle r="190" fill="radial(190, ['#67e8f9', '#0284c7'])"&gt;&lt;/pxl-circle&gt;
+        &lt;pxl-circle r="90" fill="#0f172a"&gt;&lt;/pxl-circle&gt;
+        &lt;pxl-circle x="-45" y="-55" r="36" fill="#ffffff"&gt;&lt;/pxl-circle&gt;
+      &lt;/pxl-group&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Lookout
+&lt;/h1&gt;</span><span id="sec3TideCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-circle x="500" y="500" r="440" fill="#e0f2fe"&gt;&lt;/pxl-circle&gt;
+      
+      &lt;!-- Waves, drawn only on the circle --&gt;
+      &lt;pxl-polyline x="-loop(3) * 500" y="470" points="-250,-50; 0,50; 250,-50; 500,50; 750,-50; 1000,50; 1250,-50; 1500,50; 1750,-50; 1750,-50; 1750,600; 1750,600; -250,600; -250,600" smooth fill="#7dd3fc" mask="source-atop"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline x="loop(2) * 500 - 500" y="560" points="-250,-60; 0,60; 250,-60; 500,60; 750,-60; 1000,60; 1250,-60; 1500,60; 1750,-60; 1750,-60; 1750,600; 1750,600; -250,600; -250,600" smooth fill="#0284c7" mask="source-atop"&gt;&lt;/pxl-polyline&gt;
+      
+      &lt;!-- Glass --&gt;
+      &lt;pxl-circle x="500" y="500" r="440" strokewidth="50" stroke="#0369a1"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Tide
+&lt;/h1&gt;</span><span id="sec3PixelCode" style="display: none;">&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;pxl-rect x="190" y="190" w="270" h="270" r="50" zoom="0.7 + sin(t * 3) * 0.3" fill="hsl(200, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="500" y="190" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 0.8) * 0.3" fill="hsl(232, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="810" y="190" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 1.6) * 0.3" fill="hsl(264, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="190" y="500" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 0.8) * 0.3" fill="hsl(232, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="500" y="500" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 1.6) * 0.3" fill="hsl(264, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="810" y="500" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 2.4) * 0.3" fill="hsl(296, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="190" y="810" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 1.6) * 0.3" fill="hsl(264, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="500" y="810" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 2.4) * 0.3" fill="hsl(296, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="810" y="810" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 3.2) * 0.3" fill="hsl(328, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Pixel
+&lt;/h1&gt;</span></code></pre>
         <pre id="sec3SparklineSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
   p { font-size: <mark id="sec3SparklineSizeCode">1.25em</mark>; }
   .sparkline { display: inline-block; vertical-align: middle; width: <mark id="sec3Stage3WidthCode" class="highlight-reactive">5em</mark>; }
@@ -305,8 +480,8 @@
             <div class="tab-content active" id="sec3IconTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3IconSizeVal">2em</span></label>
-                  <input type="range" min="1" max="2.5" step="0.1" value="2" autocomplete="off" id="sec3IconSizeInput" data-mark="sec3IconSizeCode, sec3Stage1WidthCode"
+                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3IconSizeVal">1.25em</span></label>
+                  <input type="range" min="0.75" max="1.5" step="0.05" value="1.25" autocomplete="off" id="sec3IconSizeInput" data-mark="sec3IconSizeCode, sec3IconWidthCode"
                     oninput="document.getElementById('sec3IconDemo').style.fontSize = this.value + 'em'; document.getElementById('sec3IconSizeVal').innerText = this.value + 'em'; document.getElementById('sec3IconSizeCode').innerText = this.value + 'em';">
                 </div>
                 <div class="control-group">
@@ -323,14 +498,9 @@
             <div class="tab-content" id="sec3LogoTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3LogoSizeVal">2em</span></label>
-                  <input type="range" min="1" max="2.5" step="0.1" value="2" autocomplete="off" id="sec3LogoSizeInput" data-mark="sec3LogoSizeCode, sec3Stage2WidthCode"
+                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3LogoSizeVal">1.25em</span></label>
+                  <input type="range" min="0.75" max="1.5" step="0.05" value="1.25" autocomplete="off" id="sec3LogoSizeInput" data-mark="sec3LogoSizeCode, sec3LogoWidthCode"
                     oninput="document.getElementById('sec3LogoDemo').style.fontSize = this.value + 'em'; document.getElementById('sec3LogoSizeVal').innerText = this.value + 'em'; document.getElementById('sec3LogoSizeCode').innerText = this.value + 'em';">
-                </div>
-                <div class="control-group">
-                  <label><span>Moon Radius</span> <span id="sec3Circle2RVal">90</span></label>
-                  <input type="range" min="40" max="110" step="5" value="90" autocomplete="off" id="sec3Circle2RInput" data-mark="sec3Circle2RCode, sec3Circle3RCode"
-                    oninput="document.getElementById('sec3Circle2').setAttribute('r', this.value + ' + sin(t * 2) * 25'); document.getElementById('sec3Circle2RVal').innerText = this.value; document.getElementById('sec3Circle2RCode').innerText = this.value;">
                 </div>
               </div>
             </div>
@@ -353,29 +523,226 @@
           </div>
 
           <!-- Section 3: pieces of a page with a small stage next to text, one per tab; the sliders set the stages' CSS width -->
-          <div class="demo-page" id="sec3IconDemo">
-            <pxl-stage id="sec3Stage1" ratio="1 / 1" style="width: 1.5em;">
-              <pxl-layer>
-                <pxl-circle id="sec3Circle1" x="500" y="500" r="400" strokewidth="80" stroke="#f97316"></pxl-circle>
-                <pxl-polyline id="sec3Polyline1" points="310,520; 450,660; 700,370" strokewidth="80" stroke="#f97316"></pxl-polyline>
-              </pxl-layer>
-            </pxl-stage>
-            Checklist
+          <!-- Nine icons: a click shows the code of one. Only icons whose motion says something move -->
+          <div class="demo-picker icons" id="sec3IconDemo">
+            <button class="active" onclick="sec3ShowCode(this, 'Done')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-circle x="500" y="500" r="400" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
+                  <!-- Check mark, draws itself once -->
+                  <pxl-polyline points="310,520; 450,660; 700,370" linedash="600" dashoffset="600 - tween(0.6, 'inOut', 0.4) * 600" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
+                </pxl-layer>
+              </pxl-stage>
+              Done
+            </button>
+            <button onclick="sec3ShowCode(this, 'Search')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-circle x="430" y="430" r="300" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
+                  <pxl-line x1="650" y1="650" x2="880" y2="880" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-line>
+                </pxl-layer>
+              </pxl-stage>
+              Search
+            </button>
+            <button onclick="sec3ShowCode(this, 'Home')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-polyline points="100,500; 500,130; 900,500" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
+                  <pxl-polyline points="220,440; 220,870; 780,870; 780,440" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
+                  <pxl-line x1="500" y1="870" x2="500" y2="640" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-line>
+                </pxl-layer>
+              </pxl-stage>
+              Home
+            </button>
+            <button onclick="sec3ShowCode(this, 'Profile')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-circle x="500" y="290" r="190" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
+                  <pxl-circle x="500" y="910" r="330" start="180" sweep="180" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
+                </pxl-layer>
+              </pxl-stage>
+              Profile
+            </button>
+            <button onclick="sec3ShowCode(this, 'Clock')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <!-- Ring, fills with the seconds -->
+                  <pxl-circle x="500" y="500" r="400" strokewidth="80" linecap="round" linejoin="round" stroke="#fed7aa"></pxl-circle>
+                  <pxl-circle x="500" y="500" r="400" start="-90" sweep="ease(floor(time('s')) * 6)" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
+                  <!-- Hour and minute hand, show the real time -->
+                  <pxl-line x="500" y="500" y2="-170" rotate="time('h') * 30" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-line>
+                  <pxl-line x="500" y="500" y2="-260" rotate="time('m') * 6" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-line>
+                </pxl-layer>
+              </pxl-stage>
+              Clock
+            </button>
+            <button onclick="sec3ShowCode(this, 'Alerts')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <!-- Bell, gets a short push every three seconds and rings out -->
+                  <pxl-group x="500" y="100" rotate="spring(t % 3 > 2.9 ? 16 : 0, 0.4, 0.85)">
+                    <pxl-polyline points="-290,560; -210,430; -210,250; 0,40; 210,250; 210,430; 290,560" smooth strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
+                    <pxl-line x1="-290" y1="560" x2="290" y2="560" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-line>
+                    <pxl-line x1="-70" y1="730" x2="70" y2="730" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-line>
+                  </pxl-group>
+                </pxl-layer>
+              </pxl-stage>
+              Alerts
+            </button>
+            <button onclick="sec3ShowCode(this, 'Sync')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <!-- Both arrows, half a turn every 1.5 seconds -->
+                  <pxl-group x="500" y="500" rotate="spring(floor(t / 1.5) * 180, 0.8)">
+                    <pxl-circle r="350" start="10" sweep="125" arrowend="260" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
+                    <pxl-circle r="350" start="190" sweep="125" arrowend="260" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
+                  </pxl-group>
+                </pxl-layer>
+              </pxl-stage>
+              Sync
+            </button>
+            <button onclick="sec3ShowCode(this, 'Chat')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-polyline points="300,740; 300,920; 500,740" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
+                  <pxl-rect x="500" y="430" w="840" h="620" r="180" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-rect>
+                  <!-- Three dots, hop one after another, then one beat of rest -->
+                  <pxl-circle x="300" y="spring(floor(t * 4) % 4 === 0 ? 360 : 450, 0.4)" r="60" fill="#f97316"></pxl-circle>
+                  <pxl-circle x="500" y="spring(floor(t * 4) % 4 === 1 ? 360 : 450, 0.4)" r="60" fill="#f97316"></pxl-circle>
+                  <pxl-circle x="700" y="spring(floor(t * 4) % 4 === 2 ? 360 : 450, 0.4)" r="60" fill="#f97316"></pxl-circle>
+                </pxl-layer>
+              </pxl-stage>
+              Chat
+            </button>
+            <button onclick="sec3ShowCode(this, 'Download')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-polyline points="120,640; 120,880; 880,880; 880,640" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
+                  <!-- Arrow, lifts and drops into the tray -->
+                  <pxl-group y="spring(t % 2 < 0.5 ? -50 : 70, 0.5, 0.5)">
+                    <pxl-line x1="500" y1="90" x2="500" y2="570" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-line>
+                    <pxl-polyline points="310,390; 500,580; 690,390" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
+                  </pxl-group>
+                </pxl-layer>
+              </pxl-stage>
+              Download
+            </button>
           </div>
-          <div class="demo-page" id="sec3LogoDemo" style="display: none;">
-            <pxl-stage id="sec3Stage2" ratio="1 / 1" style="width: 2em;">
-              <pxl-layer x="500" y="500" rotate="-25">
-                <!-- Behind the planet: half of the orbit, and the moon -->
-                <pxl-ellipse rx="430" ry="160" start="180" sweep="180" strokewidth="50" stroke="linear(0, ['#ec4899', '#8b5cf6'])"></pxl-ellipse>
-                <pxl-circle id="sec3Circle2" x="cos(t * 2) * 430" y="sin(t * 2) * 160" r="90 + sin(t * 2) * 25" fill="#f97316"></pxl-circle>
-                <!-- Planet -->
-                <pxl-circle r="270" fill="radial([0.35, 0.3, 'farthest-corner'], ['#93c5fd', '#1d4ed8'])"></pxl-circle>
-                <!-- In front: the other half, and a copy of the moon, hidden while the moon is behind -->
-                <pxl-ellipse rx="430" ry="160" start="0" sweep="180" strokewidth="50" stroke="linear(0, ['#ec4899', '#8b5cf6'])"></pxl-ellipse>
-                <pxl-circle id="sec3Circle3" x="ref.sec3Circle2.x" y="ref.sec3Circle2.y" r="ref.sec3Circle2.r" hidden="ref.sec3Circle2.y < 0" fill="#f97316"></pxl-circle>
-              </pxl-layer>
-            </pxl-stage>
-            Orbit
+          <!-- Nine logos: a click shows the code of one -->
+          <div class="demo-picker" id="sec3LogoDemo" style="display: none;">
+            <button onclick="sec3ShowCode(this, 'Bloom')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 0" rx="205" ry="115" fill="hsl(0, 85%, 65%)" blend="multiply"></pxl-ellipse>
+                  <pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 45" rx="205" ry="115" fill="hsl(45, 85%, 65%)" blend="multiply"></pxl-ellipse>
+                  <pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 90" rx="205" ry="115" fill="hsl(90, 85%, 65%)" blend="multiply"></pxl-ellipse>
+                  <pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 135" rx="205" ry="115" fill="hsl(135, 85%, 65%)" blend="multiply"></pxl-ellipse>
+                  <pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 180" rx="205" ry="115" fill="hsl(180, 85%, 65%)" blend="multiply"></pxl-ellipse>
+                  <pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 225" rx="205" ry="115" fill="hsl(225, 85%, 65%)" blend="multiply"></pxl-ellipse>
+                  <pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 270" rx="205" ry="115" fill="hsl(270, 85%, 65%)" blend="multiply"></pxl-ellipse>
+                  <pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 315" rx="205" ry="115" fill="hsl(315, 85%, 65%)" blend="multiply"></pxl-ellipse>
+                </pxl-layer>
+              </pxl-stage>
+              Bloom
+            </button>
+            <button onclick="sec3ShowCode(this, 'Loop')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <!-- Track, and a comet: one dash that runs along the same line -->
+                  <pxl-polyline points="930,500; 798,722; 623,658; 500,500; 377,342; 202,278; 70,500; 202,722; 377,658; 500,500; 623,342; 798,278" closed smooth smoothstyle="natural" strokewidth="50" stroke="#e0e7ff"></pxl-polyline>
+                  <pxl-polyline points="930,500; 798,722; 623,658; 500,500; 377,342; 202,278; 70,500; 202,722; 377,658; 500,500; 623,342; 798,278" closed smooth smoothstyle="natural" linedash="[300, 2388]" dashoffset="-loop(3) * 2688" linecap="round" strokewidth="110" stroke="linear(0, ['#4f46e5', '#ec4899'])"></pxl-polyline>
+                </pxl-layer>
+              </pxl-stage>
+              Loop
+            </button>
+            <button onclick="sec3ShowCode(this, 'Fluid')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-polyline x="500" y="500" rotate="t * 20" points="0,-420 + wave(3) * 130; 420 - wave(4) * 130,0; 0,420 - wave(5) * 130; -420 + wave(3.5) * 130,0" closed smooth="1.4" fill="conic(t * 60, ['#06b6d4', '#8b5cf6', '#ec4899', '#f97316', '#06b6d4'])"></pxl-polyline>
+                </pxl-layer>
+              </pxl-stage>
+              Fluid
+            </button>
+            <button onclick="sec3ShowCode(this, 'Tempo')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-rect x="140" y="500" w="120" h="200 + wave(0.9) * 400" r="60" fill="#6366f1"></pxl-rect>
+                  <pxl-rect x="320" y="500" w="120" h="200 + wave(0.7) * 600" r="60" fill="#8b5cf6"></pxl-rect>
+                  <pxl-rect x="500" y="500" w="120" h="200 + wave(1.1) * 700" r="60" fill="#d946ef"></pxl-rect>
+                  <pxl-rect x="680" y="500" w="120" h="200 + wave(0.8) * 550" r="60" fill="#ec4899"></pxl-rect>
+                  <pxl-rect x="860" y="500" w="120" h="200 + wave(1) * 350" r="60" fill="#f43f5e"></pxl-rect>
+                </pxl-layer>
+              </pxl-stage>
+              Tempo
+            </button>
+            <button class="active" onclick="sec3ShowCode(this, 'Halo')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-circle x="500" y="500" r="410" sweep="250" rotate="t * 90" linecap="round" strokewidth="90" stroke="linear(45, ['#22d3ee', '#3b82f6'])"></pxl-circle>
+                  <pxl-circle x="500" y="500" r="270" sweep="220" rotate="t * -140" linecap="round" strokewidth="90" stroke="linear(45, ['#a78bfa', '#ec4899'])"></pxl-circle>
+                  <pxl-circle x="500" y="500" r="130" sweep="200" rotate="t * 220" linecap="round" strokewidth="90" stroke="linear(45, ['#fbbf24', '#f97316'])"></pxl-circle>
+                </pxl-layer>
+              </pxl-stage>
+              Halo
+            </button>
+            <button onclick="sec3ShowCode(this, 'Stack')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-polyline x="500" y="560 + wave(3) * 180" points="-420,0; 0,-210; 420,0; 0,210" closed fill="#4338ca" alpha="0.9"></pxl-polyline>
+                  <pxl-polyline x="500" y="500" points="-420,0; 0,-210; 420,0; 0,210" closed fill="#818cf8" alpha="0.9"></pxl-polyline>
+                  <pxl-polyline x="500" y="440 - wave(3) * 180" points="-420,0; 0,-210; 420,0; 0,210" closed fill="#22d3ee" alpha="0.9"></pxl-polyline>
+                </pxl-layer>
+              </pxl-stage>
+              Stack
+            </button>
+            <button onclick="sec3ShowCode(this, 'Lookout')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer x="500" y="500" scaley="1 - pow(pulse(3), 25) * 0.9">
+                  <!-- Eye, the layer blinks with scaley -->
+                  <pxl-ellipse rx="450" ry="300" fill="#0f172a"></pxl-ellipse>
+                  <pxl-ellipse rx="385" ry="235" fill="#ffffff"></pxl-ellipse>
+                  
+                  <!-- Iris, looks left, ahead and right -->
+                  <pxl-group x="spring(floor(t) % 3 - 1, 0.5) * 150">
+                    <pxl-circle r="190" fill="radial(190, ['#67e8f9', '#0284c7'])"></pxl-circle>
+                    <pxl-circle r="90" fill="#0f172a"></pxl-circle>
+                    <pxl-circle x="-45" y="-55" r="36" fill="#ffffff"></pxl-circle>
+                  </pxl-group>
+                </pxl-layer>
+              </pxl-stage>
+              Lookout
+            </button>
+            <button onclick="sec3ShowCode(this, 'Tide')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-circle x="500" y="500" r="440" fill="#e0f2fe"></pxl-circle>
+                  
+                  <!-- Waves, drawn only on the circle -->
+                  <pxl-polyline x="-loop(3) * 500" y="470" points="-250,-50; 0,50; 250,-50; 500,50; 750,-50; 1000,50; 1250,-50; 1500,50; 1750,-50; 1750,-50; 1750,600; 1750,600; -250,600; -250,600" smooth fill="#7dd3fc" mask="source-atop"></pxl-polyline>
+                  <pxl-polyline x="loop(2) * 500 - 500" y="560" points="-250,-60; 0,60; 250,-60; 500,60; 750,-60; 1000,60; 1250,-60; 1500,60; 1750,-60; 1750,-60; 1750,600; 1750,600; -250,600; -250,600" smooth fill="#0284c7" mask="source-atop"></pxl-polyline>
+                  
+                  <!-- Glass -->
+                  <pxl-circle x="500" y="500" r="440" strokewidth="50" stroke="#0369a1"></pxl-circle>
+                </pxl-layer>
+              </pxl-stage>
+              Tide
+            </button>
+            <button onclick="sec3ShowCode(this, 'Pixel')">
+              <pxl-stage ratio="1 / 1">
+                <pxl-layer>
+                  <pxl-rect x="190" y="190" w="270" h="270" r="50" zoom="0.7 + sin(t * 3) * 0.3" fill="hsl(200, 90%, 60%)"></pxl-rect>
+                  <pxl-rect x="500" y="190" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 0.8) * 0.3" fill="hsl(232, 90%, 60%)"></pxl-rect>
+                  <pxl-rect x="810" y="190" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 1.6) * 0.3" fill="hsl(264, 90%, 60%)"></pxl-rect>
+                  <pxl-rect x="190" y="500" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 0.8) * 0.3" fill="hsl(232, 90%, 60%)"></pxl-rect>
+                  <pxl-rect x="500" y="500" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 1.6) * 0.3" fill="hsl(264, 90%, 60%)"></pxl-rect>
+                  <pxl-rect x="810" y="500" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 2.4) * 0.3" fill="hsl(296, 90%, 60%)"></pxl-rect>
+                  <pxl-rect x="190" y="810" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 1.6) * 0.3" fill="hsl(264, 90%, 60%)"></pxl-rect>
+                  <pxl-rect x="500" y="810" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 2.4) * 0.3" fill="hsl(296, 90%, 60%)"></pxl-rect>
+                  <pxl-rect x="810" y="810" w="270" h="270" r="50" zoom="0.7 + sin(t * 3 - 3.2) * 0.3" fill="hsl(328, 90%, 60%)"></pxl-rect>
+                </pxl-layer>
+              </pxl-stage>
+              Pixel
+            </button>
           </div>
           <div class="demo-page" id="sec3SparklineDemo" style="display: none; font-size: 1.25em;">
             <div id="sec3SparklineText" style="font-weight: 400;">
@@ -536,13 +903,25 @@
       }
     }
 
-    // Both strokes of the icon get the same width
+    // The snippet shows the clicked icon or logo. Snippets differ in length: the page scrolls by the difference, so
+    // the buttons stay under the pointer.
+    function sec3ShowCode(btn, name) {
+      const top = btn.getBoundingClientRect().top;
+      for (const code of document.getElementById(`sec3${name}Code`).parentElement.children) {
+        if (code.matches('span[id]')) code.style.display = code.id === `sec3${name}Code` ? '' : 'none';
+      }
+      for (const other of btn.parentElement.children) other.classList.toggle('active', other === btn);
+      window.scrollBy({ top: btn.getBoundingClientRect().top - top, behavior: 'instant' });
+    }
+
+    // All strokes of all icons get the same width
     function sec3SetStrokewidth(btn, value) {
-      document.getElementById('sec3Circle1').setAttribute('strokewidth', value);
-      document.getElementById('sec3Polyline1').setAttribute('strokewidth', value);
-      document.getElementById('sec3Polyline1StrokewidthCode').innerText = value;
-      pxlDocs.updateToggle(btn, null, 'sec3Circle1StrokewidthCode', value);
-      pxlDocs.flashMark('sec3Polyline1StrokewidthCode');
+      for (const shape of document.querySelectorAll('#sec3IconDemo [strokewidth]')) shape.setAttribute('strokewidth', value);
+      for (const mark of document.querySelectorAll('#sec3IconSnippet mark[id$="StrokewidthCode"]')) {
+        mark.innerText = value;
+        pxlDocs.flashMark(mark.id);
+      }
+      pxlDocs.updateToggle(btn);
     }
 
     // Section 4: the button on the stage changes the paused attribute itself, so the toggle and the code mark follow
