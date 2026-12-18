@@ -450,6 +450,22 @@ docs-sidebar {
   margin-top: 1rem;
 }
 
+/* A demo that shows a piece of a page with small stages next to text, not one large stage */
+.demo-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  min-height: 170px;
+  padding: 24px;
+  background-color: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: #0f172a;
+  font-size: 32px;
+  font-weight: 700;
+}
+
 .demo-container {
   margin-bottom: 32px;
   display: flex;

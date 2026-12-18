@@ -7,7 +7,7 @@
 The three pages under "Canvas & Containers" in the sidebar. Each page teaches only what its element owns. A shape
 appears in a snippet only where it reads a value of that element or makes its effect visible. The stage page names the structure (stage,
 layers, shapes) once, in its lead, and opens with the coordinate system, then the size on the page.
-**Decided**: D1–D3 as proposed (§7). Stage sections 1–3 are built. **Next**: Stage sections 4–9 (§4), then Layer and Group.
+**Decided**: D1–D3 as proposed (§7). Stage sections 1–4 are built. **Next**: Stage sections 5–9 (§4), then Layer and Group.
 
 ---
 
@@ -48,14 +48,15 @@ pages will meet the same questions, so they get one rule.
 |---|---|---|
 | 1 | **Coordinate System:** width 1000 at any size, origin `(0, 0)` top left, x to the right, y downward, height `1000 / ratio` (`16 / 9` gives 562.5), `ref.<stage>.height`, numbers without units | Ratio dropdown; two circles, `y="300"` and `y="ref.main.height / 2"`: only the second stays centered; origin, width and height arrows |
 | 2 | **Size on the Page:** CSS width on the parent or on the stage, inline style and `stage.style.width`; the drawing scales, the numbers stay (a tenth of a number is a percentage of the width). Callout: background and border from CSS; a parent sized by its content: one sentence, linked to Installation §2 | CSS Width slider, toggle "Apply Width On: Parent / Stage"; a circle, a text and a thick line that scale |
-| 3 | **Pausing:** `paused`, a play button on the stage, `inert` (`design/done/2026-12-17_stage_paused_plan.md`) | Paused toggle; a turning square and a button on the stage |
-| 4 | **Tiny Stages:** logos and icons, thick strokes, `inline-block` with a width | Logo Width slider, toggle "Strokes: Thin / Thick" |
-| 5 | **Pointer:** `mouseX`, `mouseY`, `isHovered` | a shape that follows the pointer; toggle "When the Pointer Leaves: Stay / Go Back" |
-| 6 | **Out of View:** `t` per stage, `alwaysrender`, `time()` for clocks | hands driven by `t` and by `time('s')` |
+| 3 | **Tiny Stages:** logos and icons, thick strokes, a logo centered in a flex heading, `inline-block` with an `em` width in running text | Logo Width slider, toggle "Strokes: Thin / Thick" |
+| 4 | **Pausing:** `paused`, a play button on the stage, `inert` (`design/done/2026-12-17_stage_paused_plan.md`) | Paused toggle; a turning square and a button on the stage |
+| 5 | **Out of View:** `t` per stage, `alwaysrender`, `time()` for clocks | hands driven by `t` and by `time('s')` |
+| 6 | **Pointer:** `mouseX`, `mouseY`, `isHovered` | a shape that follows the pointer; toggle "When the Pointer Leaves: Stay / Go Back" |
 | 7 | **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load` | Motion toggle, Shapes slider (page script) |
 | 8 | **Accessibility:** `role="img"`, `aria-label`, `aria-hidden`, data as HTML in a layer | snippet, no demo |
 | 9 | **Element Reference** | Stage tab, Values tab |
 
+- The order goes from size (1–3) to time (4, 5) to the pointer (6).
 - The planned section "Contents" is dropped: the lead names the structure, and the layer order demo belongs on the
   Layer page.
 - The first version of sections 1 and 2 had no shapes: the demo of section 1 repeated walkthrough section 1, and in

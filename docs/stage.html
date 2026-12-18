@@ -84,17 +84,14 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Dimension arrows (Sky 500): width fixed, height from the ratio -->
-              <pxl-line x1="0" y1="50" x2="1000" y2="50" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
-              <pxl-text x="985" y="65" baseline="top" align="end" text="width = 1000 (fixed)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
-              <pxl-line x1="50" y1="0" x2="50" y2="ref.sec1Stage.height" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
-              <pxl-text x="65" y="ref.sec1Stage.height / 2 - 15" baseline="bottom" align="start" text="height = ${round(ref.sec1Stage.height * 10) / 10}" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
-
-              <!-- Vertical center (Sky 500) -->
-              <pxl-line x1="0" y1="ref.sec1Stage.height / 2" x2="1000" y2="ref.sec1Stage.height / 2" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="0" y1="100" x2="1000" y2="100" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
+              <pxl-text x="500" y="115" baseline="top" text="width = 1000 (fixed)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
+              <pxl-line x1="100" y1="0" x2="100" y2="ref.sec1Stage.height" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
+              <pxl-text x="115" y="ref.sec1Stage.height / 2" align="start" text="height = ${round(ref.sec1Stage.height * 10) / 10}\n(computed)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
 
               <!-- Stage origin (Sky 600) and opposite corner (Sky 300) -->
               <pxl-circle x="0" y="0" r="6" fill="#0284c7"></pxl-circle>
-              <pxl-text x="65" y="15" baseline="top" align="start" text="Stage Origin (0, 0)" size="27" fill="#0284c7" font="monospace"></pxl-text>
+              <pxl-text x="15" y="15" baseline="top" align="start" text="Stage Origin (0, 0)" size="27" fill="#0284c7" font="monospace"></pxl-text>
               <pxl-circle x="1000" y="ref.sec1Stage.height" r="6" fill="#7dd3fc"></pxl-circle>
               <pxl-text x="985" y="ref.sec1Stage.height - 15" baseline="bottom" align="end" text="(1000, ${round(ref.sec1Stage.height * 10) / 10})" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
 
@@ -222,13 +219,80 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 3: PAUSING                                                -->
+        <!-- SECTION 3: TINY STAGES                                            -->
         <!-- ================================================================= -->
-        <h2>3. Pausing</h2>
+        <h2>3. Tiny Stages</h2>
+        <p>A stage can be as small as a logo or an icon. It is still 1000 wide, so its lines shrink with it: on a stage 24 CSS pixels wide, a <code>strokewidth</code> of 10 is a quarter of a pixel and almost disappears. Draw small stages with thick strokes: a <code>strokewidth</code> of 80 is about 2 CSS pixels there.</p>
+        <p>To center a logo next to a heading, make the heading a flex container with <code>align-items: center</code> and give the stage a width. Inside running text, give the stage <code>display: inline-block</code> and a width in <code>em</code>, such as <code>1.5em</code>, which follows the font size. In the demo below, make the logo small and compare both strokes.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;style&gt;
+  h1 { display: flex; align-items: center; gap: 0.25em; }
+  .logo { width: <mark id="sec3StageWidthCode">48px</mark>; }
+&lt;/style&gt;
+
+&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer&gt;
+      &lt;!-- Ring --&gt;
+      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec3Circle1StrokewidthCode">10</mark>" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+
+      &lt;!-- Check Mark --&gt;
+      &lt;pxl-polyline points="310,520; 450,660; 700,370" strokewidth="<mark id="sec3Polyline1StrokewidthCode">10</mark>" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Checklist
+&lt;/h1&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3StageTab')">Logo</button>
+              </div>
+            </div>
+
+            <!-- Logo Tab -->
+            <div class="tab-content active" id="sec3StageTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Logo Width <span class="indicator-dot"></span></span> <span id="sec3StageWidthVal">48px</span></label>
+                  <input type="range" min="24" max="120" step="1" value="48" autocomplete="off" id="sec3StageWidthInput" data-mark="sec3StageWidthCode"
+                    oninput="document.getElementById('sec3Stage').style.width = this.value + 'px'; document.getElementById('sec3StageWidthVal').innerText = this.value + 'px'; document.getElementById('sec3StageWidthCode').innerText = this.value + 'px';">
+                </div>
+                <div class="control-group">
+                  <label><span>Strokes <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="sec3SetStrokewidth(this, '10')">Thin (10)</button>
+                    <button class="toggle-btn" onclick="sec3SetStrokewidth(this, '80')">Thick (80)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: a piece of a page with the stage in its text; the slider sets the stage's CSS width -->
+          <div class="demo-page">
+            <pxl-stage id="sec3Stage" ratio="1 / 1" style="width: 48px;">
+              <pxl-layer>
+                <pxl-circle id="sec3Circle1" x="500" y="500" r="400" strokewidth="10" stroke="#f97316"></pxl-circle>
+                <pxl-polyline id="sec3Polyline1" points="310,520; 450,660; 700,370" strokewidth="10" stroke="#f97316"></pxl-polyline>
+              </pxl-layer>
+            </pxl-stage>
+            Checklist
+          </div>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 4: PAUSING                                                -->
+        <!-- ================================================================= -->
+        <h2>4. Pausing</h2>
         <p>Set <code>paused</code> on a stage to stop it, like a paused video: its time <code>t</code> stops, and nothing on it moves. Remove the attribute or set it to <code>false</code>, and the stage goes on where it stopped. A paused stage still reacts to the pointer and draws every change, so a play button on the stage works. In the demo below, the button pauses and plays the stage, and it lights up under the pointer also while the stage is paused.</p>
 
         <!-- Declarative HTML markup above stage -->
-        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" paused="<mark id="sec3StagePausedCode">false</mark>"&gt;
+        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" paused="<mark id="sec4StagePausedCode">false</mark>"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Top: Square, turns with t --&gt;
     &lt;pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
@@ -252,26 +316,26 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3StageTab')">Stage</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4StageTab')">Stage</button>
               </div>
             </div>
 
             <!-- Stage Tab -->
-            <div class="tab-content active" id="sec3StageTab">
+            <div class="tab-content active" id="sec4StageTab">
               <div class="playground-sliders">
                 <div class="control-group">
                   <label><span>Paused <span class="indicator-dot"></span></span></label>
-                  <div class="toggle-group" id="sec3StagePausedGroup">
-                    <button class="toggle-btn active" onclick="document.getElementById('sec3Stage').setAttribute('paused', 'false'); pxlDocs.updateToggle(this, null, 'sec3StagePausedCode', 'false');">false</button>
-                    <button class="toggle-btn" onclick="document.getElementById('sec3Stage').setAttribute('paused', 'true'); pxlDocs.updateToggle(this, null, 'sec3StagePausedCode', 'true');">true</button>
+                  <div class="toggle-group" id="sec4StagePausedGroup">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec4Stage').setAttribute('paused', 'false'); pxlDocs.updateToggle(this, null, 'sec4StagePausedCode', 'false');">false</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec4Stage').setAttribute('paused', 'true'); pxlDocs.updateToggle(this, null, 'sec4StagePausedCode', 'true');">true</button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Section 3 Stage: the button on the stage toggles paused; sec3SyncPaused() keeps the controls in step -->
-          <pxl-stage id="sec3Stage" ratio="5 / 3" class="demo-stage" paused="false">
+          <!-- Section 4 Stage: the button on the stage toggles paused; sec4SyncPaused() keeps the controls in step -->
+          <pxl-stage id="sec4Stage" ratio="5 / 3" class="demo-stage" paused="false">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
@@ -280,10 +344,10 @@
               <pxl-text x="500" y="440" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Button (Blue): a group, so a click on the label counts too; toggles paused, lights up under the pointer -->
-              <pxl-group id="sec3Button" pxl-on-click="ref.sec3Stage.paused = !ref.sec3Stage.paused">
+              <pxl-group id="sec4Button" pxl-on-click="ref.sec4Stage.paused = !ref.sec4Stage.paused">
                 <pxl-rect x="500" y="530" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
-                  fill="ref.sec3Button.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
-                <pxl-text x="500" y="530" size="27" fill="#1d4ed8" text="${ref.sec3Stage.paused ? 'Play' : 'Pause'}"></pxl-text>
+                  fill="ref.sec4Button.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
+                <pxl-text x="500" y="530" size="27" fill="#1d4ed8" text="${ref.sec4Stage.paused ? 'Play' : 'Pause'}"></pxl-text>
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
@@ -351,16 +415,25 @@
     sec2FitSlider();
     window.addEventListener('resize', sec2FitSlider);
 
-    // Section 3: the button on the stage changes the paused attribute itself, so the toggle and the code mark follow
-    // the attribute, not only the controls
-    function sec3SyncPaused() {
-      const value = String(document.getElementById('sec3Stage').paused); // the property: a handler writes paused bare
-      if (document.getElementById('sec3StagePausedCode').innerText === value) return;
-      const btn = [...document.querySelectorAll('#sec3StagePausedGroup .toggle-btn')].find((b) => b.innerText === value);
-      pxlDocs.updateToggle(btn, null, 'sec3StagePausedCode', value);
+    // Section 3: both strokes of the logo get the same width
+    function sec3SetStrokewidth(btn, value) {
+      document.getElementById('sec3Circle1').setAttribute('strokewidth', value);
+      document.getElementById('sec3Polyline1').setAttribute('strokewidth', value);
+      document.getElementById('sec3Polyline1StrokewidthCode').innerText = value;
+      pxlDocs.updateToggle(btn, null, 'sec3Circle1StrokewidthCode', value);
+      pxlDocs.flashMark('sec3Polyline1StrokewidthCode');
     }
 
-    new MutationObserver(sec3SyncPaused).observe(document.getElementById('sec3Stage'), { attributes: true, attributeFilter: ['paused'] });
+    // Section 4: the button on the stage changes the paused attribute itself, so the toggle and the code mark follow
+    // the attribute, not only the controls
+    function sec4SyncPaused() {
+      const value = String(document.getElementById('sec4Stage').paused); // the property: a handler writes paused bare
+      if (document.getElementById('sec4StagePausedCode').innerText === value) return;
+      const btn = [...document.querySelectorAll('#sec4StagePausedGroup .toggle-btn')].find((b) => b.innerText === value);
+      pxlDocs.updateToggle(btn, null, 'sec4StagePausedCode', value);
+    }
+
+    new MutationObserver(sec4SyncPaused).observe(document.getElementById('sec4Stage'), { attributes: true, attributeFilter: ['paused'] });
   </script>
 </body>
 </html>

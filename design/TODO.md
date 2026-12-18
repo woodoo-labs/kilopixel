@@ -36,7 +36,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-11_canvas_containers_docs_plan.md`
 - Each page teaches what its element owns; shapes in snippets only where they read the element's values or show its effect. Stage page: coordinate system, then size on the page; the lead names stage, layers, shapes once.
-- **Decided**: D1–D3 (plan §7). Stage sections 1–3 built. **Next**: Stage sections 4–9 (plan §4), then Layer and Group.
+- **Decided**: D1–D3 (plan §7). Stage sections 1–4 built. **Next**: Stage sections 5–9 (plan §4), then Layer and Group.
 
 ## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
 - **Status**: 🟢 **Decided** (engine built; the docs are left, D5)
