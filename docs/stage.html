@@ -223,64 +223,175 @@
         <!-- ================================================================= -->
         <h2>3. Tiny Stages</h2>
         <p>A stage can be as small as a logo or an icon. It is still 1000 wide, so its lines shrink with it: on a stage 24 CSS pixels wide, a <code>strokewidth</code> of 10 is a quarter of a pixel and almost disappears. Draw small stages with thick strokes: a <code>strokewidth</code> of 80 is about 2 CSS pixels there.</p>
-        <p>To center a logo next to a heading, make the heading a flex container with <code>align-items: center</code> and give the stage a width. Inside running text, give the stage <code>display: inline-block</code> and a width in <code>em</code>, such as <code>1.5em</code>, which follows the font size. In the demo below, make the logo small and compare both strokes.</p>
+        <p>Next to text, give the stage a width in <code>em</code>, such as <code>1.5em</code>: it grows and shrinks with the font size. To center an icon or a logo next to a heading, make the heading a flex container with <code>align-items: center</code>. Inside running text, give the stage <code>display: inline-block</code>. In the demo below, the Icon tab compares thin and thick strokes, the Logo tab shows an animated stage, and the Sparkline tab a live line inside a sentence.</p>
 
-        <!-- Declarative HTML markup above stage -->
-        <pre><code class="language-html">&lt;style&gt;
+        <!-- Declarative HTML markup above stage: one snippet per tab, the others hidden -->
+        <pre id="sec3IconSnippet"><code class="language-html">&lt;style&gt;
   h1 { display: flex; align-items: center; gap: 0.25em; }
-  .logo { width: <mark id="sec3StageWidthCode">48px</mark>; }
+  .icon { width: <mark id="sec3Stage1WidthCode">1.5em</mark>; }
 &lt;/style&gt;
 
 &lt;h1&gt;
-  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+  &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;!-- Ring --&gt;
-      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec3Circle1StrokewidthCode">10</mark>" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec3Circle1StrokewidthCode">80</mark>" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
 
       &lt;!-- Check Mark --&gt;
-      &lt;pxl-polyline points="310,520; 450,660; 700,370" strokewidth="<mark id="sec3Polyline1StrokewidthCode">10</mark>" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline points="310,520; 450,660; 700,370" strokewidth="<mark id="sec3Polyline1StrokewidthCode">80</mark>" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Checklist
 &lt;/h1&gt;</code></pre>
+        <pre id="sec3LogoSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
+  h1 { display: flex; align-items: center; gap: 0.25em; }
+  .logo { width: <mark id="sec3Stage2WidthCode">1.25em</mark>; }
+&lt;/style&gt;
+
+&lt;h1&gt;
+  &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
+    &lt;pxl-layer x="500" y="500" rotate="-25"&gt;
+      &lt;!-- Behind the planet: half of the orbit, and the moon --&gt;
+      &lt;pxl-ellipse rx="430" ry="160" start="180" sweep="180" strokewidth="50" stroke="linear(0, ['#ec4899', '#8b5cf6'])"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-circle id="moon" x="cos(t * 2) * 430" y="sin(t * 2) * 160" r="<mark id="sec3Circle2RCode">90</mark> + sin(t * 2) * 25" fill="#f97316"&gt;&lt;/pxl-circle&gt;
+
+      &lt;!-- Planet --&gt;
+      &lt;pxl-circle r="270" fill="radial([0.35, 0.3, 'farthest-corner'], ['#93c5fd', '#1d4ed8'])"&gt;&lt;/pxl-circle&gt;
+
+      &lt;!-- In front: the other half, and a copy of the moon, hidden while the moon is behind --&gt;
+      &lt;pxl-ellipse rx="430" ry="160" start="0" sweep="180" strokewidth="50" stroke="linear(0, ['#ec4899', '#8b5cf6'])"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-circle x="ref.moon.x" y="ref.moon.y" r="<mark id="sec3Circle3RCode" class="highlight-reactive">ref.moon.r</mark>" hidden="ref.moon.y &lt; 0" fill="#f97316"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  Orbit
+&lt;/h1&gt;</code></pre>
+        <pre id="sec3SparklineSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
+  p { font-size: <mark id="sec3SparklineSizeCode">20px</mark>; }
+  .sparkline { display: inline-block; vertical-align: middle; width: 5em; }
+&lt;/style&gt;
+
+&lt;p&gt;
+  Heart rate
+  &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
+    &lt;pxl-var id="rate" value="<mark id="sec3Var1Code">72</mark>"&gt;&lt;/pxl-var&gt;
+    &lt;pxl-layer&gt;
+      &lt;!-- Line, one heartbeat --&gt;
+      &lt;pxl-polyline strokewidth="20" stroke="#fecaca" linejoin="round"
+        points="0,150; 350,150; 400,100; 450,150; 500,20; 560,230; 610,150; 1000,150"&gt;
+      &lt;/pxl-polyline&gt;
+
+      &lt;!-- Pulse, one dash that runs along the same line once per beat --&gt;
+      &lt;pxl-polyline strokewidth="20" stroke="#ef4444" linejoin="round"
+        points="0,150; 350,150; 400,100; 450,150; 500,20; 560,230; 610,150; 1000,150"
+        linedash="[300, 2000]" dashoffset="300 - loop(60 / <mark id="sec3Polyline2DashoffsetCode" class="highlight-reactive">ref.rate.value</mark>) * 1633"&gt;
+      &lt;/pxl-polyline&gt;
+    &lt;/pxl-layer&gt;
+  &lt;/pxl-stage&gt;
+  <mark id="sec3SparklineTextCode">72</mark> bpm
+&lt;/p&gt;</code></pre>
 
         <div class="demo-container">
           <div class="demo-controls">
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3StageTab')">Logo</button>
+                <button class="tab-btn active" onclick="sec3ShowExample(this, 'Icon')">Icon</button>
+                <button class="tab-btn" onclick="sec3ShowExample(this, 'Logo')">Logo</button>
+                <button class="tab-btn" onclick="sec3ShowExample(this, 'Sparkline')">Sparkline</button>
               </div>
             </div>
 
-            <!-- Logo Tab -->
-            <div class="tab-content active" id="sec3StageTab">
+            <!-- Icon Tab -->
+            <div class="tab-content active" id="sec3IconTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Logo Width <span class="indicator-dot"></span></span> <span id="sec3StageWidthVal">48px</span></label>
-                  <input type="range" min="24" max="120" step="1" value="48" autocomplete="off" id="sec3StageWidthInput" data-mark="sec3StageWidthCode"
-                    oninput="document.getElementById('sec3Stage').style.width = this.value + 'px'; document.getElementById('sec3StageWidthVal').innerText = this.value + 'px'; document.getElementById('sec3StageWidthCode').innerText = this.value + 'px';">
+                  <label><span>Icon Width <span class="indicator-dot"></span></span> <span id="sec3Stage1WidthVal">1.5em</span></label>
+                  <input type="range" min="0.75" max="3.75" step="0.05" value="1.5" autocomplete="off" id="sec3Stage1WidthInput" data-mark="sec3Stage1WidthCode"
+                    oninput="document.getElementById('sec3Stage1').style.width = this.value + 'em'; document.getElementById('sec3Stage1WidthVal').innerText = this.value + 'em'; document.getElementById('sec3Stage1WidthCode').innerText = this.value + 'em';">
                 </div>
                 <div class="control-group">
                   <label><span>Strokes <span class="indicator-dot"></span></span></label>
                   <div class="toggle-group">
-                    <button class="toggle-btn active" onclick="sec3SetStrokewidth(this, '10')">Thin (10)</button>
-                    <button class="toggle-btn" onclick="sec3SetStrokewidth(this, '80')">Thick (80)</button>
+                    <button class="toggle-btn" onclick="sec3SetStrokewidth(this, '10')">Thin (10)</button>
+                    <button class="toggle-btn active" onclick="sec3SetStrokewidth(this, '80')">Thick (80)</button>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Logo Tab -->
+            <div class="tab-content" id="sec3LogoTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Logo Width <span class="indicator-dot"></span></span> <span id="sec3Stage2WidthVal">1.25em</span></label>
+                  <input type="range" min="0.75" max="3.75" step="0.05" value="1.25" autocomplete="off" id="sec3Stage2WidthInput" data-mark="sec3Stage2WidthCode"
+                    oninput="document.getElementById('sec3Stage2').style.width = this.value + 'em'; document.getElementById('sec3Stage2WidthVal').innerText = this.value + 'em'; document.getElementById('sec3Stage2WidthCode').innerText = this.value + 'em';">
+                </div>
+                <div class="control-group">
+                  <label><span>Moon Radius</span> <span id="sec3Circle2RVal">90</span></label>
+                  <input type="range" min="40" max="110" step="5" value="90" autocomplete="off" id="sec3Circle2RInput" data-mark="sec3Circle2RCode, sec3Circle3RCode"
+                    oninput="document.getElementById('sec3Circle2').setAttribute('r', this.value + ' + sin(t * 2) * 25'); document.getElementById('sec3Circle2RVal').innerText = this.value; document.getElementById('sec3Circle2RCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Sparkline Tab -->
+            <div class="tab-content" id="sec3SparklineTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3SparklineSizeVal">20px</span></label>
+                  <input type="range" min="14" max="32" step="1" value="20" autocomplete="off" id="sec3SparklineSizeInput" data-mark="sec3SparklineSizeCode"
+                    oninput="document.getElementById('sec3SparklineText').style.fontSize = this.value + 'px'; document.getElementById('sec3SparklineSizeVal').innerText = this.value + 'px'; document.getElementById('sec3SparklineSizeCode').innerText = this.value + 'px';">
+                </div>
+                <div class="control-group">
+                  <label><span>Heart Rate <span class="indicator-dot"></span></span> <span id="sec3Var1Val">72</span></label>
+                  <input type="range" min="40" max="160" step="1" value="72" autocomplete="off" id="sec3Var1Input" data-mark="sec3Var1Code, sec3SparklineTextCode, sec3Polyline2DashoffsetCode"
+                    oninput="document.getElementById('sec3Var1').setAttribute('value', this.value); for (const id of ['sec3Var1Val', 'sec3Var1Code', 'sec3SparklineTextCode', 'sec3SparklineRate']) document.getElementById(id).innerText = this.value;">
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Section 3: a piece of a page with the stage in its text; the slider sets the stage's CSS width -->
-          <div class="demo-page">
-            <pxl-stage id="sec3Stage" ratio="1 / 1" style="width: 48px;">
+          <!-- Section 3: pieces of a page with a small stage next to text, one per tab; the sliders set the stages' CSS width -->
+          <div class="demo-page" id="sec3IconDemo">
+            <pxl-stage id="sec3Stage1" ratio="1 / 1" style="width: 1.5em;">
               <pxl-layer>
-                <pxl-circle id="sec3Circle1" x="500" y="500" r="400" strokewidth="10" stroke="#f97316"></pxl-circle>
-                <pxl-polyline id="sec3Polyline1" points="310,520; 450,660; 700,370" strokewidth="10" stroke="#f97316"></pxl-polyline>
+                <pxl-circle id="sec3Circle1" x="500" y="500" r="400" strokewidth="80" stroke="#f97316"></pxl-circle>
+                <pxl-polyline id="sec3Polyline1" points="310,520; 450,660; 700,370" strokewidth="80" stroke="#f97316"></pxl-polyline>
               </pxl-layer>
             </pxl-stage>
             Checklist
+          </div>
+          <div class="demo-page" id="sec3LogoDemo" style="display: none;">
+            <pxl-stage id="sec3Stage2" ratio="1 / 1" style="width: 1.25em;">
+              <pxl-layer x="500" y="500" rotate="-25">
+                <!-- Behind the planet: half of the orbit, and the moon -->
+                <pxl-ellipse rx="430" ry="160" start="180" sweep="180" strokewidth="50" stroke="linear(0, ['#ec4899', '#8b5cf6'])"></pxl-ellipse>
+                <pxl-circle id="sec3Circle2" x="cos(t * 2) * 430" y="sin(t * 2) * 160" r="90 + sin(t * 2) * 25" fill="#f97316"></pxl-circle>
+                <!-- Planet -->
+                <pxl-circle r="270" fill="radial([0.35, 0.3, 'farthest-corner'], ['#93c5fd', '#1d4ed8'])"></pxl-circle>
+                <!-- In front: the other half, and a copy of the moon, hidden while the moon is behind -->
+                <pxl-ellipse rx="430" ry="160" start="0" sweep="180" strokewidth="50" stroke="linear(0, ['#ec4899', '#8b5cf6'])"></pxl-ellipse>
+                <pxl-circle id="sec3Circle3" x="ref.sec3Circle2.x" y="ref.sec3Circle2.y" r="ref.sec3Circle2.r" hidden="ref.sec3Circle2.y < 0" fill="#f97316"></pxl-circle>
+              </pxl-layer>
+            </pxl-stage>
+            Orbit
+          </div>
+          <div class="demo-page" id="sec3SparklineDemo" style="display: none;">
+            <div id="sec3SparklineText" style="font-size: 20px; font-weight: 400;">
+              Heart rate
+              <pxl-stage id="sec3Stage3" ratio="4 / 1" style="display: inline-block; vertical-align: middle; width: 5em;">
+                <!-- Var1: beats per minute -->
+                <pxl-var id="sec3Var1" value="72"></pxl-var>
+                <pxl-layer>
+                  <!-- Line, and a pulse (one dash) that runs along it; the line is 1333 long, the dash 300 -->
+                  <pxl-polyline strokewidth="20" stroke="#fecaca" linejoin="round" points="0,150; 350,150; 400,100; 450,150; 500,20; 560,230; 610,150; 1000,150"></pxl-polyline>
+                  <pxl-polyline id="sec3Polyline2" strokewidth="20" stroke="#ef4444" linejoin="round" points="0,150; 350,150; 400,100; 450,150; 500,20; 560,230; 610,150; 1000,150"
+                    linedash="[300, 2000]" dashoffset="300 - loop(60 / ref.sec3Var1.value) * 1633"></pxl-polyline>
+                </pxl-layer>
+              </pxl-stage>
+              <span id="sec3SparklineRate">72</span> bpm
+            </div>
           </div>
         </div>
 
@@ -299,7 +410,7 @@
       rotate="t * 45"&gt;
     &lt;/pxl-rect&gt;
 
-    &lt;!-- Bottom: Button, toggles paused --&gt;
+    &lt;!-- Bottom: Button, toggles paused, still works on a paused stage --&gt;
     &lt;pxl-group id="button" pxl-on-click="ref.main.paused = !ref.main.paused"&gt;
       &lt;pxl-rect x="500" y="530" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
         fill="ref.button.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
@@ -415,7 +526,17 @@
     sec2FitSlider();
     window.addEventListener('resize', sec2FitSlider);
 
-    // Section 3: both strokes of the logo get the same width
+    // Section 3: each tab has its own snippet and demo
+    function sec3ShowExample(btn, name) {
+      pxlDocs.switchTab(btn, `sec3${name}Tab`);
+      for (const example of ['Icon', 'Logo', 'Sparkline']) {
+        const display = example === name ? '' : 'none';
+        document.getElementById(`sec3${example}Snippet`).style.display = display;
+        document.getElementById(`sec3${example}Demo`).style.display = display;
+      }
+    }
+
+    // Both strokes of the icon get the same width
     function sec3SetStrokewidth(btn, value) {
       document.getElementById('sec3Circle1').setAttribute('strokewidth', value);
       document.getElementById('sec3Polyline1').setAttribute('strokewidth', value);

@@ -450,7 +450,8 @@ docs-sidebar {
   margin-top: 1rem;
 }
 
-/* A demo that shows a piece of a page with small stages next to text, not one large stage */
+/* A demo that shows a piece of a page with a small stage next to text: no border or background, so it doesn't look
+   like a stage */
 .demo-page {
   display: flex;
   align-items: center;
@@ -458,9 +459,6 @@ docs-sidebar {
   gap: 0.25em;
   min-height: 170px;
   padding: 24px;
-  background-color: var(--bg-main);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
   color: #0f172a;
   font-size: 32px;
   font-weight: 700;
