@@ -37,13 +37,18 @@
         <!-- SECTION 1: COORDINATE SYSTEM                                      -->
         <!-- ================================================================= -->
         <h2>1. Coordinate System</h2>
-        <p><strong>Kilopixel has no units.</strong> Every stage is 1000 wide, whatever its size on the page, and every position and size is a plain number in this width. The origin <code>(0, 0)</code> is the top-left corner: x grows to the right and y grows downward, as in CSS. <code>x="500"</code> is always the middle. Divided by 10, a number is a percentage of the stage's width: a radius (<code>r</code>) of 150 is 15 % of the width, and a <code>strokewidth</code> of 10 is 1 %. Write the numbers without units: <code>x="500"</code>, not <code>x="500px"</code>.</p>
-        <p>The height follows from the width and the aspect ratio (<code>ratio</code>): it is <code>1000 / ratio</code>. The default ratio <code>16 / 9</code> gives a height of 562.5, <code>5 / 3</code> gives 600, and <code>1 / 1</code> a square stage, 1000 high. Write the ratio as a division, like the CSS <code>aspect-ratio</code> it becomes, or as one number: <code>ratio="2"</code> is the same as <code>2 / 1</code>.</p>
-        <p>A shape that should stay at the vertical center or at the bottom edge while the ratio changes reads the height as <code>ref.&lt;stage&gt;.height</code>: give the stage an <code>id</code> and write <code>y="ref.main.height / 2"</code>. In the demo below, the dropdown changes the ratio: the width stays 1000, and the height and the corners follow.</p>
+        <p><strong>Every stage is 1000 wide,</strong> whatever its size on the page. The origin <code>(0, 0)</code> is the top-left corner: x grows to the right and y grows downward, as in CSS. Positions and sizes are plain numbers without units: <code>x="500"</code>, not <code>x="500px"</code>, and <code>x="500"</code> is always the horizontal center.</p>
+        <p>The height follows from the aspect ratio (<code>ratio</code>): it is <code>1000 / ratio</code>. The default <code>16 / 9</code> gives a height of 562.5, <code>5 / 3</code> gives 600, and <code>1 / 1</code> gives 1000. In the demo below, both circles start at the vertical center. Change the ratio, and only the circle that reads the stage's height stays there.</p>
 
         <!-- Declarative HTML markup above stage -->
-        <pre><code class="language-html">&lt;pxl-stage ratio="<mark id="sec1StageRatioCode">5 / 3</mark>"&gt;
-  &lt;!-- Layers with shapes --&gt;
+        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="<mark id="sec1StageRatioCode">5 / 3</mark>"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Middle: Fixed, always at 300 --&gt;
+    &lt;pxl-circle x="500" y="300" r="80" fill="#ffedd566" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Centered, follows the height --&gt;
+    &lt;pxl-circle x="800" y="<mark id="sec1Circle2YCode" class="highlight-reactive">ref.main.height / 2</mark>" r="80" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
         <div class="demo-container">
@@ -60,7 +65,7 @@
               <div class="playground-sliders">
                 <div class="control-group">
                   <label><span>Ratio <span class="indicator-dot"></span></span></label>
-                  <select id="sec1StageRatioSelect" autocomplete="off" data-mark="sec1StageRatioCode"
+                  <select id="sec1StageRatioSelect" autocomplete="off" data-mark="sec1StageRatioCode, sec1Circle2YCode"
                     onchange="document.getElementById('sec1Stage').setAttribute('ratio', this.value); document.getElementById('sec1StageRatioCode').innerText = this.value;">
                     <option value="16 / 9">16 / 9 (default)</option>
                     <option value="5 / 3" selected>5 / 3</option>
@@ -73,7 +78,7 @@
             </div>
           </div>
 
-          <!-- Section 1 Stage: the dropdown sets its ratio; the height arrow, the center and the corners read ref.sec1Stage.height -->
+          <!-- Section 1 Stage: the dropdown sets its ratio; the second circle and the markers read ref.sec1Stage.height -->
           <pxl-stage id="sec1Stage" ratio="5 / 3" class="demo-stage">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
@@ -81,40 +86,60 @@
               <!-- Dimension arrows (Sky 500): width fixed, height from the ratio -->
               <pxl-line x1="0" y1="50" x2="1000" y2="50" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
               <pxl-text x="985" y="65" baseline="top" align="end" text="width = 1000 (fixed)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
-              <pxl-line x1="340" y1="0" x2="340" y2="ref.sec1Stage.height" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
-              <pxl-text x="325" y="ref.sec1Stage.height / 2" align="end" text="height =\n1000 / ratio\n= ${round(ref.sec1Stage.height * 10) / 10}" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
+              <pxl-line x1="50" y1="0" x2="50" y2="ref.sec1Stage.height" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
+              <pxl-text x="65" y="ref.sec1Stage.height / 2 - 15" baseline="bottom" align="start" text="height = ${round(ref.sec1Stage.height * 10) / 10}" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
 
-              <!-- Stage origin (Sky 600), center and the other corners (Sky 300) -->
+              <!-- Vertical center (Sky 500) -->
+              <pxl-line x1="0" y1="ref.sec1Stage.height / 2" x2="1000" y2="ref.sec1Stage.height / 2" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]"></pxl-line>
+
+              <!-- Stage origin (Sky 600) and opposite corner (Sky 300) -->
               <pxl-circle x="0" y="0" r="6" fill="#0284c7"></pxl-circle>
-              <pxl-text x="15" y="15" baseline="top" align="start" text="Stage Origin (0, 0)" size="27" fill="#0284c7" font="monospace"></pxl-text>
-              <pxl-circle x="1000" y="0" r="6" fill="#7dd3fc"></pxl-circle>
-              <pxl-text x="985" y="15" baseline="top" align="end" text="(1000, 0)" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
-              <pxl-circle x="500" y="ref.sec1Stage.height / 2" r="6" fill="#7dd3fc"></pxl-circle>
-              <pxl-text x="515" y="ref.sec1Stage.height / 2 - 15" baseline="bottom" align="start" text="(500, ${round(ref.sec1Stage.height * 5) / 10})" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
-              <pxl-circle x="0" y="ref.sec1Stage.height" r="6" fill="#7dd3fc"></pxl-circle>
-              <pxl-text x="15" y="ref.sec1Stage.height - 15" baseline="bottom" align="start" text="(0, ${round(ref.sec1Stage.height * 10) / 10})" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
+              <pxl-text x="65" y="15" baseline="top" align="start" text="Stage Origin (0, 0)" size="27" fill="#0284c7" font="monospace"></pxl-text>
               <pxl-circle x="1000" y="ref.sec1Stage.height" r="6" fill="#7dd3fc"></pxl-circle>
               <pxl-text x="985" y="ref.sec1Stage.height - 15" baseline="bottom" align="end" text="(1000, ${round(ref.sec1Stage.height * 10) / 10})" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
+
+              <!-- Circle 1 (Orange): fixed y -->
+              <pxl-circle x="500" y="300" r="80" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+              <pxl-circle x="500" y="300" r="6" fill="#fb923c"></pxl-circle>
+              <pxl-text x="500" y="395" baseline="top" text="y = 300" size="27" fill="#fdba74" font="monospace"></pxl-text>
+
+              <!-- Circle 2 (Blue): y follows the height -->
+              <pxl-circle id="sec1Circle2" x="800" y="ref.sec1Stage.height / 2" r="80" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+              <pxl-circle x="800" y="ref.sec1Circle2.y" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-text x="800" y="ref.sec1Circle2.y + 95" baseline="top" text="y = ${round(ref.sec1Circle2.y * 10) / 10}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
+
+        <p>To read the height, give the stage an <code>id</code> and write <code>ref.&lt;id&gt;.height</code>: <code>y="ref.main.height / 2"</code> is the vertical center, <code>y="ref.main.height"</code> the bottom edge. If the ratio never changes, a plain number is enough. Write the ratio as a division, like the CSS <code>aspect-ratio</code>, or as one number: <code>ratio="2"</code> is the same as <code>2 / 1</code>.</p>
 
 
         <!-- ================================================================= -->
         <!-- SECTION 2: SIZE ON THE PAGE                                       -->
         <!-- ================================================================= -->
         <h2>2. Size on the Page</h2>
-        <p>A stage is as wide as its parent element. Set a width on its parent, and the stage fills it, or set one on the stage itself. Its height on the page follows from its <code>ratio</code>. Only the stage's size on the page has a unit: its CSS width, in pixels or any other CSS unit. When the stage gets smaller, the whole drawing shrinks with it, lines and text included, and every number stays the same. In the demo below, the slider sets the CSS width, and the stage's own width and height stay 1000 and 600.</p>
+        <p>A stage is as wide as its parent element, and its height follows from its <code>ratio</code>. To change its size, set a CSS width on the stage or on its parent. The whole drawing scales with the stage, lines and text included, and the numbers in the markup stay the same.</p>
+        <p>Divided by 10, a number is a percentage of the stage's width: a radius (<code>r</code>) of 150 is always 15 % of the width, and a <code>strokewidth</code> of 20 is 2 %. In the demo below, the slider changes only the CSS width.</p>
 
-        <!-- Declarative HTML markup above stage: one snippet per CSS Width On mode, the other one hidden -->
+        <!-- Declarative HTML markup above stage: one snippet per Apply Width On mode, the other one hidden -->
         <pre id="sec2ParentSnippet"><code class="language-html">&lt;style&gt;
   .card { width: <mark id="sec2ParentWidthCode">800px</mark>; }
 &lt;/style&gt;
 
 &lt;!-- Parent, with a CSS width --&gt;
 &lt;div class="card"&gt;
+  &lt;!-- Stage, no width of its own: 100% of its parent --&gt;
   &lt;pxl-stage ratio="5 / 3"&gt;
-    &lt;!-- Layers with shapes --&gt;
+    &lt;pxl-layer&gt;
+      &lt;!-- Left: Circle --&gt;
+      &lt;pxl-circle x="250" y="300" r="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+
+      &lt;!-- Top Right: Text --&gt;
+      &lt;pxl-text text="Hello" x="700" y="200" size="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-text&gt;
+
+      &lt;!-- Bottom Right: Line --&gt;
+      &lt;pxl-line x1="550" y1="400" x2="850" y2="400" strokewidth="20" stroke="#22c55e"&gt;&lt;/pxl-line&gt;
+    &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
 &lt;/div&gt;</code></pre>
         <pre id="sec2StageSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
@@ -123,7 +148,16 @@
 
 &lt;!-- Stage, with a CSS width --&gt;
 &lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;!-- Layers with shapes --&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Circle --&gt;
+    &lt;pxl-circle x="250" y="300" r="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+
+    &lt;!-- Top Right: Text --&gt;
+    &lt;pxl-text text="Hello" x="700" y="200" size="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-text&gt;
+
+    &lt;!-- Bottom Right: Line --&gt;
+    &lt;pxl-line x1="550" y1="400" x2="850" y2="400" strokewidth="20" stroke="#22c55e"&gt;&lt;/pxl-line&gt;
+  &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
         <div class="demo-container">
@@ -144,7 +178,7 @@
                     oninput="sec2SetWidth(this.value)" data-mark="sec2ParentWidthCode, sec2StageWidthCode">
                 </div>
                 <div class="control-group">
-                  <label><span>CSS Width On</span></label>
+                  <label><span>Apply Width On</span></label>
                   <div class="toggle-group">
                     <button class="toggle-btn active" onclick="sec2SetWidthOn(this, 'parent')">Parent</button>
                     <button class="toggle-btn" onclick="sec2SetWidthOn(this, 'stage')">Stage</button>
@@ -154,43 +188,36 @@
             </div>
           </div>
 
-          <!-- Section 2 Stage in its parent: the slider sets the CSS width of one of them (CSS Width On); max-width keeps both
+          <!-- Section 2 Stage in its parent: the slider sets the CSS width of one of them (Apply Width On); max-width keeps both
                inside the column on small screens -->
           <div id="sec2Parent" style="width: 800px; max-width: 100%; margin: 0 auto;">
             <pxl-stage id="sec2Stage" ratio="5 / 3" class="demo-stage" style="max-width: 100%; margin: 0 auto;">
-              <!-- Var1, Var2: the stage's CSS width and height in pixels, written by sec2SetWidth() -->
-              <pxl-var id="sec2Var1" value="800"></pxl-var>
-              <pxl-var id="sec2Var2" value="480"></pxl-var>
-
               <pxl-layer>
                 <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-                <!-- CSS size (Sky 300): the size on the page, in pixels -->
-                <pxl-line x1="0" y1="100" x2="1000" y2="100" stroke="#7dd3fc" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
-                <pxl-text x="500" y="85" baseline="bottom" text="CSS width = ${ref.sec2Var1.value}px" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
-                <pxl-line x1="100" y1="0" x2="100" y2="600" stroke="#7dd3fc" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
-                <pxl-text x="115" y="400" align="start" text="CSS height\n= ${ref.sec2Var2.value}px" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
+                <!-- Circle (Orange) with its radius -->
+                <pxl-line x1="250" y1="300" x2="400" y2="300" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+                <pxl-circle x="250" y="300" r="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+                <pxl-circle x="250" y="300" r="6" fill="#fb923c"></pxl-circle>
+                <pxl-text x="250" y="465" baseline="top" text="r = 150" size="27" fill="#fdba74" font="monospace"></pxl-text>
 
-                <!-- Stage size (Sky 500): the same box, always 1000 by 600 -->
-                <pxl-line x1="0" y1="200" x2="1000" y2="200" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
-                <pxl-text x="500" y="185" baseline="bottom" text="Stage width = 1000 (fixed)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
-                <pxl-line x1="900" y1="0" x2="900" y2="600" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowstart="17" arrowend="17"></pxl-line>
-                <pxl-text x="885" y="400" align="end" text="Stage height\n= 600" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
+                <!-- Text (Blue) -->
+                <pxl-text x="700" y="200" size="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" text="Hello"></pxl-text>
+                <pxl-text x="700" y="265" baseline="top" text="size = 100" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+
+                <!-- Line (Green) -->
+                <pxl-line x1="550" y1="400" x2="850" y2="400" stroke="#22c55e" strokewidth="20"></pxl-line>
+                <pxl-text x="700" y="425" baseline="top" text="strokewidth = 20" size="27" fill="#86efac" font="monospace"></pxl-text>
               </pxl-layer>
             </pxl-stage>
           </div>
         </div>
 
-        <p>An inline style on the stage works too: <code>&lt;pxl-stage style="width: 600px"&gt;</code>. In JavaScript, set <code>stage.style.width</code> instead of replacing the whole <code>style</code> attribute: it also holds the stage's aspect ratio.</p>
+        <p>An inline style works too: <code>&lt;pxl-stage style="width: 600px"&gt;</code>. In JavaScript, set <code>stage.style.width</code> instead of replacing the whole <code>style</code> attribute: it also holds the stage's aspect ratio. Some parents, such as a wrapper centered in a flex container, take their width from their content and need a width of their own: see <a href="installation.html">Installation</a>, section 2.</p>
 
         <div class="callout-info">
           <p class="callout-title">Background and Border From CSS</p>
           <p class="callout-body">A stage is an element on the page, so CSS styles its box: <code>background</code>, <code>border</code>, <code>border-radius</code>, <code>box-shadow</code>. The layers' canvases are transparent where nothing is drawn, so the background shows through.</p>
-        </div>
-
-        <div class="callout-info">
-          <p class="callout-title">Parents That Fit Their Content</p>
-          <p class="callout-body">A parent that takes its width from its content, such as a wrapper centered in a flex container or an <code>inline-block</code> element, gives the stage no width. The stage is then 300 CSS pixels wide, like a <code>&lt;canvas&gt;</code>. Give the parent or the stage a width, as in <a href="installation.html">Installation</a>, section 2.</p>
         </div>
 
 
@@ -284,9 +311,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
 
   <script>
-    // Section 2: the slider sets the CSS width of the parent or of the stage (CSS Width On); the other one goes back to its
-    // default. On a narrow screen max-width keeps both inside the column, so the readouts and the snippets show the
-    // size the element really has.
+    // Section 2: the slider sets the CSS width of the parent or of the stage (Apply Width On); the other one goes back to
+    // its default. On a narrow screen max-width keeps both inside the column, so the readout and the snippets show the
+    // width the element really has.
     let sec2WidthOn = 'parent';
 
     function sec2SetWidth(value) {
@@ -295,9 +322,6 @@
       const target = sec2WidthOn === 'parent' ? parent : stage;
       (target === parent ? stage : parent).style.width = '';
       target.style.width = value + 'px';
-      const box = stage.getBoundingClientRect();
-      document.getElementById('sec2Var1').setAttribute('value', Math.round(box.width));
-      document.getElementById('sec2Var2').setAttribute('value', Math.round(box.height));
       const width = Math.round(target.getBoundingClientRect().width) + 'px';
       document.getElementById('sec2StageWidthVal').innerText = width;
       document.getElementById('sec2ParentWidthCode').innerText = width;

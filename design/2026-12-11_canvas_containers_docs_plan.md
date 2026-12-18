@@ -1,13 +1,13 @@
 # Docs Pages for Canvas & Containers: Stage, Layer, Group
 
-- **Status**: 🟢 **Decided** (2026-12-11, D1–D3 as proposed)
+- **Status**: 🟢 **Decided** (2026-12-18, D1–D3 as proposed; shapes in Stage demos 1 and 2)
 - **Size**: feature (three docs pages and a rule for what their examples show)
 - **Related**: `design/2026-11-27_release_0_1_plan.md` (C3), `design/done/2026-11-12_layer_throttling_plan.md` (§2, §4, D5), `STAGE_PAGE_NOTE.md` (temporary; §4 replaces its section list)
 
 The three pages under "Canvas & Containers" in the sidebar. Each page teaches only what its element owns. A shape
-appears in a snippet only where it reads or shows a value of that element. The stage page names the structure (stage,
+appears in a snippet only where it reads a value of that element or makes its effect visible. The stage page names the structure (stage,
 layers, shapes) once, in its lead, and opens with the coordinate system, then the size on the page.
-**Decided**: D1–D3 as proposed (§7). Stage sections 1 and 2 are built. **Next**: Stage sections 3–8 (§4), then Layer and Group.
+**Decided**: D1–D3 as proposed (§7). Stage sections 1–3 are built. **Next**: Stage sections 4–9 (§4), then Layer and Group.
 
 ---
 
@@ -23,7 +23,9 @@ pages will meet the same questions, so they get one rule.
 - **Each page teaches what its element owns** (table in §3). Attributes the element shares with others (the ten
   transform attributes, `hidden`) are taught where they are owned and only linked from the others.
 - **Shapes in snippets only as readers or as content of the topic.** On the Stage page a shape appears when it reads a
-  stage value (`mouseX`, `height`, `t`). On the Layer and Group pages shapes are needed, because a layer's or group's
+  stage value (`mouseX`, `height`, `t`) or shows what the stage does to its content (the drawing that scales, section 2).
+  In sections 1 and 2 the shapes aren't the topic, so each is one line, paint last: an exception to
+  `docs/DOCS_STANDARDS.md` §3 for these examples only. On the Layer and Group pages shapes are needed, because a layer's or group's
   effect only shows on its content.
 - **The stage's own markers are not content.** Grid, origin, corners, dimension arrows and their labels show the
   coordinate system and stay out of the snippets (`docs/DOCS_STANDARDS.md` §3). A snippet without content writes
@@ -35,7 +37,7 @@ pages will meet the same questions, so they get one rule.
 
 | Page | Owns | Shapes in snippets |
 |---|---|---|
-| **Stage** | the coordinate system (width 1000, origin, height from `ratio`), the size on the page, the clock (`t`, out of view, `alwaysrender`), the pointer (`mouseX`, `mouseY`, `isHovered`), the performance monitor, accessibility | only as readers of stage values |
+| **Stage** | the coordinate system (width 1000, origin, height from `ratio`), the size on the page, the clock (`t`, out of view, `alwaysrender`), the pointer (`mouseX`, `mouseY`, `isHovered`), the performance monitor, accessibility | as readers of stage values, or to show the scaling |
 | **Layer** | its own canvas, stacking order, redrawing only on a change (moving shapes in their own layer), compositing with CSS (`alpha`, `blend`, `filter`), `hidden`, `maxfps`, its own metrics | yes |
 | **Group** | moving children together, nesting, states and handlers for the whole group (a button with its label), transforms only (no `alpha`, `blend`, `filter`) | yes |
 | **Transforms** (C3, one page) | the ten transform attributes, the same on layers, groups and shapes: center and offset, transform order | yes |
@@ -44,19 +46,20 @@ pages will meet the same questions, so they get one rule.
 
 | # | Section | Demo |
 |---|---|---|
-| 1 | **Coordinate System:** width 1000 at any size, origin `(0, 0)` top left, x to the right, y downward, height `1000 / ratio` (`16 / 9` gives 562.5), `ref.<stage>.height`, numbers without units (a tenth of a number is a percentage of the width) | Ratio dropdown; origin, corners, width and height arrows; no shape |
-| 2 | **Size on the Page:** CSS width on the parent or on the stage, inline style and `stage.style.width`; the drawing scales, the numbers stay. Callouts: background and border from CSS; a parent sized by its content gives the 300 px fallback (Installation §2) | CSS Width slider, toggle "CSS Width On: Parent / Stage"; no shape |
-| 3 | **Tiny Stages:** logos and icons, thick strokes, `inline-block` with a width | Logo Width slider, toggle "Strokes: Thin / Thick" |
-| 4 | **Pointer:** `mouseX`, `mouseY`, `isHovered` | a shape that follows the pointer; toggle "When the Pointer Leaves: Stay / Go Back" |
-| 5 | **Out of View:** `t` per stage, `alwaysrender`, `time()` for clocks | hands driven by `t` and by `time('s')` |
-| 6 | **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load` | Motion toggle, Shapes slider (page script) |
-| 7 | **Accessibility:** `role="img"`, `aria-label`, `aria-hidden`, data as HTML in a layer | snippet, no demo |
-| 8 | **Element Reference** | Stage tab, Values tab |
+| 1 | **Coordinate System:** width 1000 at any size, origin `(0, 0)` top left, x to the right, y downward, height `1000 / ratio` (`16 / 9` gives 562.5), `ref.<stage>.height`, numbers without units | Ratio dropdown; two circles, `y="300"` and `y="ref.main.height / 2"`: only the second stays centered; origin, width and height arrows |
+| 2 | **Size on the Page:** CSS width on the parent or on the stage, inline style and `stage.style.width`; the drawing scales, the numbers stay (a tenth of a number is a percentage of the width). Callout: background and border from CSS; a parent sized by its content: one sentence, linked to Installation §2 | CSS Width slider, toggle "Apply Width On: Parent / Stage"; a circle, a text and a thick line that scale |
+| 3 | **Pausing:** `paused`, a play button on the stage, `inert` (`design/done/2026-12-17_stage_paused_plan.md`) | Paused toggle; a turning square and a button on the stage |
+| 4 | **Tiny Stages:** logos and icons, thick strokes, `inline-block` with a width | Logo Width slider, toggle "Strokes: Thin / Thick" |
+| 5 | **Pointer:** `mouseX`, `mouseY`, `isHovered` | a shape that follows the pointer; toggle "When the Pointer Leaves: Stay / Go Back" |
+| 6 | **Out of View:** `t` per stage, `alwaysrender`, `time()` for clocks | hands driven by `t` and by `time('s')` |
+| 7 | **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load` | Motion toggle, Shapes slider (page script) |
+| 8 | **Accessibility:** `role="img"`, `aria-label`, `aria-hidden`, data as HTML in a layer | snippet, no demo |
+| 9 | **Element Reference** | Stage tab, Values tab |
 
 - The planned section "Contents" is dropped: the lead names the structure, and the layer order demo belongs on the
   Layer page.
-- Sections 1 and 2 reuse today's demos without the circle: today's section 2 demo (ratio, corners, arrows) becomes
-  section 1, today's section 1 demo (CSS width) becomes section 2. The prose is rewritten for the split.
+- The first version of sections 1 and 2 had no shapes: the demo of section 1 repeated walkthrough section 1, and in
+  section 2 there was no drawing to see shrink. Both got shapes on 2026-12-18.
 
 ## 5. Layer and Group Pages (Outline)
 
@@ -75,7 +78,7 @@ belongs to it (links to Events); 4. Transforms only: effects go on a layer or on
 | Question | Options | Choice and why |
 |---|---|---|
 | Split of the stage's geometry | by axis (width, height) / inside and outside (coordinate system, size on the page) | **inside and outside:** `ratio` belongs to both sides, and each section then has one idea |
-| Content in Stage demos | a shape as example content / the stage's markers only | **markers only:** they scale with the stage and show everything the sections teach; a shape needs a layer the page hasn't explained |
+| Content in Stage demos | a shape as example content / the stage's markers only | **shapes** (2026-12-18, first: markers only): a reader of the height and a drawing that scales show what markers can't; the lead names layers and shapes, so a snippet may use them |
 | Explaining the structure | a section "Contents" / one sentence in the lead | **the lead:** one sentence is enough before the Layer page, and later demos may then use layers |
 
 ## 7. Open Decisions

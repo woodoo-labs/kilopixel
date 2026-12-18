@@ -2,16 +2,16 @@
 
 Temporary note for `docs/stage.html`. Delete it when the page is done.
 
-The outline and the rule for its examples are in `design/2026-12-11_canvas_containers_docs_plan.md` (§2, §4). Sections 1 (Coordinate System) and 2 (Size on the Page) are done. Each section is reviewed in the browser before it is committed.
+The outline and the rule for its examples are in `design/2026-12-11_canvas_containers_docs_plan.md` (§2, §4). Sections 1 (Coordinate System), 2 (Size on the Page) and 3 (Pausing) are done. Each section is reviewed in the browser before it is committed.
 
 ## Sections Left
 
-3. **Tiny Stages:** logos and icons, thick strokes, `display: inline-block` with a width (check that `1.5em` works). Demo: Logo Width slider (24–120 px), toggle "Strokes: Thin / Thick". May need a CSS class: ask first.
-4. **Pointer:** `mouseX`, `mouseY`, `isHovered`. Toggle "When the Pointer Leaves: Stay / Go Back".
-5. **Out of View:** `t` per stage, `alwaysrender`; hands driven by `t` and by `time('s')`.
-6. **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load`. Motion toggle, Shapes slider driven by a page script.
-7. **Accessibility:** prose and a snippet, no demo.
-8. **Element Reference:** a Stage tab and a Values tab.
+4. **Tiny Stages:** logos and icons, thick strokes, `display: inline-block` with a width (check that `1.5em` works). Demo: Logo Width slider (24–120 px), toggle "Strokes: Thin / Thick". May need a CSS class: ask first.
+5. **Pointer:** `mouseX`, `mouseY`, `isHovered`. Toggle "When the Pointer Leaves: Stay / Go Back".
+6. **Out of View:** `t` per stage, `alwaysrender`; hands driven by `t` and by `time('s')`.
+7. **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load`. Motion toggle, Shapes slider driven by a page script.
+8. **Accessibility:** prose and a snippet, no demo.
+9. **Element Reference:** a Stage tab and a Values tab.
 
 ## When the Page Is Done
 
