@@ -261,10 +261,11 @@ pxl.wakeReaders = function(id) {
 
 // An element (or stage) with an id connected, or got an id. Readers written before it pick it up in the next update
 // phase; a source that someone reads may be a node of the order. An entry of another element means a duplicate id
-// (two instances of a component): ref.<id> then reads the element registered last, so it warns.
+// (two instances of a component): ref.<id> then reads the element registered last, so it warns. Not when that element
+// has left the page: innerHTML connects the new elements before the old ones get their disconnectedCallback.
 pxl.registerNode = function(element, id) {
   const existing = pxl.nodes[id];
-  if (existing !== undefined && existing !== element.values && !pxl._duplicateIds.has(id)) {
+  if (existing !== undefined && existing !== element.values && existing.$node.isConnected && !pxl._duplicateIds.has(id)) {
     pxl._duplicateIds.add(id);
     console.warn(`[pxl] ${pxl.describe(element)}: the id is already used by ${pxl.describe(existing.$node)}. Ids are ` +
       `global for the whole page; ref.${id} reads only the element that got the id last.`);

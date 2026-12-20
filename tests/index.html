@@ -3819,6 +3819,21 @@
         if (warnings.length || pxl.nodes.dupReused.x !== 30) throw new Error(`${JSON.stringify(warnings)}, x ${pxl.nodes.dupReused.x}`);
       }));
 
+    // innerHTML connects the new elements before the old ones get their disconnectedCallback
+    test('replacing a scene through innerHTML with the same ids is no duplicate: no warning, refs read the new elements', () =>
+      withStage(ixStage('<pxl-group id="dupHost"></pxl-group>'), () => {
+        const shapes = (x) => `<pxl-circle id="dupSwap" x="${x}" r="5"></pxl-circle><pxl-circle id="dupSwapReader" x="ref.dupSwap.x + 1" r="5"></pxl-circle>`;
+        const warnings = captureWarnings(() => {
+          el('dupHost').innerHTML = shapes(10);
+          nextFrame();
+          el('dupHost').innerHTML = shapes(20);
+          nextFrame();
+        });
+        if (warnings.length || pxl.nodes.dupSwap !== el('dupSwap').values || pxl.nodes.dupSwapReader.x !== 21) {
+          throw new Error(`${JSON.stringify(warnings)}, x ${pxl.nodes.dupSwap?.x}, reader x ${pxl.nodes.dupSwapReader?.x}`);
+        }
+      }));
+
     test('ref.<a name of Object.prototype> (constructor, toString) is a missing element, also in handlers; the frame still runs', () =>
       withStage(ixStage(`<pxl-circle id="protoSource" x="10" r="5"></pxl-circle>
         <pxl-circle id="protoReader" x="ref.protoSource.x + 1" y="ref.constructor === undefined && ref.toString === undefined ? 7 : 0" r="5"></pxl-circle>`), () => {
