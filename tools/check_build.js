@@ -10,7 +10,7 @@ const path = require('path');
 const zlib = require('zlib');
 
 const ROOT = path.resolve(__dirname, '..');
-const { VERSION, readSources, checkSources, bundleSource } = require(path.join(ROOT, 'build.js'));
+const { VERSION, readSources, checkSources, bundleSource, checkerSource, starterPage } = require(path.join(ROOT, 'build.js'));
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 const checks = [];
@@ -72,9 +72,16 @@ check('dist/pxl.js matches the sources in src/ (run node build.js after changing
   }
 });
 
+check('the scene checker in dist/ and docs/download/ matches src/check.js', () => {
+  const expected = checkerSource();
+  for (const file of ['dist/pxl.check.js', 'docs/download/pxl.check.js']) {
+    if (read(file) !== expected) throw new Error(`${file} is not the current build of src/check.js (run node build.js)`);
+  }
+});
+
 // An import during server-side rendering runs the bundle in Node, without window (framework plan §19.2, W8)
-check('the bundle loads without a browser (server-side rendering) and defines nothing', () => {
-  for (const file of ['dist/pxl.js', 'dist/pxl.min.js']) {
+check('the bundle and the checker load without a browser (server-side rendering) and define nothing', () => {
+  for (const file of ['dist/pxl.js', 'dist/pxl.min.js', 'dist/pxl.check.js']) {
     const sandbox = { console };
     require('vm').runInNewContext(read(file), sandbox, { filename: file });
     if ('pxl' in sandbox) throw new Error(`${file} defined pxl without a window`);
@@ -112,14 +119,15 @@ function readZip(buffer) {
   return files;
 }
 
-// build.js writes the starter kit from docs/download/index.html and the minified bundle; a build without engine
+// build.js writes the starter kit from docs/download/index.html, the minified bundle and the checker; a build without engine
 // changes only changes the zip's file times, so restoring it from git is tempting, and wrong after an engine change
-check('the starter kit zip contains the current pxl.min.js and index.html', () => {
+check('the starter kit zip contains the current pxl.min.js, pxl.check.js and index.html', () => {
   const files = readZip(fs.readFileSync(path.join(ROOT, 'docs/download/kilopixel-boilerplate.zip')));
-  const expectedHtml = read('docs/download/index.html').replace('src="pxl.min.js"', 'src="js/pxl.min.js"');
+  const expectedHtml = starterPage(read('docs/download/index.html'));
   const wrong = [];
   if (!files['js/pxl.min.js']) wrong.push('js/pxl.min.js missing');
   else if (!files['js/pxl.min.js'].equals(fs.readFileSync(path.join(ROOT, 'dist/pxl.min.js')))) wrong.push('js/pxl.min.js is not dist/pxl.min.js');
+  if (files['js/pxl.check.js']?.toString('utf8') !== read('dist/pxl.check.js')) wrong.push('js/pxl.check.js is missing or not dist/pxl.check.js');
   if (!files['index.html']) wrong.push('index.html missing');
   else if (files['index.html'].toString('utf8') !== expectedHtml) wrong.push('index.html is not docs/download/index.html');
   if (wrong.length > 0) throw new Error(`${wrong.join('; ')} (run node build.js and commit the zip)`);

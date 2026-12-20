@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scene Checker Tests | Kilopixel</title>
+  <link rel="stylesheet" href="../docs/css/docs.css">
+  <style>
+    .test-summary { font-weight: 700; margin: 16px 0; }
+    .test-passed { color: #15803d; }
+    .test-failed, .test-fixed { color: #b91c1c; }
+    .test-known { color: #b45309; }
+    .test-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .test-table td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: top; }
+    .test-section td { font-weight: 700; padding-top: 16px; }
+    iframe { width: 600px; height: 400px; border: 0; }
+  </style>
+  <script src="runner.js"></script>
+</head>
+<body>
+  <main class="docs-content">
+    <div class="docs-inner">
+      <h1>Scene Checker Tests</h1>
+      <p><code>dist/pxl.check.js</code> (<code>src/check.js</code>, design: <code>design/done/2026-12-20_scene_checker_plan.md</code>): every scene is a page of its own in an iframe, with its own engine and checker. Run with <code>node tools/run_tests.js --tests</code>, or here via the dev server (<code>?grep=</code> for a subset).</p>
+      <p id="summary" class="test-summary">Running…</p>
+      <table class="test-table"><tbody id="results"></tbody></table>
+    </div>
+  </main>
+  <div id="frames"></div>
+
+  <script>
+    // test(), section(), wait() and runTests() come from runner.js
+
+    // --- Helpers ---
+
+    const SCRIPTS = '<script src="../dist/pxl.min.js"><\/script><script src="../dist/pxl.check.js"><\/script>';
+    const PREFIX = '[pxl check] ';
+
+    // A page with the body in an iframe; frame.said holds its console warnings and errors. All pages are opened before
+    // the first test, so that they load at the same time.
+    function page(body, scripts = SCRIPTS) {
+      const frame = document.createElement('iframe');
+      frame.said = [];
+      frame.srcdoc = `<!DOCTYPE html><html><head><script>
+        for (const k of ['warn', 'error']) console[k] = (...args) => frameElement.said.push(String(args[0]));
+        addEventListener('error', (e) => frameElement.said.push('uncaught: ' + e.message));
+      <\/script>${scripts}</head><body>${body}</body></html>`;
+      frame.loaded = new Promise((resolve) => { frame.onload = resolve; });
+      document.getElementById('frames').append(frame);
+      return frame;
+    }
+    const scene = (shapes) => `<pxl-stage id="main" ratio="5 / 3"><pxl-layer>${shapes}</pxl-layer></pxl-stage>`;
+
+    // Waits until the checker is done with the page as it is now (its passes are at most a second apart)
+    async function settled(frame) {
+      await frame.loaded;
+      draw(frame);
+      await wait(1600);
+      return frame.said;
+    }
+    // A frame by hand: headless, a wait can pass without any, and these iframes may be out of view
+    function draw(frame) {
+      for (const stage of frame.contentWindow.pxl?.stages ?? []) {
+        stage.resize();
+        stage.render(0);
+      }
+    }
+    // The engine's own messages ([pxl]) don't count
+    function expectSaid(said, expected) {
+      said = said.filter((line) => !line.startsWith('[pxl] '));
+      const missing = expected.filter((line) => !said.includes(PREFIX + line)), extra = said.filter((line) => !expected.some((e) => PREFIX + e === line));
+      if (missing.length + extra.length > 0) throw new Error(`missing: ${JSON.stringify(missing)}, not expected: ${JSON.stringify(extra)}`);
+      if (said.length !== expected.length) throw new Error(`${said.length} messages, expected ${expected.length}: ${JSON.stringify(said)}`);
+    }
+
+    // --- Rules: one page per group; each row is a name, its markup, and every message it gives ---
+
+    // What other rows refer to. It paints nothing, but has an id: no message.
+    const SOURCES = '<pxl-circle id="ball" x="500" y="300" r="50"></pxl-circle><pxl-var id="count" value="5"></pxl-var>' +
+      '<pxl-var id="orbit-speed" value="50"></pxl-var>';
+
+    const RULES = {
+      'Names': [
+        ['SVG names: cx, cy', '<pxl-circle id="a1" cx="500" cy="300" r="50" fill="red"></pxl-circle>',
+          ['<pxl-circle id="a1"> unknown attribute "cx". Use "x".', '<pxl-circle id="a1"> unknown attribute "cy". Use "y".']],
+        ['width on a rect; nothing about its size, which follows from it', '<pxl-rect x="500" y="300" width="200" h="0" fill="red"></pxl-rect>',
+          ['<pxl-rect x="500" y="300" width="200" h="0" fill="red"> unknown attribute "width". Use "w".']],
+        ['hyphens: stroke-width', '<pxl-circle id="a2" x="500" y="300" r="50" stroke="red" stroke-width="20"></pxl-circle>',
+          ['<pxl-circle id="a2"> unknown attribute "stroke-width". Use "strokewidth".']],
+        ['font-size, opacity', '<pxl-text id="a3" x="500" y="300" text="Hi" font-size="80" opacity="0.5" fill="red"></pxl-text>',
+          ['<pxl-text id="a3"> unknown attribute "font-size". Use "size".', '<pxl-text id="a3"> unknown attribute "opacity". Use "alpha".']],
+        ['transform', '<pxl-rect id="a4" x="500" y="300" w="200" h="100" transform="rotate(45)" fill="red"></pxl-rect>',
+          ['<pxl-rect id="a4"> unknown attribute "transform". Use x, y, rotate, zoom, scalex, scaley, skewx, skewy.']],
+        ['a typing mistake', '<pxl-circle id="a5" x="500" y="300" r="50" fill="red" strokwidth="3"></pxl-circle>',
+          ['<pxl-circle id="a5"> unknown attribute "strokwidth". Did you mean "strokewidth"?']],
+        ['a name without a guess', '<pxl-circle id="a6" x="500" y="300" r="50" fill="red" banana="3"></pxl-circle>',
+          ['<pxl-circle id="a6"> unknown attribute "banana".']],
+        ['an unknown handler', '<pxl-circle id="a7" x="500" y="300" r="50" fill="red" pxl-on-hover="ref.ball.r = 1"></pxl-circle>',
+          ['<pxl-circle id="a7"> unknown attribute "pxl-on-hover". Handlers: pxl-on-click, pxl-on-enter, pxl-on-leave, pxl-on-down, pxl-on-up, pxl-on-move.']],
+        ['unknown elements', '<pxl-path d="M0 0L9 9" stroke="red"></pxl-path><pxl-cirle id="a8"></pxl-cirle>',
+          ['<pxl-path d="M0 0L9 9" stroke="red"> unknown element. Is the script that defines it loaded?', '<pxl-cirle id="a8"> unknown element. Did you mean "pxl-circle"?']],
+        ['keywords', '<pxl-text id="a9" x="500" y="300" text="Hi" align="middle" fill="red"></pxl-text><pxl-rect id="a10" x="500" y="300" w="9" h="9" anchor="topleft" fill="red"></pxl-rect>',
+          ['<pxl-text id="a9"> align: "middle" is not one of start, end, left, right, center.',
+           '<pxl-rect id="a10"> anchor: "topleft" is not one of left, right, center, top-left, top-right, bottom-left, bottom-right, top, …. Did you mean "top-left"?']],
+        ['HTML and framework attributes are none of its business', '<pxl-circle id="a11" x="500" y="300" r="50" fill="red" class="c" data-k="1" aria-label="b" onclick="" :r="5" @click="x" x-data="{}" _ngcontent-abc="" v-if="a"></pxl-circle>', []]
+      ],
+      'References': [
+        ['a missing id; nothing about the value, which follows from it', '<pxl-circle id="b1" x="ref.bal.x" y="300" r="50" fill="red"></pxl-circle>',
+          ['<pxl-circle id="b1"> x: no element with id "bal". Did you mean "ball"?']],
+        ['a missing value', '<pxl-circle id="b2" x="500" y="300" r="ref.ball.radius" fill="red"></pxl-circle>',
+          ['<pxl-circle id="b2"> r: "ball" has no value "radius".']],
+        ['a state with a typing mistake', '<pxl-circle id="b3" x="500" y="300" r="50" fill="ref.ball.isHover ? \'blue\' : \'red\'"></pxl-circle>',
+          ['<pxl-circle id="b3"> fill: "ball" has no value "isHover". Did you mean "isHovered"?']],
+        ['in a handler', '<pxl-circle id="b4" x="500" y="300" r="50" fill="red" pxl-on-click="ref.bsll.r += 10"></pxl-circle>',
+          ['<pxl-circle id="b4"> pxl-on-click: no element with id "bsll". Did you mean "ball"?']],
+        ['in a label', '<pxl-text id="b5" x="500" y="300" text="${ref.nobody.value} points" fill="red"></pxl-text>',
+          ['<pxl-text id="b5"> text: no element with id "nobody".']],
+        ['a label without ${…}', '<pxl-text id="b6" x="500" y="300" text="Score: ref.count.value" fill="red"></pxl-text>',
+          ['<pxl-text id="b6"> text: "Score: ref.count.value" is shown as written. Put the code in ${…}.']],
+        ['correct: a ref in words, in a string, to a value, asked for with ?.', `<pxl-text id="b7" x="500" y="300" text="The size (ref.nobody.r) follows" fill="red"></pxl-text>
+          <pxl-circle id="b8" x="ref.ball.x + ref.ball.tx" y="ref.main.mouseY > 5 ? 1 : 2" r="ref.nobody?.r > 1 ? 9 : 5" fill="'ref.no.no' ? 'red' : 'blue'"></pxl-circle>`, []]
+      ],
+      'Values': [
+        ['units', '<pxl-rect id="c1" x="500" y="300" w="200" h="100" rotate="45deg" dx="10px" fill="red"></pxl-rect>',
+          ['<pxl-rect id="c1"> rotate: "45deg" is not a number. Write 45: angles are in degrees.', '<pxl-rect id="c1"> dx: "10px" is not a number. Write 10: lengths are in stage units.']],
+        ['an expression without a number', '<pxl-circle id="c2" x="ref.ball.x / 0" y="300" r="50" fill="red"></pxl-circle>',
+          ['<pxl-circle id="c2"> x: "ref.ball.x / 0" gives Infinity, not a number.']],
+        ['colors', '<pxl-circle id="c3" x="500" y="300" r="50" fill="bluee" stroke="var(--main)"></pxl-circle>',
+          ['<pxl-circle id="c3"> fill: "bluee" is not a color.', '<pxl-circle id="c3"> stroke: "var(--main)": the canvas can\'t read CSS variables.']],
+        ['linedash', '<pxl-line id="c4" x1="100" y1="300" x2="900" y2="300" stroke="red" linedash="20, 10"></pxl-line>',
+          ['<pxl-line id="c4"> linedash: "20, 10" is no pattern. Write a number or a list, for example [20, 10].']],
+        ['points as in SVG', '<pxl-polyline id="c5" points="100,100 400,400 700,100" stroke="red"></pxl-polyline>',
+          ['<pxl-polyline id="c5"> points: fewer than 2 points. Write x,y pairs separated by semicolons: "0,0; 100,50".']],
+        ['text inside the tag', '<pxl-text id="c6" x="500" y="300" fill="red">Hello</pxl-text>',
+          ['<pxl-text id="c6"> content inside the tag isn\'t drawn. Use the text attribute.']],
+        ['gradients: a radius as a share, points as units', `<pxl-circle id="c7" x="500" y="300" r="90" fill="radial([0.5, 0.5, 0.5], ['red', 'blue'])" stroke="linear([0, 0, 180, 0], ['red', 'blue'])"></pxl-circle>`,
+          ['<pxl-circle id="c7"> fill: the radius of radial() is in stage units, so 0.5 is tiny. Use for example \'right\' to reach the edge.',
+           '<pxl-circle id="c7"> stroke: the points of linear() are shares of the shape\'s box, from 0 to 1.']],
+        ['correct: auto arrows, dashes, gradients, weights, none, any variable, blend with a mask word on a shape', `<pxl-circle id="c13" r="9" fill="red" blend="destination-out"></pxl-circle><pxl-line id="c8" x1="0" y1="9" x2="90" y2="9" stroke="hsl(200, 50, 40)" linedash="[5, 5]" arrowend="auto"></pxl-line>
+          <pxl-line id="c9" x1="0" y1="9" x2="90" y2="9" stroke="oklch(0.7 0.1 200)" linedash="8"></pxl-line>
+          <pxl-circle id="c10" x="500" y="300" r="90" fill="radial([0.5, 0.5, 'right'], ['red', 'blue'])" stroke="none" linedash="none"></pxl-circle>
+          <pxl-text id="c11" x="500" y="300" text="Hi" weight="650" fill="linear(90, ['red', 'blue'])"></pxl-text><pxl-var id="c12" value="hello"></pxl-var>`, []]
+      ],
+      'Never visible': [
+        ['no fill and no stroke', '<pxl-circle x="501" y="300" r="50"></pxl-circle>',
+          ['<pxl-circle x="501" y="300" r="50"> no fill and no stroke, so it is invisible.']],
+        ['size 0', '<pxl-circle x="502" y="300" fill="red"></pxl-circle>',
+          ['<pxl-circle x="502" y="300" fill="red"> its size is 0, so it is invisible.']],
+        ['outside the stage, with the stage\'s size', '<pxl-circle x="503" y="800" r="50" fill="red"></pxl-circle>',
+          ['<pxl-circle x="503" y="800" r="50" fill="red"> outside the stage, which is 1000 × 600 units.']],
+        ['500 equal elements give one message', '<pxl-rect x="504" y="300" fill="red"></pxl-rect>'.repeat(500),
+          ['<pxl-rect x="504" y="300" fill="red"> its size is 0, so it is invisible.']],
+        ['correct: a shape that grows from 0, flies in, is moved by its group, hidden, or has an id', `
+          <pxl-circle x="500" y="300" r="tween(1) * 50" fill="red"></pxl-circle><pxl-circle x="t * 100 - 900" y="300" r="50" fill="red"></pxl-circle>
+          <pxl-group x="ref.ball.x"><pxl-circle x="-2000" y="300" r="50" fill="red"></pxl-circle></pxl-group>
+          <pxl-group hidden><pxl-circle x="505" y="300" r="50"></pxl-circle></pxl-group><pxl-circle id="d1" x="-400" y="300" r="0"></pxl-circle>`, []],
+        ['correct: its shadow reaches into the stage; the grid; a line without a height', `<pxl-rect x="-300" y="300" w="90" h="90" fill="red" shadowcolor="black" shadowx="400"></pxl-rect>
+          <pxl-grid stroke="#eee"></pxl-grid><pxl-line x1="0" y1="300" x2="900" y2="300" stroke="red"></pxl-line>`, []]
+      ]
+    };
+
+    for (const [group, rows] of Object.entries(RULES)) {
+      const frame = page(scene(SOURCES + rows.map((row) => row[1]).join('')));
+      section(group);
+      const expected = rows.flatMap((row) => row[2]);
+      for (const [name, , messages] of rows) {
+        if (messages.length === 0) continue;
+        test(name, async () => {
+          const said = await settled(frame);
+          const missing = messages.filter((line) => !said.includes(PREFIX + line));
+          if (missing.length > 0) throw new Error(`missing: ${JSON.stringify(missing)}`);
+        });
+      }
+      test(`nothing else is said: ${rows.filter((row) => row[2].length === 0).map((row) => row[0]).join('; ')}`, async () => expectSaid(await settled(frame), expected));
+    }
+
+    section('Structure');
+
+    const structure = page('<pxl-stage id="main"><pxl-circle id="s1" x="500" y="300" r="50" fill="red"></pxl-circle>' +
+      '<pxl-group><pxl-circle id="s2" x="500" y="300" r="50" fill="red"></pxl-circle></pxl-group></pxl-stage><pxl-layer id="s3"></pxl-layer>');
+    test('shapes outside a layer and a layer outside a stage', async () => expectSaid(await settled(structure), [
+      '<pxl-circle id="s1"> outside a layer, so it is never drawn. Put it inside <pxl-layer>.',
+      '<pxl-circle id="s2"> outside a layer, so it is never drawn. Put it inside <pxl-layer>.',
+      '<pxl-layer id="s3"> outside a stage, so nothing in it is drawn. Put it inside <pxl-stage>.'
+    ]));
+
+    const custom = page(scene('<pxl-star id="k1" x="500" y="300" r="9" ir="5" points="abc" fill="red"></pxl-star><pxl-star id="k2" x="500" y="300" radius="9" points="7" fill="red"></pxl-star><pxl-mark x="5" y="5" mode="own"></pxl-mark>'),
+      SCRIPTS + '<script src="../docs/js/shapes/star.js"><\/script>' +
+      `<script>pxl.defineShape('pxl-mark', class Mark extends pxl.Shape { static defaults = { ...pxl.Shape.defaults, mode: 'own' };
+        draw(ctx) { ctx.fillRect(0, 0, 9, 9); } getBoundingBox() { return this.setBoundingBox(0, 0, 9, 9); } });<\/script>`);
+    test('custom shapes: their own attributes and numbers are checked, not their words or what they paint with', async () => expectSaid(await settled(custom), [
+      '<pxl-star id="k1"> points: "abc" is not a number.',
+      '<pxl-star id="k2"> unknown attribute "radius". Use "r".'
+    ]));
+
+    section('When It Runs');
+
+    const later = page(scene('<pxl-circle id="l1" x="500" y="300" r="50" fill="red"></pxl-circle>') + '<div id="host"></div>');
+    test('a correct scene says nothing; changed and added elements are checked; the same mistake is said once', async () => {
+      expectSaid(await settled(later), []);
+      const doc = later.contentDocument, circle = doc.getElementById('l1');
+      circle.setAttribute('fill', 'redd');
+      circle.parentElement.insertAdjacentHTML('beforeend', '<pxl-group><pxl-rect id="l2" w="9" h="9" fill="red" strok="5"></pxl-rect></pxl-group>');
+      const expected = ['<pxl-circle id="l1"> fill: "redd" is not a color.', '<pxl-rect id="l2"> unknown attribute "strok". Did you mean "stroke"?'];
+      expectSaid(await settled(later), expected);
+      circle.setAttribute('fill', 'reddd');
+      circle.setAttribute('x', '400');
+      expectSaid(await settled(later), expected);
+    });
+
+    // The reader comes before its source, so its value is undefined until the stage draws
+    const undrawn = page(scene('<pxl-circle id="u1" x="ref.u2.x" y="ref.u3.value" r="50" fill="redd"></pxl-circle>' +
+      '<pxl-circle id="u2" x="ref.main.height / 2" y="300" r="50" fill="red"></pxl-circle><pxl-var id="u3" value="word"></pxl-var>'),
+      '<script>requestAnimationFrame = () => 0; ResizeObserver = class { observe() {} disconnect() {} };<\/script>' + SCRIPTS);
+    test('a stage that hasn\'t drawn (out of view, a hidden tab): the values of expressions are checked after its first frame', async () => {
+      await undrawn.loaded;
+      await wait(1600);
+      const color = '<pxl-circle id="u1"> fill: "redd" is not a color.';
+      expectSaid(undrawn.said, [color]);
+      draw(undrawn);
+      await wait(2200);
+      expectSaid(undrawn.said, [color, '<pxl-circle id="u1"> y: "ref.u3.value" gives "word", not a number.']);
+    });
+
+    const shadow = page('<div id="host"></div>');
+    test('a stage inside a shadow root', async () => {
+      await shadow.loaded;
+      const root = shadow.contentDocument.getElementById('host').attachShadow({ mode: 'open' });
+      root.innerHTML = scene('<pxl-circle id="h1" x="500" y="300" r="50" fill="redd"></pxl-circle>');
+      await wait(1000);
+      expectSaid(await settled(shadow), ['<pxl-circle id="h1"> fill: "redd" is not a color.']);
+    });
+
+    const many = page(scene(Array.from({ length: 70 }, (_, i) => `<pxl-circle id="m${i}" x="500" y="300" r="50" fill="redd"></pxl-circle>`).join('')));
+    test('after 50 messages, one last line', async () => {
+      const said = await settled(many);
+      if (said.length !== 51 || said[50] !== `${PREFIX}50 messages so far; later ones aren't shown.`) throw new Error(`${said.length}: ${said[said.length - 1]}`);
+    });
+
+    const unchanged = page(scene('<pxl-circle cx="5" r="50" fill="bluee"></pxl-circle>'));
+    test('it changes nothing in the page', async () => {
+      await settled(unchanged);
+      const html = unchanged.contentDocument.querySelector('pxl-layer').innerHTML;
+      if (html !== '<pxl-circle cx="5" r="50" fill="bluee"></pxl-circle>') throw new Error(html);
+    });
+
+    const BAD = scene('<pxl-circle id="v1" r="50" fill="redd"></pxl-circle>');
+    const tag = (file) => `<script src="../dist/${file}"><\/script>`;
+    const version = page(BAD, tag('pxl.min.js') + '<script>pxl.version = "9.9.9";<\/script>' + tag('pxl.check.js'));
+    test('another version of the engine: it says so and checks nothing', async () => {
+      const said = await settled(version);
+      if (said.length !== 1 || !/This is the checker of version [\d.]+, but Kilopixel is 9\.9\.9\. Nothing is checked\.$/.test(said[0])) throw new Error(JSON.stringify(said));
+    });
+
+    const alone = page(BAD, tag('pxl.check.js') + tag('pxl.min.js'));
+    test('loaded before the engine: it says so', async () =>
+      expectSaid(await settled(alone), ['Kilopixel isn\'t loaded. Put the script tag of pxl.check.js after the one of pxl.min.js.']));
+
+    const twice = page(BAD, SCRIPTS + tag('pxl.check.js'));
+    test('loaded twice: every message once', async () => expectSaid(await settled(twice), ['<pxl-circle id="v1"> fill: "redd" is not a color.']));
+
+    runTests();
+  </script>
+</body>
+</html>

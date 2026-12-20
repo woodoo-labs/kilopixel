@@ -32,6 +32,9 @@ const files = [
   'src/elements/variable.js'
 ];
 
+// The scene checker: a script of its own (dist/pxl.check.js), not part of the engine bundle
+const CHECKER = 'src/check.js';
+
 // The engine sources as { file: text }, in build order
 function readSources() {
   const sources = {};
@@ -105,6 +108,20 @@ function bundleSource(sources) {
     code.replace('window.pxl = {};', `window.pxl = { version: '${VERSION}' };`) + BUNDLE_END;
 }
 
+// docs/download/index.html as it is in the starter kit, where the scripts are in js/
+function starterPage(html) {
+  return html.replace('src="pxl.min.js"', 'src="js/pxl.min.js"').replace('src="pxl.check.js"', 'src="js/pxl.check.js"');
+}
+
+// dist/pxl.check.js: src/check.js with the version. Not minified: it is loaded only while a page is developed.
+function checkerSource() {
+  const code = fs.readFileSync(path.join(__dirname, CHECKER), 'utf8');
+  const problems = checkSources({ [CHECKER]: code }, [CHECKER]);
+  if (!code.includes("const VERSION = '0.0.0';")) problems.push(`no VERSION to write in ${CHECKER}`);
+  if (problems.length > 0) throw new Error(problems.join('; '));
+  return NOTICE + code.replace("const VERSION = '0.0.0'; // written by build.js", `const VERSION = '${VERSION}';`);
+}
+
 function build() {
   console.log('Concatenating and minifying framework files...');
 
@@ -129,6 +146,11 @@ function build() {
     fs.writeFileSync(unminifiedOutputPath, code, 'utf8');
     const unminifiedAliasPath = path.join(distDir, 'pxl.js');
     fs.copyFileSync(unminifiedOutputPath, unminifiedAliasPath);
+
+    // 3a. The scene checker, also for download
+    const checker = checkerSource();
+    fs.writeFileSync(path.join(distDir, 'pxl.check.js'), checker, 'utf8');
+    fs.writeFileSync(path.join(__dirname, 'docs', 'download', 'pxl.check.js'), checker, 'utf8');
 
     // 3b. TypeScript definitions, generated from the bundle (tools/build_types.js), also for download
     const types = require('./tools/build_types.js').buildTypes(code, VERSION);
@@ -178,13 +200,14 @@ function build() {
     const boilerplateJsDir = path.join(boilerplateTmpDir, 'js');
     fs.mkdirSync(boilerplateJsDir);
 
-    // Copy pxl.min.js into boilerplate_tmp/js/
+    // Copy pxl.min.js and the scene checker into boilerplate_tmp/js/
     fs.copyFileSync(outputPath, path.join(boilerplateJsDir, 'pxl.min.js'));
+    fs.writeFileSync(path.join(boilerplateJsDir, 'pxl.check.js'), checker, 'utf8');
 
-    // Read index.html from docs/download/index.html and adjust script path for zip package
+    // Read index.html from docs/download/index.html and adjust the script paths for the zip package
     const boilerplateSourcePath = path.join(docsDownloadDir, 'index.html');
     let boilerplateHtml = fs.readFileSync(boilerplateSourcePath, 'utf8');
-    boilerplateHtml = boilerplateHtml.replace('src="pxl.min.js"', 'src="js/pxl.min.js"');
+    boilerplateHtml = starterPage(boilerplateHtml);
     fs.writeFileSync(path.join(boilerplateTmpDir, 'index.html'), boilerplateHtml, 'utf8');
 
     const zipOutputPath = path.join(docsDownloadDir, 'kilopixel-boilerplate.zip');
@@ -225,4 +248,4 @@ function build() {
 
 // `node build.js` builds; tools/check_build.js loads this file for its checks without building
 if (require.main === module) build();
-module.exports = { VERSION, files, readSources, checkSources, bundleSource };
+module.exports = { VERSION, files, readSources, checkSources, bundleSource, checkerSource, starterPage };

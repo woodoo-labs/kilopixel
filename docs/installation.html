@@ -72,7 +72,7 @@
       </div>
 
       <h2>3. Fullscreen Starter Boilerplate</h2>
-      <p>A complete starter page to copy. A short CSS rule in the <code>&lt;head&gt;</code> removes the browser's page margin, sets a dark background and hides the scrollbars, so the stage spans the full width of the window.</p>
+      <p>A complete starter page to copy. A short CSS rule in the <code>&lt;head&gt;</code> removes the browser's page margin, sets a dark background and hides the scrollbars, so the stage spans the full width of the window. The second script is the <a href="#scene-checker">scene checker</a>.</p>
 
       <pre><code class="language-html">&lt;!DOCTYPE html&gt;
 &lt;html lang="en"&gt;
@@ -88,6 +88,8 @@
     }
   &lt;/style&gt;
   &lt;script src="js/pxl.min.js"&gt;&lt;/script&gt;
+  &lt;!-- Writes mistakes in the markup to the console. Remove this line before publishing. --&gt;
+  &lt;script src="js/pxl.check.js"&gt;&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
 
@@ -161,6 +163,35 @@
             </pxl-text>
           </pxl-layer>
         </pxl-stage>
+      </div>
+
+      <h2 id="scene-checker">6. Find Mistakes with the Scene Checker</h2>
+      <p>Kilopixel doesn't report a wrong attribute name or an invalid value: the shape is missing or looks wrong, and the console stays empty. The scene checker is a second script that finds such mistakes in the running page and writes them to the browser's console.</p>
+
+      <pre><code class="language-html">&lt;script src="pxl.min.js"&gt;&lt;/script&gt;
+&lt;script src="pxl.check.js"&gt;&lt;/script&gt; &lt;!-- Only while developing --&gt;
+
+&lt;pxl-rect id="button" x="500" y="300" width="200" h="80" fill="bluee"&gt;&lt;/pxl-rect&gt;</code></pre>
+
+      <pre><code class="language-none">[pxl check] &lt;pxl-rect id="button"&gt; unknown attribute "width". Use "w".
+[pxl check] &lt;pxl-rect id="button"&gt; fill: "bluee" is not a color.</code></pre>
+
+      <ul>
+        <li><strong>What It Finds:</strong> unknown elements, attributes and keywords, a <code>ref</code> to an element or value that doesn't exist, values that aren't a number or a color, and shapes that can't be seen, for example outside a layer.</li>
+        <li><strong>When It Runs:</strong> after the page has loaded, and again for elements that are added or changed, also by a framework.</li>
+        <li><strong>What It Can't Find:</strong> whether the picture looks as intended. An empty console doesn't mean that everything is right.</li>
+      </ul>
+
+      <div class="download-actions">
+        <a href="download/pxl.check.js" download="pxl.check.js" class="btn-download-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Download pxl.check.js
+        </a>
+      </div>
+
+      <div class="callout-info">
+        <p class="callout-title">Remove It Before Publishing</p>
+        <p class="callout-body">Visitors don't need the checker. Remove its script tag when the page goes online. Both files belong together: download a new <code>pxl.check.js</code> with every new <code>pxl.min.js</code>.</p>
       </div>
 
       </div>

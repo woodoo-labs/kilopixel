@@ -535,7 +535,18 @@ The same four values on a stage and on every layer with an `id` (`ref.<stage>.*`
 <pxl-text x="20" y="30" text="${ref.main.fps} FPS | ${ref.main.load} % | max ${ref.main.renderMax} ms" font="monospace" size="14" fill="#0f0"></pxl-text>
 ```
 
-## 14. Pitfalls
+## 14. Scene Checker (`pxl.check.js`)
+
+A second script for development, after `pxl.min.js` and from the same version: it writes the mistakes that the engine accepts silently to the console, as `[pxl check] <element> message`. No calls, no settings; remove the tag before publishing. The starter kit includes it.
+
+- **Names:** unknown `pxl-*` elements, attributes (with the right name for common SVG and CSS ones) and keywords. Global HTML attributes and those of frameworks (`:r`, `@click`, `x-*`, `_ng*`, …) are left out.
+- **References:** `ref.<id>.<value>` to a missing id or value, also in handlers; `ref.<id>?.<value>` is taken as a question and not reported. An id with a hyphen. A label that is or ends with a `ref` without `${…}`.
+- **Values:** a number attribute that isn't a finite number, colors, `linedash`, `points`, gradient points and radii in the wrong unit, text inside `<pxl-text>`.
+- **Never visible:** a shape outside a layer, a layer outside a stage. Without an `id`, and only when the shape and everything around it stands still: no fill and no stroke, size 0, outside the stage.
+- **When:** after the load event, then for added and changed elements, at most once per second; the values of expressions after the stage has drawn. A property set from JavaScript (`el.r = …`) isn't noticed. Each mistake once, at most 50 messages.
+- It doesn't judge what a scene looks like; `getBoundingClientRect()` (§8.3) tells where a shape is.
+
+## 15. Pitfalls
 
 - Closing tags always (§1); shapes inside a layer.
 - `pxl-on-click` …, not `onclick` / `onhover` (§8.2).

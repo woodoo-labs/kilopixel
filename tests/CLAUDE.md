@@ -12,6 +12,7 @@ All on the shared `runner.js`:
 | `unit.html` | pure functions, Rule A for every attribute |
 | `index.html` | engine, interaction, lifecycle |
 | `render.html` | pixel probes |
+| `check.html` | the scene checker (`dist/pxl.check.js`): each scene in its own iframe |
 | `frameworks.html` | the DOM contract frameworks use (framework plan §11); `test.known()` for events and properties until they are built |
 | `scaling.html` | cost ratios n vs. 2n, or n vs. 4n for work that must not depend on the scene's size; slow |
 | `smoke/` | framework smoke pages (React, Vue, Tailwind from CDNs, `tests/smoke/README.md`); only with `--smoke` |
@@ -24,7 +25,7 @@ title and in `window.kilopixelTests`.
 
 `node tools/run_tests.js` runs the build checks (`tools/check_build.js`: the checks of `build.js`, build output and
 starter-kit zip up to date, sizes in the docs), all test pages headless, and the sweep of every docs and example page
-for console messages (needs Chrome or Edge; Node 22+ for the fast sweep). `--tests`: only the build checks and the quick
+for console messages, docs pages with the scene checker (needs Chrome or Edge; Node 22+ for the fast sweep). `--tests`: only the build checks and the quick
 test pages. `--page docs/x.html`: one page's console. `--smoke`: the framework smoke pages instead (needs internet;
 never in the normal run or CI). `--types`: the TypeScript checks (`npm ci` in `tests/types/` first).
 

@@ -1,7 +1,8 @@
 // Looks for mistakes the engine accepts silently on the docs and example pages (live markup and escaped snippets):
 // unknown attributes, unknown keyword values, ref.<id> to ids the page doesn't have, gradient arguments of the wrong
 // shape or in the wrong unit. A list to look through, not a test: some pages do these things on purpose, and markup
-// built in scripts isn't read. It changes nothing.
+// built in scripts isn't read (the page sweep of tools/run_tests.js runs the scene checker, dist/pxl.check.js, on the
+// docs pages for that). It changes nothing.
 // Usage: node tools/check_pages.js [text]    only files whose path contains the text, e.g. docs/circle
 const fs = require('fs');
 const path = require('path');
@@ -17,12 +18,14 @@ const context = {
   console: { warn() {}, error() {}, log() {} }, HTMLElement: class {}, ShadowRoot: class {}, PointerEvent: class {},
   MouseEvent: class {}, customElements: { define: (tag, cls) => registry.set(tag, cls), get: (tag) => registry.get(tag) },
   document: anything, getComputedStyle: () => anything, requestAnimationFrame: () => 0, performance: { now: () => 0 },
-  setInterval: () => 0, setTimeout: () => 0, clearInterval: () => {}, ResizeObserver: anything, IntersectionObserver: anything,
+  addEventListener() {}, setInterval: () => 0, setTimeout: () => 0, clearInterval: () => {}, ResizeObserver: anything, IntersectionObserver: anything,
   MutationObserver: anything, MessageChannel: anything, CSS: anything, navigator: anything, location: anything
 };
 context.window = context;
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('dist/pxl.js', 'utf8'), context);
+// The scene checker, for its keyword lists (pxl.KEYWORDS)
+vm.runInContext(fs.readFileSync('dist/pxl.check.js', 'utf8'), context);
 // Custom shapes of the docs (Star, Gauge)
 for (const f of fs.readdirSync('docs/js/shapes')) vm.runInContext(fs.readFileSync(path.join('docs/js/shapes', f), 'utf8'), context);
 const pxl = context.pxl;
@@ -30,18 +33,7 @@ const attributesOf = (tag) => registry.get(tag)?.observedAttributes;
 const defaultsOf = (tag) => registry.get(tag)?.defaults || {};
 
 const GLOBAL_ATTRS = new Set(['id', 'class', 'style', 'hidden', 'slot', 'title', 'lang', 'dir', 'tabindex', 'role', 'inert']);
-const KEYWORDS = {
-  linecap: ['butt', 'round', 'square'], linejoin: ['miter', 'round', 'bevel'], arrowstyle: ['filled', 'line'],
-  align: ['start', 'end', 'left', 'right', 'center'], baseline: ['alphabetic', 'top', 'middle', 'bottom', 'hanging', 'ideographic'],
-  weight: ['normal', 'bold', 'bolder', 'lighter', '100', '200', '300', '400', '500', '600', '700', '800', '900'],
-  fontstyle: ['normal', 'italic', 'oblique'], direction: ['ltr', 'rtl', 'inherit'], mode: ['absolute', 'relative'],
-  smoothstyle: ['centripetal', 'natural'],
-  anchor: Object.keys(pxl.anchorX || {}),
-  blend: ['source-over', 'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light',
-    'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity', 'lighter', 'plus-lighter'],
-  mask: ['none', 'source-over', 'source-in', 'source-out', 'source-atop', 'destination-over', 'destination-in', 'destination-out',
-    'destination-atop', 'lighter', 'copy', 'xor']
-};
+const KEYWORDS = pxl.KEYWORDS;
 
 // --- Files and tags ---
 function walk(dir, out = []) {

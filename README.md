@@ -29,7 +29,7 @@ follow another shape. One `<script>`, no dependencies, no build step.
 ## Documentation
 
 - [Documentation site](https://woodoo-labs.github.io/kilopixel/): every element and attribute, with live demos
-- [Installation](https://woodoo-labs.github.io/kilopixel/installation.html): download `pxl.min.js` or the starter kit
+- [Installation](https://woodoo-labs.github.io/kilopixel/installation.html): download `pxl.min.js` or the starter kit; `pxl.check.js` writes mistakes in the markup to the console
 
 ## Development
 

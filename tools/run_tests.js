@@ -1,5 +1,5 @@
 // Runs the build checks (tools/check_build.js), the test pages in tests/ and the sweep of every docs and example
-// page for console messages, in headless Chrome or Edge, without npm packages (design/done/2026-11-15_testing_plan.md §5).
+// page for console messages (docs pages with the scene checker, dist/pxl.check.js), in headless Chrome or Edge, without npm packages (design/done/2026-11-15_testing_plan.md §5).
 //
 // Usage: node tools/run_tests.js [--tests] [--slow] [--sweep] [--smoke] [--types] [--page <path>] [--grep <text>] [--repeat <n>] [--verbose]
 //   (no option)      everything: build checks, all test pages, the sweep (before a commit, and in CI)
@@ -23,7 +23,7 @@
 // test's timeout). Tests that count frames therefore render by hand or keep the stage's frames out.
 // The sweep runs in one browser with several tabs over the DevTools protocol, in real time: browser processes
 // start one after another (measured on Windows: 6 at once take as long as 6 in a row), tabs load in parallel.
-// Without WebSocket (Node < 22) the sweep falls back to one process per page. Starts the dev server
+// Without WebSocket (Node < 22) the sweep falls back to one process per page, without the scene checker. Starts the dev server
 // (tools/serve.js) if it isn't running.
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -222,8 +222,9 @@ class Browser {
   // Loads url in the tab and resolves to { messages, external }: console calls, uncaught errors and browser log
   // errors / warnings (failed requests) until SWEEP_SETTLE ms after the load event. Network errors for files on
   // other servers (CDNs, web fonts) go to `external`: without internet every docs page has them, and they say
-  // nothing about the page. HTTP errors (404) from any server stay messages.
-  async load(sessionId, url) {
+  // nothing about the page. HTTP errors (404) from any server stay messages. script runs in the page after its load
+  // event (the scene checker, whose findings are console messages).
+  async load(sessionId, url, script = null) {
     const messages = [];
     const external = [];
     let loaded;
@@ -258,6 +259,7 @@ class Browser {
       if (await Promise.race([loadEvent, hung]) === 'hung') {
         messages.push(`no load event within ${PAGE_TIMEOUT / 1000} s`);
       } else {
+        if (script !== null) await this.send('Runtime.evaluate', { expression: script }, sessionId);
         await new Promise((resolve) => setTimeout(resolve, SWEEP_SETTLE));
       }
       return { messages, external };
@@ -372,7 +374,9 @@ async function runSweep() {
     try {
       const tabs = [];
       for (let i = 0; i < Math.min(TABS, pages.length); i++) tabs.push(await browser.openTab());
-      loaded = await parallel(pages, tabs, (page, tab) => browser.load(tab, BASE + page));
+      // Only docs pages: examples are also test pages, and may do such things on purpose
+      const checker = fs.readFileSync(path.join(ROOT, 'dist/pxl.check.js'), 'utf8');
+      loaded = await parallel(pages, tabs, (page, tab) => browser.load(tab, BASE + page, page.startsWith('docs/') ? checker : null));
     } finally {
       await browser.close();
     }

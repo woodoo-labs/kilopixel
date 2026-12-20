@@ -1,6 +1,6 @@
 # Scene Checker (`pxl.check.js`)
 
-- **Status**: 🟢 **Decided** (2026-12-20, D1–D5 as recommended, D6: built now, before 0.1)
+- **Status**: ✅ **Implemented** (2026-12-20, D1–D5 as recommended, D6: before 0.1)
 - **Date**: 2026-12-20
 - **Related**: TODO "AI Discoverability (`llms.txt`)", `tools/check_pages.js`, `design/2026-11-27_release_0_1_plan.md` (§1: what only adds waits), `src/CLAUDE.md` ("Invalid user values")
 - **Prototype**: `design/prototypes/2026-12-20_scene_checker/`: `describe.js` (the rules), `mistakes.html` (33 cases, `run()`), `sweep.html` (every docs and example page, `?strict` for the first version of the rules)
@@ -11,7 +11,7 @@
 A second script that authors load while they develop. It looks at the running scene and writes mistakes to the console
 that the engine accepts silently: `width` instead of `w`, a `ref` to a missing id, `fill="bluee"`. `pxl.min.js` doesn't
 change, and visitors never load the checker. D1–D5 are decided as recommended, D6: before 0.1
-(§5); next: build it (§4).
+(§5). Built, with a few changes to the rules (§6).
 
 ## 1. Problem
 
@@ -103,3 +103,18 @@ answers it), whether it looks right, and values that become wrong later in an an
 | D4 | Doubtful cases | **A** report only what is almost certainly wrong / **B** report more, with a way to silence it | **A.** A checker with false alarms gets ignored, and it needs no settings |
 | D5 | The page sweep in `run_tests.js` | **A** loads the checker on docs pages, where a finding fails the run / **B** stays as it is | **A.** 0 findings today, and every later rule is tested against real pages |
 | D6 | When | **A** after 0.1 / **B** for 0.1, together with `llms.txt` | **B.** Recommended was A, by the release rule (it only adds); B is worth it if AI assistants should work well from the first day |
+
+## 6. Built (2026-12-20)
+
+`src/check.js` finds 23 of the 24 silent mistakes (self-closing tags draw correctly). On the 102 pages of the sweep it
+reports 3 elements, all real mistakes and fixed now: `examples/test48.html` and `examples/test12.html`.
+
+Changes to §2 and §3, all against false alarms:
+
+- **Expressions wait for the stage.** Before its first frame, a stage out of view or in a hidden tab has `undefined` for
+  values that read a later element. Headless runs draw at once and didn't show it.
+- **An `id` exempts a shape** from all three "never visible" rules, not only from the paint rule: scripts often park such
+  shapes. So do a layer with a transform (a map) and a shape with a shadow or filter for "outside the stage".
+- **`ref.<id>?.<value>`** is not reported: the author asks whether the element exists.
+- **`blend` on shapes** accepts the words of `mask`; both set the canvas's composite mode.
+- **Messages:** equal messages once per page, at most 50. An element without an `id` is named by its tag with its attributes.

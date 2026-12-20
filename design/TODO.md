@@ -83,9 +83,3 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Degree and Radian Helpers
 - **Status**: 💬 **Discussion** (small, no plan)
 - `deg()` / `rad()` in expressions: attributes use degrees, `sin()`, `cos()` and `atan2()` radians.
-
-## Scene Checker (`pxl.check.js`)
-- **Status**: 🟢 **Decided**
-- **Plan**: `design/2026-12-20_scene_checker_plan.md`
-- A second script, loaded only while developing, that writes the mistakes the engine accepts silently to the console (`width` instead of `w`, a `ref` to a missing id, `fill="bluee"`); `pxl.min.js` stays as it is. Prototype: finds 22 of 24 silent mistakes, flags 4 of 7,656 elements on the docs, example and smoke pages.
-- **Decided**: D1–D6 (plan §5): a separate file, in the starter kit, findings in the console only. **Next**: build it (plan §4), before 0.1.
