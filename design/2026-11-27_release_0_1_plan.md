@@ -41,7 +41,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 | B2 | `<pxl-path>` (`design/2026-09-30_path_element_plan.md`) | icons and SVG paths are the first thing many users try | plan exists; its code predates the custom-shape form (`static defaults`, `draw(ctx)` without `u`) |
 | B3 | `<pxl-image>` (TODO item, no plan) | images are a basic need | no plan yet; late loading is analysed in `design/done/2026-11-06_text_box_accuracy_plan.md` §7 |
 | B4 | `maxfps` and per-layer metrics (`design/done/2026-11-12_layer_throttling_plan.md`) | a heavy background layer needn't redraw 60 times per second; the monitor shows the effect per layer | added 2026-11-29; ✅ built 2026-11-29; its docs come with the Stage and Layer pages (C3) |
-| B5 | play, pause, stepping (TODO item, no plan) | pausing demos, debugging an animation frame by frame, reduced motion | added 2026-11-29; 💬; stepping backward decided with B1 (state carried between frames) |
+| B5 | play, pause, stepping (`design/2026-12-20_settable_t_plan.md`) | pausing demos, debugging an animation frame by frame, reduced motion | added 2026-11-29; `paused` built 2026-12-17 (`design/done/2026-12-17_stage_paused_plan.md`); a settable `t` 🟡 proposed 2026-12-20 |
 | B6 | `smoothstyle="natural"` (`design/done/2026-11-11_polyline_smoothstyle_plan.md`) | curves from formulas and waves from few points draw cleanly; it only adds an attribute | moved here from D on 2026-12-15; ✅ built 2026-12-15 |
 
 ### C. The Release Itself

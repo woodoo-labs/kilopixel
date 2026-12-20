@@ -1,0 +1,25 @@
+<!DOCTYPE html><meta charset="utf-8"><title>settable t: speed and garbage</title><body>
+<!-- ?engine=: the 60 fps loop, frames by hand (both engines); the trial engine also the jumps. Needs --js-flags=--expose-gc -->
+<script>const ENGINE = new URLSearchParams(location.search).get('engine'); document.write(`<script src="${ENGINE}"><\/script>`);</script>
+<script>
+window.results = []; window.done = false;
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''), median = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+const plain = (n) => many(n, (i) => `<pxl-circle r="2" fill="red" x="sin(t + ${i % 50}) * 400" y="cos(t + ${i % 50}) * 400"></pxl-circle>`);
+const springs = (n) => many(n, (i) => `<pxl-circle r="2" fill="red" x="spring(floor(t) % 2 * 200 + ${i % 200})" y="follow(500 + sin(t + ${i}) * 400, 0.5)"></pxl-circle>`);
+const LOOP = { '2,000 shapes with t': `<pxl-layer>${plain(2000)}</pxl-layer>`, '1,000 springs + 1,000 follows': `<pxl-layer>${springs(1000)}</pxl-layer>`,
+  '2,000 readers of a variable': `<pxl-var id="v" value="t * 10"></pxl-var><pxl-layer>${many(2000, (i) => `<pxl-circle r="2" fill="red" x="ref.v.value + ${i % 50}"></pxl-circle>`)}</pxl-layer>`, 'nothing to do': '<pxl-layer><pxl-circle r="5" x="floor(t / 1e9)"></pxl-circle></pxl-layer>' };
+const JUMP = { '2,000 shapes with t, no motion': `<pxl-layer>${plain(2000)}</pxl-layer>`, '2,000 shapes with t + 10 springs and follows': `<pxl-layer>${plain(2000)}${springs(5)}</pxl-layer>`, '20 motions': `<pxl-layer>${springs(10)}</pxl-layer>`, '200 motions': `<pxl-layer>${springs(100)}</pxl-layer>`, '2,000 motions': `<pxl-layer>${springs(1000)}</pxl-layer>` };
+const open = (html) => { const b = document.createElement('div'); b.style.width = '100px'; b.innerHTML = `<pxl-stage alwaysrender>${html}</pxl-stage>`; document.body.append(b); const s = b.firstElementChild; s.resize(); s.requestRender = () => {}; return [b, s]; };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  for (const [name, html] of Object.entries(LOOP)) { const [b, s] = open(html); await pause(30); let t = 1; const run = (n) => { for (let i = 0; i < n; i++) { s._clock = t += 1 / 60; s.render(); } }; run(150);
+    const ms = [], by = []; for (let k = 0; k < 9; k++) { const a = performance.now(); run(12); ms.push((performance.now() - a) / 12); await pause(0); }
+    for (let k = 0; k < 7; k++) { gc(); const a = performance.memory.usedJSHeapSize; run(10); by.push((performance.memory.usedJSHeapSize - a) / 10); }
+    results.push(`loop: ${name}|${median(ms)}|${median(by)}`); b.remove(); await pause(20); }
+  if ('t' in pxl.Stage.prototype && !location.search.includes('loop')) for (const [name, html] of Object.entries(JUMP)) { const [b, s] = open(html); await pause(30); s.t = 60;
+    const back = [], by = [], fwd = []; for (let k = 0; k < 7; k++) { s.t = 60; let a = performance.now(); s.t = 59.9; back.push(performance.now() - a); a = performance.now(); s.t += 1 / 60; fwd.push(performance.now() - a); }
+    for (let k = 0; k < 3; k++) { s.t = 60; gc(); const a = performance.memory.usedJSHeapSize; s.t = 59.9; by.push(performance.memory.usedJSHeapSize - a); }
+    results.push(`jump: ${name}|back at 60 s ${median(back).toFixed(1)} ms, ${(median(by) / 1024).toFixed(0)} KB|one frame forward ${median(fwd).toFixed(2)} ms`); b.remove(); await pause(20); }
+  done = true;
+})();
+</script>

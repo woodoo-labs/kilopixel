@@ -44,9 +44,10 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Next**: with the Stage and Layer pages (release plan C3): `maxfps` with "when to use it" (plan §2) and the layer's metrics on the Layer page; the stage's metrics, frame counting and what isn't measured on the Stage page (plan §4, D5).
 
 ## Play, Pause and Stepping
-- **Status**: 💬 **Discussion** (`paused` built: `design/done/2026-12-17_stage_paused_plan.md`; the rest has no plan yet)
-- Seeking (a settable `t`), stepping forward and backward, maybe a playback rate; pausing for `prefers-reduced-motion`.
-- **Open**: stepping backward only works for values that are functions of `t`, not for state carried between frames (self-references with `t`, `follow()`, `spring()`, `random()`, `time()`). **Next**: a plan.
+- **Status**: 🟡 **Proposed** (`paused` built: `design/done/2026-12-17_stage_paused_plan.md`)
+- **Plan**: `design/2026-12-20_settable_t_plan.md`
+- A settable `t` on the stage: a still picture at a moment, restarting, stepping forward and back. Going back replays what has a memory (`spring()`, `tween()`, self-references) from 0 without drawing.
+- **Open**: D1–D8 (plan §4). **Next**: the decisions, then build: a trial engine with tests exists (plan §9). **Later, no plan**: a playback rate, pausing for `prefers-reduced-motion`.
 
 ## AI Discoverability (`llms.txt`)
 - **Status**: 🟢 **Decided** (one source, no plan yet; build it with the first release)

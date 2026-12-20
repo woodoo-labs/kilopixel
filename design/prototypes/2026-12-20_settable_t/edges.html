@@ -1,0 +1,58 @@
+<!DOCTYPE html><meta charset="utf-8"><title>settable t: edge cases</title><body>
+<!-- The trial engine (make_engine.js) against playing frame by frame. Each scene in its own iframe; window.results -->
+<script>
+window.results = []; window.done = false;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ENGINE = new URLSearchParams(location.search).get('engine') || '/scratch/pxl_settable_t.js';
+const FREEZE = '<script>requestAnimationFrame = () => 0; ResizeObserver = class { observe() {} disconnect() {} };<\/script>';
+const LAYER = (body, a = '') => `<pxl-layer ${a}>${body}</pxl-layer>`;
+async function scene(html, { live = false, stage = '' } = {}) {
+  const f = document.createElement('iframe'); f.style.cssText = 'width:600px;height:400px';
+  const l = new Promise((r) => { f.onload = r; });
+  f.srcdoc = `<head>${live ? '' : FREEZE}<script src="${ENGINE}"><\/script></head><pxl-stage id="main" ratio="2 / 1" ${stage}>${html}</pxl-stage>`;
+  document.body.append(f); await l; await sleep(30);
+  const w = f.contentWindow, s = w.document.getElementById('main'); w.warnings = []; w.console.warn = (...a) => w.warnings.push(a.join(' '));
+  return { w, s, $: (id) => w.document.getElementById(id), v: (id, k) => w.pxl.nodes[id][k], end: () => f.remove() };
+}
+const play = (o, from, to) => { for (let i = Math.round(from * 60) + 1; i <= Math.round(to * 60); i++) { o.s._clock = i / 60; o.s.render(); } };
+const near = (a, b, e = 1e-6) => (Math.abs(a - b) <= e ? true : `${a} instead of ${b}`);
+const all = (...c) => c.find((x) => x !== true) ?? true;
+const pixel = (o, layer = 0) => { const c = o.w.document.querySelectorAll('pxl-layer')[layer]._canvas, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
+const MOTIONS = `<pxl-var id="step" value="floor(t) * 100"></pxl-var>` + LAYER(`
+  <pxl-circle id="a" r="9" fill="red" x="spring(floor(t) * 100, 0.8, 0.6)" y="follow(sin(t * 3) * 200)"></pxl-circle>
+  <pxl-circle id="b" r="9" fill="red" x="ease(ref.step.value, 0.7)" y="tween(2.5) * 300"></pxl-circle>
+  <pxl-group id="g" hidden><pxl-circle id="c" r="9" fill="red" x="spring(ref.step.value, 2, 0.8)" y="follow(ref.step.value) + t"></pxl-circle></pxl-group>
+  <pxl-circle id="d" r="9" fill="red" x="follow(ref.a.x, 2)" zoom="1 + tween(5)"></pxl-circle>`) +
+  LAYER(`<pxl-circle id="e" r="9" fill="red" x="spring(ref.step.value)"></pxl-circle>`, 'id="slow" maxfps="2" alpha="tween(4)"');
+const KEYS = [['a', 'x'], ['a', 'y'], ['b', 'x'], ['b', 'y'], ['c', 'x'], ['c', 'y'], ['d', 'x'], ['d', 'zoom'], ['e', 'x'], ['slow', 'alpha']];
+const same = (o, p, e) => all(...KEYS.map(([id, k]) => { const r = near(o.v(id, k), p.v(id, k), e); return r === true ? true : `${id}.${k}: ${r}`; }));
+const tests = {
+  'all motions, forward from 0': async () => { const p = await scene(MOTIONS), o = await scene(MOTIONS); p.s.resize(); o.s.resize(); play(p, 0, 3.2); p.s.render(); o.s.t = 3.2; return same(o, p); },
+  'all motions, back from 7': async () => { const p = await scene(MOTIONS), o = await scene(MOTIONS); p.s.resize(); o.s.resize(); play(p, 0, 3.2); o.s.t = 7; o.s.t = 3.2; return same(o, p); },
+  'all motions, paused': async () => { const p = await scene(MOTIONS), o = await scene(MOTIONS, { stage: 'paused t="3.2"' }); p.s.resize(); play(p, 0, 3.2); o.s.resize(); return all(same(o, p), near(o.s.t, 3.2)); },
+  'all motions, far: 40 s (within 5 of 3,900)': async () => { const p = await scene(MOTIONS), o = await scene(MOTIONS); p.s.resize(); o.s.resize(); play(p, 0, 40); o.s.t = 40; return same(o, p, 5); },
+  'one frame forward, 60 times': async () => { const p = await scene(MOTIONS), o = await scene(MOTIONS, { stage: 'paused' }); p.s.resize(); o.s.resize(); play(p, 0, 1); for (let i = 0; i < 60; i++) o.s.t += 1 / 60; return same(o, p); },
+  'one frame back': async () => { const p = await scene(MOTIONS), o = await scene(MOTIONS, { stage: 'paused' }); p.s.resize(); o.s.resize(); play(p, 0, 179 / 60); o.s.t = 3; o.s.t -= 1 / 60; return same(o, p); },
+  'no frames, no size: size and picture at once': async () => { const o = await scene(LAYER('<pxl-circle id="a" x="500" y="250" r="tween(1) * 200" fill="red"></pxl-circle>')); o.s.t = 3; return all(near(o.v('a', 'r'), 200), pixel(o) > 1000 || 'nothing drawn'); },
+  'maxfps layer draws at once': async () => { const o = await scene(LAYER('<pxl-circle id="a" x="500" y="250" r="t * 50" fill="red"></pxl-circle>', 'maxfps="0.1"')); o.s.resize(); o.s.t = 1; const n = pixel(o); o.s.t = 2; return all(near(o.v('a', 'r'), 100), pixel(o) > 3 * n || 'old picture'); },
+  'no width (display: none): kept, applied when shown': async () => { const o = await scene(LAYER('<pxl-circle id="a" r="tween(1) * 200" fill="red"></pxl-circle>')); o.s.style.display = 'none'; o.s.t = 3; const kept = o.s.t; o.s.style.display = ''; o.s.resize(); return all(near(kept, 3), near(o.v('a', 'r'), 200)); },
+  'hover handler sets t inside a frame': async () => { const o = await scene(LAYER('<pxl-circle id="a" x="500" y="250" r="200" fill="red" alpha="clamp(t, 0, 1)" pxl-on-enter="ref.main.t = 5"></pxl-circle>')); o.s.resize(); o.s.render(); o.s.values.isHovered = true; o.s.values.mouseY = 250; o.s.interaction._isOverCanvas = true; o.s.interaction._isMouseDirty = true; o.s.render(); return all(near(o.s.t, 5), near(o.v('a', 'alpha'), 1)); },
+  'handler: ref.main.t += 1, two changes in one click': async () => { const o = await scene(LAYER('<pxl-circle id="a" x="follow(t * 100)" r="20" fill="red" pxl-on-click="ref.main.t += 1; ref.main.t += 1"></pxl-circle>')); o.s.resize(); o.$('a').click(); return near(o.s.t, 2); },
+  'values that are no time': async () => { const o = await scene(LAYER('<pxl-circle id="a" r="t" fill="red"></pxl-circle>')); o.s.resize(); o.s.t = 4; for (const x of [NaN, undefined, null, '', 'abc', Infinity]) o.s.t = x; o.s.setAttribute('t', ''); o.s.removeAttribute('t'); const kept = o.s.t; o.s.t = '2.5'; const text = o.s.t; o.s.setAttribute('t', '10 / 4 + 1'); const attr = o.s.t; o.s.t = -3; return all(near(kept, 4), near(text, 2.5), near(attr, 3.5), near(o.s.t, 0)); },
+  'motion started by a click: forward goes on, back stands at the target': async () => { const o = await scene(`<pxl-var id="v" value="0"></pxl-var>` + LAYER('<pxl-circle id="a" x="spring(ref.v.value, 2)" r="9" fill="red"></pxl-circle>'), { stage: 'paused' }); o.s.resize(); o.s.t = 2; o.$('v').value = 800; o.s.render(); o.s.t += 0.3; const moving = o.v('a', 'x'); o.s.t -= 1 / 60; return all((moving > 1 && moving < 1500) || `forward ${moving}`, near(o.v('a', 'x'), 800)); },
+  'element added to a paused stage later': async () => { const o = await scene(LAYER(''), { stage: 'paused t="3"' }); o.s.resize(); o.s.querySelector('pxl-layer').innerHTML = '<pxl-circle id="a" r="tween(1) * 200" fill="red"></pxl-circle>'; o.s.render(); const r = o.v('a', 'r'); o.s.t = 2.9; return all(near(r, 0), near(o.v('a', 'r'), 200)); },
+  'another stage reads the final value only': async () => { const o = await scene(LAYER('<pxl-circle id="a" r="9" x="spring(floor(t) * 100)" fill="red"></pxl-circle>')); const d = o.w.document.createElement('div'); d.innerHTML = '<pxl-stage id="two"><pxl-layer><pxl-circle id="z" r="9" x="ref.a.x" fill="red"></pxl-circle></pxl-layer></pxl-stage>'; o.w.document.body.append(d); o.$('two').resize(); o.s.resize(); o.s.t = 3.4; o.$('two').render(); return near(o.v('z', 'x'), o.v('a', 'x')); },
+  'an error during the replay: warned, the rest goes on': async () => { const o = await scene(LAYER('<pxl-circle id="a" r="9" fill="red" x="spring(t > 1 && t < 2 ? ref.nothing.x.y : 100)"></pxl-circle><pxl-circle id="b" r="tween(1)" fill="red"></pxl-circle>')); o.s.resize(); o.s.t = 3; return all(near(o.v('b', 'r'), 1), o.w.warnings.length <= 3 || `${o.w.warnings.length} warnings`, o.s._isRendering === false); },
+  'two elements that read each other': async () => { const html = LAYER('<pxl-circle id="a" r="9" fill="red" x="follow(ref.b.x + t * 0 + 50)"></pxl-circle><pxl-circle id="b" r="9" fill="red" x="ref.a.x * 0.5"></pxl-circle>'); const p = await scene(html), o = await scene(html); p.s.resize(); o.s.resize(); play(p, 0, 3); o.s.t = 6; o.s.t = 3; return near(o.v('a', 'x'), p.v('a', 'x'), 0.01); },
+  'a self-reference with t': async () => { const html = LAYER('<pxl-circle id="a" r="9" fill="red" x="ref.a.x + 1 + t * 0"></pxl-circle>'); const p = await scene(html), o = await scene(html); p.s.resize(); o.s.resize(); play(p, 0, 3); o.s.t = 6; o.s.t = 3; return near(o.v('a', 'x'), p.v('a', 'x'), 1.01); },
+  'set before the upgrade, on a created element': async () => { const o = await scene(LAYER('')); const s = o.w.document.createElement('pxl-stage'); s.t = 3; s.paused = true; s.innerHTML = '<pxl-layer><pxl-circle id="q" r="tween(1) * 50"></pxl-circle></pxl-layer>'; o.w.document.body.append(s); s.resize(); return all(near(s.t, 3), near(o.v('q', 'r'), 50)); },
+  'a script loaded after the scene': async () => { const f = document.createElement('iframe'); const l = new Promise((r) => { f.onload = r; }); f.srcdoc = `<pxl-stage id="m" paused t="3" style="width:300px"><pxl-layer><pxl-circle id="a" r="tween(1) * 50" fill="red"></pxl-circle></pxl-layer></pxl-stage><script src="${ENGINE}"><\/script>`; document.body.append(f); await l; await sleep(200); return near(f.contentWindow.pxl.nodes.a.r, 50); },
+  'a page that arrives in parts (paused t="3")': async () => { const f = document.createElement('iframe'); f.style.cssText = 'width:600px;height:400px'; document.body.append(f); const d = f.contentDocument; d.open(); d.write(`<script src="${ENGINE}"><\/script><pxl-stage id="m" paused t="3"><pxl-layer><pxl-circle id="a" r="tween(1) * 50" fill="red"></pxl-circle>`); await sleep(400); d.write('<pxl-circle id="b" r="tween(1) * 50" fill="red"></pxl-circle></pxl-layer></pxl-stage>'); await sleep(200); d.close(); await sleep(300); const p = f.contentWindow.pxl; return all(near(p.nodes.a.r, 50), near(p.nodes.b.r, 50)); },
+  'playing: goes on from the new time, without a leap': async () => { const o = await scene(LAYER('<pxl-circle r="t" fill="red"></pxl-circle>'), { live: true, stage: 'alwaysrender' }); await sleep(300); o.s.t = 5; const a = o.s.t; await sleep(500); const b = o.s.t; return (a === 5 && b > 5.2 && b < 5.8) || `${a} → ${b}`; },
+  'playing: restart from a click': async () => { const o = await scene(LAYER('<pxl-circle id="a" r="20 + tween(0.2) * 50" fill="red" pxl-on-click="ref.main.t = 0"></pxl-circle>'), { live: true, stage: 'alwaysrender' }); await sleep(500); const end = o.v('a', 'r'); o.$('a').click(); const start = o.v('a', 'r'); await sleep(600); return all(near(end, 70), near(start, 20), near(o.v('a', 'r'), 70)); }
+};
+(async () => {
+  for (const [name, fn] of Object.entries(tests)) { let r; try { r = await fn(); } catch (e) { r = 'error: ' + (e.stack || e).slice(0, 300); } results.push((r === true ? 'ok    ' : 'FAIL  ') + name + (r === true ? '' : ': ' + r)); for (const f of document.querySelectorAll('iframe')) f.remove(); }
+  done = true;
+})();
+</script>
