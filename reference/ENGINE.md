@@ -320,6 +320,15 @@ The compiler rewrites `toLocal(` to `pxl.toLocal(this, `. Delta = inverse(caller
 
 Rotate, scalex, scaley and skewx decompose any 2×2 matrix in Kilopixel's order with `skewy = 0` (mirrors included). Names not in `pxl.toLocalProperties` return `0`. Design: `design/done/2026-10-29_tolocal_decomposition_plan.md`.
 
+### 7.4 Position on the Page
+
+`getBoundingClientRect()` of shapes and groups (language §8.3) is `PxlNode.pageRect()`. The engine never calls it, so frames pay nothing.
+
+- `extendBounds(bounds)` collects the box as numbers in stage units (`pxl._bounds`, left, top, right, bottom) without allocating; a reader inside a frame would use it, not the `DOMRect`. A shape: `getHitBox()` and half the stroke, as center and half sizes through the global matrix. Nothing is added by a hidden shape, `hasBoxBeforeDraw()` false (no own `getBoundingBox()`, the grid), `prepareShape()` false, a value that isn't finite. A group: its `childList`. The base method adds nothing (variables).
+- `Layer.prepareShape(shape)` runs `prepare()` (text layout) outside a draw, on the layer's own context: `direction: inherit` measures with the canvas's direction, and the result is cached for drawing.
+- `Layer.toPageRect(bounds)`: `unit × dpr` × the canvas's page box ÷ its device pixels, so scrolling, borders and CSS scales of the page are included (a stage rotated by CSS only roughly). The `DOMRect` is new in every call, like the browser's.
+- Cost: about 2 µs per call for a circle, 4 µs for a text (an HTML element: 1 µs).
+
 ## 8. Interaction (`src/interaction.js`)
 
 Design: `design/done/2026-10-30_framework_compatibility_plan.md` §22–§23.

@@ -4,7 +4,7 @@
 
 Ideas without a plan, parked here so that the TODO list shows only the work for release 0.1 (group D of
 `design/2026-11-27_release_0_1_plan.md`). Each needs its own plan when it is picked up: §1 `paintorder`, §2 shapes as
-page elements (position, focus, accessibility), §3 shadows on isolated shapes (slow in Firefox). Nothing is decided
+page elements (focus, accessibility), §3 shadows on isolated shapes (slow in Firefox). Nothing is decided
 for any of them.
 
 ---
@@ -17,9 +17,8 @@ for any of them.
   the order is a swap of two calls in the scratch canvas. Comparison:
   `design/prototypes/2026-11-01_isolated_shape_compositing/paint_order_text.html`.
 
-## 2. Shapes as Page Elements: Position, Focus, Accessibility
+## 2. Shapes as Page Elements: Focus, Accessibility
 
-- `getBoundingClientRect()` of a shape is empty (tooltips need a workaround).
 - Clickable shapes get no keyboard focus or roles.
 - CSS `:hover` never matches a shape (a custom state?).
 - Each needs its own plan. Background: `design/done/2026-10-30_framework_compatibility_plan.md` §23.6, §26.2.

@@ -165,7 +165,8 @@ label.setAttribute('text', 'C:\\notes');                   // C: / otes: the tem
       <ul>
         <li><strong>Cursor:</strong> comes from CSS, as for elements. Set <code>cursor</code> on a shape, a group or a layer (<code>style={{ cursor: 'pointer' }}</code>, Tailwind <code>cursor-pointer</code>); the shapes inside a group inherit it. A shape with a <code>pxl-on-click</code>, <code>pxl-on-down</code> or <code>pxl-on-up</code> handler shows the hand by default. A framework listener doesn't add one, like a <code>&lt;div&gt;</code> with a click listener.</li>
         <li><strong>Decorations:</strong> every visible shape catches the pointer. A shape drawn on top of a button that shouldn't take its clicks gets <code>pointer-events: none</code>; <code>pointer-events: auto</code> on a shape inside brings that shape back.</li>
-        <li><strong>Pointer Position:</strong> <code>event.clientX</code> and <code>clientY</code> are the browser's. <code>offsetX</code> and <code>offsetY</code> equal them on shape events, because shapes have no box on the page. In stage units, read <code>ref.&lt;stage&gt;.mouseX</code> in an expression, or <code>stage.values.mouseX</code> in JavaScript.</li>
+        <li><strong>Pointer Position:</strong> <code>event.clientX</code> and <code>clientY</code> are the browser's. <code>offsetX</code> and <code>offsetY</code> equal them on shape events, because shapes have no CSS box. In stage units, read <code>ref.&lt;stage&gt;.mouseX</code> in an expression, or <code>stage.values.mouseX</code> in JavaScript.</li>
+        <li><strong>Position on the Page:</strong> <code>getBoundingClientRect()</code> of a shape or group returns its box in page pixels, as for HTML elements: use it to place an HTML tooltip or menu at a shape. The box includes half the stroke width, but no arrowheads or shadows; a group's box surrounds its visible shapes. A hidden shape and a grid return an empty box. When placing several elements, read all boxes first, then set the styles: each read after a style change makes the browser compute the layout again.</li>
         <li><strong>Dragging:</strong> drag code that calls <code>event.target.setPointerCapture()</code> works on shapes. On touch screens, set <code>touch-action: none</code> on the stage, or the browser scrolls instead.</li>
       </ul>
 
@@ -199,7 +200,6 @@ label.setAttribute('text', 'C:\\notes');                   // C: / otes: the tem
       <h2>9. Known Limits</h2>
       <ul>
         <li><strong>Hover in CSS:</strong> <code>:hover</code> and Tailwind <code>hover:</code> never match a shape.</li>
-        <li><strong>Positions on the Page:</strong> <code>getBoundingClientRect()</code> of a shape is empty, so a tooltip at a shape needs its position computed from the stage.</li>
         <li><strong>Keyboard:</strong> shapes can't take keyboard focus yet.</li>
         <li><strong>Global IDs:</strong> every instance of a component needs its own ids (section 6).</li>
         <li><strong>Stages Out of View:</strong> a stage scrolled out of view runs no frames, so values derived inside it, read in JavaScript, update when it runs again. <code>alwaysrender</code> keeps it running.</li>

@@ -162,6 +162,30 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this.invalidate();
   }
 
+  // --- Position on the Page ---
+
+  // Bounds in stage units as a box on the page, like getBoundingClientRect(). The canvas's own box brings scrolling,
+  // borders and CSS transforms of the page (a rotated stage: only roughly, its box is larger than the canvas).
+  toPageRect(bounds) {
+    const canvas = this._canvas, rect = canvas.getBoundingClientRect(), k = this.stage.unit * this.dpr;
+    const kx = k * rect.width / canvas.width, ky = k * rect.height / canvas.height;
+    return new DOMRect(rect.left + bounds[0] * kx, rect.top + bounds[1] * ky,
+                       (bounds[2] - bounds[0]) * kx, (bounds[3] - bounds[1]) * ky);
+  }
+
+  // Shape.prepare() outside a draw (a text lays out, so its box is current); false: nothing to draw. On the layer's
+  // own canvas, because direction: inherit measures with the canvas's direction. Most shapes have nothing to prepare
+  // and skip save() / restore().
+  prepareShape(shape) {
+    if (shape.prepare === pxl.Shape.prototype.prepare) return true;
+    this._ctx.save();
+    try {
+      return shape.prepare(this._ctx);
+    } finally {
+      this._ctx.restore();
+    }
+  }
+
   // --- maxfps ---
 
   // Whether the layer may update and draw in this frame. Decided once per frame: the stage asks in part 2 of the update

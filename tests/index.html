@@ -2914,6 +2914,141 @@
         }
       }));
 
+    // --- getBoundingClientRect() of shapes and groups ---
+    section('Positions on the page');
+
+    // A 500 px wide stage (1 unit = 0.5 px) with the given content in one layer; fn(stage, rect) with
+    // rect(selector) = [left, top, width, height] of an element in stage units, measured from the canvas
+    const withRects = (content, fn, wrap = 'width: 500px') =>
+      withStage(`<div style="${wrap}"><pxl-stage ratio="2" alwaysrender><pxl-layer>${content}</pxl-layer></pxl-stage></div>`, (stage) => {
+        const canvas = stage.querySelector('pxl-layer')._canvas;
+        return fn(stage, (selector) => {
+          const r = stage.querySelector(selector).getBoundingClientRect(), c = canvas.getBoundingClientRect(), k = c.width / 1000;
+          return [(r.left - c.left) / k, (r.top - c.top) / k, r.width / k, r.height / k];
+        });
+      });
+    function expectRect(name, actual, expected) {
+      if (!actual.every((v, i) => Math.abs(v - expected[i]) < 0.01)) {
+        throw new Error(`${name}: ${actual.map(round).join(', ')}, expected ${expected.map(round).join(', ')}`);
+      }
+    }
+    const isEmptyRect = (r) => r instanceof DOMRect && r.x === 0 && r.y === 0 && r.width === 0 && r.height === 0;
+
+    test('getBoundingClientRect(): shapes with half the stroke, mirrored, rotated, without a size', () => withRects(
+      `<pxl-circle x="200" y="100" r="50" fill="#000"></pxl-circle>
+       <pxl-rect x="400" y="100" w="100" h="40" stroke="#000" strokewidth="10"></pxl-rect>
+       <pxl-rect class="mirrored" x="400" y="100" w="-100" h="40" fill="#000"></pxl-rect>
+       <pxl-ellipse x="600" y="200" rx="60" ry="20" rotate="90" fill="#000"></pxl-ellipse>
+       <pxl-line x1="100" y1="300" x2="300" y2="300" stroke="#000" strokewidth="4"></pxl-line>
+       <pxl-circle class="point" x="700" y="300" r="0" stroke="#000" strokewidth="8"></pxl-circle>`,
+      (stage, rect) => {
+        expectRect('circle', rect('pxl-circle'), [150, 50, 100, 100]);
+        expectRect('stroked rect', rect('pxl-rect'), [345, 75, 110, 50]);
+        expectRect('mirrored rect', rect('.mirrored'), [350, 80, 100, 40]);
+        expectRect('rotated ellipse', rect('pxl-ellipse'), [580, 140, 40, 120]);
+        expectRect('line', rect('pxl-line'), [98, 298, 204, 4]);
+        expectRect('circle with r 0', rect('.point'), [700, 300, 0, 0]);
+      }));
+
+    test('getBoundingClientRect(): a group is the box around its visible shapes, nested and transformed', () => withRects(
+      `<pxl-group id="prGroup" x="500" y="200" zoom="2">
+         <pxl-var id="prVar" value="1"></pxl-var>
+         <pxl-rect w="50" h="20" fill="#000"></pxl-rect>
+         <pxl-group x="100" rotate="90"><pxl-rect w="40" h="10" fill="#000"></pxl-rect></pxl-group>
+         <pxl-circle x="-300" r="10" fill="#000" hidden></pxl-circle>
+         <pxl-group x="-300" hidden><pxl-circle r="10" fill="#000"></pxl-circle></pxl-group>
+         <pxl-grid stroke="#ccc"></pxl-grid>
+         <pxl-text x="-300" text="" fill="#000"></pxl-text>
+       </pxl-group>`,
+      (stage, rect) => {
+        expectRect('inner shape', rect('pxl-group pxl-group pxl-rect'), [690, 160, 20, 80]);
+        expectRect('group', rect('pxl-group'), [450, 160, 260, 80]);
+      }));
+
+    test('getBoundingClientRect(): a text\'s box holds its painted pixels, and a new text counts at once', () => withRects(
+      `<pxl-text x="500" y="250" text="Wide label" size="80" fill="#000"></pxl-text>`,
+      (stage, rect) => {
+        const text = stage.querySelector('pxl-text'), layer = stage.querySelector('pxl-layer'), canvas = layer._canvas;
+        stage.render(1);
+        const data = layer._ctx.getImageData(0, 0, canvas.width, canvas.height).data, k = 1000 / canvas.width;
+        let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+        for (let i = 3, p = 0; i < data.length; i += 4, p++) {
+          if (data[i] < 128) continue;
+          const x = p % canvas.width, y = Math.floor(p / canvas.width);
+          l = Math.min(l, x * k); r = Math.max(r, (x + 1) * k); t = Math.min(t, y * k); b = Math.max(b, (y + 1) * k);
+        }
+        const box = rect('pxl-text'), off = [box[0] - l, box[1] - t, box[0] + box[2] - r, box[1] + box[3] - b];
+        if (!off.every((d) => Math.abs(d) < 6)) throw new Error('box against pixels: ' + off.map(round).join(', '));
+        text.text = 'Wide label, longer'; // no frame in between
+        if (!(rect('pxl-text')[2] > box[2] * 1.3)) throw new Error(`width ${round(box[2])}, with a longer text ${round(rect('pxl-text')[2])}`);
+      }));
+
+    test('getBoundingClientRect(): empty for what shows nothing, has no box or isn\'t on a layer', () => withRects(
+      `<pxl-circle class="hidden" r="10" x="50" y="50" fill="#000" hidden></pxl-circle>
+       <pxl-group hidden><pxl-circle class="inside" r="10" x="50" y="50" fill="#000"></pxl-circle></pxl-group>
+       <pxl-group class="none"></pxl-group>
+       <pxl-text text="" x="50" y="50" fill="#000"></pxl-text>
+       <pxl-grid stroke="#ccc"></pxl-grid>
+       <test-iso-nobox x="50" y="50" fill="#000"></test-iso-nobox>
+       <pxl-circle class="nan" x="50" y="50" fill="#000"></pxl-circle>`,
+      (stage) => {
+        const layer = stage.querySelector('pxl-layer'), nan = stage.querySelector('.nan');
+        nan.r = NaN;
+        const removed = document.createElement('pxl-circle');
+        const check = (name, shape) => {
+          const r = shape.getBoundingClientRect();
+          if (!isEmptyRect(r)) throw new Error(`${name}: ${r.x}, ${r.y}, ${r.width}, ${r.height}`);
+        };
+        for (const s of ['.hidden', '.inside', '.none', 'pxl-text', 'pxl-grid', 'test-iso-nobox', '.nan']) check(s, stage.querySelector(s));
+        check('never added', removed);
+        nan.r = 20;
+        if (isEmptyRect(nan.getBoundingClientRect())) throw new Error('empty with r 20');
+        layer.hidden = true;
+        check('in a hidden layer', nan);
+        layer.hidden = false;
+        nan.remove();
+        check('removed', nan);
+      }));
+
+    test('getBoundingClientRect(): page pixels with a border, a CSS scale and scrolling; layers keep the browser\'s box', () => withRects(
+      `<pxl-rect x="500" y="250" w="1000" h="500" fill="#000"></pxl-rect>`,
+      (stage) => {
+        stage.style.border = '7px solid';
+        stage.resize();
+        const layer = stage.querySelector('pxl-layer'), shape = stage.querySelector('pxl-rect');
+        const compare = (name) => {
+          const a = shape.getBoundingClientRect(), b = layer.getBoundingClientRect();
+          // Not the bottom: the border takes its height from the layer, so the last units lie below it
+          if (!['left', 'top', 'right'].every((k) => Math.abs(a[k] - b[k]) < 1)) {
+            throw new Error(`${name}: ${JSON.stringify(a)}, layer ${JSON.stringify(b)}`);
+          }
+          return a;
+        };
+        const before = compare('border');
+        const y = scrollY;
+        scrollBy({ top: -40, behavior: 'instant' });
+        const moved = compare('scrolled').top - before.top;
+        if (Math.abs(moved - (y - scrollY)) > 0.5) throw new Error(`scrolled by ${y - scrollY}, the box moved by ${moved}`);
+        stage.parentElement.style.transform = 'scale(0.5, 0.8)';
+        const scaled = compare('scaled');
+        if (Math.abs(scaled.width - before.width * 0.5) > 1 || Math.abs(scaled.height - before.height * 0.8) > 1) {
+          throw new Error(`scaled ${scaled.width} × ${scaled.height}, before ${before.width} × ${before.height}`);
+        }
+      }));
+
+    test('getBoundingClientRect(): a new object per call, the context state and the layer stay as they were', () => withRects(
+      `<pxl-text x="500" y="250" text="Label" size="80" fill="#000"></pxl-text>`,
+      (stage) => {
+        const layer = stage.querySelector('pxl-layer'), text = stage.querySelector('pxl-text');
+        stage.render(1);
+        const font = layer._ctx.font, first = text.getBoundingClientRect(), x = first.x;
+        if (layer._ctx.font !== font) throw new Error(`the font changed from ${font} to ${layer._ctx.font}`);
+        if (layer.isDirty) throw new Error('the layer would draw again');
+        text.x = 600;
+        const second = text.getBoundingClientRect();
+        if (first === second || first.x !== x || Math.abs(second.x - x - 50) > 0.01) throw new Error(`first ${first.x}, second ${second.x}`);
+      }));
+
     // ===================================================================
     // Interaction: hover, press, click, handlers, groups, cursor, idle layers (KILOPIXEL.md §8, ENGINE.md §8).
     // Pointer events go to the layer canvas, as the browser sends them; hit testing runs at the start of render().

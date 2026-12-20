@@ -1,3 +1,6 @@
+// Left, top, right, bottom in stage units: PxlNode.pageRect() collects into it
+pxl._bounds = new Float64Array(4);
+
 pxl.PxlNode = class PxlNode extends HTMLElement {
   // Attribute defaults per class (read-only). Subclasses extend them: { ...Parent.defaults, ... }.
   // Also used to resolve bare / removed attributes (pxl.resolveEmptyAttribute).
@@ -500,6 +503,23 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     }
     return this._inverseMatrix;
   }
+
+  // --- Position on the Page ---
+
+  // getBoundingClientRect() of shapes and groups, which have no CSS box (the browser's own method returns an empty
+  // one). Only the page calls it, never a frame. The box is collected as numbers; the DOMRect is new in every call, as
+  // the browser's is, because the caller may keep it.
+  pageRect() {
+    if (this.stage === null || this.parentLayer === null || this.isInHiddenContainer()) return new DOMRect();
+    const bounds = pxl._bounds;
+    bounds[0] = bounds[1] = Infinity;
+    bounds[2] = bounds[3] = -Infinity;
+    this.extendBounds(bounds);
+    return bounds[0] <= bounds[2] ? this.parentLayer.toPageRect(bounds) : new DOMRect();
+  }
+
+  // Extends bounds (stage units) by what the element shows: shapes and groups do, a variable shows nothing
+  extendBounds(bounds) {}
 
   // --- CSS ---
 

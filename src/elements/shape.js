@@ -217,6 +217,34 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return box;
   }
 
+  // --- Position on the Page ---
+
+  getBoundingClientRect() {
+    return this.pageRect();
+  }
+
+  // The box of the path with half the stroke around it, through the global matrix: from its center and half sizes, so
+  // no corners are needed. abs also covers a rect with a negative w or h. No box: a hidden shape, one without its own
+  // getBoundingBox(), the grid (it has no edge), a text without content, a value that isn't a finite number.
+  extendBounds(bounds) {
+    if (this.values.hidden || !this.hasBoxBeforeDraw() || !this.parentLayer.prepareShape(this)) return;
+    const box = this.getHitBox(), m = this.getGlobalMatrix();
+    const cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
+    let hx = Math.abs(box.right - box.left) / 2, hy = Math.abs(box.bottom - box.top) / 2;
+    // A path without any size (r="0", a polyline without points) paints no stroke: a point at its place
+    if (hx + hy > 0 && this.isStroked()) {
+      hx += this.values.strokewidth / 2;
+      hy += this.values.strokewidth / 2;
+    }
+    const x = m[0] * cx + m[2] * cy + m[4], ex = Math.abs(m[0]) * hx + Math.abs(m[2]) * hy;
+    const y = m[1] * cx + m[3] * cy + m[5], ey = Math.abs(m[1]) * hx + Math.abs(m[3]) * hy;
+    if (!Number.isFinite(x + y + ex + ey)) return;
+    bounds[0] = Math.min(bounds[0], x - ex);
+    bounds[1] = Math.min(bounds[1], y - ey);
+    bounds[2] = Math.max(bounds[2], x + ex);
+    bounds[3] = Math.max(bounds[3], y + ey);
+  }
+
   // --- Hit Testing ---
   // (design/done/2026-10-30_framework_compatibility_plan.md §23, E5)
 

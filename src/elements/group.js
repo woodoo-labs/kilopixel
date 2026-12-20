@@ -31,6 +31,16 @@ pxl.Group = class Group extends pxl.PxlNode {
     this.parentLayer?.invalidate();
   }
 
+  // The box around the visible shapes inside (PxlNode.pageRect())
+  getBoundingClientRect() {
+    return this.pageRect();
+  }
+
+  extendBounds(bounds) {
+    if (this.values.hidden) return;
+    for (let i = 0; i < this.childList.length; i++) this.childList[i].extendBounds(bounds);
+  }
+
   // Update phase. A failing expression skips the group with its children for this frame (also in the draw phase).
   // A hidden group doesn't evaluate its children: their values that follow t stay as they are until it is shown.
   update(t) {

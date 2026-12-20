@@ -2817,6 +2817,9 @@ pxl.Stage = class Stage extends HTMLElement {
 
 customElements.define('pxl-stage', pxl.Stage);
 
+// Left, top, right, bottom in stage units: PxlNode.pageRect() collects into it
+pxl._bounds = new Float64Array(4);
+
 pxl.PxlNode = class PxlNode extends HTMLElement {
   // Attribute defaults per class (read-only). Subclasses extend them: { ...Parent.defaults, ... }.
   // Also used to resolve bare / removed attributes (pxl.resolveEmptyAttribute).
@@ -3320,6 +3323,23 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     return this._inverseMatrix;
   }
 
+  // --- Position on the Page ---
+
+  // getBoundingClientRect() of shapes and groups, which have no CSS box (the browser's own method returns an empty
+  // one). Only the page calls it, never a frame. The box is collected as numbers; the DOMRect is new in every call, as
+  // the browser's is, because the caller may keep it.
+  pageRect() {
+    if (this.stage === null || this.parentLayer === null || this.isInHiddenContainer()) return new DOMRect();
+    const bounds = pxl._bounds;
+    bounds[0] = bounds[1] = Infinity;
+    bounds[2] = bounds[3] = -Infinity;
+    this.extendBounds(bounds);
+    return bounds[0] <= bounds[2] ? this.parentLayer.toPageRect(bounds) : new DOMRect();
+  }
+
+  // Extends bounds (stage units) by what the element shows: shapes and groups do, a variable shows nothing
+  extendBounds(bounds) {}
+
   // --- CSS ---
 
   // The live computed style, kept per element: getComputedStyle() returns a new object on every call. Reading a
@@ -3493,6 +3513,30 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._ctx.scale(dpr, dpr);
     this._isWindowForced = true; // the canvas is empty now: drawn at once, also with maxfps
     this.invalidate();
+  }
+
+  // --- Position on the Page ---
+
+  // Bounds in stage units as a box on the page, like getBoundingClientRect(). The canvas's own box brings scrolling,
+  // borders and CSS transforms of the page (a rotated stage: only roughly, its box is larger than the canvas).
+  toPageRect(bounds) {
+    const canvas = this._canvas, rect = canvas.getBoundingClientRect(), k = this.stage.unit * this.dpr;
+    const kx = k * rect.width / canvas.width, ky = k * rect.height / canvas.height;
+    return new DOMRect(rect.left + bounds[0] * kx, rect.top + bounds[1] * ky,
+                       (bounds[2] - bounds[0]) * kx, (bounds[3] - bounds[1]) * ky);
+  }
+
+  // Shape.prepare() outside a draw (a text lays out, so its box is current); false: nothing to draw. On the layer's
+  // own canvas, because direction: inherit measures with the canvas's direction. Most shapes have nothing to prepare
+  // and skip save() / restore().
+  prepareShape(shape) {
+    if (shape.prepare === pxl.Shape.prototype.prepare) return true;
+    this._ctx.save();
+    try {
+      return shape.prepare(this._ctx);
+    } finally {
+      this._ctx.restore();
+    }
   }
 
   // --- maxfps ---
@@ -3708,6 +3752,16 @@ pxl.Group = class Group extends pxl.PxlNode {
   unregisterChild(child) {
     pxl.removeFromArray(this.childList, child);
     this.parentLayer?.invalidate();
+  }
+
+  // The box around the visible shapes inside (PxlNode.pageRect())
+  getBoundingClientRect() {
+    return this.pageRect();
+  }
+
+  extendBounds(bounds) {
+    if (this.values.hidden) return;
+    for (let i = 0; i < this.childList.length; i++) this.childList[i].extendBounds(bounds);
   }
 
   // Update phase. A failing expression skips the group with its children for this frame (also in the draw phase).
@@ -3967,6 +4021,34 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     box.right = right;
     box.bottom = bottom;
     return box;
+  }
+
+  // --- Position on the Page ---
+
+  getBoundingClientRect() {
+    return this.pageRect();
+  }
+
+  // The box of the path with half the stroke around it, through the global matrix: from its center and half sizes, so
+  // no corners are needed. abs also covers a rect with a negative w or h. No box: a hidden shape, one without its own
+  // getBoundingBox(), the grid (it has no edge), a text without content, a value that isn't a finite number.
+  extendBounds(bounds) {
+    if (this.values.hidden || !this.hasBoxBeforeDraw() || !this.parentLayer.prepareShape(this)) return;
+    const box = this.getHitBox(), m = this.getGlobalMatrix();
+    const cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
+    let hx = Math.abs(box.right - box.left) / 2, hy = Math.abs(box.bottom - box.top) / 2;
+    // A path without any size (r="0", a polyline without points) paints no stroke: a point at its place
+    if (hx + hy > 0 && this.isStroked()) {
+      hx += this.values.strokewidth / 2;
+      hy += this.values.strokewidth / 2;
+    }
+    const x = m[0] * cx + m[2] * cy + m[4], ex = Math.abs(m[0]) * hx + Math.abs(m[2]) * hy;
+    const y = m[1] * cx + m[3] * cy + m[5], ey = Math.abs(m[1]) * hx + Math.abs(m[3]) * hy;
+    if (!Number.isFinite(x + y + ex + ey)) return;
+    bounds[0] = Math.min(bounds[0], x - ex);
+    bounds[1] = Math.min(bounds[1], y - ey);
+    bounds[2] = Math.max(bounds[2], x + ex);
+    bounds[3] = Math.max(bounds[3], y + ey);
   }
 
   // --- Hit Testing ---
