@@ -1,6 +1,6 @@
 # Settable Time (`t` on `<pxl-stage>`)
 
-- **Status**: 🟡 **Proposed** (2026-12-20, tried out in a trial engine and measured; D1–D8 open)
+- **Status**: 🟢 **Decided** (2026-12-20, D1–D8 as recommended; tried out in a trial engine, not built yet)
 - **Size**: feature
 - **Related**: TODO "Play, Pause and Stepping", `design/2026-11-27_release_0_1_plan.md` (B5), `design/done/2026-12-17_stage_paused_plan.md` (§8), `design/done/2026-12-04_stage_clock_plan.md` (§6), `design/done/2026-10-01_tween_animation_plan.md`, `design/2026-12-07_frame_loop_hardening_plan.md`
 - **Prototype**: `design/prototypes/2026-12-20_settable_t/` (§9: the trial engine and its tests)
@@ -8,7 +8,7 @@
 A stage's time can be set: `<pxl-stage paused t="3">`, `stage.t = 3`, `ref.main.t = 0` in a handler. The picture is drawn
 at once, also where the browser runs no animation frames. Going back is never calculated backward: what has a memory
 (`spring()`, `tween()`, …) starts again at 0 and is replayed quickly, without drawing. That is right for everything
-driven by time, not for motions started by a click (D8). **Next**: decide D1–D8, then build (§9).
+driven by time, not for motions started by a click (D8). D1–D8 are decided as recommended. **Next**: build (§9).
 
 ---
 
@@ -73,7 +73,7 @@ run 2.4 times as fast on a 144 Hz screen. None of the pages has one; `t * 120` i
 
 ## 4. Decisions
 
-| # | Decision | Options | Recommended |
+| # | Decision | Options | Decided (2026-12-20) |
 |---|---|---|---|
 | D1 | The API | `t` as attribute and property / a method `seek(3)` / `currenttime` as on `<video>` | **`t`**: the word authors know from expressions; a scene is used through attributes and properties |
 | D2 | Motions on a jump | leave them / finish them / replay | **replay**: the only one that shows the right picture (§3) |
