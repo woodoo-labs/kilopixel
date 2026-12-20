@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Checker sweep</title></head><body><pre id="out"></pre><script>
+// Runs describe.js in every docs and example page and the framework smoke pages (in iframes);
+// the rows are in window.rows when window.done is true. ?strict: the geometry rules also for shapes that move.
+const PAGES = ["docs/animation.html","docs/arrows.html","docs/blend.html","docs/caps.html","docs/circle.html","docs/conic.html","docs/custom-shapes.html","docs/dashes.html","docs/ellipse.html","docs/expressions.html","docs/fill.html","docs/filter.html","docs/frameworks.html","docs/gallery/clock.html","docs/gallery/clockwork.html","docs/gallery/gyroscope.html","docs/gallery/mobile.html","docs/gallery/moire.html","docs/gallery/pursuit.html","docs/gallery/rhythm.html","docs/gallery/truisms.html","docs/gallery/vega.html","docs/gallery.html","docs/index.html","docs/installation.html","docs/line.html","docs/linear.html","docs/mapping.html","docs/mask.html","docs/polyline.html","docs/radial.html","docs/rect.html","docs/shadow.html","docs/stage.html","docs/stroke.html","docs/text.html","docs/walkthrough.html","examples/benchmark.html","examples/gallery/index.html","examples/gallery2/index.html","examples/index.html","examples/test01.html","examples/test02.html","examples/test03.html","examples/test04.html","examples/test05.html","examples/test06.html","examples/test07.html","examples/test08.html","examples/test09.html","examples/test10.html","examples/test11.html","examples/test12.html","examples/test13.html","examples/test14.html","examples/test15.html","examples/test16.html","examples/test17.html","examples/test18.html","examples/test19.html","examples/test20.html","examples/test21.html","examples/test22.html","examples/test23.html","examples/test24.html","examples/test25.html","examples/test26.html","examples/test27.html","examples/test28.html","examples/test29.html","examples/test30.html","examples/test31.html","examples/test32.html","examples/test33.html","examples/test34.html","examples/test35.html","examples/test36.html","examples/test37.html","examples/test38.html","examples/test39.html","examples/test40.html","examples/test41.html","examples/test42.html","examples/test43.html","examples/test44.html","examples/test45.html","examples/test46.html","examples/test47.html","examples/test48.html","examples/test49.html","examples/test50.html","examples/test51.html","examples/test52.html","examples/test53.html","examples/test54.html","examples/test55.html","examples/test56.html","examples/test57.html","examples/test_responsive_filters.html","tests/smoke/react.html","tests/smoke/tailwind.html","tests/smoke/vue.html"];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+window.rows = []; window.done = false;
+async function one(page, code) {
+  const f = document.createElement('iframe');
+  f.style.cssText = 'width:1200px;height:800px;position:absolute;left:0;top:0';
+  const loaded = new Promise((r) => { f.onload = r; });
+  f.src = '/' + page; document.body.append(f);
+  await Promise.race([loaded, sleep(8000)]); await sleep(page.startsWith('tests/smoke') ? 3000 : 150);
+  const w = f.contentWindow, d = f.contentDocument;
+  const row = { page, elements: 0, ms: 0, notes: [] };
+  try {
+    if (w.pxl) {
+      for (const s of d.querySelectorAll('pxl-stage')) { try { s.resize(); for (let i = 0; i < 3; i++) s.render(i * 0.5); } catch (e) { row.notes.push('RENDER ' + e.message); } }
+      w.eval(code); w.STRICT_GEOMETRY = location.search === '?strict';
+      const t = performance.now(), text = w.describeScene(d); row.ms = performance.now() - t;
+      const els = [...d.querySelectorAll('*')].filter((e) => e.localName.startsWith('pxl-')), lines = text ? text.split('\n') : [];
+      row.elements = els.length;
+      lines.forEach((l, i) => { const k = l.indexOf('  ! '); if (k > 0) row.notes.push(l.slice(k + 4) + ' @ ' + (els[i]?.outerHTML || '').replace(/\s+/g, ' ').slice(0, 230)); });
+    }
+  } catch (e) { row.notes.push('FAILED ' + e.message); }
+  f.remove(); rows.push(row);
+}
+(async () => { const code = await (await fetch('describe.js')).text(); const q = [...PAGES];
+  await Promise.all([1, 2, 3, 4].map(async () => { while (q.length) await one(q.shift(), code); })); done = true; })();
+</script></body></html>

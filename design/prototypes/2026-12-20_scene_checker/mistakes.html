@@ -1,0 +1,69 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>AI mistakes probe</title>
+<script>
+// Collects everything the console says, per case
+window.said = [];
+for (const k of ['warn', 'error']) { const o = console[k]; console[k] = (...a) => { said.push(String(a[0]).slice(0, 160)); o.apply(console, a); }; }
+window.addEventListener('error', (e) => said.push('UNCAUGHT ' + e.message));
+</script>
+<script src="/dist/pxl.js"></script>
+<script src="describe.js"></script></head>
+<body><div id="host" style="width:500px"></div><pre id="out"></pre>
+<script>
+const L = (s) => `<pxl-stage id="main" ratio="5 / 3"><pxl-layer>${s}</pxl-layer></pxl-stage>`;
+const ball = '<pxl-circle id="ball" x="500" y="300" r="50"></pxl-circle>';   // a source that paints nothing
+const cases = [
+  ['control: correct circle', L('<pxl-circle x="500" y="300" r="50" fill="red"></pxl-circle>')],
+  ['SVG cx / cy', L('<pxl-circle cx="500" cy="300" r="50" fill="red"></pxl-circle>')],
+  ['stroke-width', L('<pxl-circle x="500" y="300" r="50" stroke="red" stroke-width="20"></pxl-circle>')],
+  ['rect width / height', L('<pxl-rect x="500" y="300" width="200" height="100" fill="red"></pxl-rect>')],
+  ['text font-size', L('<pxl-text x="500" y="300" text="Hi" font-size="80" fill="red"></pxl-text>')],
+  ['text as content', L('<pxl-text x="500" y="300" size="80" fill="red">Hello</pxl-text>')],
+  ['opacity for alpha', L('<pxl-circle x="500" y="300" r="50" fill="red" opacity="0.2"></pxl-circle>')],
+  ['unknown element pxl-path', L('<pxl-path d="M0 0L100 100" stroke="red"></pxl-path>')],
+  ['self-closing tag, then a sibling', L('<pxl-circle x="200" y="300" r="50" fill="red" /><pxl-rect x="700" y="300" w="90" h="90" fill="blue"></pxl-rect>')],
+  ['shape outside a layer', '<pxl-stage id="main"><pxl-circle x="500" y="300" r="50" fill="red"></pxl-circle></pxl-stage>'],
+  ['no fill, no stroke', L('<pxl-circle x="500" y="300" r="50"></pxl-circle>')],
+  ['ref to a missing id', L(ball + '<pxl-circle x="ref.bal.x" y="300" r="50" fill="red"></pxl-circle>')],
+  ['ref to a missing value', L(ball + '<pxl-circle x="500" y="300" r="ref.ball.radius" fill="red"></pxl-circle>')],
+  ['ref state typo (isHover)', L(ball + '<pxl-circle x="500" y="300" r="50" fill="ref.ball.isHover ? \'blue\' : \'red\'"></pxl-circle>')],
+  ['id with a hyphen', L('<pxl-var id="orbit-speed" value="50"></pxl-var><pxl-circle x="500" y="300" r="ref.orbit-speed.value" fill="red"></pxl-circle>')],
+  ['text="ref.v.value" without ${}', L('<pxl-var id="v" value="5"></pxl-var><pxl-text x="500" y="300" size="60" text="ref.v.value" fill="red"></pxl-text>')],
+  ['${} in a number attribute', L(ball + '<pxl-circle x="${ref.ball.x}" y="300" r="50" fill="red"></pxl-circle>')],
+  ['color typo', L('<pxl-circle x="500" y="300" r="50" fill="bluee"></pxl-circle>')],
+  ['unquoted colors in code', L('<pxl-circle x="500" y="300" r="50" fill="t > 5 ? red : blue"></pxl-circle>')],
+  ['x="50%"', L('<pxl-circle x="50%" y="300" r="50" fill="red"></pxl-circle>')],
+  ['rotate="45deg"', L('<pxl-rect x="500" y="300" w="200" h="100" rotate="45deg" fill="red"></pxl-rect>')],
+  ['transform="rotate(45)"', L('<pxl-rect x="500" y="300" w="200" h="100" transform="rotate(45)" fill="red"></pxl-rect>')],
+  ['SVG points "0,0 100,100"', L('<pxl-polyline points="100,100 400,400 700,100" stroke="red" strokewidth="9"></pxl-polyline>')],
+  ['linedash="20, 10"', L('<pxl-line x1="100" y1="300" x2="900" y2="300" stroke="red" strokewidth="9" linedash="20, 10"></pxl-line>')],
+  ['align="middle"', L('<pxl-text x="500" y="300" size="60" text="Hi" align="middle" fill="red"></pxl-text>')],
+  ['anchor="topleft"', L('<pxl-rect x="500" y="300" w="200" h="100" anchor="topleft" fill="red"></pxl-rect>')],
+  ['filter: drop-shadow(…) CSS', L('<pxl-circle x="500" y="300" r="50" fill="red" filter="drop-shadow(0 0 10px black)"></pxl-circle>')],
+  ['radial radius 0.5', L('<pxl-circle x="500" y="300" r="90" fill="radial([0.5, 0.5, 0.5], [\'red\', \'blue\'])"></pxl-circle>')],
+  ['pxl-on-hover', L('<pxl-circle x="500" y="300" r="50" fill="red" pxl-on-hover="ref.main.x = 1"></pxl-circle>')],
+  ['unknown curve name', L('<pxl-circle x="500" y="300" r="tween(1, \'easeInOut\') * 50 + 9" fill="red"></pxl-circle>')],
+  ['duplicate id', L('<pxl-circle id="a" x="200" y="300" r="50" fill="red"></pxl-circle><pxl-circle id="a" x="500" y="300" r="50" fill="red"></pxl-circle>')],
+  ['unknown function', L('<pxl-circle x="500" y="300" r="easeOut(t) * 50" fill="red"></pxl-circle>')],
+  ['two stages nested shape in group outside layer', '<pxl-stage id="main"><pxl-group><pxl-circle x="500" y="300" r="50" fill="red"></pxl-circle></pxl-group></pxl-stage>']
+];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+window.run = async () => {
+  const host = document.getElementById('host'), rows = [];
+  for (const [name, html] of cases) {
+    said.length = 0;
+    host.innerHTML = html;
+    await sleep(60);
+    const stage = host.querySelector('pxl-stage');
+    stage.resize(); for (let i = 0; i < 3; i++) stage.render(i * 0.5);
+    let painted = 0;
+    for (const l of host.querySelectorAll('pxl-layer')) {
+      const c = l._canvas; if (!c.width) continue;
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) painted++;
+    }
+    rows.push({ name, painted, said: [...new Set(said)], notes: describeScene(host).split('\n').filter((l) => l.includes('  ! ')).map((l) => l.split('  ! ')[1]) });
+  }
+  document.getElementById('out').textContent = rows.map((r) => `${r.name.padEnd(46)} px=${String(r.painted).padEnd(7)} ${r.said.length ? r.said.join(' || ') : '(silent)'}`).join('\n');
+  return rows;
+};
+</script></body></html>
