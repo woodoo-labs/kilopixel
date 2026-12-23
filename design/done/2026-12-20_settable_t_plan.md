@@ -1,6 +1,6 @@
 # Settable Time (`t` on `<pxl-stage>`)
 
-- **Status**: 🟢 **Decided** (2026-12-20, D1–D8 as recommended; tried out in a trial engine, not built yet)
+- **Status**: ✅ **Implemented** (2026-12-23, D1–D8 as decided 2026-12-20; the docs pages are left)
 - **Size**: feature
 - **Related**: TODO "Play, Pause and Stepping", `design/2026-11-27_release_0_1_plan.md` (B5), `design/done/2026-12-17_stage_paused_plan.md` (§8), `design/done/2026-12-04_stage_clock_plan.md` (§6), `design/done/2026-10-01_tween_animation_plan.md`, `design/2026-12-22_engine_hardening_plan.md`
 - **Prototype**: `design/prototypes/2026-12-20_settable_t/` (§9: the trial engine and its tests)
@@ -8,7 +8,7 @@
 A stage's time can be set: `<pxl-stage paused t="3">`, `stage.t = 3`, `ref.main.t = 0` in a handler. The picture is drawn
 at once, also where the browser runs no animation frames. Going back is never calculated backward: what has a memory
 (`spring()`, `tween()`, …) starts again at 0 and is replayed quickly, without drawing. That is right for everything
-driven by time, not for motions started by a click (D8). D1–D8 are decided as recommended. **Next**: build (§9).
+driven by time, not for motions started by a click (D8). Built as decided; what is left: the docs pages (§10).
 
 ---
 
@@ -39,7 +39,7 @@ start of that draw, after the pointer and its handlers:
 4. **The frame goes on at the new time:** every layer updates and draws, whatever its `maxfps` window. The next frame adds no time.
 
 **A step** evaluates only what the motions need: the elements that others read, in their order, and the elements with motion.
-Everything else is evaluated once, in the frame at the end. It draws nothing, runs no handlers and doesn't count in the metrics.
+Everything else is evaluated once, in the frame at the end. It draws nothing and runs no handlers. The steps don't count as frames, but the jump's time does (`renderAvg`, `renderMax`).
 
 **Far jumps:** the last 5 s run in steps of 1/60 s, the time before in 100 larger steps. A motion toward a fixed target is
 exact in a step of any size; only targets that move need small steps, and their past fades quickly.
@@ -171,3 +171,16 @@ All need the dev server (`node tools/serve.js`) and Node 22 or later. The design
 1. `src/reactivity.js` (the replay), `src/elements/node.js` and `layer.js` (its helpers), `stage.js` (the attribute, the property, the jump), `handlers.js` (`ref.<stage>.t`).
 2. The tests of §7, then `node build.js`, `node tools/run_tests.js` and the sizes in the docs.
 3. `node tools/compare_builds.js` against the build before, references, docs and types in the same commit.
+
+## Built (2026-12-23)
+
+The commit "feat(stage): a settable time". As planned, with two findings:
+
+- **A page that arrives in parts:** when its last part came just before a frame, a late `tween()` stayed at 0. A stage counts as drawn only once the document is loaded, so the first draw after that starts from 0 again.
+- **The scene checker** reported `ref.main.t = 0` as a mistake. It accepts it in handlers, and says "write t" in expressions.
+
+Setting the time that the HTML already says draws, too, when the stage has no size yet: otherwise a hidden browser couldn't draw `<pxl-stage paused t="3">`.
+
+**Checked:** the 23 edge cases, 3,528 jumps into hidden containers, all pages (12,850 values, none wrong), 910 random scenes with motion (forward, back, playing on). Ten faults put in on purpose are each noticed by a test. Speed of the loop: no difference beyond the spread. Size: +2.9 KB minified, +0.7 KB gzipped.
+
+**Left:** the docs pages (`design/2026-12-22_engine_hardening_plan.md` §11). A mistyped time (`t="3s"`) is ignored without a message, as `ratio="16:9"` is: step 6 there.

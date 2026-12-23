@@ -728,6 +728,14 @@
       draw(`<pxl-rect x="500" y="300" w="100" h="100" ${BLACK} hidden="true"></pxl-rect>`, (layer) =>
         expectInk(layer, [[500, 300, false]])));
 
+    test('stage t: a still picture at 3 seconds of an intro that has drawn nothing at 0', () =>
+      draw(`<pxl-rect x="tween(2) * 500" y="300" w="100" h="ease(t > 1 ? 200 : 0)" ${BLACK}></pxl-rect>`, (layer, stage) => {
+        stage.paused = true;
+        expectInk(layer, [[500, 220, false], [500, 300, false]]);
+        stage.t = 3;
+        expectInk(layer, [[500, 220, true], [500, 300, true], [400, 300, false]]);
+      }, 0));
+
     // ===================================================================
     // Layers: compositing as CSS on the canvas, transforms
     // ===================================================================

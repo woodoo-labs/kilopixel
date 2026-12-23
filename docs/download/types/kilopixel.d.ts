@@ -116,6 +116,7 @@ declare global {
     ratio?: number | string | false | null;
     alwaysrender?: boolean | string | null;
     paused?: boolean | string | null;
+    t?: number | string | null;
   }
   /** <pxl-stage>: every attribute is also a property; reading returns the evaluated value */
   interface PxlStageElement extends PxlElement {
@@ -125,6 +126,8 @@ declare global {
     set alwaysrender(value: boolean | string | null | undefined);
     get paused(): boolean;
     set paused(value: boolean | string | null | undefined);
+    get t(): number;
+    set t(value: number | string | null | undefined);
   }
   /** Props of <pxl-layer> in JSX and templates (null or undefined: the default) */
   interface PxlLayerAttributes {

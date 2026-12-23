@@ -394,6 +394,25 @@
         if (layer.isDirty) throw new Error('the layer is dirty after setting the same values');
       }));
 
+    test('the stage\'s t set as a property before the engine has upgraded it; false, null and undefined change nothing', () => {
+      // Elements in a template aren't upgraded until they are in the page, as when a framework renders before the engine loads
+      const template = document.createElement('template');
+      template.innerHTML = oneLayer('<pxl-circle id="fwTime" r="tween(1) * 100"></pxl-circle>');
+      const box = template.content.firstChild, stage = box.firstChild;
+      stage.paused = true;
+      stage.t = 3;
+      host().append(box);
+      try {
+        stage.resize();
+        const seen = [stage.t, pxl.nodes.fwTime.r];
+        for (const value of [false, null, undefined]) stage.t = value;
+        seen.push(stage.t, Object.hasOwn(stage, 't'));
+        if (seen.join() !== '3,100,3,false') throw new Error(seen.join());
+      } finally {
+        box.remove();
+      }
+    });
+
     // Handlers assign through ref like properties (design/done/2026-11-27_handler_assignment_plan.md)
     test('handlers assign through ref like the property: numbers and arrays as given, strings compile, text literal, null resets', () =>
       withStage(oneLayer(`<pxl-var id="fwAsCount" value="0"></pxl-var>

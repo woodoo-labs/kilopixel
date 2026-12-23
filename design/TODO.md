@@ -7,14 +7,14 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Release 0.1: Scope
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-27_release_0_1_plan.md`
-- What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock, negative sweep: built; shape filters in Safari, release policy), B features (animation started by events, `maxfps`: built; `<pxl-path>`, `<pxl-image>`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
+- What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock, negative sweep: built; shape filters in Safari, release policy), B features (animation started by events, `maxfps`, play / pause, setting the time: built; `<pxl-path>`, `<pxl-image>`), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
 - **Decided**: R1–R5 (plan §6). **Next**: the decision on shape filters in Safari.
 
 ## Engine Hardening (Bugs, Frame Loop, Consistency, Speed of Effects)
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-22_engine_hardening_plan.md`
-- One plan for a solid engine. Step 1 is built (13 bugs, the mouse in `toLocal()`, a test page with random scenes). Open: 14 faults of the frame loop (a moved stage runs several loops, a visible stage can stay frozen), one rule for on/off attributes and invalid values, shadows cut at the stage's edge, and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
-- **Decided**: D1–D9 (plan §6). **Next**: step 2 of plan §7, the settable `t`; steps 2 to 4 before 0.1, because D1–D7 and D9 change what pages may rely on.
+- One plan for a solid engine. Built: step 1 (13 bugs, the mouse in `toLocal()`, a test page with random scenes) and step 2 (the settable `t`). Open: 14 faults of the frame loop (a moved stage runs several loops, a visible stage can stay frozen), one rule for on/off attributes and invalid values, shadows cut at the stage's edge, and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
+- **Decided**: D1–D9 (plan §6). **Next**: step 3 of plan §7, the frame loop; steps 3 and 4 before 0.1, because D1–D7 and D9 change what pages may rely on.
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)
@@ -43,11 +43,15 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Plan**: `design/done/2026-11-12_layer_throttling_plan.md`
 - **Next**: with the Stage and Layer pages (release plan C3): `maxfps` with "when to use it" (plan §2) and the layer's metrics on the Layer page; the stage's metrics, frame counting and what isn't measured on the Stage page (plan §4, D5).
 
-## Play, Pause and Stepping
-- **Status**: 🟢 **Decided** (`paused` built: `design/done/2026-12-17_stage_paused_plan.md`)
-- **Plan**: `design/2026-12-20_settable_t_plan.md`
-- A settable `t` on the stage: a still picture at a moment, restarting, stepping forward and back. Going back replays what has a memory (`spring()`, `tween()`, self-references) from 0 without drawing.
-- **Decided**: D1–D8 (plan §4). **Next**: build, before the frame loop part of the engine hardening (its step 2); a trial engine with tests exists (plan §9). **Later, no plan**: a playback rate, pausing for `prefers-reduced-motion`.
+## Docs: What the Engine Hardening Changed
+- **Status**: 🟢 **Decided** (the engine is built; the pages wait until step 4 of the hardening)
+- **Plan**: `design/2026-12-22_engine_hardening_plan.md` (§11: the list, page by page)
+- The biggest part is a new section on the Stage page: setting the time (a still picture, start again, stepping, a time slider). The rest are sentences on the Stage, Animation, Expressions, Text and Frameworks pages, and points for the Layer and Events pages.
+- **Next**: steps 3 and 4 add their lines; then write all pages together, before 0.1.
+
+## Playback Rate and Reduced Motion
+- **Status**: 💬 **Discussion** (no plan yet)
+- Left over from play, pause and stepping: a stage that plays slower or faster, and one that pauses for visitors who set `prefers-reduced-motion`. A page can combine `paused` and `t` today to show them a good still picture.
 
 ## AI Discoverability (`llms.txt`)
 - **Status**: 🟢 **Decided** (one source, no plan yet; build it with the first release)
@@ -68,7 +72,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 
 ## Docs: Dragging Shapes
 - **Status**: 💬 **Discussion** (no plan yet; a section of the Events page, release plan C3)
-- Shapes and groups can be dragged without engine support: `isPressed`, `ref.<stage>.mouseX` / `mouseY`, a `<pxl-var>` per coordinate, `pxl-on-down` / `pxl-on-up` (keeps the grab offset). Open: shapes in transformed layers and groups, a release outside the stage, the cursor (`pointer` by default, `grab` is the convention).
+- Shapes and groups can be dragged without engine support: `isPressed`, `ref.<stage>.mouseX` / `mouseY`, a `<pxl-var>` per coordinate, `pxl-on-down` / `pxl-on-up` (keeps the grab offset). In transformed groups: `toLocal(ref.main, 'mouseX')`. Open: the cursor (`pointer` by default, `grab` is the convention).
 
 ## Docs: Gallery
 - **Status**: 🟢 **Decided** (built with 9 examples: `design/done/2026-12-16_gallery_plan.md`; what is left follows its rules)
@@ -83,7 +87,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Next**: build it after the rename to `wrap` (engine hardening, D9), with its docs: a section with an example in `docs/text.html`, and the reference (§3.6, §11.6); both say "read-only".
 
 ## Grid Density and Labels
-- **Status**: 💬 **Discussion** (redesign of the grid: a short plan after step 1 of the engine hardening, before 0.1, because attributes may change)
+- **Status**: 💬 **Discussion** (redesign of the grid: a short plan before 0.1, because attributes may change)
 - Only `step <= 0` is guarded. Lines are one path (20,000 in 3 ms), labels one `fillText()` each (6 µs), growing with the square of the density: 347 ms per frame at `zoom="0.03"`; an animated `zoom` near 0 can draw millions of lines.
 - **Options**: A leave out what can't be seen (lines under 1 device pixel apart; labels under 3 px or closer than their size: 0.2 ms, tried); B fixed limits (5,000 lines per direction, 1,000 labels).
 - **Labels** add up `x += step`: `step="0.1" major="3"` shows `0.30000000000000004`; compute each from its index and round.

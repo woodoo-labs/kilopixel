@@ -841,6 +841,17 @@
       if (seen.join(',') !== '2,2,500,false,1.778,,true,false,false,,true,true,false,false') throw new Error(seen.join(','));
     });
 
+    test('pxl-stage: the t property is a number and is not written to the attribute; the attribute sets it, removing it keeps the time', () => {
+      const stage = document.createElement('pxl-stage'), seen = [stage.t];
+      stage.t = 3;
+      seen.push(stage.t, stage.hasAttribute('t'));
+      stage.setAttribute('t', '4.5');
+      seen.push(stage.t);
+      stage.removeAttribute('t');
+      seen.push(stage.t, 't' in stage.values);
+      if (seen.join(',') !== '0,3,false,4.5,4.5,false') throw new Error(seen.join(','));
+    });
+
     test('pxl-stage: paused bare or "true" pauses; "false", another value and a removed attribute play', () => {
       const stage = document.createElement('pxl-stage'), seen = [];
       for (const value of ['', 'true', 'false', 'yes', null]) {

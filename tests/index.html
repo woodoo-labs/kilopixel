@@ -4816,6 +4816,265 @@
       }));
 
     // ===================================================================
+    // Setting the time: t on the stage (design/done/2026-12-20_settable_t_plan.md)
+    // ===================================================================
+    section('Setting the time');
+
+    // Every kind of memory: motions with a moving and a fixed target, in hidden groups, a maxfps layer and a layer's
+    // alpha, read by others, and elements that read themselves or each other
+    const ST_SCENE = `<pxl-var id="stStep" value="floor(t) % 2 * 100"></pxl-var><pxl-var id="stSoft" value="spring(ref.stStep.value)"></pxl-var>
+      <pxl-layer id="stLayer" alpha="0.5 + ease(floor(t) % 2 * 0.5)">
+        <pxl-circle id="stSpring" x="spring(ref.stStep.value * 5, 2, 0.8)" y="follow(sin(t * 3) * 100, 1)" r="tween(4, 'inOut', 0.5) * 50"></pxl-circle>
+        <pxl-circle id="stReader" x="ref.stSpring.x + 10" y="ref.stSoft.value" r="ease(ref.stSpring.x > 200 ? 50 : 10, 0.5)"></pxl-circle>
+        <pxl-group hidden="t % 2 > 1"><pxl-circle id="stTimed" x="follow(ref.stStep.value) + wave(2) * 20" r="5"></pxl-circle></pxl-group>
+        <pxl-group hidden="ref.stStep.value > 50"><pxl-group><pxl-circle id="stNested" x="spring(floor(t * 2) * 10) + t" r="5"></pxl-circle></pxl-group></pxl-group>
+        <pxl-circle id="stPairA" x="follow(ref.stPairB.x + t * 0 + 50)" r="5"></pxl-circle><pxl-circle id="stPairB" x="ref.stPairA.x * 0.5" r="5"></pxl-circle>
+      </pxl-layer>
+      <pxl-layer maxfps="2"><pxl-circle id="stSlow" x="follow(ref.stStep.value)" r="5"></pxl-circle></pxl-layer>`;
+    const stStage = (content, attributes = '') => `<div style="width: 500px"><pxl-stage id="stStage" alwaysrender ${attributes}>${content}</pxl-stage></div>`;
+    // Frame by frame at 60 fps, as the browser would
+    function stPlay(stage, from, to) {
+      for (let i = Math.round(from * 60) + 1; i <= Math.round(to * 60); i++) {
+        stage._clock = i / 60;
+        stage.render();
+      }
+    }
+    // Values of ST_SCENE; those in a hidden group rest there, so stTimed and stNested count only while they show
+    function stRead() {
+      const n = pxl.nodes;
+      return [n.stSpring.x, n.stSpring.y, n.stSpring.r, n.stReader.x, n.stReader.y, n.stReader.r, n.stLayer.alpha, n.stPairA.x, n.stPairB.x,
+        ...['stTimed', 'stNested'].map((id) => (el(id).isInHiddenContainer() ? 0 : n[id].x))];
+    }
+    function stExpect(actual, expected, what, tolerance = 1e-6) {
+      const i = actual.findIndex((value, k) => !(Math.abs(value - expected[k]) <= tolerance));
+      if (i >= 0) throw new Error(`${what}: value ${i} is ${actual[i]}, played ${expected[i]}`);
+    }
+    const stPlayed = {};
+    async function stPlayedAt(time) {
+      if (!stPlayed[time]) {
+        await withStage(stStage(ST_SCENE), (stage) => {
+          stPlay(stage, 0, time);
+          stPlayed[time] = stRead();
+        });
+      }
+      return stPlayed[time];
+    }
+
+    test('t: a jump shows what playing shows: forward, back, on a paused stage, and playing on from there', async () => {
+      const at = [await stPlayedAt(2.5), await stPlayedAt(3.2), await stPlayedAt(4)];
+      for (const attributes of ['', 'paused']) {
+        await withStage(stStage(ST_SCENE, attributes), (stage) => {
+          stage.t = 3.2;
+          stExpect(stRead(), at[1], `forward ${attributes}`);
+          stage.t = 2.5;
+          stExpect(stRead(), at[0], `back ${attributes}`);
+          stage.paused = false;
+          stPlay(stage, 2.5, 4);
+          stExpect(stRead(), at[2], `played on ${attributes}`);
+        });
+      }
+    });
+
+    test('t: 60 single frames forward and one back are the same as playing', async () => {
+      const at = [await stPlayedAt(2.5), await stPlayedAt(3.5), await stPlayedAt(3.5 - 1 / 60)];
+      await withStage(stStage(ST_SCENE, 'paused'), (stage) => {
+        stage.t = 2.5;
+        stExpect(stRead(), at[0], 'the start');
+        for (let i = 1; i <= 60; i++) stage.t = 2.5 + i / 60;
+        stExpect(stRead(), at[1], '60 frames forward');
+        stage.t -= 1 / 60;
+        stExpect(stRead(), at[2], 'one frame back');
+      });
+    });
+
+    test('t: a far jump takes a limited number of steps and ends close to playing; a stage without a memory takes none', async () => {
+      const played = await stPlayedAt(40);
+      await withStage(stStage(ST_SCENE), (stage) => {
+        let before = pxl._frame;
+        stage.t = 40;
+        const steps = pxl._frame - before;
+        before = pxl._frame;
+        stage.t = 4000;
+        const far = pxl._frame - before;
+        if (steps < 300 || steps > 500 || far > 500) throw new Error(`${steps} steps to 40 s, ${far} to 4000 s`);
+        stage.t = 40;
+        stExpect(stRead(), played, '40 s', 5);
+      });
+      await withStage(stStage('<pxl-layer><pxl-circle id="stPlain" x="t * 10" r="5"></pxl-circle></pxl-layer>'), (stage) => {
+        const before = pxl._frame;
+        stage.t = 40;
+        if (pxl._frame - before !== 2 || pxl.nodes.stPlain.x !== 400) throw new Error(`${pxl._frame - before} frames, x ${pxl.nodes.stPlain.x}`);
+      });
+    });
+
+    test('t: it draws at once where the browser runs no frames and has given the stage no size; also the time the page already says', () => {
+      for (const attributes of ['', 'paused t="3"']) {
+        const box = document.createElement('div');
+        box.innerHTML = stStage('<pxl-layer><pxl-circle id="stGrow" x="500" y="300" r="tween(1) * 100" fill="#000"></pxl-circle></pxl-layer>', attributes);
+        document.querySelector('.docs-inner').append(box);
+        try {
+          const stage = box.querySelector('pxl-stage'), layer = stage.querySelector('pxl-layer'), sizeBefore = stage.unit;
+          stage.t = 3;
+          const k = stage.unit * layer.dpr, alpha = layer._ctx.getImageData(Math.round(550 * k), Math.round(300 * k), 1, 1).data[3];
+          if (sizeBefore !== 0 || stage.unit !== 0.5 || pxl.nodes.stGrow.r !== 100 || alpha !== 255) {
+            throw new Error(`"${attributes}": unit ${sizeBefore} → ${stage.unit}, r ${pxl.nodes.stGrow.r}, alpha ${alpha}`);
+          }
+        } finally {
+          box.remove();
+        }
+      }
+    });
+
+    test('t: without a width (display: none) it is kept, and applied when the stage shows', () =>
+      withStage(stStage('<pxl-layer><pxl-circle id="stGrow" r="tween(1) * 100"></pxl-circle></pxl-layer>').replace('width: 500px', 'width: 500px; display: none'), (stage, box) => {
+        stage.t = 3;
+        const kept = stage.t, before = pxl.nodes.stGrow.r;
+        box.firstChild.style.display = '';
+        stage.resize();
+        if (kept !== 3 || before !== 0 || pxl.nodes.stGrow.r !== 100) throw new Error(`t ${kept}, r ${before} → ${pxl.nodes.stGrow.r}`);
+      }));
+
+    test('t: only numbers count, also as text or an expression in the attribute; negative is 0', () =>
+      withStage(stStage('<pxl-layer><pxl-circle r="t"></pxl-circle></pxl-layer>'), (stage) => {
+        stage.t = 4;
+        for (const value of [NaN, undefined, null, false, true, '', 'abc', 't', Infinity, [], {}]) stage.t = value;
+        stage.setAttribute('t', '');
+        stage.removeAttribute('t');
+        const seen = [stage.t];
+        stage.t = '2.5';
+        seen.push(stage.t);
+        stage.setAttribute('t', '10 / 4 + 1');
+        seen.push(stage.t);
+        stage.t = 6;
+        seen.push(stage.getAttribute('t'));
+        stage.t = -3;
+        seen.push(stage.t);
+        if (seen.join() !== '4,2.5,3.5,10 / 4 + 1,0') throw new Error(seen.join());
+      }));
+
+    test('t: ref.<stage>.t in handlers, twice in one click; an expression doesn\'t have it', () =>
+      withStage(stStage(`<pxl-layer><pxl-circle id="stClick" x="follow(t * 100)" r="20" pxl-on-click="ref.stStage.t += 1; ref.stStage.t += 1"></pxl-circle>
+        <pxl-circle id="stRef" x="ref.stStage.t ?? 7" r="5"></pxl-circle></pxl-layer>`, 'paused'), (stage) => {
+        el('stClick').click();
+        if (stage.t !== 2 || !(pxl.nodes.stClick.x > 100) || pxl.nodes.stRef.x !== 7) throw new Error(`t ${stage.t}, x ${pxl.nodes.stClick.x}, ref ${pxl.nodes.stRef.x}`);
+      }));
+
+    test('t: set by a hover handler during a frame, on its own stage and on another one', () =>
+      withStage(stStage(`<pxl-layer><pxl-circle id="stHover" x="500" y="250" r="200" fill="#000" alpha="clamp(t, 0, 1)"
+          pxl-on-enter="ref.stStage.t = 5; ref.stOther.t = 2"></pxl-circle></pxl-layer>`) +
+        '<pxl-stage id="stOther" paused><pxl-layer><pxl-circle id="stGrow" x="ref.stHover.x + t" r="tween(1) * 50"></pxl-circle></pxl-layer></pxl-stage>', (stage) => {
+        el('stOther').resize();
+        stage.render();
+        Object.assign(stage.values, { isHovered: true, mouseX: 500, mouseY: 250 });
+        stage.interaction._isOverCanvas = true;
+        stage.interaction._isMouseDirty = true;
+        stage.render();
+        const seen = [stage.t, pxl.nodes.stHover.alpha, el('stOther').t, pxl.nodes.stGrow.r, pxl.nodes.stGrow.x];
+        if (seen.join() !== '5,1,2,50,502') throw new Error(seen.join());
+      }));
+
+    test('t: a motion started by a click goes on when the time goes forward, and stands at its target when it goes back', () =>
+      withStage(moStage('x="spring(ref.moTarget.value, 2)"').replace('alwaysrender', 'alwaysrender paused'), (stage) => {
+        stage.t = 2;
+        el('moTarget').value = 800;
+        stage.render();
+        stage.t += 0.3;
+        const moving = moX();
+        stage.t -= 1 / 60;
+        if (!(moving > 1 && moving < 799) || moX() !== 800) throw new Error(`forward ${moving}, back ${moX()}`);
+      }));
+
+    test('t: an element added to a paused stage waits at the start; another time includes it', () =>
+      withStage(stStage('<pxl-layer></pxl-layer>', 'paused t="3"'), (stage) => {
+        stage.querySelector('pxl-layer').innerHTML = '<pxl-circle id="stGrow" r="tween(1) * 100"></pxl-circle>';
+        stage.render();
+        const added = pxl.nodes.stGrow.r;
+        stage.t = 2.9;
+        if (added !== 0 || pxl.nodes.stGrow.r !== 100) throw new Error(`added ${added}, then ${pxl.nodes.stGrow.r}`);
+      }));
+
+    test('t: an expression that fails on the way is reported, and the rest goes on', () =>
+      withStage(stStage(`<pxl-layer><pxl-circle r="9" x="spring(t > 1 && t < 2 ? missing.x : 100)"></pxl-circle>
+        <pxl-circle id="stGrow" r="tween(1)"></pxl-circle></pxl-layer>`), (stage) => {
+        const warnings = captureWarnings(() => { stage.t = 3; });
+        if (warnings.length !== 1 || pxl.nodes.stGrow.r !== 1 || stage._isRendering) throw new Error(`${warnings.length} warnings, r ${pxl.nodes.stGrow.r}`);
+      }));
+
+    test('t: an element that reads itself begins again; its position for others (tx) and its readers follow', () =>
+      withStage(stStage(`<pxl-layer><pxl-circle id="stSelf" x="t < 1 ? 0 : ref.stSelf.x + 2" r="5"></pxl-circle>
+        <pxl-circle id="stFollower" x="ref.stSelf.x + 1" r="5"></pxl-circle></pxl-layer>`), (stage) => {
+        stPlay(stage, 0, 2);
+        const played = pxl.nodes.stSelf.x;
+        stage.t = 3;
+        stage.t = 2;
+        const jumped = pxl.nodes.stSelf.tx; // reading it builds the matrix, which the next jump must build anew
+        stage.t = 0.5;
+        const seen = [pxl.nodes.stSelf.x, pxl.nodes.stSelf.tx, pxl.nodes.stFollower.x];
+        if (played < 100 || Math.abs(jumped - played) > 2 || seen.join() !== '0,0,1') throw new Error(`played ${played}, jumped ${jumped}, at 0.5 s ${seen}`);
+      }));
+
+    test('t: a playing stage goes on from the new time, without a leap; a maxfps layer shows it at once', () =>
+      withStage(SC_STAGE.replace('<pxl-layer', '<pxl-layer maxfps="0.1"'), (stage) => {
+        const base = performance.now();
+        stage._frameCallback(base);
+        stage._frameCallback(base + 100);
+        stage.t = 5;
+        scExpectX(500, 'at once');
+        stage._frameCallback(base + 300);
+        const first = stage.t;
+        stage._frameCallback(base + 350);
+        if (first !== 5 || Math.abs(stage.t - 5.05) > 1e-6) throw new Error(`the next frame ${first}, 50 ms later ${stage.t}`);
+      }));
+
+    test('t: a stage made in JavaScript, with t and paused before it is in the page', () => {
+      const stage = document.createElement('pxl-stage');
+      stage.t = 3;
+      stage.paused = true;
+      stage.innerHTML = '<pxl-layer><pxl-circle id="stGrow" r="tween(1) * 100"></pxl-circle></pxl-layer>';
+      document.querySelector('.docs-inner').append(stage);
+      try {
+        stage.resize();
+        if (stage.t !== 3 || pxl.nodes.stGrow.r !== 100) throw new Error(`t ${stage.t}, r ${pxl.nodes.stGrow.r}`);
+      } finally {
+        stage.remove();
+      }
+    });
+
+    // While a page loads, a stage may draw before its last elements are there
+    const LATE = '<pxl-circle id="late" r="tween(1) * 100"></pxl-circle></pxl-layer></pxl-stage>';
+    for (const [name, write] of [
+      ['the engine\'s script comes after the scene', async (doc, scene, script) => { doc.write(scene + LATE + script); }],
+      ['the page arrives in parts, the last one just before a frame', async (doc, scene, script, isReady) => {
+        doc.write(script + scene);
+        for (let i = 0; i < 100 && !isReady(); i++) await wait(20);
+        doc.write(LATE);
+      }]
+    ]) {
+      test(`t: ${name}: late elements are at the time set, too`, async () => {
+        const frame = document.createElement('iframe');
+        frame.style.cssText = 'width: 600px; height: 400px';
+        document.querySelector('.docs-inner').append(frame);
+        try {
+          const doc = frame.contentDocument, w = frame.contentWindow;
+          doc.open();
+          await write(doc, '<pxl-stage id="S" paused t="3" alwaysrender><pxl-layer><pxl-circle id="early" r="tween(1) * 100"></pxl-circle>',
+            '<script src="/dist/pxl.min.js"><\/script>', () => {
+              if (!w.pxl?.nodes.early) return false;
+              doc.getElementById('S').resize(); // drawn while the page is loading
+              return true;
+            });
+          doc.close();
+          for (let i = 0; i < 100 && !(w.pxl?.nodes.late && doc.readyState === 'complete'); i++) await wait(20);
+          doc.getElementById('S').resize();
+          const seen = [w.pxl.nodes.early.r, w.pxl.nodes.late.r, doc.getElementById('S').t];
+          if (seen.join() !== '100,100,3') throw new Error(seen.join());
+        } finally {
+          frame.remove();
+        }
+      });
+    }
+
+    // ===================================================================
     // Polyline smoothstyle (design/done/2026-11-11_polyline_smoothstyle_plan.md §9)
     // ===================================================================
     section('Polyline smoothstyle');

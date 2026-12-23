@@ -107,6 +107,8 @@
       'References': [
         ['a missing id; nothing about the value, which follows from it', '<pxl-circle id="b1" x="ref.bal.x" y="300" r="50" fill="red"></pxl-circle>',
           ['<pxl-circle id="b1"> x: no element with id "bal". Did you mean "ball"?']],
+        ['the time of the stage: fine in a handler, t in an expression', '<pxl-circle id="b20" x="500" y="300" r="ref.main.t" fill="red" pxl-on-click="ref.main.t = 0"></pxl-circle>',
+          ['<pxl-circle id="b20"> r: ref.main.t is for handlers. In an expression write t, the stage\'s time.']],
         ['a missing value', '<pxl-circle id="b2" x="500" y="300" r="ref.ball.radius" fill="red"></pxl-circle>',
           ['<pxl-circle id="b2"> r: "ball" has no value "radius".']],
         ['a state with a typing mistake', '<pxl-circle id="b3" x="500" y="300" r="50" fill="ref.ball.isHover ? \'blue\' : \'red\'"></pxl-circle>',

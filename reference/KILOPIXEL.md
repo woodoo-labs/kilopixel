@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~91KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~94KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -92,7 +92,7 @@ Text with digits next to operators, parentheses or brackets looks like code (`la
 
 ### 3.4 Time Drivers
 
-`t` is the **stage's** time in **seconds**: 0 at the stage's first draw, then the real time between its frames. A stage plays while it is on screen and not `paused` (§6.1), like an autoplaying video: scrolled out of view and back, or paused and played again, it goes on where it stopped, and any other gap it didn't plan (a hidden tab, a long task) adds at most 0.25 s. So an intro (`w="clamp(t * 200, 0, 800)"`, `tween()`) plays from its start when the stage is seen, also a stage below the fold or mounted later. Each stage has its own `t`. A steady slow frame rate is no pause: a throttled window at 1 fps or a heavy page keeps the speed of its motion (a gap counts in full up to 1 s when the one before it was slow too). `t` is for motion; clocks and countdowns that must keep real time use `time()` (a countdown `60 - t` stops while the stage is out of view). Design: `design/done/2026-12-04_stage_clock_plan.md`.
+`t` is the **stage's** time in **seconds**: 0 at the stage's first draw, then the real time between its frames. A stage plays while it is on screen and not `paused` (§6.1), like an autoplaying video: scrolled out of view and back, or paused and played again, it goes on where it stopped, and any other gap it didn't plan (a hidden tab, a long task) adds at most 0.25 s. So an intro (`w="clamp(t * 200, 0, 800)"`, `tween()`) plays from its start when the stage is seen, also a stage below the fold or mounted later. Each stage has its own `t`. A steady slow frame rate is no pause: a throttled window at 1 fps or a heavy page keeps the speed of its motion (a gap counts in full up to 1 s when the one before it was slow too). `t` is for motion; clocks and countdowns that must keep real time use `time()` (a countdown `60 - t` stops while the stage is out of view). The time can be set, to show a moment or to start again: §6.1. Design: `design/done/2026-12-04_stage_clock_plan.md`.
 
 Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale, add to offset (`r="30 + wave(2) * 70"`, `fill="hsl(loop(5) * 360, 80, 50)"`).
 
@@ -131,7 +131,7 @@ Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale
 - **Derived values update in the next frame,** before it is drawn: what is drawn is always current. A handler or script that sets a value and reads one derived from it in its next statement sees the old one (`ref.price.value = 5`, then `ref.total.value`) until the stage has run a frame. A stage out of view (or in a background tab) runs no frames: values derived inside it update when it runs again; values set from outside are current at once.
 - A self-reference with `t` reads the previous frame's value, so it changes once per frame, not per second: `x="ref.me.x + 1 + t * 0"` moves 60 units per second on a 60 Hz screen and 120 on a 120 Hz screen. To approach a target, use `follow()` (§3.8).
 - A `ref` cycle whose values keep changing (`a = b + 1`, `b = a + 1`) stops after 100 rounds per frame with a warning; a cycle that settles (`a = b`, `b = a`) keeps its values.
-- **Setting from handlers** (§8.2): assign, `ref.counter.value++`, `ref.box.r += 10`, `ref.box.fill = 'red'`. An assignment does what the property does (§3.7): numbers and arrays are stored as they are, `null` gives the default, strings are compiled, except `text`, which is literal. A new expression, also for `text`, goes through `setAttribute()` on the element (`this.setAttribute(…)`, `document.getElementById(…).setAttribute(…)`). Only attributes can be assigned, not `id` or `pxl-on-*`: a state (`isHovered`), a readout (`tx`, `pN`, a stage's `mouseX`) or an unknown name warns once per element type and name and changes nothing. Assignment works in handlers only; in an attribute it is a SyntaxError.
+- **Setting from handlers** (§8.2): assign, `ref.counter.value++`, `ref.box.r += 10`, `ref.box.fill = 'red'`. An assignment does what the property does (§3.7): numbers and arrays are stored as they are, `null` gives the default, strings are compiled, except `text`, which is literal. A new expression, also for `text`, goes through `setAttribute()` on the element (`this.setAttribute(…)`, `document.getElementById(…).setAttribute(…)`). `ref.<stage>.t` reads and sets the stage's time (§6.1), in handlers only: expressions have `t`. Only attributes can be assigned, not `id` or `pxl-on-*`: a state (`isHovered`), a readout (`tx`, `pN`, a stage's `mouseX`) or an unknown name warns once per element type and name and changes nothing. Assignment works in handlers only; in an attribute it is a SyntaxError.
 
 ### 3.7 Properties (JavaScript and Frameworks)
 
@@ -149,7 +149,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 - No reflection: a property doesn't write the attribute. The last change wins; setting an attribute to the text it already has is no change.
 - **`text` is literal** as a property (so is every template attribute, §3.1): shown as it is, also with `${` and backslashes (`C:\notes` stays one line; a line break is a newline character, `el.text = 'a\nb'` in JavaScript), never compiled, because frameworks bind data to it (compiling would run `alert(1)` or fail on `Q1 - 2024`). Every other string property is code like an attribute value: never pass untrusted strings to them (colors from data: `#hex`, `rgb()` and the CSS color functions stay text).
 - Values set before the element upgraded (a script loaded late) are applied on connect, after the attributes, so a framework value wins over server HTML.
-- Special: `<pxl-polyline>` `points` (§11.5); `<pxl-var>` `value` also asks for a frame; `<pxl-stage>` `ratio`, `alwaysrender` and `paused` write the attribute (`false`, `null`, `undefined` remove it); `id` and `hidden` are the native ones (`hidden` reflects).
+- Special: `<pxl-polyline>` `points` (§11.5); `<pxl-var>` `value` also asks for a frame; `<pxl-stage>` `ratio`, `alwaysrender` and `paused` write the attribute (`false`, `null`, `undefined` remove it), its `t` is the current time and writes no attribute (§6.1); `id` and `hidden` are the native ones (`hidden` reflects).
 - Cost: a number property about 0.5 µs per set, `setAttribute()` about 4–5 µs, a new CSS color string about 1 µs. Nothing per frame.
 
 ### 3.8 Motion Functions
@@ -176,7 +176,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 - **The first value is taken as it is:** nothing moves on load, except with `tween()`. At rest, a motion needs no frames.
 - **Targets:** numbers and booleans (`true` is 1). Anything else (a color, `undefined` from a `ref` not connected yet) is passed on as it is, and the next number is a first value again.
 - **The state belongs to the element, the attribute and the place of the call in the expression.** A new string on the same attribute goes on from the value shown (`zoom={`spring(${on ? 1.2 : 1})`}` in a framework); a static value ends it. An element moved in the DOM keeps its state. One call inside a loop or `map()` has one state for all rounds.
-- **`tween()` runs once per element:** a finished one stays at 1, also with a new string. It plays again in a new element, or after a static value. For something that opens and closes, use `ease()` or `spring()`: `ref.open.value ? tween(0.5) : 0` moves only the first time.
+- **`tween()` runs once per element:** a finished one stays at 1, also with a new string. It plays again in a new element, after a static value, or when the stage's time is set back (§6.1). For something that opens and closes, use `ease()` or `spring()`: `ref.open.value ? tween(0.5) : 0` moves only the first time.
 - **Hidden elements move too,** also in a hidden group and with `t` in the same expression: a motion goes on until it arrives. So `<pxl-group hidden="!ref.open.value">` with `zoom="ease(ref.open.value ? 1 : 0)"` on a shape inside plays at every opening; a `tween()` there is over before the group is shown.
 - `seconds` of 0, below 0 or `NaN`: no motion, the target at once (`tween()`: 1, after its delay). A negative delay starts partway. `rotate` from 350 to 10 turns back the long way.
 - In attributes only, not in handlers: a handler changes the target.
@@ -230,7 +230,17 @@ Every `px` value in the final string is multiplied by `u`, also in backticks (``
 |---|---|---|
 | `ratio` | `16 / 9` | CSS `aspect-ratio`; an expression (`10 / 3`); bare or removed: `16 / 9` |
 | `alwaysrender` | `false` | `true` or bare: keep rendering when scrolled out of view (normally an `IntersectionObserver` pauses it, also inside scroll containers) |
-| `paused` | `false` | `true` or bare: the stage clock `t` stops and nothing animated asks for frames (motion, `time()`, `maxfps` windows), like a paused `<video>`; changes are still drawn at once (hover, handlers, attributes), so a play button on the stage works. Removed, the stage goes on where it stopped. A stage paused from the start draws its first picture (`t = 0`). Motion started while paused (`spring()` to a new target) moves after play. Toggle in a handler: `ref.main.paused = !ref.main.paused`. A paused stage without interaction adds the HTML `inert` attribute. Design: `design/done/2026-12-17_stage_paused_plan.md` |
+| `paused` | `false` | `true` or bare: the stage clock `t` stops and nothing animated asks for frames (motion, `time()`, `maxfps` windows), like a paused `<video>`; changes are still drawn at once (hover, handlers, attributes), so a play button on the stage works. Removed, the stage goes on where it stopped. A stage paused from the start draws its first picture (`t = 0`, or the time in its attribute `t`). Motion started while paused (`spring()` to a new target) moves after play. Toggle in a handler: `ref.main.paused = !ref.main.paused`. A paused stage without interaction adds the HTML `inert` attribute. Design: `design/done/2026-12-17_stage_paused_plan.md` |
+| `t` | not set | a number of seconds: the stage goes to this time when the attribute is set or changed. `<pxl-stage paused t="3">` is a still picture at 3 seconds |
+
+**Setting the time:** with the attribute `t`, the property (`stage.t = 3`; read, it is the current time) or in a handler: `ref.main.t = 0` plays again from the start, `ref.main.t += 1 / 60` goes one frame forward. Design: `design/done/2026-12-20_settable_t_plan.md`.
+
+- **The picture is the one that playing to this time shows,** also for motion functions (§3.8): they are replayed without being drawn. A playing stage goes on from there.
+- **Back means: the scene as it is now, started at 0.** Clicks and changes by JavaScript are neither undone nor repeated, so a motion started by a click stands at its target after going back. Going forward, it moves on.
+- **It is drawn at once.** A time in the HTML waits for the stage's first draw, as does one set without a width (`display: none`). Where the browser runs no frames (a background tab, the hidden browser of a test tool or an AI assistant), `stage.t = 3` from a script draws, also when `t="3"` is already in the HTML.
+- **Values:** a number, also as text or as an expression that isn't live (`10 / 4`, no `t`, time driver or `ref`); a negative one is 0. Anything else (`null`, `false`, text, an empty or removed attribute) changes nothing, nor does the text the attribute already has: to start again, use the property or a handler.
+- **Far jumps:** of the time in between, the last 5 s are replayed exactly, the time before in larger steps. Then motions whose target keeps moving can be slightly off, and self-references with `t` that add up (§3.6) are wrong, because they count frames.
+- **Cost:** going back replays every motion in the stage, 0.2 to 0.3 ms each: a time slider is smooth with a few dozen of them. Without motion functions, a jump costs a frame.
 
 Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units; the middle of the stage until a pointer comes, and the last position after it leaves; in a transformed group: `toLocal()`, §9), `isHovered`, `paused`, `width` (always 1000), `height` (`1000 / ratio`), and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13). `toLocal(ref.<stage>, …)` gives only the pointer (§9).
 
@@ -543,11 +553,11 @@ The same four values on a stage and on every layer with an `id` (`ref.<stage>.*`
 A second script for development, after `pxl.min.js` and from the same version: it writes the mistakes that the engine accepts silently to the console, as `[pxl check] <element> message`. No calls, no settings; remove the tag before publishing. The starter kit includes it.
 
 - **Names:** unknown `pxl-*` elements, attributes (with the right name for common SVG and CSS ones) and keywords. Global HTML attributes and those of frameworks (`:r`, `@click`, `x-*`, `_ng*`, …) are left out.
-- **References:** `ref.<id>.<value>` to a missing id or value, also in handlers; `ref.<id>?.<value>` is taken as a question and not reported. An id with a hyphen. A label that is or ends with a `ref` without `${…}`.
+- **References:** `ref.<id>.<value>` to a missing id or value, also in handlers; `ref.<id>?.<value>` is taken as a question and not reported. `ref.<stage>.t` in an expression (§6.1). An id with a hyphen. A label that is or ends with a `ref` without `${…}`.
 - **Values:** a number attribute that isn't a finite number, colors, `linedash`, `points`, gradient points and radii in the wrong unit, text inside `<pxl-text>`.
 - **Never visible:** a shape outside a layer, a layer outside a stage. Without an `id`, and only when the shape and everything around it stands still: no fill and no stroke, size 0, outside the stage.
 - **When:** after the load event, then for added and changed elements, at most once per second; the values of expressions after the stage has drawn. A property set from JavaScript (`el.r = …`) isn't noticed. Each mistake once, at most 50 messages.
-- It doesn't judge what a scene looks like; `getBoundingClientRect()` (§8.3) tells where a shape is.
+- It doesn't judge what a scene looks like; `getBoundingClientRect()` (§8.3) tells where a shape is, and `<pxl-stage paused t="3">` (§6.1) shows the same moment in every screenshot.
 
 ## 15. Pitfalls
 

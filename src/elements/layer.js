@@ -191,6 +191,13 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     }
   }
 
+  // The stage's time was set: the layer updates and draws in this frame, whatever its window, and also on a paused
+  // stage, which otherwise visits only layers that changed
+  forceDraw() {
+    this._isWindowForced = true;
+    this.isDirty = true;
+  }
+
   // --- maxfps ---
 
   // Whether the layer may update and draw in this frame. Decided once per frame: the stage asks in part 2 of the update

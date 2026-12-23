@@ -25,6 +25,12 @@ pxl._orderVersion = 0;
 pxl.MAX_CYCLE_ROUNDS = 100;
 pxl.CYCLE_MESSAGE = `a ref.* cycle never settles: values still changed after ${pxl.MAX_CYCLE_ROUNDS} rounds`;
 
+// A jump in time (UpdateScheduler.replay()) runs its last seconds in steps of 1/60 s and the time before in a fixed
+// number of larger ones, which limits its cost. A motion to a fixed target is exact in a step of any size; only a
+// moving target needs small ones, and its past fades within these seconds.
+pxl.REPLAY_SECONDS = 5;
+pxl.REPLAY_COARSE_STEPS = 100;
+
 // Called by the compiler for the ids of a new expression. An element with a new id may now be a source of an order.
 pxl.addReadIds = function(ids) {
   for (let i = 0; i < ids.length; i++) {
@@ -114,6 +120,9 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this.hasMotion = false;
     this.needsReaderPass = false;
     this._hadMotion = false;
+    // Filled only during replay(): the elements with motion, and the containers above them whose hidden may change
+    this._movers = [];
+    this._hiders = [];
   }
 
   // Called for an element of this stage whose value is on its way. The running stage asks for its next frame itself
@@ -182,6 +191,76 @@ pxl.UpdateScheduler = class UpdateScheduler {
     readers.length = n;
     this._checkedCounter = pxl._changeCounter;
   }
+
+  // --- Jumps in Time ---
+  // Design: design/done/2026-12-20_settable_t_plan.md
+
+  // Brings what has a memory from one time to another without drawing (Stage.jump()): motions, and elements with t that
+  // read themselves or each other. With isRestart they begin at 0 again. What the steps don't touch depends only on the
+  // current time, and the frame after them evaluates it.
+  replay(from, to, isRestart) {
+    if (this._builtOrderVersion !== pxl._orderVersion) this.buildOrder();
+    const movers = this._movers;
+    for (const reader of this._readers) {
+      if (reader.stage === this.stage && reader.usesMotion()) movers.push(reader);
+    }
+    let addsUp = false;
+    for (let i = 0; i < this._order.length; i++) {
+      const node = this._order[i];
+      if (!node.isAnimated || (i < this._cycleStart && !node.readsItselfWithTime())) continue;
+      addsUp = true;
+      if (isRestart) node.restartValues();
+    }
+    if (movers.length === 0 && !addsUp) return;
+
+    this.collectHiders();
+    if (isRestart) {
+      for (const mover of movers) mover.restartMotion();
+      this.step(0);
+      from = 0;
+    }
+    if (to - from > pxl.REPLAY_SECONDS) {
+      const length = to - pxl.REPLAY_SECONDS - from;
+      for (let i = 1; i <= pxl.REPLAY_COARSE_STEPS; i++) this.step(from + length * i / pxl.REPLAY_COARSE_STEPS);
+      from += length;
+    }
+    // The frame itself is the last step; the tolerance leaves out one that rounding would add
+    const count = Math.ceil((to - from) * 60 - 1e-6);
+    for (let i = 1; i < count; i++) this.step(from + i / 60);
+    this._checkedCounter = -1; // the frame's pass over the readers must not be skipped
+    movers.length = 0;
+    this._hiders.length = 0;
+  }
+
+  // A motion with t rests in a hidden container, so a hidden that follows t or a ref counts in every step. Containers in
+  // the order are evaluated with it.
+  collectHiders() {
+    const hiders = this._hiders;
+    for (const mover of this._movers) {
+      for (let p = mover.parentContainer; p !== null; p = p.parentContainer) {
+        if (p.orderStage !== this.stage && p.hasLiveHidden() && !hiders.includes(p)) hiders.push(p);
+      }
+    }
+  }
+
+  // A frame of the replay: parts 1 to 3 of the update phase, for the sources and the elements with motion only
+  step(t) {
+    pxl._frame++;
+    this.stage.frameTime = t;
+    this.evaluateSources(t);
+    for (const hider of this._hiders) hider.updateAsSource(t);
+    for (const mover of this._movers) {
+      if (mover.orderStage === this.stage) continue;
+      if (!mover.isInHiddenContainer()) {
+        mover.updateAsSource(t);
+        continue;
+      }
+      if (mover.hasTimedMotion) mover.updateHidden(t);
+      if (mover.isOutOfDate()) mover.updateReactive();
+    }
+  }
+
+  // --- The Order ---
 
   // The sources of part 1, sorted so that each comes after the sources it reads. Nodes: the elements of this stage
   // that others read and that have expressions; toLocal() readers; and, for a toLocal() reader, the containers above

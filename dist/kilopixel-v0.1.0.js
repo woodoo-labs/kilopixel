@@ -235,6 +235,12 @@ pxl._orderVersion = 0;
 pxl.MAX_CYCLE_ROUNDS = 100;
 pxl.CYCLE_MESSAGE = `a ref.* cycle never settles: values still changed after ${pxl.MAX_CYCLE_ROUNDS} rounds`;
 
+// A jump in time (UpdateScheduler.replay()) runs its last seconds in steps of 1/60 s and the time before in a fixed
+// number of larger ones, which limits its cost. A motion to a fixed target is exact in a step of any size; only a
+// moving target needs small ones, and its past fades within these seconds.
+pxl.REPLAY_SECONDS = 5;
+pxl.REPLAY_COARSE_STEPS = 100;
+
 // Called by the compiler for the ids of a new expression. An element with a new id may now be a source of an order.
 pxl.addReadIds = function(ids) {
   for (let i = 0; i < ids.length; i++) {
@@ -324,6 +330,9 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this.hasMotion = false;
     this.needsReaderPass = false;
     this._hadMotion = false;
+    // Filled only during replay(): the elements with motion, and the containers above them whose hidden may change
+    this._movers = [];
+    this._hiders = [];
   }
 
   // Called for an element of this stage whose value is on its way. The running stage asks for its next frame itself
@@ -392,6 +401,76 @@ pxl.UpdateScheduler = class UpdateScheduler {
     readers.length = n;
     this._checkedCounter = pxl._changeCounter;
   }
+
+  // --- Jumps in Time ---
+  // Design: design/done/2026-12-20_settable_t_plan.md
+
+  // Brings what has a memory from one time to another without drawing (Stage.jump()): motions, and elements with t that
+  // read themselves or each other. With isRestart they begin at 0 again. What the steps don't touch depends only on the
+  // current time, and the frame after them evaluates it.
+  replay(from, to, isRestart) {
+    if (this._builtOrderVersion !== pxl._orderVersion) this.buildOrder();
+    const movers = this._movers;
+    for (const reader of this._readers) {
+      if (reader.stage === this.stage && reader.usesMotion()) movers.push(reader);
+    }
+    let addsUp = false;
+    for (let i = 0; i < this._order.length; i++) {
+      const node = this._order[i];
+      if (!node.isAnimated || (i < this._cycleStart && !node.readsItselfWithTime())) continue;
+      addsUp = true;
+      if (isRestart) node.restartValues();
+    }
+    if (movers.length === 0 && !addsUp) return;
+
+    this.collectHiders();
+    if (isRestart) {
+      for (const mover of movers) mover.restartMotion();
+      this.step(0);
+      from = 0;
+    }
+    if (to - from > pxl.REPLAY_SECONDS) {
+      const length = to - pxl.REPLAY_SECONDS - from;
+      for (let i = 1; i <= pxl.REPLAY_COARSE_STEPS; i++) this.step(from + length * i / pxl.REPLAY_COARSE_STEPS);
+      from += length;
+    }
+    // The frame itself is the last step; the tolerance leaves out one that rounding would add
+    const count = Math.ceil((to - from) * 60 - 1e-6);
+    for (let i = 1; i < count; i++) this.step(from + i / 60);
+    this._checkedCounter = -1; // the frame's pass over the readers must not be skipped
+    movers.length = 0;
+    this._hiders.length = 0;
+  }
+
+  // A motion with t rests in a hidden container, so a hidden that follows t or a ref counts in every step. Containers in
+  // the order are evaluated with it.
+  collectHiders() {
+    const hiders = this._hiders;
+    for (const mover of this._movers) {
+      for (let p = mover.parentContainer; p !== null; p = p.parentContainer) {
+        if (p.orderStage !== this.stage && p.hasLiveHidden() && !hiders.includes(p)) hiders.push(p);
+      }
+    }
+  }
+
+  // A frame of the replay: parts 1 to 3 of the update phase, for the sources and the elements with motion only
+  step(t) {
+    pxl._frame++;
+    this.stage.frameTime = t;
+    this.evaluateSources(t);
+    for (const hider of this._hiders) hider.updateAsSource(t);
+    for (const mover of this._movers) {
+      if (mover.orderStage === this.stage) continue;
+      if (!mover.isInHiddenContainer()) {
+        mover.updateAsSource(t);
+        continue;
+      }
+      if (mover.hasTimedMotion) mover.updateHidden(t);
+      if (mover.isOutOfDate()) mover.updateReactive();
+    }
+  }
+
+  // --- The Order ---
 
   // The sources of part 1, sorted so that each comes after the sources it reads. Nodes: the elements of this stage
   // that others read and that have expressions; toLocal() readers; and, for a toLocal() reader, the containers above
@@ -1667,6 +1746,12 @@ pxl.handlerRef = new Proxy(pxl.nodes, {
 pxl._assignableNames = new Map();
 pxl._unassignableNames = new Set();
 pxl.ASSIGNING_REF = {
+  // A stage's time, for ref.main.t += 1. It isn't in the values, because expressions have t itself: a ref to it would
+  // wake the stage's readers in every frame.
+  get(values, name) {
+    return name === 't' && values.$node instanceof pxl.Stage ? values.$node.t : values[name];
+  },
+
   set(values, name, value) {
     const element = values.$node;
     const Class = element.constructor;
@@ -2390,7 +2475,7 @@ pxl.hideShapeTag = function(tag) {
 pxl.addDefaultStyles(document);
 
 pxl.Stage = class Stage extends HTMLElement {
-  static get observedAttributes() { return ['ratio', 'alwaysrender', 'paused', 'id']; }
+  static get observedAttributes() { return ['ratio', 'alwaysrender', 'paused', 't', 'id']; }
 
   // Browser events handled by the stage's InteractionEngine (its handleEvent). The second list is handled in the
   // capture phase, when the event arrives: over a shape, the browser's event is stopped there and dispatched on the
@@ -2456,6 +2541,11 @@ pxl.Stage = class Stage extends HTMLElement {
     this._lastFrameTime = -1; // the timestamp (ms) of the last frame; -1: the next frame adds no time
     this._plannedWait = 0; // seconds until the wake-up the last render() planned, 0 when it planned none
     this._lastSlowness = 0; // seconds by which the last gap exceeded the planned wait
+    // A time that was set (the t property) and that no draw has reached yet, see jump(). The flag is for the frame:
+    // reading a decimal number from a field allocates.
+    this._hasNewTime = false;
+    this._newTime = 0;
+    this._hasDrawn = false; // since the page is loaded; until then elements may follow, and a jump starts from 0
     this._frameCallback = (now) => {
       this._isUpdatePending = false;
       // Never negative: a frame's timestamp is when the frame began, which can be earlier than a time read before it
@@ -2508,6 +2598,28 @@ pxl.Stage = class Stage extends HTMLElement {
     this.reflectAttribute('paused', value);
   }
 
+  // The stage's time in seconds. Setting it draws at once, whether the stage plays or is paused, and also where the
+  // browser runs no frames and has given the stage no size yet (a background tab, a hidden browser of a test tool).
+  // Anything but a number is ignored: false or null from a framework is no time. The attribute sets the time when it
+  // is set or changed, and isn't written back. Design: design/done/2026-12-20_settable_t_plan.md
+  get t() {
+    return this._hasNewTime ? this._newTime : this._clock;
+  }
+
+  set t(value) {
+    if (typeof value === 'string' && value !== '') value = pxl.parseAttributeValue(value);
+    if (!Number.isFinite(value)) return;
+    const time = Math.max(0, value);
+    if (time === this.t && !this._isSizePending) return;
+    this._newTime = time;
+    this._hasNewTime = true;
+    // Not connected, or its children aren't upgraded yet: the first draw applies it. In a frame (a hover handler):
+    // that frame does.
+    if (!this._isRegistered || this._isRendering) return;
+    if (this._isSizePending) this.resize();
+    else this.render();
+  }
+
   reflectAttribute(name, value) {
     if (value === false || value === null || value === undefined) this.removeAttribute(name);
     else this.setAttribute(name, value === true ? '' : String(value));
@@ -2551,6 +2663,8 @@ pxl.Stage = class Stage extends HTMLElement {
       }
       pxl.markChanged(this);
       this.requestRender();
+    } else if (name === 't') {
+      this.t = newValue;
     }
   }
 
@@ -2739,7 +2853,16 @@ pxl.Stage = class Stage extends HTMLElement {
     this.frameTime = t;
     let drew = false;
     try {
+      // Pointer first: mark the stage's pointer values changed, hit-test against the picture on screen, update the
+      // hover / press states and run the handlers. Their readers are then drawn in this frame, not the next one
+      // (design/done/2026-11-17_pointer_frame_order_plan.md).
+      this.interaction.process();
+      if (this._hasNewTime) t = this.jump();
       drew = this.runFrame(t);
+      if ((this._hasNewTime || !this._hasDrawn) && document.readyState !== 'loading') {
+        this._hasNewTime = false;
+        this._hasDrawn = true;
+      }
     } finally {
       this.frameTime = NaN;
       this._isRendering = false; // whatever happened, the stage must be able to ask for frames again
@@ -2781,12 +2904,22 @@ pxl.Stage = class Stage extends HTMLElement {
     this._isFirstAfterPublish = true;
   }
 
-  runFrame(t) {
-    // Pointer first: mark the stage's pointer values changed, hit-test against the picture on screen, update the
-    // hover / press states and run the handlers. Their readers are then drawn in this frame, not the next one
-    // (design/done/2026-11-17_pointer_frame_order_plan.md).
-    this.interaction.process();
+  // At the start of a frame: brings the clock to the time that was set, and returns it. Motions and what adds up with t
+  // get there in steps (UpdateScheduler.replay()): on from where they are, or from 0 when the time goes back. The
+  // frame then evaluates everything at the new time and draws every layer, and the next one adds no time.
+  jump() {
+    const time = this._newTime;
+    this.scheduler.replay(this._clock, time, time < this._clock || !this._hasDrawn);
+    this._clock = time;
+    this._lastFrameTime = -1;
+    this._lastSlowness = 0;
+    this.frameTime = time;
+    pxl._frame++; // the last step was a frame of its own
+    for (let i = 0; i < this.layers.length; i++) this.layers[i].forceDraw();
+    return time;
+  }
 
+  runFrame(t) {
     if (this._isOrderDirty) {
       this.layers.sort(pxl.sortByDOMPosition);
       this._variables.sort(pxl.sortByDOMPosition);
@@ -3251,6 +3384,38 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     if (this._motions !== null) delete this._motions[key];
   }
 
+  // --- Jumps in Time (UpdateScheduler.replay()) ---
+
+  usesMotion() {
+    return this.hasTimedMotion || this.reactiveAttributeKeys.some((key) => this.expressions[key].isMotion);
+  }
+
+  // The next evaluation takes the first value of every motion again, and a tween() begins at 0
+  restartMotion() {
+    for (const key in this._motions) {
+      for (const slot of this._motions[key]) slot?.fill(0);
+    }
+    this._seenVersion = -1; // out of date
+  }
+
+  // A value with t that reads the element itself (ref.me.x + 1 + t * 0) adds up from frame to frame
+  readsItselfWithTime() {
+    return this.registeredId !== null &&
+      this.animatedAttributeKeys.some((key) => this.expressions[key].sourceIds.includes(this.registeredId));
+  }
+
+  // The values with t start from the defaults again, as before the first frame
+  restartValues() {
+    for (const key of this.animatedAttributeKeys) this.values[key] = this.constructor.defaults[key];
+    this.setLocalMatrixDirty();
+    pxl.markChanged(this);
+  }
+
+  // Whether hidden follows t or a ref
+  hasLiveHidden() {
+    return this.animatedAttributeKeys.includes('hidden') || this.reactiveAttributeKeys.includes('hidden');
+  }
+
   // --- Errors ---
 
   // An element that throws while evaluating or drawing is skipped for this frame instead of breaking the frame.
@@ -3575,6 +3740,13 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     } finally {
       this._ctx.restore();
     }
+  }
+
+  // The stage's time was set: the layer updates and draws in this frame, whatever its window, and also on a paused
+  // stage, which otherwise visits only layers that changed
+  forceDraw() {
+    this._isWindowForced = true;
+    this.isDirty = true;
   }
 
   // --- maxfps ---

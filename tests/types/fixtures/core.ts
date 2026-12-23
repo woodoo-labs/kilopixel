@@ -27,6 +27,8 @@ stage.ratio = 2;
 stage.alwaysrender = true;
 stage.paused = true;
 const paused: boolean = stage.paused;
+stage.t = 3;
+stage.t += 1 / 60;
 const ratio: number = stage.ratio;
 const mouseX: unknown = stage.values.mouseX;
 

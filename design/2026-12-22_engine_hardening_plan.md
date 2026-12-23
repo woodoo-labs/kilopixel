@@ -1,15 +1,15 @@
 # Engine Hardening: Correct, Consistent, Fast
 
-- **Status**: 🟢 **Decided** (2026-12-23, prototyped and measured; D1–D9 decided; step 1 of §7 built, next the settable `t`)
+- **Status**: 🟢 **Decided** (2026-12-23, prototyped and measured; D1–D9 decided; steps 1 and 2 of §7 built, next the frame loop)
 - **Size**: architecture (the frame, reactivity and drawing; D1–D7 and D9 change what pages may rely on)
 - **Replaces**: `design/archive/2026-12-07_frame_loop_hardening_plan.md` (all its open parts are in here)
-- **Related**: `design/2026-12-20_settable_t_plan.md` (built after step 1, §7), `design/2026-11-27_release_0_1_plan.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/archive/2026-11-30_shape_effects_plan.md`, `design/ideas/2026-12-22_engine_from_scratch_note.md` (what a rebuild would change)
+- **Related**: `design/done/2026-12-20_settable_t_plan.md` (step 2 of §7), `design/2026-11-27_release_0_1_plan.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/archive/2026-11-30_shape_effects_plan.md`, `design/ideas/2026-12-22_engine_from_scratch_note.md` (what a rebuild would change)
 - **Prototype**: `design/prototypes/2026-12-22_engine_hardening/` (`make_engine.js` with `NO_S3=1` builds the trial engine, without it also the postponed S3; `make_both.js` adds the settable `t`; `make_mouse.js` (B16, §3.1), `make_on_off.js` (D7) and `make_text_size.js` (TODO "Text: Readable Size") build what was tried later; `compare_pages.js` runs all pages and their controls with two engines; `fuzz_wide.html`, `fuzz_fresh.html`, `fuzz_edges.html`, `effects_matrix.js`, `ratio_grid.html`, `effects.html`, `still.html`, `gpu_reset.js`, `drag_sliders.js`, probes; pages run with `run.js` and `run_firefox.js`), and the folder of the replaced plan, `design/prototypes/2026-12-07_frame_loop_hardening/`
 
 One plan to make the engine solid before 0.1: bugs, the frame loop, consistency and the speed of effects. The model
 stays as it is. Nearly everything runs together in one trial engine: 514 of 516 tests pass (the other two test the rule
 that D2 changes), and randomly changed scenes match a fresh page in 14,300 comparisons. Drawing still
-shapes only once (S3) is postponed. Built in six steps (§7), step 1 is done. **Next**: step 2.
+shapes only once (S3) is postponed. Built in six steps (§7), steps 1 and 2 are done. **Next**: step 3.
 
 ---
 
@@ -165,16 +165,16 @@ Gradients, simple shadows and any filter on the **layer** run at full speed toda
 
 ## 7. Steps
 
-Each step is one or more commits with build, tests, references and docs in the same change. After steps 1 to 5:
+Each step is one or more commits with build, tests and references in the same change; what the docs pages need is collected in §11. After steps 1 to 5:
 `compare_pages.js`, also with `--controls`, the build before against the new one, where every difference needs a reason. After steps 3 to 5 also
 `compare_builds.js --visible`; a difference beyond the spread of the rounds stops the step.
 
 1. **Built (2026-12-23): the fuzzer, B1–B4, B6–B9, B11, B12, B14–B16 and the mouse in `toLocal()` (§3.1).** The wide fuzzer becomes a test page with fixed seeds, first with B1, B11 and B14 as known failures. It takes the attribute names from the engine and must fail for one it has no values for (today it skips it). `examples/test18.html` loses its menu entry "XOR": CSS has no such blend for a layer; `examples/test11.html` takes 500 as the middle and changes to `ref.main.height / 2` (B16). A smoke check in React and Vue removes one item from a list.
-2. **Settable `t`**, by its own plan (decided to come before the frame loop). When the frame loop follows, two places meet (`make_both.js` shows them).
+2. **Built (2026-12-23): the settable `t`** (`design/done/2026-12-20_settable_t_plan.md`). When the frame loop follows, two places meet (`make_both.js` shows them).
 3. **L1–L9.** The two older fuzzers join the test pages. `tests/scaling.html`: adding one shape, shuffling, the order of sources.
 4. **D1–D7, D9.** Language §3.5, §3.6, §6.3, §11.6 and §11.8, the Animation page. `docs/expressions.html` explains today's rule for `closed="1"` and `closed="yes"` (D7). `wrap` (D9) changes `docs/text.html`, `examples/test15.html`, `test23.html` and `test37.html`, and `tests/index.html` and `render.html`. By hand in Firefox and on the iPhone: accordion, carousel, scrolling; hover with the real mouse.
 5. **S1, S2 with B13.** Pixel tests for every mask, `blend` and filter, with and without a shadow and in every unit (`effects_matrix.js`), on layers with a transform and shapes at the edge (`fuzz_edges.html`). The speed pages on a visible Chrome, Firefox and the iPhone. The docs advice can go out before.
-6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), text in an on / off attribute (`closed="no"`, `"flase"`; D7), `width` or `w` on a text ("Did you mean `wrap`?"; D9, together with step 4), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
+6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `t="3s"` on a stage (ignored), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), text in an on / off attribute (`closed="no"`, `"flase"`; D7), `width` or `w` on a text ("Did you mean `wrap`?"; D9, together with step 4), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
 
 **Done when** all fuzzers run 2,500 scenes without a failure, every B and L has a test, the goals of §1 are measured
 in a visible browser, and all docs and example pages work with every control and show no console messages (except where a page shows a mistake on
@@ -212,3 +212,21 @@ Postponed until after 0.1 (D8). To pick up when scenes stay slow although their 
 - **When:** taken after a few draws without a change there, and only when drawing those shapes costs more than a copy (in the trial: from about 15 plain shapes, or one with a filter).
 - **Risk:** a forgotten reason to drop the picture leaves an old one on screen, and every new feature has to think of it. Every change must name its element; one that doesn't (a new shape, another order, a resize, a font, a new `ratio`) drops the picture. What a built-in `draw()` reads besides its own values needs care: the stage's height (grid; the trial first forgot it), the pixel ratio, fonts. A custom shape whose `draw()` reads more than `this.values`, against the rule in §12 of the language reference, keeps its old picture, as in a still layer today.
 - **State:** it runs in the trial engine (`make_engine.js` without `NO_S3`; `EAGER=1` takes the picture at once). No fault was left in 2,101 random scenes with 26,490 reused pictures, nor on any page or control. It needs one test per reason that drops the picture.
+
+## 11. Docs to Write
+
+What the public pages (`docs/`) don't say yet. Each step adds its lines; written together after step 4, before 0.1. The facts are in `reference/KILOPIXEL.md` (the sections named here).
+
+| Page | What | From |
+|---|---|---|
+| Stage | **A new section after "4. Pausing": setting the time** (§6.1): a still picture (`paused t="3"`), buttons to start again and to step, a time slider and its limit with many springs; back doesn't replay clicks | step 2 |
+| Stage | `<pxl-stage hidden>` hides the stage and pauses it | step 1 |
+| Stage | `mouseX` and `mouseY` are the middle of the stage until a pointer comes | step 1 |
+| Animation | one sentence in "5. Entrances": `ref.main.t = 0` plays an intro again | step 2 |
+| Expressions | spaces and line breaks around a value don't count: a long expression may start on its own line | step 1 |
+| Text | font names with digits work without quotes (`Press Start 2P`) | step 1 |
+| Frameworks | the `t` property: a number; `false`, `null` and `undefined` change nothing; it writes no attribute | step 2 |
+| Frameworks | removing an element keeps the drawing order of the others | step 1 |
+| Layer (to be written) | an invalid `alpha`, `blend` or `filter` gives the default | step 1 |
+| Events (to be written) | a handler that doesn't compile is logged with element, attribute and source; dragging inside transformed groups with `toLocal(ref.main, 'mouseX')` (done on the Mapping page); `ref.main.t` in handlers | steps 1, 2 |
+| Variables (to be written) | what a `<pxl-var>` outside every stage does | step 1 |

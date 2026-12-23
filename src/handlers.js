@@ -33,6 +33,12 @@ pxl.handlerRef = new Proxy(pxl.nodes, {
 pxl._assignableNames = new Map();
 pxl._unassignableNames = new Set();
 pxl.ASSIGNING_REF = {
+  // A stage's time, for ref.main.t += 1. It isn't in the values, because expressions have t itself: a ref to it would
+  // wake the stage's readers in every frame.
+  get(values, name) {
+    return name === 't' && values.$node instanceof pxl.Stage ? values.$node.t : values[name];
+  },
+
   set(values, name, value) {
     const element = values.$node;
     const Class = element.constructor;

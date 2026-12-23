@@ -25,7 +25,7 @@
     <div class="docs-inner">
       <h1>Random Scenes</h1>
       <p>One rule for the whole engine: <strong>a scene that was changed looks exactly like the same HTML loaded fresh.</strong> Each test builds random scenes, changes them step by step (attributes, properties, elements added, moved and removed, a new <code>ratio</code> or size) and compares every layer after each step with a fresh copy in an iframe.</p>
-      <p>The seeds are fixed, so every run has the same scenes. <code>?seed=7&amp;scenes=500</code> runs other ones, <code>&amp;fixed</code> with a stage whose height is set by CSS. A failure names the scene, the last changes and the HTML. Design: <code>design/2026-12-22_engine_hardening_plan.md</code>.</p>
+      <p>The seeds are fixed, so every run has the same scenes. <code>?seed=7&amp;scenes=500</code> runs other ones, <code>&amp;fixed</code> with a stage whose height is set by CSS, <code>&amp;jumps</code> scenes with motion whose time is set (<code>stage.t</code>): a jump looks like playing. A failure names the scene, the last changes and the HTML. Design: <code>design/2026-12-22_engine_hardening_plan.md</code>.</p>
       <p id="summary" class="test-summary">Running…</p>
       <table class="test-table"><tbody id="results"></tbody></table>
       <div id="host" style="width: 200px"></div>
@@ -47,9 +47,18 @@
     // What an expression reads: the variable, or an element created earlier (so nothing reads itself in a circle)
     const source = (index) => (index > 0 && random() < 0.5 ? `ref.e${integer(index)}.x` : 'ref.v0.value * 5');
 
+    // Motion functions, whose value depends on the way there; only in the scenes that jump in time
+    let hasMotion = false;
+    const motion = (part, index) => pick([
+      `spring(floor(t * 2) % 2 * ${part}, 0.6, 0.6)`, `follow(sin(t * 2) * ${part})`, `ease(floor(t) % 3 * ${part}, 0.7, 'back')`,
+      `tween(1.2, 'elastic', 0.3) * ${part}`, `lerp(0, ${part}, tween(2))`, `spring(${source(index)} / 500 * ${part}, 0.8)`,
+      `follow(${source(index)} / 500 * ${part}, 0.5) + sin(t)`, `ease(${source(index)} > 300 ? ${part} : 0, 1)`
+    ]);
+
     // Mostly plain numbers, some read another element, some move
     const number = (low, high) => (index) => {
       const value = (low + random() * (high - low)).toFixed(2), part = (high - low) / 6, r = random();
+      if (hasMotion && r < 0.25) return `${value} + ${motion(part.toFixed(3), index)}`;
       if (r < 0.6) return value;
       if (r < 0.75) return `${value} + ${source(index)} * ${(part / 500).toFixed(4)}`;
       if (r < 0.88) return `${value} + t * ${(part / 3).toFixed(3)}`;
@@ -286,12 +295,71 @@
       }
     }
 
+    // --- Jumps in Time ---
+
+    // Each scene is played frame by frame on one stage, and the time is set on the other: forward from the start, back
+    // from a later time, and on from there. Both show the same.
+    async function compareJumps(firstSeed, count) {
+      hasMotion = true;
+      const fresh = await freshHost, errors = [], { warn, error } = console;
+      console.warn = () => {};
+      console.error = (...args) => errors.push(args.join(' '));
+      seed = firstSeed;
+      try {
+        for (let scene = 0; scene < count; scene++) {
+          runJumps(scene, fresh, errors);
+          if (scene % 5 === 4) await wait(0);
+        }
+      } finally {
+        hasMotion = false;
+        Object.assign(console, { warn, error });
+        for (const h of [host, fresh]) h.replaceChildren();
+      }
+    }
+
+    function play(stage, from, to) {
+      for (let i = Math.round(from * 60) + 1; i <= Math.round(to * 60); i++) {
+        stage._clock = i / 60;
+        stage.render();
+      }
+    }
+
+    function runJumps(scene, fresh, errors) {
+      nextId = 0;
+      host.className = '';
+      for (const h of [host, fresh]) h.style.width = '200px';
+      const hidden = pick(['false', 'false', 't % 2 > 1', 't < 0.7', 'ref.v0.value > 50']), value = pick(['30', 'floor(t) % 2 * 90', 'spring(floor(t) % 2 * 90)', '50 + sin(t) * 40']);
+      host.innerHTML = `<pxl-stage id="S" ratio="2" alwaysrender><pxl-var id="v0" value="${value}"></pxl-var><pxl-layer id="L0"></pxl-layer><pxl-layer id="L1" hidden="${hidden}"></pxl-layer></pxl-stage>`;
+      for (let i = 0; i < 9; i++) pick([...host.querySelectorAll('pxl-layer, pxl-group')]).append(createElement(pick(TAGS)));
+      const html = host.innerHTML, time = (30 + integer(150)) / 60, later = time + (1 + integer(120)) / 60;
+      host.innerHTML = html;
+      fresh.innerHTML = html;
+      const played = host.firstChild, jumped = fresh.firstChild;
+      played.resize();
+      jumped.resize();
+      jumped.paused = random() < 0.5;
+      const compare = (what) => {
+        const found = errors[0] ?? difference(jumped, played);
+        if (found) throw new Error(`scene ${scene}, ${what}, ${time.toFixed(3)} and ${later.toFixed(3)} s: ${found}. ${html}`);
+      };
+
+      play(played, 0, time);
+      jumped.t = time;
+      compare('forward');
+      jumped.t = later;
+      jumped.t = time;
+      compare('back');
+      play(played, time, later);
+      jumped.t = later;
+      compare('on from there');
+    }
+
     // --- Tests ---
 
     const query = new URLSearchParams(location.search), TIMEOUT = { timeout: 100000 };
     if (query.has('seed')) {
-      const count = Number(query.get('scenes') || 100);
-      test(`seed ${query.get('seed')}: ${count} scenes`, () => compareScenes(Number(query.get('seed')), count, query.has('fixed')), { timeout: 3600000 });
+      const first = Number(query.get('seed')), count = Number(query.get('scenes') || 100);
+      test(`seed ${first}: ${count} scenes`, () => (query.has('jumps') ? compareJumps(first, count) : compareScenes(first, count, query.has('fixed'))), { timeout: 3600000 });
     } else {
       section('Coverage');
 
@@ -312,6 +380,10 @@
       for (const first of [5, 6]) {
         test(`the stage's height set by CSS, seed ${first} (30 scenes)`, () => compareScenes(first, 30, true), TIMEOUT);
       }
+
+      section('A Jump in Time Looks Like Playing');
+
+      test('scenes with motion: forward, back and on, seed 7 (20 scenes)', () => compareJumps(7, 20), TIMEOUT);
     }
 
     runTests();

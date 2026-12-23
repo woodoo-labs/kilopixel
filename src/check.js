@@ -169,7 +169,10 @@
         const values = pxl.nodes[id];
         if (values !== undefined && !id.includes('-')) {
           if (key in values) continue;
-          add(`${name} ${id}.${key}`, `${name}: "${id}" has no value "${key}".${didYouMean(key, Object.keys(values))}`);
+          if (key === 't' && values.$node instanceof pxl.Stage) {
+            if (name.startsWith('pxl-on-')) continue;
+            add(`${name} ${id}.t`, `${name}: ref.${id}.t is for handlers. In an expression write t, the stage's time.`);
+          } else add(`${name} ${id}.${key}`, `${name}: "${id}" has no value "${key}".${didYouMean(key, Object.keys(values))}`);
         } else if (id.includes('-')) {
           // ref.orbit-speed.value is a subtraction: orbit minus speed.value
           if (values === undefined) continue;

@@ -407,6 +407,38 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     if (this._motions !== null) delete this._motions[key];
   }
 
+  // --- Jumps in Time (UpdateScheduler.replay()) ---
+
+  usesMotion() {
+    return this.hasTimedMotion || this.reactiveAttributeKeys.some((key) => this.expressions[key].isMotion);
+  }
+
+  // The next evaluation takes the first value of every motion again, and a tween() begins at 0
+  restartMotion() {
+    for (const key in this._motions) {
+      for (const slot of this._motions[key]) slot?.fill(0);
+    }
+    this._seenVersion = -1; // out of date
+  }
+
+  // A value with t that reads the element itself (ref.me.x + 1 + t * 0) adds up from frame to frame
+  readsItselfWithTime() {
+    return this.registeredId !== null &&
+      this.animatedAttributeKeys.some((key) => this.expressions[key].sourceIds.includes(this.registeredId));
+  }
+
+  // The values with t start from the defaults again, as before the first frame
+  restartValues() {
+    for (const key of this.animatedAttributeKeys) this.values[key] = this.constructor.defaults[key];
+    this.setLocalMatrixDirty();
+    pxl.markChanged(this);
+  }
+
+  // Whether hidden follows t or a ref
+  hasLiveHidden() {
+    return this.animatedAttributeKeys.includes('hidden') || this.reactiveAttributeKeys.includes('hidden');
+  }
+
   // --- Errors ---
 
   // An element that throws while evaluating or drawing is skipped for this frame instead of breaking the frame.
