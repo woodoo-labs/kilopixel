@@ -68,6 +68,13 @@ rep("  // The stage left the page, and its elements with it: a stage inserted ag
       if (isRestart) node.restartValues();
     }
     if (movers.length === 0 && !hasSelfReference) return;
+    // Whether a motion rests depends on the hidden of the containers above it: evaluated in every step, too
+    this._hiders.length = 0;
+    for (const mover of movers) {
+      for (let p = mover.parentContainer; p !== null; p = p.parentContainer) {
+        if (p.orderStage !== this.stage && p.hasLiveHidden() && !this._hiders.includes(p)) this._hiders.push(p);
+      }
+    }
     if (isRestart) {
       for (const mover of movers) mover.restartMotion();
       this.step(0);
@@ -87,6 +94,7 @@ rep("  // The stage left the page, and its elements with it: a stage inserted ag
     pxl._frame++;
     this.stage.frameTime = t;
     this.evaluateSources(t);
+    for (let i = 0; i < this._hiders.length; i++) this._hiders[i].updateAsSource(t);
     const movers = this._movers;
     for (let i = 0; i < movers.length; i++) {
       const mover = movers[i];
@@ -100,11 +108,16 @@ rep("  // The stage left the page, and its elements with it: a stage inserted ag
   }
 
   // The stage left the page, and its elements with it: a stage inserted again builds its order anew`);
-rep('    this._hadMotion = false;\n  }', '    this._hadMotion = false;\n    this._movers = [];\n  }');
+rep('    this._hadMotion = false;\n  }', '    this._hadMotion = false;\n    this._movers = [];\n    this._hiders = [];\n  }');
 rep('pxl.MOTION_REST = 0.001;', 'pxl.MOTION_REST = 0.001;\npxl.REPLAY_SECONDS = 5;\npxl.REPLAY_COARSE_STEPS = 100;');
 
 // --- Elements ---
-rep('  // Whether a source changed since the reactive values were last evaluated.', `  hasMotion() {
+rep('  // Whether a source changed since the reactive values were last evaluated.', `  // hidden with t or a ref: on a container it decides whether the motions inside rest
+  hasLiveHidden() {
+    return this.animatedAttributeKeys.includes('hidden') || this.reactiveAttributeKeys.includes('hidden');
+  }
+
+  hasMotion() {
     if (this.hasTimedMotion) return true;
     for (const key of this.reactiveAttributeKeys) if (this.expressions[key].isMotion) return true;
     return false;

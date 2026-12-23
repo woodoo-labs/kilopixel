@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><script>document.write(`<script src="${new URLSearchParams(location.search).get("e") || "/dist/pxl.min.js"}"><\/script>`)</script><body style="margin:0"><script>
+const P = new URLSearchParams(location.search), key = P.get('s'), N = Number(P.get('n') || 200);
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const at = (i, move) => `x="${Math.round(rnd() * 900 + 50)}${move ? ` + sin(t + ${i % 10}) * 40` : ''}" y="${Math.round(rnd() * 460 + 50)}"`;
+const sh = (attrs, n = N, move = true, tag = 'circle', size = 'r="25"') => Array.from({ length: n }, (_, i) => `<pxl-${tag} ${at(i, move)} ${size} ${attrs}></pxl-${tag}>`).join('');
+const L = (x, a = '') => `<pxl-layer ${a}>${x}</pxl-layer>`, g = `fill="radial('right', ['#fff', '#f00', '#200'])"`, st = 'stroke="white" strokewidth="4"', ds = `filter="dropShadow(0, 5, 10, '#000')"`;
+const S = { plain: L(sh('fill="red"')), gradStatic: L(sh(g)), gradAnim: L(sh(`fill="linear(t * 90, ['#fff', '#f00', '#200'])"`)), shadow: L(sh('fill="red" shadowcolor="black" shadowblur="15"')),
+  blur: L(sh('fill="red" filter="blur(6)"')), blurAnim: L(sh('fill="red" filter="blur(2 + wave(2) * 8)"')), dropShadow: L(sh(`fill="red" ${ds}`)), isoBlend: L(sh(`fill="red" ${st} blend="screen"`)),
+  isoShadow: L(sh(`fill="red" ${st} shadowcolor="black" shadowblur="15"`)), all: L(sh(`${g} ${st} ${ds}`)), layerBlur: L(sh('fill="red"'), 'filter="blur(6)"'), layerShadow: L(sh(`${g} ${st}`), ds),
+  oneLayer: L(sh(`${g} ${st} ${ds}`, N - 1, false) + sh('fill="blue"', 1)), twoLayers: L(sh(`${g} ${st} ${ds}`, N - 1, false)) + L(sh('fill="blue"', 1)),
+  textSize: L(sh('fill="black" text="Hello"', N, true, 'text', 'size="20 + wave(2) * 20"')), textZoom: L(sh('fill="black" text="Hello" zoom="1 + wave(2)"', N, true, 'text', 'size="20"')) };
+// raw canvas: fill + stroke, composited with 'screen', as Kilopixel does it (interleaved) and with a two-pass atlas
+const raw = (atlas) => { const mk = () => { const c = document.createElement('canvas'); c.width = 2000; c.height = 1125; c.style.width = '1000px'; return c; }, c = mk(), s = mk(); document.body.append(c); const x = c.getContext('2d'), y = s.getContext('2d');
+  const p = Array.from({ length: N }, () => [rnd() * 1800 + 100, rnd() * 900 + 100]), W = 112;
+  const one = (ox, oy) => { y.beginPath(); y.arc(ox + 56, oy + 56, 50, 0, 7); y.fillStyle = 'red'; y.fill(); y.strokeStyle = 'white'; y.lineWidth = 8; y.stroke(); };
+  return (t) => { x.clearRect(0, 0, 2000, 1125); const cols = Math.floor(2000 / W); if (atlas) { y.clearRect(0, 0, 2000, 1125); for (let i = 0; i < N; i++) one((i % cols) * W, Math.floor(i / cols) * W); }
+    x.globalCompositeOperation = 'screen'; for (let i = 0; i < N; i++) { let ox = 0, oy = 0; if (atlas) { ox = (i % cols) * W; oy = Math.floor(i / cols) * W; } else { y.clearRect(0, 0, W, W); one(0, 0); } x.drawImage(s, ox, oy, W, W, p[i][0] + Math.sin(t + i) * 80 - 56, p[i][1] - 56, W, W); } x.globalCompositeOperation = 'source-over'; }; };
+const rawBlur = (mode) => { const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, c = mk(2000, 1125); c.style.width = '1000px'; document.body.append(c); const x = c.getContext('2d'), p = Array.from({ length: N }, () => [rnd() * 1800 + 100, rnd() * 900 + 100]), W = 180, sprite = mk(W * 20, W * 10), y = sprite.getContext('2d');
+  if (mode === 'cached') { y.filter = 'blur(12px)'; y.fillStyle = 'red'; for (let i = 0; i < N; i++) { y.beginPath(); y.arc((i % 20) * W + 90, Math.floor(i / 20) * W + 90, 50, 0, 7); y.fill(); } }
+  return (t) => { x.clearRect(0, 0, 2000, 1125); for (let i = 0; i < N; i++) { const px = p[i][0] + Math.sin(t + i) * 80, py = p[i][1]; if (mode === 'cached') { x.drawImage(sprite, (i % 20) * W, Math.floor(i / 20) * W, W, W, px - 90, py - 90, W, W); continue; }
+    x.save(); if (mode === 'clip') { x.beginPath(); x.rect(px - 90, py - 90, W, W); x.clip(); } x.filter = 'blur(12px)'; x.fillStyle = 'red'; x.beginPath(); x.arc(px, py, 50, 0, 7); x.fill(); x.restore(); } }; };
+const rawShadow = (clip) => { const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, c = mk(2000, 1125), s = mk(200, 200); c.style.width = '1000px'; document.body.append(c); const x = c.getContext('2d'), y = s.getContext('2d'), p = Array.from({ length: N }, () => [rnd() * 1800 + 100, rnd() * 900 + 100]);
+  y.beginPath(); y.arc(56, 56, 50, 0, 7); y.fillStyle = 'red'; y.fill(); y.lineWidth = 8; y.strokeStyle = 'white'; y.stroke();
+  return (t) => { x.clearRect(0, 0, 2000, 1125); for (let i = 0; i < N; i++) { const px = p[i][0] + Math.sin(t + i) * 80 - 56, py = p[i][1] - 56; x.save(); if (clip) { x.beginPath(); x.rect(px - 45, py - 45, 202, 202); x.clip(); } x.shadowColor = 'black'; x.shadowBlur = 30; x.drawImage(s, 0, 0, 112, 112, px, py, 112, 112); x.restore(); } }; };
+const raf = () => new Promise((r) => requestAnimationFrame(r));
+addEventListener('load', async () => { let ms = 0, n = 0, draw = null;
+  if (key.startsWith('rawShadow')) draw = rawShadow(key === 'rawShadowclip'); else if (key.startsWith('rawBlur')) draw = rawBlur(key.slice(7)); else if (key.startsWith('raw')) draw = raw(key === 'rawAtlas'); else { const b = document.createElement('div'); b.style.width = '1000px'; b.innerHTML = `<pxl-stage alwaysrender>${S[key]}</pxl-stage>`; document.body.prepend(b); const s = b.firstChild, o = s.render; s.render = function (t) { const a = performance.now(); o.call(this, t); ms += performance.now() - a; n++; }; }
+  const step = async () => { const t = await raf(); if (draw) { const a = performance.now(); draw(t / 1000); ms += performance.now() - a; n++; } };
+  let a = performance.now(); while (performance.now() - a < 500) await step(); ms = n = 0; let f = 0; a = performance.now(); while (performance.now() - a < 1200) { await step(); f++; }
+  window.result = `${key} n=${N}: ${(f / (performance.now() - a) * 1000).toFixed(0)} fps, JS ${(ms / Math.max(1, n)).toFixed(1)} ms`; });
+</script>

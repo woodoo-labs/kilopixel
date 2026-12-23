@@ -10,11 +10,11 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock, negative sweep: built; shape filters in Safari, release policy), B features (animation started by events, `maxfps`: built; `<pxl-path>`, `<pxl-image>`, play / pause), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
 - **Decided**: R1–R5 (plan §6). **Next**: the decision on shape filters in Safari.
 
-## Frame Loop Hardening (Animation, Reactivity, Visibility)
+## Engine Hardening (Bugs, Frame Loop, Consistency, Speed of Effects)
 - **Status**: 🟡 **Proposed**
-- **Plan**: `design/2026-12-07_frame_loop_hardening_plan.md`
-- A review found faults where time, refs, motion, hidden elements, DOM moves and observers meet: a moved stage runs several frame loops, a visible stage can stay frozen, a reader that fails while connecting stays dead, hidden groups redraw their layer, adding to a large layer is slow. Reproduced, with a prototype and two fuzzers.
-- **Open**: D1–D6 (plan §5). **Next**: the decisions, then plan §8; before 0.1, because D1, D3 and D5 change what pages may rely on.
+- **Plan**: `design/2026-12-22_engine_hardening_plan.md`
+- One plan for a solid engine: 14 bugs (removing an element changes the drawing order, layers hidden by page CSS, shadows cut at the stage's edge), 14 faults of the frame loop (a moved stage runs several loops, a visible stage can stay frozen), one rule for on/off attributes and invalid values, and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
+- **Open**: D1–D7 and D9 (plan §6). **Next**: the decisions, then plan §7; before 0.1, because D1–D7 and D9 change what pages may rely on.
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)
@@ -47,7 +47,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided** (`paused` built: `design/done/2026-12-17_stage_paused_plan.md`)
 - **Plan**: `design/2026-12-20_settable_t_plan.md`
 - A settable `t` on the stage: a still picture at a moment, restarting, stepping forward and back. Going back replays what has a memory (`spring()`, `tween()`, self-references) from 0 without drawing.
-- **Decided**: D1–D8 (plan §4). **Next**: build, before the frame loop hardening; a trial engine with tests exists (plan §9). **Later, no plan**: a playback rate, pausing for `prefers-reduced-motion`.
+- **Decided**: D1–D8 (plan §4). **Next**: build, before the frame loop part of the engine hardening (its step 2); a trial engine with tests exists (plan §9). **Later, no plan**: a playback rate, pausing for `prefers-reduced-motion`.
 
 ## AI Discoverability (`llms.txt`)
 - **Status**: 🟢 **Decided** (one source, no plan yet; build it with the first release)

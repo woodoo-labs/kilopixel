@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><script>document.write(`<script src="${new URLSearchParams(location.search).get('e') || '/dist/pxl.js'}"><\/script>`);</script><script src="lib.js"></script><body><script>
+const time = (s, t) => { const a = performance.now(); s.invalidateLayers(); s.render(t); return Math.round(performance.now() - a); };
+const G = (a, g = '') => scene(`<pxl-layer><pxl-group ${g}><pxl-grid stroke="#888" strokewidth="1" ${a}></pxl-grid></pxl-group></pxl-layer>`, 3);
+probes.gridNormal = async () => { const c = await G('step="50"'); const v = time(c.s, 1); c.end(); return v + ' ms'; };
+probes.gridSmallStep = async () => { const out = {}; for (const st of [1, 0.1, 0.01]) { const c = await G(`step="${st}"`, 'hidden'); c.q('pxl-group').hidden = false; out['step ' + st] = time(c.s, 1) + ' ms'; c.end(); } return out; };
+probes.gridZoomIn = async () => { const out = {}; for (const z of [0.1, 0.01, 0.001, 0.0001]) { const c = await G('step="50"', `hidden zoom="${z}"`); c.q('pxl-group').hidden = false; out['zoom ' + z] = time(c.s, 1) + ' ms'; c.end(); } return out; };
+probes.gridLabels = async () => { const out = {}; for (const z of [0.5, 0.1, 0.03]) { const c = await G('step="50" major="2" labels fill="red"', `hidden zoom="${z}"`); c.q('pxl-group').hidden = false; out['zoom ' + z] = time(c.s, 1) + ' ms'; c.end(); } return out; };
+probes.detachedChangeRedraws = async () => { const c = await scene('<pxl-layer id="dl"><pxl-circle id="d1" r="5" fill="red"></pxl-circle></pxl-layer>'); const d = c.q('#d1'), l = c.q('#dl'); d.remove(); await frames_(3); const dirty0 = l.isDirty; d.r = 50; const v = { dirty0, dirtyAfterDetachedChange: l.isDirty }; c.end(); return v; };
+probes.booleans = async () => { const c = await scene('<pxl-var id="one" value="1"></pxl-var><pxl-layer><pxl-rect id="b1" w="100" h="100" x="100" y="100" fill="red" hidden="ref.one.value"></pxl-rect><pxl-polyline id="b2" points="300,100; 400,100; 400,200" stroke="red" strokewidth="10" closed="ref.one.value"></pxl-polyline></pxl-layer>');
+ const v = { hiddenWith1: c.px(100, 100) === '0,0,0,0', closedWith1: c.px(350, 150) !== '0,0,0,0' }; c.end(); return v; };
+probes.handlerChange = async () => { const c = await scene('<pxl-layer><pxl-rect id="h1" w="10" h="10" pxl-on-click="window.h=(window.h||0)+1"></pxl-rect></pxl-layer>'); const h = c.q('#h1'); h.click(); try { h.setAttribute('pxl-on-click', 'oops('); } catch (e) { } h.click(); c.end(); return window.h; };
+probes.textSizeNaN = async () => { const c = await scene('<pxl-layer><pxl-text id="tn" x="500" y="200" size="ref.zz.value" text="Hello" fill="red"></pxl-text></pxl-layer>'); const b = c.q('#tn').getBoundingBox(); c.end(); return Math.round(b.bottom - b.top) + ' high'; };
+probes.idleGradientClamp = async () => { const mk = async (fill) => { const c = await scene(`<pxl-layer id="ig"><pxl-rect w="100" h="100" x="100" y="100" fill="${fill}"></pxl-rect></pxl-layer>`); const l = c.q('#ig'); let n = 0; const o = l.drawCanvas; l.drawCanvas = function (u) { if (this.isDirty) n++; return o.call(this, u); }; await frames_(30); c.end(); return n; };
+ return { colorClamp: await mk("t > 0 ? 'red' : 'blue'"), gradientClamp: await mk("linear(clamp(t * 9000, 0, 90), ['red', 'blue'])") }; };
+addEventListener('load', runProbes);
+</script>

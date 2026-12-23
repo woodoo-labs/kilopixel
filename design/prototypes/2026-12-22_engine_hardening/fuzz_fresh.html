@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><script>const Q = new URLSearchParams(location.search), ENGINE = Q.get('e') || '/dist/pxl.js'; document.write(`<script src="${ENGINE}"><\/script>`);</script><body><script>
+let seed = Number(Q.get('seed') || 1); const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, int = (n) => Math.floor(rnd() * n), pick = (a) => a[int(a.length)];
+const COLORS = ['red', 'blue', 'lime', 'orange', 'purple', "linear(0, ['red', 'blue'])", "ref.v0.value > 50 ? 'red' : 'teal'"];
+let next = 0; const raf = () => new Promise((r) => requestAnimationFrame(r));
+const val = (k, i) => { const r = rnd(), low = `e${int(Math.max(1, i))}`; if (k === 'x' || k === 'y') return r < .5 || i === 0 ? String(int(k === 'x' ? 1000 : 500)) : r < .7 ? `ref.${low}.${k} + ${int(200) - 100}` : r < .85 ? `${int(500)} + t * ${int(60)}` : `ref.v0.value * ${1 + int(9)}`;
+  if (k === 'fill') return pick(COLORS); if (k === 'hidden') return pick(['true', 'false', '', 'ref.v0.value > 50', 't > 2', `ref.${i ? low : 'v0'}.x > 500`]); if (k === 'zoom') return pick(['1', '0.5', '1.5', 'ref.v0.value / 50']); if (k === 'rotate') return pick(['0', '30', 't * 20']); if (k === 'alpha') return pick(['1', '0.5', 'ref.v0.value / 100']);
+  if (k === 'points') return Array.from({ length: 2 + int(4) }, () => `${int(400)},${pick([int(300), `t * ${int(50)}`, 'ref.v0.value * 3'])}`).join('; '); if (k === 'text') return pick(['Hello', 'v ${ref.v0.value}', 'W\\nM']); if (k === 'filter') return pick(['none', 'none', 'none', 'blur(4)']); if (k === 'blend') return pick(['source-over', 'multiply']); return String(20 + int(200)); };
+const KEYS = { 'pxl-circle': ['x', 'y', 'r', 'fill', 'stroke', 'strokewidth', 'hidden', 'zoom', 'alpha', 'blend'], 'pxl-rect': ['x', 'y', 'w', 'h', 'fill', 'stroke', 'hidden', 'rotate', 'filter'], 'pxl-text': ['x', 'y', 'text', 'size', 'fill', 'hidden'], 'pxl-polyline': ['x', 'y', 'points', 'stroke', 'strokewidth', 'closed', 'smooth', 'hidden'], 'pxl-group': ['x', 'y', 'zoom', 'rotate', 'hidden'], 'pxl-layer': ['alpha', 'hidden', 'x', 'zoom'], 'pxl-var': ['value'] };
+const one = (el, k) => { const i = Number(el.id.slice(1)) || 0; return k === 'stroke' ? pick(COLORS) : k === 'closed' ? 'true' : k === 'smooth' ? pick(['1', 'true', 'false']) : k === 'strokewidth' ? String(2 + int(20)) : k === 'value' ? String(int(100)) : val(k, i); };
+const make = (tag) => { const el = document.createElement(tag); el.id = `e${next++}`; for (const k of KEYS[tag]) if (['x', 'y', 'r', 'w', 'h', 'fill', 'text', 'size', 'points'].includes(k) || rnd() < .15) if (!(tag === 'pxl-group' && (k === 'x' || k === 'y') && rnd() < .7)) el.setAttribute(k, one(el, k)); return el; };
+const SHAPES = ['pxl-circle', 'pxl-rect', 'pxl-text', 'pxl-polyline', 'pxl-group'];
+addEventListener('load', async () => {
+  const mount = (doc) => { const d = doc.createElement('div'); d.style.width = '200px'; doc.body.append(d); return d; };
+  const frame = document.createElement('iframe'); frame.srcdoc = `<body style="margin:0"><script src="${new URL(Q.get("ref") || ENGINE, location.href)}"><\/script></body>`; frame.style.cssText = 'width:300px;height:200px'; document.body.append(frame); await new Promise((r) => { frame.onload = r; });
+  const host = mount(document), fresh = mount(frame.contentDocument), rounds = Number(Q.get('rounds') || 250), fails = {}; let failures = 0, checks = 0, thrown = 0;
+  addEventListener('error', () => thrown++); const start = performance.now(); let round = 0;
+  for (; round < rounds && performance.now() - start < 26000; round++) {
+    next = 0; host.innerHTML = '<pxl-stage id="S" ratio="2" alwaysrender><pxl-var id="v0" value="30"></pxl-var><pxl-layer id="L0"></pxl-layer><pxl-layer id="L1"></pxl-layer></pxl-stage>'; const s = host.firstChild, props = new Map();
+    const boxes = () => [...s.querySelectorAll('pxl-layer, pxl-group')], all = () => [...s.querySelectorAll('pxl-layer > *, pxl-group > *')]; for (let i = 0; i < (Q.get('attr') ? 14 : 6); i++) pick(boxes()).append(make(pick(SHAPES)));
+    s.resize(); let t = 0; const ops = [];
+    for (let step = 0; step < 12; step++) { for (let j = 1 + int(3); j > 0; j--) { const list = all(), el = pick(list), r = rnd() * (Q.get('attr') ? 0.5 : 1); if (!el) { pick(boxes()).append(make(pick(SHAPES))); continue; }
+        if (r < .3) { const tg = rnd() < .2 ? s.querySelector('#v0') : rnd() < .15 ? pick(boxes().filter((b) => b.localName === 'pxl-layer')) : el, k = pick(KEYS[tg.localName]), v = one(tg, k); if (tg.getAttribute(k) !== v) props.delete(tg.id + k); tg.setAttribute(k, v); ops.push(`${tg.localName}#${tg.id} ${k}="${v}"`); }
+        else if (r < .4) { const k = pick(KEYS[el.localName]); if (el.hasAttribute(k)) props.delete(el.id + k); el.removeAttribute(k); ops.push(`${el.id} remove ${k}`); }
+        else if (r < .5) { const k = pick(['x', 'y']), v = int(900); el[k] = v; props.set(el.id + k, [el.id, k, v]); ops.push(`${el.id}.${k} = ${v}`); }
+        else if (r < .65) { el.remove(); ops.push(`${el.localName}#${el.id} removed`); }
+        else if (r < .8) { const to = pick(boxes().filter((b) => !el.contains(b))); to.insertBefore(el, pick([null, to.firstChild])); ops.push(`${el.id} moved to ${to.id}`); }
+        else if (r < .95) { const n = make(pick(SHAPES)), to = pick(boxes()); to.insertBefore(n, pick([null, ...to.children])); ops.push(`${n.localName}#${n.id} added to ${to.id}`); }
+        else { const b = pick(boxes()); b.innerHTML = ''; ops.push(`${b.id} emptied`); } }
+      if (rnd() < .5) t += rnd() * 2; s.render(t); if (rnd() < .1) s.render(t);
+      const copy = s.cloneNode(true); for (const [id, k, v] of props.values()) copy.querySelector('#' + id)?.setAttribute(k, v); copy.removeAttribute('style'); fresh.innerHTML = copy.outerHTML; const f = fresh.firstChild; f.resize(); f.render(t); f.render(t); checks++;
+      let bad = ''; const a = [...s.querySelectorAll('pxl-layer')], b = [...f.querySelectorAll('pxl-layer')];
+      a.forEach((l, i) => { if (bad) return; const p = l._ctx.getImageData(0, 0, 200, 100).data, q = b[i]._ctx.getImageData(0, 0, 200, 100).data; let d = 0; for (let n = 0; n < p.length; n++) if (Math.abs(p[n] - q[n]) > 24) d++; if (d > 12) bad = `${l.id}: ${d} px`; if (l._canvas.style.opacity !== b[i]._canvas.style.opacity) bad ||= `${l.id} opacity`; });
+      if (bad) { const order = (r) => [...r.querySelectorAll('pxl-layer, pxl-group')].map((n) => n.childList.filter((c) => c.id).map((c) => c.id).join()).join('|'); const diff = order(s) !== order(f) ? 'ORDER' : 'other'; const vals = diff === 'other' ? [...s.querySelectorAll('[id^=e]')].map((n) => { const m = f.querySelector('#' + n.id); return Object.keys(n.values).filter((k) => !/^(tx|ty|is)/.test(k) && JSON.stringify(n.values[k]) !== JSON.stringify(m.values[k])).map((k) => `${n.localName}#${n.id}.${k} ${JSON.stringify(n.values[k])} not ${JSON.stringify(m.values[k])} [${n.getAttribute(k)}]`); }).flat().slice(0, 3) : [];
+        failures++; (fails[diff] ||= []).push(`round ${round} step ${step} t=${t.toFixed(2)} ${bad}; ${vals.join('; ')} || ${ops.slice(-3).join(' > ')}`); break; } }
+  }
+  window.result = { engine: ENGINE, reused: pxl._snapUsed, rounds: round, checks, thrown, failedRounds: failures, order: fails.ORDER?.length ?? 0, other: fails.other?.length ?? 0, orderExample: fails.ORDER?.[0], otherExamples: fails.other?.slice(0, Number(Q.get('show') || 5)) }; });
+</script>

@@ -1,0 +1,197 @@
+# Engine Hardening: Correct, Consistent, Fast
+
+- **Status**: 🟡 **Proposed** (2026-12-23, prototyped and measured; D8 decided: still shapes later; D1–D7 and D9 open)
+- **Size**: architecture (the frame, reactivity and drawing; D1–D7 and D9 change what pages may rely on)
+- **Replaces**: `design/archive/2026-12-07_frame_loop_hardening_plan.md` (all its open parts are in here)
+- **Related**: `design/2026-12-20_settable_t_plan.md` (built after step 1, §7), `design/2026-11-27_release_0_1_plan.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/archive/2026-11-30_shape_effects_plan.md`, `design/ideas/2026-12-22_engine_from_scratch_note.md` (what a rebuild would change)
+- **Prototype**: `design/prototypes/2026-12-22_engine_hardening/` (`make_engine.js` with `NO_S3=1` builds the trial engine, without it also the postponed S3; `make_both.js` adds the settable `t`; `compare_pages.js` runs all pages and their controls with two engines; `fuzz_wide.html`, `fuzz_fresh.html`, `fuzz_edges.html`, `effects_matrix.js`, `ratio_grid.html`, `effects.html`, `still.html`, `gpu_reset.js`, `drag_sliders.js`, probes; pages run with `run.js` and `run_firefox.js`), and the folder of the replaced plan, `design/prototypes/2026-12-07_frame_loop_hardening/`
+
+One plan to make the engine solid before 0.1: bugs, the frame loop, consistency and the speed of effects. The model
+stays as it is. Nearly everything runs together in one trial engine: 514 of 516 tests pass (the other two test the rule
+that D2 changes), and randomly changed scenes match a fresh page in 14,300 comparisons. Drawing still
+shapes only once (S3) is postponed. **Next**: decide D1–D7 and D9, then build in six steps (§7).
+
+---
+
+## 1. Goals, in This Order
+
+1. **Always right:** a scene that was changed looks exactly like the same HTML loaded fresh.
+2. **Consistent:** one rule for all elements; a mistake never draws something in a wrong place.
+3. **Fast with effects:** 30 shapes with a filter, or 200 with a stroke and `blend`, at 60 fps. Still shapes belong in their own layer; the docs and the checker say so.
+4. **Small:** no limit, but every step names its cost. All of it: +6.5 KB minified, +2.0 KB gzipped (89.7 / 27.4 KB today). With the settable `t`: 99.3 / 30.2 KB in total.
+
+The model is kept: values are static, animated or reactive, and a stage runs a frame because of time, a change or a
+motion. The faults sit where features meet: moves and pending frames, "in view" and "hidden", "changed" and "equal".
+
+## 2. How It Was Checked
+
+| Check | Today | Trial engine |
+|---|---|---|
+| **Wide fuzzer** (`fuzz_wide.html`): random changes with every attribute that changes the picture, and with the stage's `ratio` and size, compared with the same HTML loaded fresh, and that with today's engine; also in Firefox, with the graphics card, and with invalid values | 38 of 219 scenes wrong | 0 of 1,433 |
+| Its smaller predecessor (`fuzz_fresh.html`) | 14 of 250 scenes wrong, all B1 | 0 of 150 |
+| Fuzzers of the replaced plan (does the engine ask for its frames?) | 8 of 1,500 (one stage), 224 of 400 (two stages) | 0 of 250, 0 of 500 |
+| `unit`, `render`, `frameworks`, `index` in Firefox | 516 of 516 | 514 (D2) |
+| React, Vue and Tailwind pages | pass | pass (Firefox) |
+| **All 100 docs and example pages** (268 stages), both engines side by side: while playing, at fixed times, after pointer moves and clicks, and after scrolling with real frames | – | no fault found in 12,668 pictures, nor in 3,392 with the graphics card; no new console messages |
+| **All 1,272 controls** on these pages (695 of them sliders): to both ends, every menu entry, every button, then mixed with the pointer; 66 sliders also dragged with mouse input | – | no fault found in 85,897 pictures; no control without effect |
+| Shapes with a shadow or filter at the stage's edge, compared with the same scene with room around it (`fuzz_edges.html`, B13) | 100 of 250 wrong | 21 of 750, all faint (at most 80 of 255 levels): the browser draws an outline that reaches beyond the canvas a little differently, also without any effect, and rotated letters at any position |
+| 682 combinations of filter, shadow, mask, `blend`, layer transform and shape (`effects_matrix.js`) | – | none differs, except 8 at the edge that B13 corrects |
+| A real graphics reset (`gpu_reset.js`, B6) | still layers stay empty, moving ones have the wrong scale | the picture comes back |
+| Speed: `tests/scaling.html`; `examples/test48.html` by hand | pass; 5.1 ms per frame | pass; 1.0 ms |
+| Together with the settable `t` (`make_both.js`): all pages, that plan's edge cases, 3,528 jumps into scenes with changing `hidden` | – | all pass |
+
+The older fuzzers compare the engine with itself, so a wrong drawing order looked right to them. Both kinds are needed: the one with two
+stages found a fault that the replaced plan missed (D1, waking). And a fuzzer finds only what it uses. The smaller one
+knew no shadows and missed that the first version of S1 cut them off (85 of 430 combinations). The wide one never changed the `ratio` and
+missed an old grid (B14); the check of the controls found it. So each new test is first run on an engine with the fault.
+
+**Pages that differ, and why:** two show bugs of today's engine: `examples/test16.html` draws in the wrong order after a line is moved to
+another group (B1), and in `examples/test18.html` the layer keeps its last `blend` when "XOR" is chosen (B11). In `docs/walkthrough.html`, the shadow of the
+orb is cut at the edge once its layer is moved (B13). The others differ by faint edge
+pixels or by some frames of a motion, as today's engine does against itself. That is the browser: Chrome draws a path's edge differently at another position (12 of 400 paths,
+`canvas_edges.html`), and without the graphics card the same calls shade thin lines up to 29 of 255 levels differently from the third frame on
+(`canvas_noise.html`), both in a plain canvas without Kilopixel. An engine broken on purpose (animations stop after 0.3 s) was noticed on 26
+of the 38 docs pages. One harmless change: a stage that leaves the view stops at once instead of running the frame it had already requested,
+so an unfinished intro pauses 1/60 s earlier. D9 will change the pages that use a text's `width`.
+
+All rows are from the same last version of the trial engine, without S3. Twice, a single run of a page with the graphics card showed a small wrong spot
+(`examples/test50.html`, `test56.html`), never again in 12 and 6 repeats: watch for it in step 5.
+
+**Not checked:** Safari, phones, a visible browser window, and hovering with a real mouse.
+
+**Not in the trial engine:** D7, D9, the labels of B10, and the string comparison of L9.
+
+## 3. Bugs
+
+Fixes without a decision. "Tried": in the trial engine, its probe passes. B1, B11 and B13 also show on our own pages (§2).
+
+| # | What happens | Fix | Tried |
+|---|---|---|---|
+| B1 | Removing an element changes the drawing order of the others; for layers, the order of clicks | Remove from `childList` and `layers` with `splice()`; `removeFromArray()` only where order doesn't matter | yes |
+| B2 | A layer with `hidden="false"` or an expression stays invisible when the page's CSS has `[hidden] { display: none }` | `:host([hidden]) { display: block !important; }` in the layer's styles | yes, also against `!important` |
+| B3 | Font names with a word that starts with a digit (`Press Start 2P`, `Source Sans 3`) give 10 px text in the default font | Quote such names when the font string is built | yes |
+| B4 | A line break before an expression gives `undefined`; `"true "` is text | Trim the value before parsing; templates keep their spaces | yes |
+| B5 | A shape or group with an invalid position is drawn at the top left | D6 | yes |
+| B6 | After a graphics reset, still layers stay empty and moving ones have the wrong scale | Listen to `contextrestored`, then `resize()` the layer | yes, with a real reset |
+| B7 | A mistake in `pxl-on-…` gives a `SyntaxError` without the element | Catch it, name element and attribute; the old handler is gone | yes |
+| B8 | Dragging with pointer capture on a stage scaled by CSS: `mouseX` 1000 instead of 500 | `readPosition()` divides by the box's scale. Rotated stages stay wrong | yes |
+| B9 | A change to a removed element redraws its old layer | `disconnectedCallback()` clears `parentLayer` | yes |
+| B10 | A grid far zoomed out blocks the page (labels at `zoom="0.03"`: 377 ms) | No lines closer than one device pixel, no labels closer than their size | lines yes, labels no |
+| B11 | A layer whose `alpha`, `blend` or `filter` becomes invalid keeps the last valid one: the browser ignores the assignment. Loaded fresh, the same HTML shows the default | Clear the canvas's style before setting it | yes |
+| B12 | A `<pxl-var>` outside every stage is calculated once and never updated, but `reference/KILOPIXEL.md` §11.8 says that reactive values work there | Correct the sentence (decided in the evaluation model plan, D13); the checker reports such a variable | a text |
+| B13 | A shape with a fill **and** a stroke (or arrowheads) that is partly outside the stage: its shadow or filter is wrong near the edge, by up to 255 of 255 levels. With only a fill it is right. The part outside the layer is cut off before the effect is applied | Draw as much beyond the layer's edges as the effect reaches. Easy with S2, so it is built there | yes |
+| B14 | A new `ratio` on a stage whose size is set by the page's CSS: a grid in a still layer keeps its old lines (it is drawn up to the stage's height) | A new `ratio` redraws all layers | yes |
+
+## 4. Frame Loop
+
+From the replaced plan, checked again on today's code. Its rule "in view means a visible area" is built since
+`a62565e`; only L2 is left of it. Edge cases and rejected alternatives: §4 and §5 of the replaced plan (A1–A9, D1, D3–D6 there); they still hold.
+
+**Without a decision:**
+
+| # | What happens | Fix |
+|---|---|---|
+| L1 | Every move of an animated stage adds a frame loop (4 moves: 5 renders per frame) | Keep the id of the requested frame, cancel it in `disconnectedCallback()` |
+| L2 | A visible stage can stay frozen after scrolling (12 of 40 tries on a slow page) | Read the newest observer entry, not the oldest |
+| L3 | A reader that throws while it connects never updates again; one failing attribute stops the later ones | Catch per attribute, report, go on. A failing value is tried again when a source changes. With `t`, a failure still skips the element for the frame |
+| L4 | A `toLocal()` reader misses a hidden container moved by JavaScript | A container whose transform is set from outside always asks for a frame |
+| L5 | Changes inside a hidden group redraw the layer (60 redraws in 60 pointer moves) | One method `invalidateLayer()`: nothing when the layer is dirty or a container above is hidden. An animated element there still calls `wake()` |
+| L6 | Keeping the DOM order is quadratic (one shape added to 5,000: 58 ms; 5,000 sources: 123 ms) | Children: one walk through the container's DOM, through HTML wrappers, not into nested groups. Shapes not upgraded yet are skipped. Sources: only cycles are sorted |
+| L7 | `NaN` counts as a change in every frame | `NaN` after `NaN` is no change |
+| L8 | An element moved to another stage during a motion jumps to its end | On connect in another stage, the motion's last time becomes `NaN`: it goes on from the value shown. A move within a stage loses no frame |
+| L9 | Removing an element nobody reads makes every reader out of date; the same expression string set again counts as a change | Raise the registry version only for ids that are read; compare the string first |
+
+**With a decision** (§6):
+
+| # | What happens | Decision |
+|---|---|---|
+| L10 | A visible stage shows an old value calculated in a stage out of view ("price 50, total 20" instead of 100) | D1 |
+| L11 | A hidden shape with `t` keeps the stage running; in a hidden group it rests | D2 |
+| L12 | An animated variable in a throttled layer or a hidden group reaches its readers late or never | D3 |
+| L13 | A gradient or array that reads a `ref` counts as changed whenever its source does: a background with `ref.main.height` redraws on every pointer move; two shapes that read each other look like an endless cycle; a finished `clamp()` in a gradient redraws forever | D4 |
+| L14 | Hover stays stuck when a shape leaves a resting pointer on a page at rest | D5 |
+
+## 5. Speed of Effects
+
+Chrome, headless with the laptop's GPU, stage 1000 px, pixel ratio 2, moving circles, the middle one of three runs (56 fps is full speed here):
+
+| Every shape has | Shapes | Today | Trial engine |
+|---|---|---|---|
+| no effect | 200 | 56 fps | 56 fps |
+| `blur(6)` | 30 / 200 | 15 / 3 | 56 / 10 |
+| fill, stroke, `blend` | 200 | 22 | 56 |
+| fill, stroke, shadow | 30 / 200 | 46 / 8 | 56 / 10 |
+| gradient, stroke, `dropShadow()` | 50 | 8 | 27 |
+| the same, but 49 of the 50 stand still, in one layer | 50 | 8 | 24 (with S3: 36) |
+| the same, with the 49 in their own layer | 50 | 57 | 57 |
+
+Gradients, simple shadows and any filter on the **layer** run at full speed today.
+
+- **S1 Clip a filter to its reach.** Without a clip, the browser filters the whole layer for each shape. The clip is the shape's box plus three times every length in the filter, plus the offset and twice the blur of the shape's shadow. No clip for `url()`, `calc()` and lengths in other units than `px` (`em`, `pt`: their size isn't known here), for masks that erase outside the shape (`source-in`, `source-out`, `destination-in`, `destination-atop`, `copy`), and for shapes without a box.
+- **S2 Draw isolated shapes in batches.** Today each one is drawn onto the scratch canvas and copied at once, and every switch costs the GPU a copy. Instead, as many of the next ones as fit are drawn side by side, each clipped to its place, then copied in drawing order. A layer without isolated shapes does no extra work.
+- **Same picture:** apart from the browser's own differences at edges (§2), nothing differs, in the 682 combinations and in the wide fuzzer. With the graphics card and a limit of 3 of 255 levels, large blurs differ by at most 5 (`docs/filter.html`).
+- **Docs, now:** "put a filter on the layer, not on each shape", and "put shapes that stand still into their own layer" (the last two rows of the table). `blend` and masks only reach shapes of the same layer, so such scenes can't always be split. `reference/KILOPIXEL.md` §4 and §13 say that effects cost little with a GPU; that is true for about five shapes.
+
+## 6. Decisions
+
+| # | Question | Options | Recommended |
+|---|---|---|---|
+| D1 | Values calculated in a stage out of view | a) document it · b) update without drawing · c) one shared frame for all stages | **b**: only sources that another stage reads; the clock and motions stay paused. Such a stage must also wake for the ids that its expressions with `t` read: without it, `ref.a.value + t` kept an old value in 2 of 500 scenes. (c) stays possible |
+| D2 | Hidden shapes | a) evaluated, as today · b) they rest unless someone reads them, as in hidden groups | **b**: one rule. `hidden` itself with `t` stays evaluated; motions go on. Two tests change |
+| D3 | Who asks for frames for an animated source | a) its layer, as today · b) the stage's order of sources | **b**: a throttled layer with such a source no longer sleeps between its windows; its drawing stays throttled |
+| D4 | When a gradient or array is a change | a) always, as today · b) compare the content | **b**: 500 equal gradients 1.16 → 0.04 ms. Arrays with objects always count as changed |
+| D5 | Hover under a resting pointer | a) as today · b) one more hit test within 0.1–0.2 s after the picture changed | **b**: nothing without a pointer on the stage; then the page rests again |
+| D6 | A transform value that isn't a number | a) drawn at the top left, as today · b) draws nothing | **b**: polylines and texts already do it with invalid values; the checker names the cause. What is inside such a group is still updated, so others can read it and it is current once the position is valid |
+| D7 | On / off attributes with other values than `true` | a) `hidden` and `labels` take 1, `closed`, `pie` and `anticlockwise` don't, as today · b) every truthy value counts, for all | **b**: `closed="ref.on.value"` works with 1. Text such as `"no"` counts too; the checker reports it |
+| D8 | Still shapes (S3) | a) drawn every time, as today: authors split layers · b) one picture per layer, of the still shapes at its start · c) a picture for every shape | **Decided (2026-12-23): a for 0.1.** Two layers run at full speed today, and the checker points to them (step 6); a kept picture is the riskiest part. (b) stays possible later (§10). (c) also helps moving shapes (200 blurred ones: 61 fps in a raw canvas test), but costs more memory and needs rules for every value |
+| D9 | The wrap width of a text is `width`, a rect's is `w` | a) keep · b) rename to `wrap` | **b**, before 0.1: `width` promises a size, but it breaks lines |
+
+## 7. Steps
+
+Each step is one or more commits with build, tests, references and docs in the same change. After steps 1 to 5:
+`compare_pages.js`, also with `--controls`, the build before against the new one, where every difference needs a reason. After steps 3 to 5 also
+`compare_builds.js --visible`; a difference beyond the spread of the rounds stops the step.
+
+1. **The fuzzer and B1–B4, B6–B12, B14.** The wide fuzzer becomes a test page with fixed seeds, first with B1, B11 and B14 as known failures. It takes the attribute names from the engine and must fail for one it has no values for (today it skips it). `examples/test18.html` loses its menu entry "XOR": CSS has no such blend for a layer. A smoke check in React and Vue removes one item from a list.
+2. **Settable `t`**, by its own plan (decided to come before the frame loop). When the frame loop follows, two places meet (`make_both.js` shows them).
+3. **L1–L9.** The two older fuzzers join the test pages. `tests/scaling.html`: adding one shape, shuffling, the order of sources.
+4. **D1–D7, D9.** Language §3.5, §3.6, §6.3, §11.6 and §11.8, the Animation page. By hand in Firefox and on the iPhone: accordion, carousel, scrolling; hover with the real mouse.
+5. **S1, S2 with B13.** Pixel tests for every mask, `blend` and filter, with and without a shadow and in every unit (`effects_matrix.js`), on layers with a transform and shapes at the edge (`fuzz_edges.html`). The speed pages on a visible Chrome, Firefox and the iPhone. The docs advice can go out before.
+6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
+
+**Done when** all fuzzers run 2,500 scenes without a failure, every B and L has a test, the goals of §1 are measured
+in a visible browser, and all docs and example pages work with every control and show no console messages (except where a page shows a mistake on
+purpose: `docs/expressions.html`, "without quotes").
+
+**Before 0.1:** steps 1 to 4. The settable `t` belongs to 0.1 (release plan, B5), and D1–D7 and D9 change what pages may rely on. Steps 5 and 6
+can follow in 0.1.x if time is short, except B13: it is a wrong picture, so without step 5 it is fixed alone before 0.1 (the same change without batches).
+
+## 8. Rules for the Build
+
+- **No allocation per frame.** The trial's batches and clips still allocate (`for … of`, `matchAll()`); the build uses reused arrays and the cached filter string.
+- **Numbers first:** `typeof newVal === 'number'` is checked in the loop; only other types compare content.
+- **The hidden check once per layer and frame.** `try` / `catch` per attribute costs nothing unless it catches.
+- **Work on the order only when the DOM changes.**
+- Measured for the frame loop part: at most about 0.02 ms per 2,000 shapes and frame.
+
+## 9. Known Limits, Not Fixed
+
+- A finished `clamp(t * 100, 0, 300)` and a `floor(time('s'))` clock keep running 60 almost empty frames per second. `tween()` comes to rest; the docs recommend it for intros.
+- 200 moving shapes with their own filter stay below 60 fps (10). The layer's filter is the answer.
+- Still shapes in a layer with a moving one are drawn in every frame (D8): use two layers.
+- A layer hidden with CSS is still drawn: use `hidden`.
+- A closed panel with its own animated variable, read only inside it, still runs frames, but without redraws.
+- Two visible stages that read each other can be one frame apart (D1 c).
+- `pxl._readIds` never shrinks: pages that generate ids without end grow it slowly.
+- Shapes with filters in Safari: TODO "Shape Filters in Safari".
+
+## 10. Later: Draw Still Shapes Once (S3)
+
+Postponed until after 0.1 (D8). To pick up when scenes stay slow although their still shapes have their own layer, or can't have one.
+
+- **Idea:** the shapes of a layer before the first one that changed, in drawing order, are kept as one picture and copied instead of drawn. Authors need not know about layers.
+- **Gain:** 49 still shapes with effects and a moving one in one layer: 36 fps instead of 24 with S1 and S2 alone; two layers reach 57 without it (§5). JavaScript for 300 plain still shapes: 1.7 → 0.3 ms per frame. Shapes in front of a moving one gain nothing.
+- **Cost:** +1.7 KB minified, +0.5 KB gzipped, and one more canvas for each layer that uses it (2000 × 1125 pixels: about 9 MB).
+- **When:** taken after a few draws without a change there, and only when drawing those shapes costs more than a copy (in the trial: from about 15 plain shapes, or one with a filter).
+- **Risk:** a forgotten reason to drop the picture leaves an old one on screen, and every new feature has to think of it. Every change must name its element; one that doesn't (a new shape, another order, a resize, a font, a new `ratio`) drops the picture. What a built-in `draw()` reads besides its own values needs care: the stage's height (grid; the trial first forgot it), the pixel ratio, fonts. A custom shape whose `draw()` reads more than `this.values`, against the rule in §12 of the language reference, keeps its old picture, as in a still layer today.
+- **State:** it runs in the trial engine (`make_engine.js` without `NO_S3`; `EAGER=1` takes the picture at once). No fault was left in 2,101 random scenes with 26,490 reused pictures, nor on any page or control. It needs one test per reason that drops the picture.

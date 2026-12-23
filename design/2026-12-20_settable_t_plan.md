@@ -2,7 +2,7 @@
 
 - **Status**: 🟢 **Decided** (2026-12-20, D1–D8 as recommended; tried out in a trial engine, not built yet)
 - **Size**: feature
-- **Related**: TODO "Play, Pause and Stepping", `design/2026-11-27_release_0_1_plan.md` (B5), `design/done/2026-12-17_stage_paused_plan.md` (§8), `design/done/2026-12-04_stage_clock_plan.md` (§6), `design/done/2026-10-01_tween_animation_plan.md`, `design/2026-12-07_frame_loop_hardening_plan.md`
+- **Related**: TODO "Play, Pause and Stepping", `design/2026-11-27_release_0_1_plan.md` (B5), `design/done/2026-12-17_stage_paused_plan.md` (§8), `design/done/2026-12-04_stage_clock_plan.md` (§6), `design/done/2026-10-01_tween_animation_plan.md`, `design/2026-12-22_engine_hardening_plan.md`
 - **Prototype**: `design/prototypes/2026-12-20_settable_t/` (§9: the trial engine and its tests)
 
 A stage's time can be set: `<pxl-stage paused t="3">`, `stage.t = 3`, `ref.main.t = 0` in a handler. The picture is drawn
@@ -46,6 +46,9 @@ exact in a step of any size; only targets that move need small steps, and their 
 
 `t` is independent of `paused`: a playing stage plays on from the new time.
 
+**Hidden containers:** a motion rests while a group or layer above it is hidden. If that `hidden` changes with `t` or a `ref`, it is
+evaluated in every step of the replay, too. (Added 2026-12-22: without this rule, 429 of 3,528 jumps into such scenes gave wrong values.)
+
 **What "going back" means:** the scene as if its current elements and values had started at 0. Clicks and changes by
 JavaScript are neither undone nor replayed; `random()` draws new numbers and `time()` is the real time of day.
 
@@ -81,12 +84,12 @@ run 2.4 times as fast on a 144 Hz screen. None of the pages has one; `t * 120` i
 | D4 | When it is drawn | at once / in the next frame | **at once**, like a resize: without frames there is no next one |
 | D5 | The attribute while the stage plays | written back in every frame / only read | **only read**: `t="3"` sets the time when it is set or changed; `stage.t` is the current time |
 | D6 | `ref.main.t` in expressions | a value that updates / handlers only | **handlers only**: expressions have `t`. As a value it would wake every reader of the stage (`mouseX`, `height`) in every frame |
-| D7 | Before or after the frame loop hardening plan | before / after | **before**: small, independent of its D1–D6, and the steps use the frame's own methods, so later fixes apply to them too |
+| D7 | Before or after the frame loop part of the engine hardening plan (its §4) | before / after | **before**: small, independent of its decisions, and the steps use the frame's own methods, so later fixes apply to them too |
 | D8 | Back during a motion started by a click, hover or JavaScript | it stands at its target / the stage records the motions of the last seconds | **at its target**, and the docs say so. The engine doesn't know when the click was. Recording costs 96 bytes per motion in every frame of every stage (2,000 motions, 5 s: 58 MB). Forward is right: the motion goes on |
 
 ## 5. Edge Cases
 
-All in `edges.html` except the last two rows; they pass with the trial engine.
+All in `edges.html` except the last two rows; motions in containers whose `hidden` changes are in `jump_hidden.html`. They pass with the trial engine.
 
 | Case | Result |
 |---|---|
@@ -99,11 +102,11 @@ All in `edges.html` except the last two rows; they pass with the trial engine.
 | No number, `null`, `Infinity`, bare, the attribute removed, the same time again | nothing happens |
 | A spring started by a click: forward, back | goes on; stands at its target (D8) |
 | An element added to a paused stage after loading | its `tween()` waits at 0, as in every paused stage; setting another `t` includes it |
-| Motions in hidden groups, in throttled layers, on a layer's `alpha`, reading each other | the same values as played |
+| Motions in hidden groups (also when `hidden` changes with `t` or a `ref`), in throttled layers, on a layer's `alpha`, reading each other | the same values as played |
 | Another stage reads values of this one | it draws the final values, not the steps |
 | An expression fails during the replay | reported at most three times per element, as in frames; the replay goes on |
 | A stage out of view | drawn, then it rests again |
-| The pointer rests where a shape now is | hover follows with the next pointer move on a paused stage, as after any change (hardening plan, F17) |
+| The pointer rests where a shape now is | hover follows with the next pointer move on a paused stage, as after any change (engine hardening plan, L14) |
 
 ## 6. Cost
 
@@ -139,7 +142,7 @@ check per element in the frame; steps use `evaluateSources()`, `updateAsSource()
 
 ## 7. Tests
 
-- `edges.html` becomes a section of `tests/index.html`, the cases without frames in iframes as in `tests/check.html`.
+- `edges.html` becomes a section of `tests/index.html`, the cases without frames in iframes as in `tests/check.html`. So do some cases of `jump_hidden.html`: a layer, a group and nested groups, with `t` and with a `ref`.
 - The sweep (`accuracy.html`) stays a prototype; a scene with all motions, forward, back, far, paused and stepped, covers it in the test page.
 - `tests/frameworks.html`: the property; `tests/types/`: the typed attribute and property; `tests/render.html`: a paused picture at `t = 3`.
 
@@ -158,10 +161,12 @@ The design exists as a trial engine, so the build is mostly moving it into `src/
 |---|---|
 | `make_engine.js` | writes the trial engine into the ignored `scratch/` folder: the engine of commit `7a810d4` with the design as text replacements. **Run it first**; `--size` also measures |
 | `edges.html` | 23 edge cases: `node run.js edges.html` |
+| `jump_hidden.html` | 3,528 jumps into scenes with a changing `hidden`, against playing: `node run.js "jump_hidden.html?part=a"` and `?part=b` |
 | `accuracy.html` | §3: `node run.js "accuracy.html?part=sweep"` and `?part=long` |
 | `cost.html`, `cost_run.js` | §6: `node cost_run.js` (the loop), `node cost_run.js jumps`; nothing else may run meanwhile |
 
-All need the dev server (`node tools/serve.js`) and Node 22 or later. Steps:
+All need the dev server (`node tools/serve.js`) and Node 22 or later. The design also runs together with the engine hardening plan's trial engine
+(`make_both.js` in that plan's prototype folder): only two places meet, and all cases pass. Steps:
 
 1. `src/reactivity.js` (the replay), `src/elements/node.js` and `layer.js` (its helpers), `stage.js` (the attribute, the property, the jump), `handlers.js` (`ref.<stage>.t`).
 2. The tests of §7, then `node build.js`, `node tools/run_tests.js` and the sizes in the docs.

@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><script src="/dist/pxl.js"></script><body style="margin:0"><div id="h" style="width:800px"></div><script>
+customElements.define('mini-circle', class extends HTMLElement { static observedAttributes = ['x', 'y', 'r', 'fill']; constructor() { super(); this.v = { x: 0, y: 0, r: 0, fill: '' }; } attributeChangedCallback(n, o, v) { this.v[n] = v; } });
+addEventListener('load', async () => { const h = document.getElementById('h'), out = {}; const raf = () => new Promise((r) => requestAnimationFrame(r)); const med = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+for (const n of [200, 2000]) { const mk = (tag, dyn) => Array.from({ length: n }, (_, i) => `<${tag} x="${dyn ? `500 + sin(t + ${i % 50}) * 100` : i % 1000}" y="${(i * 7) % 500}" r="20" fill="red"></${tag}>`).join('');
+  for (const [name, tag, dyn] of [['unknown tag', 'x-plain'], ['minimal custom element', 'mini-circle'], ['pxl-circle', 'pxl-circle'], ['pxl-circle with t', 'pxl-circle', 1]]) { const html = `<pxl-stage alwaysrender><pxl-layer>${mk(tag, dyn)}</pxl-layer></pxl-stage>`; const a = [], f = []; for (let k = 0; k < 7; k++) { h.innerHTML = ''; await raf(); await raf(); const s = performance.now(); h.innerHTML = html; const e = performance.now(); h.firstChild.resize?.(); const g = performance.now(); a.push(e - s); f.push(g - e); } out[`${n} ${name}`] = `${med(a).toFixed(1)} ms + first draw ${med(f).toFixed(1)} ms`; } }
+h.innerHTML = ''; window.result = out; });
+</script>

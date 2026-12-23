@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>t</title><script src="/dist/pxl.js"></script><body style="margin:0"><main id="m"></main><script>
+const w = (n) => new Promise((r) => setTimeout(r, n)); addEventListener('load', async () => { const out = {}, m = document.getElementById('m'); const warn = []; const cw = console.warn; console.warn = (...a) => { warn.push(a.join(' ').slice(0, 150)); };
+  // the same component twice
+  const gauge = (v) => `<div style="width:300px"><pxl-stage alwaysrender><pxl-layer><pxl-var id="level" value="${v}"></pxl-var><pxl-rect class="bar" x="500" y="100" w="ref.level.value * 10" h="50" fill="red"></pxl-rect></pxl-layer></pxl-stage></div>`;
+  m.innerHTML = gauge(20) + gauge(80); await w(300); out.twoGauges = [...m.querySelectorAll('.bar')].map((b) => b.values.w) + ' (expected 200,800)'; out.warned = warn.splice(0);
+  m.innerHTML = `<div style="width:300px"><pxl-stage alwaysrender><pxl-layer><pxl-text x="500" y="100" text="Sales 42" size="40"></pxl-text><pxl-circle id="b" x="500" y="300" r="80" fill="blue" pxl-on-click="this.r = 100"></pxl-circle></pxl-layer></pxl-stage></div>`; await w(300);
+  const b = document.getElementById('b'); b.focus(); out.focusable = document.activeElement === b; b.tabIndex = 0; b.focus(); out.focusableWithTabindex = document.activeElement === b; out.enterClicks = 'no default'; out.findable = document.body.innerText.includes('Sales 42');
+  window.result = out; });
+</script></body></html>

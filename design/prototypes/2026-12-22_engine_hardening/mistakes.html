@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><script>document.write(`<script src="${new URLSearchParams(location.search).get('e') || '/dist/pxl.js'}"><\/script>`);</script><script src="/dist/pxl.check.js"></script><script src="lib.js"></script><body><script>
+window.wait_ = (ms) => new Promise((r) => setTimeout(r, ms));
+const traps = {
+ newlineStatic: `<pxl-rect id="t1" w="50" h="50" x="100" y="100" fill="
+  linear(0, ['red', 'blue'])"></pxl-rect>`,
+ newlineReactive: `<pxl-var id="tv" value="1"></pxl-var><pxl-rect id="t2" w="50" h="50" x="100" y="100" fill="
+  ref.tv.value > 0 ? 'red' : 'blue'"></pxl-rect>`,
+ font: `<pxl-text id="t3" x="500" y="100" size="50" font="'Press Start 2P'" fill="red" text="Hi"></pxl-text>`,
+ selfClosing: `<pxl-circle id="t4" x="100" y="100" r="50" fill="red" pxl-on-click="1" /><pxl-circle id="t4b" x="300" y="100" r="50" fill="blue"></pxl-circle></pxl-circle>`,
+ typoRef: `<pxl-circle id="t5" x="ref.nope.x" y="100" r="50" fill="red"></pxl-circle>`,
+ random: `<pxl-circle id="t6" x="random() * 1000 + t" y="100" r="50" fill="red"></pxl-circle>`,
+ svgPoints: `<pxl-polyline id="t7" points="100,100 200,200 300,100" stroke="red"></pxl-polyline>`,
+ svgTransform: `<pxl-group id="t8" transform="translate(10,10)"></pxl-group>`,
+ svgOpacity: `<pxl-circle id="t9" cx="100" cy="100" r="50" fill="red" opacity="0.5" stroke-width="3"></pxl-circle>`,
+ textRef: `<pxl-text id="t10" x="500" y="100" fill="red" text="ref.t9.r"></pxl-text>`,
+ ms: `<pxl-circle id="t11" x="100" y="100" r="50" fill="red" rotate="spring(ref.t11.isHovered ? 90 : 0, 300)"></pxl-circle>`,
+ onclick: `<pxl-circle id="t12" x="100" y="100" r="50" fill="red" onclick="ref.t11.r = 5"></pxl-circle>`,
+ mathT: `<pxl-circle id="t13" x="500 + Math.sin(time) * 100" y="100" r="50" fill="red"></pxl-circle>`,
+ alphaPct: `<pxl-circle id="t14" x="100" y="100" r="50" fill="red" alpha="50%"></pxl-circle>`,
+ shadowCss: `<pxl-circle id="t15" x="100" y="100" r="50" fill="red" filter="blur(5px)"></pxl-circle>`,
+ gradCss: `<pxl-circle id="t16" x="100" y="100" r="50" fill="linear-gradient(90deg, red, blue)"></pxl-circle>`,
+ tween3: `<pxl-circle id="t17" x="tween(100, 500, 2)" y="100" r="50" fill="red"></pxl-circle>`,
+ eq: `<pxl-circle id="t18" x="100" y="100" r="50" fill="ref.t11.r = 5 ? 'red' : 'blue'"></pxl-circle>`,
+ hoverNoRef: `<pxl-circle id="t19" x="100" y="100" r="50" fill="isHovered ? 'red' : 'blue'"></pxl-circle>`,
+ thisRef: `<pxl-circle id="t20" x="100" y="100" r="50" fill="this.isHovered ? 'red' : 'blue'"></pxl-circle>`,
+ handlerT: `<pxl-circle id="t21" x="100" y="100" r="50" fill="red" pxl-on-click="ref.tv.value = t"></pxl-circle>`,
+};
+const run = async () => { const out = {}; for (const k in traps) { console.log('--- ' + k); const c = await scene(`<pxl-layer>${traps[k]}</pxl-layer>`); await wait_(1500); c.end(); }
+ console.log('--- ratio'); const box = document.createElement('div'); box.innerHTML = '<pxl-stage id="badRatio" ratio="16:9"><pxl-layer hidden="false"></pxl-layer></pxl-stage>'; document.body.prepend(box); await wait_(1500); window.result = 'done'; };
+addEventListener('load', run);
+</script>

@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><script>document.write(`<script src="${new URLSearchParams(location.search).get('e') || '/dist/pxl.js'}"><\/script>`);</script><script src="/dist/pxl.check.js"></script><script src="lib.js"></script><body><script>
+const R = (id, c, a = '') => `<pxl-rect id="${id}" x="250" y="250" w="200" h="200" fill="${c}" ${a}></pxl-rect>`;
+probes.orderAfterRemove = async () => { const c = await scene(`<pxl-layer>${R('oA', 'red')}${R('oB', 'blue')}${R('oC', 'lime')}</pxl-layer>`);
+  const before = c.px(250, 250); c.q('#oA').remove(); await frames_(3); const after = c.px(250, 250); const list = c.q('pxl-layer').childList.map((n) => n.id).join(); c.end(); return { before, after, list, expected: 'lime on top (0,255,0)' }; };
+probes.orderAfterRemoveGroup = async () => { const c = await scene(`<pxl-layer><pxl-group id="g1">${R('gA', 'red')}${R('gB', 'blue')}${R('gC', 'lime')}</pxl-group></pxl-layer>`);
+  c.q('#gA').remove(); await frames_(3); const r = c.px(250, 250); c.end(); return r; };
+probes.layerHitAfterRemove = async () => { const c = await scene(`<pxl-layer id="l1"></pxl-layer><pxl-layer id="l2">${R('hB', 'blue')}</pxl-layer><pxl-layer id="l3">${R('hC', 'lime')}</pxl-layer>`);
+  const a = c.s.interaction.findShapeAt(250, 250).id; c.q('#l1').remove(); await frames_(3); const b = c.s.interaction.findShapeAt(250, 250).id; c.end(); return { a, b, expected: 'hC both' }; };
+probes.leadingNewline = async () => { const c = await scene(`<pxl-layer><pxl-var id="nv" value="1"></pxl-var>${R('n1', `
+   linear(0, ['red', 'red'])`)}<pxl-rect id="n2" x="600" y="250" w="100" h="100" fill="
+   ref.nv.value > 0 ? 'red' : 'blue'"></pxl-rect><pxl-circle id="n3" fill="red" y="100" r="50" x="
+   300 + t * 0
+   "></pxl-circle></pxl-layer>`); const v = { static: typeof c.q('#n1').fill + ' ' + JSON.stringify(c.q('#n1').fill).slice(0, 60), reactive: String(c.q('#n2').fill), animated: String(c.q('#n3').x) }; c.end(); return v; };
+probes.whitespace = async () => { const c = await scene(`<pxl-layer>${R('w1', 'red', 'hidden="true "')}<pxl-polyline id="w2" points="0,0;1,1;2,0" closed=" true"></pxl-polyline><pxl-circle id="w3" x="t "></pxl-circle><pxl-rect id="w4" blend=" multiply" anchor="top-left " w="1" h="1"></pxl-rect></pxl-layer>`);
+  const v = [c.q('#w1').values.hidden, c.q('#w2').closed, c.q('#w3').x, c.q('#w4').anchor].map((x) => JSON.stringify(x)); c.end(); return v; };
+probes.invalidPosition = async () => { const c = await scene(`<pxl-layer><pxl-rect id="i1" x="ref.typo.x" y="250" w="100" h="100" fill="red"></pxl-rect></pxl-layer><pxl-layer><pxl-rect x="300px" y="250" w="100" h="100" fill="red"></pxl-rect></pxl-layer><pxl-layer><pxl-text x="ref.typo.x" y="250" text="MMMM" size="80" fill="red"></pxl-text></pxl-layer><pxl-layer><pxl-rect x="ref.typo.x" y="250" w="100" h="100" fill="red" stroke="blue" blend="multiply"></pxl-rect></pxl-layer>`);
+  const v = { refTypoAt0: c.px(5, 5, 0), pxUnitAt0: c.px(5, 5, 1), isolatedAt0: c.px(5, 5, 3) }; c.end(); return v; };
+probes.fontDigit = async () => { const c = await scene(`<pxl-layer><pxl-text id="f1" x="500" y="100" size="100" font="Press Start 2P" fill="red" text="Hello"></pxl-text><pxl-text id="f2" x="500" y="250" size="100" font="'Source Sans 3'" fill="red" text="Hello"></pxl-text><pxl-text id="f3" x="500" y="400" size="100" font="'Source Sans 3', sans-serif" fill="red" text="Hello"></pxl-text></pxl-layer>`);
+  const h = (id) => { const b = c.q(id).getBoundingBox(); return Math.round(b.bottom - b.top) + ' high, font=' + c.q(id).font; }; const v = [h('#f1'), h('#f2'), h('#f3')]; c.end(); return v; };
+probes.hiddenLayerBootstrap = async () => { const st = document.createElement('style'); st.textContent = '[hidden] { display: none; }'; document.head.append(st); const c = await scene(`<pxl-var id="hv" value="0"></pxl-var><pxl-layer hidden="ref.hv.value > 0">${R('b1', 'red')}</pxl-layer><pxl-layer hidden="false">${R('b2', 'red')}</pxl-layer><pxl-layer>${R('b3', 'red')}</pxl-layer>`);
+  const v = [...c.box.querySelectorAll('pxl-layer')].map((l) => getComputedStyle(l).display + ' engineHidden=' + l.values.hidden); c.end(); st.remove(); return v; };
+probes.handlerSyntax = async () => { const c = await scene(`<pxl-layer>${R('hs', 'red', 'pxl-on-click="ref.x.value = (1"')}${R('hs2', 'red', 'pxl-on-click="console.log(\'time\', t)"')}</pxl-layer>`); c.q('#hs2')?.click(); c.end(); return 'see console'; };
+probes.selfClosing = async () => { const c = await scene(`<pxl-layer><pxl-circle id="s1" x="100" y="100" r="50" fill="red" pxl-on-click="window.hits=(window.hits||0)+1" /><pxl-circle id="s2" x="300" y="100" r="50" fill="blue" /></pxl-layer>`);
+  c.q('#s2').click(); const v = { nested: c.q('#s1').contains(c.q('#s2')), drawn: c.px(300, 100), firstHandlerRanForSecond: window.hits, cursorOfSecond: getComputedStyle(c.q('#s2')).cursor }; await wait_(700); c.end(); return v; };
+window.wait_ = (ms) => new Promise((r) => setTimeout(r, ms));
+probes.contextReset = async () => { const c = await scene(`<pxl-layer>${R('c1', 'red')}</pxl-layer><pxl-layer><pxl-rect id="c2" x="800 + t * 0.0001" y="250" w="100" h="100" fill="red"></pxl-rect></pxl-layer>`);
+  for (const l of c.box.querySelectorAll('pxl-layer')) { l._ctx.reset(); l._canvas.dispatchEvent(new Event('contextrestored')); } await frames_(5);
+  const v = { dpr: c.q('pxl-layer').dpr, staticLayer: c.px(250, 250, 0), animatedRightPlace: c.px(800, 250, 1), animatedHalfPlace: c.px(400, 125, 1) }; c.end(); return v; };
+probes.random = async () => { const c = await scene(`<pxl-layer><pxl-circle id="r1" x="random() * 1000 + t" r="5" fill="red"></pxl-circle></pxl-layer>`); const a = Math.round(c.q('#r1').x); await frames_(1); const b = Math.round(c.q('#r1').x); c.end(); return [a, b]; };
+probes.ratio = async () => { const box = document.createElement('div'); box.style.width = '400px'; box.innerHTML = '<pxl-stage ratio="16:9"></pxl-stage><pxl-stage ratio="0"></pxl-stage>'; document.body.prepend(box); await frames_(4); const v = [...box.children].map((s) => s.clientHeight + ' height=' + s.values.height); await wait_(1200); box.remove(); return v; };
+addEventListener('load', runProbes);
+</script>
