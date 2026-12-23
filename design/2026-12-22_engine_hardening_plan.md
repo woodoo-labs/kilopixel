@@ -59,7 +59,7 @@ All rows are from the same last version of the trial engine, without S3. Twice, 
 
 **Not checked:** Safari, phones, a visible browser window, and hovering with a real mouse.
 
-**Not in the trial engine:** B15, B16, the mouse in `toLocal()` (§3.1), D7, D9, the labels of B10, and the string comparison of L9.
+**Not in the trial engine:** B15, B16, the mouse in `toLocal()` (§3.1), D7, D9, and the string comparison of L9.
 
 ## 3. Bugs
 
@@ -76,7 +76,7 @@ Fixes without a decision. "Tried": in the trial engine, its probe passes. B1, B1
 | B7 | A mistake in `pxl-on-…` gives a `SyntaxError` without the element | Catch it, name element and attribute; the old handler is gone | yes |
 | B8 | Dragging with pointer capture on a stage scaled by CSS: `mouseX` 1000 instead of 500 | `readPosition()` divides by the box's scale. Rotated stages stay wrong | yes |
 | B9 | A change to a removed element redraws its old layer | `disconnectedCallback()` clears `parentLayer` | yes |
-| B10 | A grid far zoomed out blocks the page (labels at `zoom="0.03"`: 377 ms) | No lines closer than one device pixel, no labels closer than their size | lines yes, labels no |
+| B10 | A grid far zoomed out blocks the page (labels at `zoom="0.03"`: 377 ms) | Moved (2026-12-23) to the redesign of the grid, TODO "Grid Density and Labels" | – |
 | B11 | A layer whose `alpha`, `blend` or `filter` becomes invalid keeps the last valid one: the browser ignores the assignment. Loaded fresh, the same HTML shows the default | Clear the canvas's style before setting it | yes |
 | B12 | A `<pxl-var>` outside every stage is calculated once and never updated, but `reference/KILOPIXEL.md` §11.8 says that reactive values work there | Correct the sentence (decided in the evaluation model plan, D13); the checker reports such a variable | a text |
 | B13 | A shape with a fill **and** a stroke (or arrowheads) that is partly outside the stage: its shadow or filter is wrong near the edge, by up to 255 of 255 levels. With only a fill it is right. The part outside the layer is cut off before the effect is applied | Draw as much beyond the layer's edges as the effect reaches. Easy with S2, so it is built there | yes |
@@ -169,7 +169,7 @@ Each step is one or more commits with build, tests, references and docs in the s
 `compare_pages.js`, also with `--controls`, the build before against the new one, where every difference needs a reason. After steps 3 to 5 also
 `compare_builds.js --visible`; a difference beyond the spread of the rounds stops the step.
 
-1. **The fuzzer, B1–B4, B6–B12, B14–B16 and the mouse in `toLocal()` (§3.1).** The wide fuzzer becomes a test page with fixed seeds, first with B1, B11 and B14 as known failures. It takes the attribute names from the engine and must fail for one it has no values for (today it skips it). `examples/test18.html` loses its menu entry "XOR": CSS has no such blend for a layer; `examples/test11.html` takes 500 as the middle and changes to `ref.main.height / 2` (B16). A smoke check in React and Vue removes one item from a list.
+1. **The fuzzer, B1–B4, B6–B9, B11, B12, B14–B16 and the mouse in `toLocal()` (§3.1).** The wide fuzzer becomes a test page with fixed seeds, first with B1, B11 and B14 as known failures. It takes the attribute names from the engine and must fail for one it has no values for (today it skips it). `examples/test18.html` loses its menu entry "XOR": CSS has no such blend for a layer; `examples/test11.html` takes 500 as the middle and changes to `ref.main.height / 2` (B16). A smoke check in React and Vue removes one item from a list.
 2. **Settable `t`**, by its own plan (decided to come before the frame loop). When the frame loop follows, two places meet (`make_both.js` shows them).
 3. **L1–L9.** The two older fuzzers join the test pages. `tests/scaling.html`: adding one shape, shuffling, the order of sources.
 4. **D1–D7, D9.** Language §3.5, §3.6, §6.3, §11.6 and §11.8, the Animation page. `docs/expressions.html` explains today's rule for `closed="1"` and `closed="yes"` (D7). `wrap` (D9) changes `docs/text.html`, `examples/test15.html`, `test23.html` and `test37.html`, and `tests/index.html` and `render.html`. By hand in Firefox and on the iPhone: accordion, carousel, scrolling; hover with the real mouse.

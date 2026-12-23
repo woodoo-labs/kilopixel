@@ -12,6 +12,7 @@ All on the shared `runner.js`:
 | `unit.html` | pure functions, Rule A for every attribute |
 | `index.html` | engine, interaction, lifecycle |
 | `render.html` | pixel probes |
+| `fuzz.html` | random scenes, changed step by step: each looks like the same HTML loaded fresh. Fixed seeds; `?seed=7&scenes=500` for others. A new element or attribute needs values there |
 | `check.html` | the scene checker (`dist/pxl.check.js`): each scene in its own iframe |
 | `frameworks.html` | the DOM contract frameworks use (framework plan §11); `test.known()` for events and properties until they are built |
 | `scaling.html` | cost ratios n vs. 2n, or n vs. 4n for work that must not depend on the scene's size; slow |

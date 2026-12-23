@@ -13,7 +13,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Engine Hardening (Bugs, Frame Loop, Consistency, Speed of Effects)
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-22_engine_hardening_plan.md`
-- One plan for a solid engine: 16 bugs (removing an element changes the drawing order, layers hidden by page CSS, shadows cut at the stage's edge), 14 faults of the frame loop (a moved stage runs several loops, a visible stage can stay frozen), one rule for on/off attributes and invalid values, the mouse position inside transformed groups (`toLocal()`), and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
+- One plan for a solid engine: 15 bugs (removing an element changes the drawing order, layers hidden by page CSS, shadows cut at the stage's edge), 14 faults of the frame loop (a moved stage runs several loops, a visible stage can stay frozen), one rule for on/off attributes and invalid values, the mouse position inside transformed groups (`toLocal()`), and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
 - **Decided**: D1–D9 (plan §6). **Next**: build, plan §7; steps 1 to 4 before 0.1, because D1–D7 and D9 change what pages may rely on.
 
 ## Shape Filters in Safari
@@ -83,9 +83,9 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Next**: build it after the rename to `wrap` (engine hardening, D9), with its docs: a section with an example in `docs/text.html`, and the reference (§3.6, §11.6); both say "read-only".
 
 ## Grid Density and Labels
-- **Status**: 💬 **Discussion** (no plan yet; decide with the Grid docs page, release plan C3)
-- Only `step <= 0` is guarded. Measured (800 px stage): lines are one path (20,000 in 3 ms), labels one `fillText()` each (about 6 µs), growing with the square of the density: `step="1" major="5" labels` 67 ms per frame, zoomed out to 0.01 530 ms; an animated `zoom` near 0 can draw millions of lines.
-- **Options**: A leave out what can't be seen (lines under 1 device pixel apart; labels that overlap or are under about 6 px); B fixed limits (5,000 lines per direction, 1,000 labels).
+- **Status**: 💬 **Discussion** (redesign of the grid: a short plan after step 1 of the engine hardening, before 0.1, because attributes may change)
+- Only `step <= 0` is guarded. Lines are one path (20,000 in 3 ms), labels one `fillText()` each (6 µs), growing with the square of the density: 347 ms per frame at `zoom="0.03"`; an animated `zoom` near 0 can draw millions of lines.
+- **Options**: A leave out what can't be seen (lines under 1 device pixel apart; labels under 3 px or closer than their size: 0.2 ms, tried); B fixed limits (5,000 lines per direction, 1,000 labels).
 - **Labels** add up `x += step`: `step="0.1" major="3"` shows `0.30000000000000004`; compute each from its index and round.
 
 ## Degree and Radian Helpers
