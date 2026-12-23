@@ -30,6 +30,7 @@ pxl.stages = [];
 pxl.defaultStyles = function() {
   return `@layer pxl {
   pxl-stage { display: block; position: relative; width: 100%; }
+  pxl-stage[hidden] { display: none !important; }
   pxl-stage:state(fallback) { contain: inline-size; contain-intrinsic-inline-size: 300px; min-width: 0; }
   ${['pxl-var', 'pxl-group', ...pxl._shapeTags].join(', ')} { display: none; }
   pxl-grid { pointer-events: none; }

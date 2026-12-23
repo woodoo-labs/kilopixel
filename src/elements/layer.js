@@ -14,7 +14,10 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   static defaults = { ...pxl.TRANSFORM_DEFAULTS, alpha: 1, blend: 'source-over', filter: 'none', hidden: false, maxfps: 0 };
 
   // :host styles have the lowest priority, so page CSS on pxl-layer wins
+  // hidden is a value that may be an expression or "false": the canvas is cleared, and a page's own rule for [hidden]
+  // must not decide on the presence of the attribute
   static STYLES = ':host { display: block; position: absolute; inset: 0; } ' +
+                  ':host([hidden]) { display: block !important; } ' +
                   'canvas { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }';
 
   constructor() {
@@ -38,6 +41,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     // shapes draw nothing as elements, but text or buttons placed in a layer for accessibility need it.
     this._canvas = document.createElement('canvas');
     this._ctx = this._canvas.getContext('2d');
+    // After a graphics reset the browser gives back an empty canvas without the scale
+    this._canvas.addEventListener('contextrestored', () => this.resize(this._canvas.width, this._canvas.height, this.dpr));
     const style = document.createElement('style');
     style.textContent = pxl.Layer.STYLES;
     this.attachShadow({ mode: 'open' }).append(style, this._canvas, document.createElement('slot'));

@@ -59,7 +59,7 @@ pxl.Text = class Text extends pxl.Shape {
       this._lastFontGeneration !== pxl._fontGeneration
     ) {
       tier1Dirty = true;
-      this._cachedFontString = `${fontstyle} ${weight} ${size}px ${font}`;
+      this._cachedFontString = `${fontstyle} ${weight} ${size}px ${pxl.quoteFontNames(font)}`;
       this._cachedLetterSpacingString = letterspacing + 'px';
 
       this._lastSize = size;
@@ -238,6 +238,12 @@ pxl.defineShape('pxl-text', pxl.Text);
 // =========================================================================
 // Late Web Fonts
 // =========================================================================
+// Without quotes, a font name with a word that starts with a digit (Press Start 2P, Source Sans 3) isn't valid CSS, and
+// the browser ignores the whole font string
+pxl.quoteFontNames = function(font) {
+  return String(font).split(',').map((name) => /^[^'"]*(^|\s)\d/.test(name.trim()) ? JSON.stringify(name.trim()) : name).join(',');
+};
+
 // Text measured before its web font arrived keeps the fallback font's widths until it is measured again. Safari sends
 // no loadingdone, and drops the listeners of document.fonts unless a reference keeps the object alive; "loading" on a
 // kept reference, then ready, works in Safari, Chrome and Firefox (design/done/2026-11-22_late_web_fonts_plan.md).

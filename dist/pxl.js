@@ -823,6 +823,8 @@ pxl.CSS_HSL_REGEX = /^hsla?\(\s*-?[\d.]+(?:deg)?(?:\s*,\s*|\s+)[\d.]+%(?:\s*,\s*
 pxl.CSS_COLOR_FUNCTION_REGEX = /^(?:hwb|lab|lch|oklab|oklch|color)\([^()]*\)$/i;
 
 pxl.parseAttributeValue = function(value) {
+  // Line breaks and spaces around the value come from how the HTML is written
+  value = value.trim() || value;
   const firstChar = value[0];
 
   // Hex colors: "#ff0000", "#fff"
@@ -2346,6 +2348,7 @@ pxl.stages = [];
 pxl.defaultStyles = function() {
   return `@layer pxl {
   pxl-stage { display: block; position: relative; width: 100%; }
+  pxl-stage[hidden] { display: none !important; }
   pxl-stage:state(fallback) { contain: inline-size; contain-intrinsic-inline-size: 300px; min-width: 0; }
   ${['pxl-var', 'pxl-group', ...pxl._shapeTags].join(', ')} { display: none; }
   pxl-grid { pointer-events: none; }
@@ -3262,8 +3265,15 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
   setHandler(name, source) {
     const type = pxl.HANDLER_EVENTS[name];
     if (this.handlers[type] !== null) this.removeEventListener(type, this.handlers[type]);
-    this.handlers[type] = source ? pxl.compileHandler(this, name, source) : null;
-    if (this.handlers[type] !== null) this.addEventListener(type, this.handlers[type]);
+    this.handlers[type] = null;
+    if (!source) return;
+    try {
+      this.handlers[type] = pxl.compileHandler(this, name, source);
+      this.addEventListener(type, this.handlers[type]);
+    } catch (error) {
+      // Not caught, the browser's message would name neither the element nor the attribute
+      console.error(`[pxl] ${pxl.describe(this)} ${name} doesn't compile: ${source}`, error);
+    }
   }
 
   // Filter string with the helpers' px values scaled: by u for a layer's CSS filter (CSS pixels), by u × DPR for a
@@ -3377,7 +3387,10 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   static defaults = { ...pxl.TRANSFORM_DEFAULTS, alpha: 1, blend: 'source-over', filter: 'none', hidden: false, maxfps: 0 };
 
   // :host styles have the lowest priority, so page CSS on pxl-layer wins
+  // hidden is a value that may be an expression or "false": the canvas is cleared, and a page's own rule for [hidden]
+  // must not decide on the presence of the attribute
   static STYLES = ':host { display: block; position: absolute; inset: 0; } ' +
+                  ':host([hidden]) { display: block !important; } ' +
                   'canvas { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }';
 
   constructor() {
@@ -3401,6 +3414,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     // shapes draw nothing as elements, but text or buttons placed in a layer for accessibility need it.
     this._canvas = document.createElement('canvas');
     this._ctx = this._canvas.getContext('2d');
+    // After a graphics reset the browser gives back an empty canvas without the scale
+    this._canvas.addEventListener('contextrestored', () => this.resize(this._canvas.width, this._canvas.height, this.dpr));
     const style = document.createElement('style');
     style.textContent = pxl.Layer.STYLES;
     this.attachShadow({ mode: 'open' }).append(style, this._canvas, document.createElement('slot'));
@@ -5302,7 +5317,7 @@ pxl.Text = class Text extends pxl.Shape {
       this._lastFontGeneration !== pxl._fontGeneration
     ) {
       tier1Dirty = true;
-      this._cachedFontString = `${fontstyle} ${weight} ${size}px ${font}`;
+      this._cachedFontString = `${fontstyle} ${weight} ${size}px ${pxl.quoteFontNames(font)}`;
       this._cachedLetterSpacingString = letterspacing + 'px';
 
       this._lastSize = size;
@@ -5481,6 +5496,12 @@ pxl.defineShape('pxl-text', pxl.Text);
 // =========================================================================
 // Late Web Fonts
 // =========================================================================
+// Without quotes, a font name with a word that starts with a digit (Press Start 2P, Source Sans 3) isn't valid CSS, and
+// the browser ignores the whole font string
+pxl.quoteFontNames = function(font) {
+  return String(font).split(',').map((name) => /^[^'"]*(^|\s)\d/.test(name.trim()) ? JSON.stringify(name.trim()) : name).join(',');
+};
+
 // Text measured before its web font arrived keeps the fallback font's widths until it is measured again. Safari sends
 // no loadingdone, and drops the listeners of document.fonts unless a reference keeps the object alive; "loading" on a
 // kept reference, then ready, works in Safari, Chrome and Firefox (design/done/2026-11-22_late_web_fonts_plan.md).

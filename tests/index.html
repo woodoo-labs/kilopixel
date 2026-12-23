@@ -640,6 +640,21 @@
       return calls;
     }
 
+    test('text box: a font name with a word that starts with a digit falls back like a quoted one, at the text\'s size', () => {
+      // A stage for each font: on a shared canvas an ignored font string would keep the font of the text before
+      const fonts = ['No Such Font 3, Arial', "'No Such Font 3', Arial", 'Arial'];
+      return withStage(`<div style="width: 500px">${fonts.map((font) => `<pxl-stage alwaysrender><pxl-layer>
+        <pxl-text x="500" y="300" text="KILOPIXEL" size="100" font="${font}" fill="#000"></pxl-text></pxl-layer></pxl-stage>`).join('')}</div>`, (first, box) => {
+        const widths = [...box.querySelectorAll('pxl-stage')].map((stage) => {
+          stage.resize();
+          stage.render(1);
+          const box = stage.querySelector('pxl-text').boundingBox;
+          return box.right - box.left;
+        });
+        if (widths[0] !== widths[2] || widths[1] !== widths[2] || !(widths[2] > 300)) throw new Error(`widths ${widths.join(', ')}`);
+      });
+    });
+
     test('text box: a squeezed line scales both sides of the box by the same factor', () => {
       const full = textBox({ maxwidth: '0', text: 'KILOPIXEL DECLARATIVE CANVAS' });
       const squeezed = textBox({ maxwidth: '200' });
@@ -1013,6 +1028,29 @@
       if (otherCalls !== undefined) throw new Error(`the other shape's pxl-on-click ran ${otherCalls} times without a click`);
       if (errors.length !== 1 || !errors[0].includes('id="srThrowClick"') || !errors[0].includes('pxl-on-click')) throw new Error(`errors: ${JSON.stringify(errors)}`);
       srClear();
+    });
+
+    test('handler errors: a pxl-on-click that doesn\'t compile is logged with its element and attribute, and replaces the old one', () => {
+      const logged = [], original = console.error;
+      const box = document.createElement('div');
+      let clicks = 0;
+      console.error = (...args) => logged.push(args.join(' '));
+      try {
+        box.innerHTML = '<pxl-circle id="heTypo" pxl-on-click="this.r = 5"></pxl-circle>';
+        const shape = box.firstElementChild;
+        shape.addEventListener('click', () => { clicks++; });
+        shape.setAttribute('pxl-on-click', 'this.r = = 9');
+        shape.click();
+        const afterTypo = shape.r;
+        shape.setAttribute('pxl-on-click', 'this.r = 9');
+        shape.click();
+        const expected = '[pxl] <pxl-circle id="heTypo"> pxl-on-click doesn\'t compile: this.r = = 9';
+        if (logged.length !== 1 || !logged[0].startsWith(expected) || afterTypo === 5 || shape.r !== 9 || clicks !== 2) {
+          throw new Error(`${logged.length} logged (${logged[0]}), r ${afterTypo} then ${shape.r}, ${clicks} clicks`);
+        }
+      } finally {
+        console.error = original;
+      }
     });
 
     test('handler errors: a throwing pxl-on-leave runs once, and the shape\'s later handlers still run in that frame', () => {
@@ -2775,6 +2813,47 @@
         stage.render(2);
         const after = pixelAt('szGrid', 100, 550)[3];
         if (before !== 0 || after === 0) throw new Error(`alpha of the line at y 550: ${before} with ratio 5, ${after} with 5 / 3`);
+      }));
+
+    // Runs fn with a page style that is removed again
+    async function withPageStyle(css, fn) {
+      const style = document.createElement('style');
+      style.textContent = css;
+      document.head.append(style);
+      try { await fn(); } finally { style.remove(); }
+    }
+
+    test('stage sizing: hidden hides the stage, also when the page sets its display; removed, it shows again', () =>
+      withPageStyle('.sz-hidden pxl-stage { display: grid; }', () =>
+        withStage(`<div class="sz-hidden" style="width: 500px"><pxl-stage hidden alwaysrender>${SZ_LAYER}</pxl-stage></div>`, (stage) => {
+          const hidden = getComputedStyle(stage).display;
+          stage.hidden = false;
+          const shown = getComputedStyle(stage).display;
+          if (hidden !== 'none' || shown !== 'grid') throw new Error(`display ${hidden}, then ${shown}`);
+        })));
+
+    test('layer canvas: a page rule for [hidden] does not hide a layer with hidden="false" or an expression that gives false', () =>
+      withPageStyle('[hidden] { display: none !important; }', () =>
+        withStage(`<div style="width: 500px"><pxl-stage alwaysrender>${SZ_LAYER.replace('<pxl-layer', '<pxl-layer id="szShown" hidden="false"')}</pxl-stage></div>`, (stage) => {
+          const layer = el('szShown'), results = [];
+          for (const hidden of ['false', 't < 0', 't >= 0']) {
+            layer.setAttribute('hidden', hidden);
+            stage.render(1);
+            results.push(`${getComputedStyle(layer).display} ${pixelAt('szShown', 500, 300)[3]}`);
+          }
+          if (results.join(', ') !== 'block 255, block 255, block 0') throw new Error(results.join(', '));
+        })));
+
+    test('layer canvas: after a graphics reset a layer that does not change is drawn again, at the right scale', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender>${SZ_LAYER.replace('<pxl-layer', '<pxl-layer id="szReset"')}</pxl-stage></div>`, (stage) => {
+        const layer = el('szReset'), before = layer._ctx.getTransform().a;
+        stage.render(1);
+        layer._ctx.reset(); // what the browser gives back: an empty canvas without the scale
+        layer._ctx.scale(3, 3);
+        layer._canvas.dispatchEvent(new Event('contextrestored'));
+        stage.render(2);
+        const scale = layer._ctx.getTransform().a, inside = pixelAt('szReset', 590, 300)[3], outside = pixelAt('szReset', 610, 300)[3];
+        if (scale !== before || inside !== 255 || outside !== 0) throw new Error(`scale ${scale} instead of ${before}, alpha inside ${inside}, outside ${outside}`);
       }));
 
     test('stage sizing: page CSS sets the stage width without !important', async () => {

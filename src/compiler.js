@@ -182,6 +182,8 @@ pxl.CSS_HSL_REGEX = /^hsla?\(\s*-?[\d.]+(?:deg)?(?:\s*,\s*|\s+)[\d.]+%(?:\s*,\s*
 pxl.CSS_COLOR_FUNCTION_REGEX = /^(?:hwb|lab|lch|oklab|oklch|color)\([^()]*\)$/i;
 
 pxl.parseAttributeValue = function(value) {
+  // Line breaks and spaces around the value come from how the HTML is written
+  value = value.trim() || value;
   const firstChar = value[0];
 
   // Hex colors: "#ff0000", "#fff"

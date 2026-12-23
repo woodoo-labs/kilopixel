@@ -434,8 +434,15 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
   setHandler(name, source) {
     const type = pxl.HANDLER_EVENTS[name];
     if (this.handlers[type] !== null) this.removeEventListener(type, this.handlers[type]);
-    this.handlers[type] = source ? pxl.compileHandler(this, name, source) : null;
-    if (this.handlers[type] !== null) this.addEventListener(type, this.handlers[type]);
+    this.handlers[type] = null;
+    if (!source) return;
+    try {
+      this.handlers[type] = pxl.compileHandler(this, name, source);
+      this.addEventListener(type, this.handlers[type]);
+    } catch (error) {
+      // Not caught, the browser's message would name neither the element nor the attribute
+      console.error(`[pxl] ${pxl.describe(this)} ${name} doesn't compile: ${source}`, error);
+    }
   }
 
   // Filter string with the helpers' px values scaled: by u for a layer's CSS filter (CSS pixels), by u × DPR for a

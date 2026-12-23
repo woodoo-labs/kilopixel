@@ -57,7 +57,7 @@ Kilopixel is a declarative, reactive animation engine for HTML5 Canvas built on 
 
 **Templates first:** `<pxl-text>` `text` (and attributes a custom shape lists in `static templateAttributes`, §12) is never guessed at: it reads like the inside of a JavaScript template literal. Everything is text (quotes, operators, backticks); only `${…}` is code, an expression as in any attribute. The text has the template literal's escapes `\n` (a line break), `\\` (a backslash, so `\\n` shows `\n`) and `\${` (a literal `${`); any other backslash stays as written (`C:\data`). `text="Score: ${ref.score.value} / 3"` is reactive, `text="${floor(t)} s"` animated, a value without `${` is never compiled. While a part is `undefined`, `null` or `NaN` (a `ref` not connected yet), the text draws nothing and isn't hit. An unclosed `${`, an empty `${}` or a part that doesn't compile warns, and the value is shown as written. `text="ref.score.value"` shows those words: write `text="${ref.score.value}"`.
 
-Every other attribute, in this order; most values never reach the compiler:
+Every other attribute, in this order; most values never reach the compiler. Spaces and line breaks around the value don't count, so a long expression may start on its own line:
 
 1. `#ff0000`, `#fff`: a hex color, kept as text.
 2. `` `…` ``: a template literal, always compiled.
@@ -235,6 +235,7 @@ Every `px` value in the final string is multiplied by `u`, also in backticks (``
 Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units, default `500`), `isHovered`, `paused`, `width` (always 1000), `height` (`1000 / ratio`), and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13). `toLocal(ref.<stage>, …)` returns `0` (no frame of its own).
 
 - Default styles: `display: block`, `position: relative`, `width: 100%`; any page CSS wins. Only `aspect-ratio` is written inline.
+- `hidden` is the HTML attribute, not an expression: the stage disappears from the page (also when the page's CSS sets its `display`) and pauses, as when scrolled out of view.
 - A parent that sizes itself to its content (centered flex item, `inline-block`, absolute card) would give the stage 0 width: it then reports 300 px like `<canvas>` (custom state `:state(fallback)`, shrinkable as a flex or grid item).
 - **Accessibility:** a canvas is invisible to screen readers. A stage is an element: `role="img"` and `aria-label="…"` describe a picture, and `aria-hidden="true"` hides a decorative one. A chart's data goes into HTML placed in a layer (§1), for example a table, visually hidden or shown below the chart.
 
@@ -303,7 +304,7 @@ JavaScript statements in an attribute of a shape or group, with the expression s
 
 - They run in the DOM's order with framework listeners: the shape's, then its groups' outwards; a framework listener's `stopPropagation()` stops the outer ones. No event object.
 - Not `onclick`: that is the browser's own handler attribute (page JavaScript, no `ref`), and frameworks treat `on…` names as their listeners. A plain `onclick` on a shape runs on Kilopixel's `click`, as browser code.
-- A handler that throws is logged (`[pxl] <pxl-rect id="btn"> pxl-on-click failed:` with the stack); the other listeners still run. Removed or empty: no listener. Any `click` runs it, also `shape.click()`.
+- A handler that throws is logged (`[pxl] <pxl-rect id="btn"> pxl-on-click failed:` with the stack); the other listeners still run. One that isn't valid JavaScript is logged when it is set (`… pxl-on-click doesn't compile:` with its source) and does nothing. Removed or empty: no listener. Any `click` runs it, also `shape.click()`.
 
 ### 8.3 DOM Events (for JavaScript and Frameworks)
 
@@ -438,7 +439,7 @@ Bounding box `{ left: -w·ax, right: w·(1 − ax), top: -h·ay, bottom: h·(1 �
 |---|---|---|
 | `text` | `''` | a template (§3.1), like the inside of a template literal: `${…}` inserts a value, `\n` breaks lines, `\\` and `\${` escape. As a property: literal (§3.7), only newline characters break lines |
 | `size` | `16` | font size, logical units |
-| `font` | `'sans-serif'` | font family |
+| `font` | `'sans-serif'` | font family, or several with commas as in CSS (`Press Start 2P, monospace`) |
 | `weight` | `'normal'` | `normal`, `bold`, `100`–`900` |
 | `fontstyle` | `'normal'` | `normal`, `italic`, `oblique` |
 | `align` | `'center'` | `center`, `start`, `end`, `left`, `right` |
@@ -475,7 +476,7 @@ An infinite grid: it draws exactly the visible part, at any zoom, rotation or ne
 ```
 
 - From JavaScript or a framework: `document.getElementById('speed').value = 20`, React `<pxl-var value={speed}>` (numbers aren't compiled).
-- **Inside a layer** it is evaluated by that layer, like a shape: frozen while the layer or a group around it is hidden. **Stage-level** (in a stage, outside every layer): evaluated before the layers, every reader sees this frame's value; a static one keeps the page at 0 FPS. **Outside every stage:** static and reactive values work, `t` doesn't.
+- **Inside a layer** it is evaluated by that layer, like a shape: frozen while the layer or a group around it is hidden. **Stage-level** (in a stage, outside every layer): evaluated before the layers, every reader sees this frame's value; a static one keeps the page at 0 FPS. **Outside every stage:** static values work and can be set; an expression is calculated once, when the variable is inserted, and doesn't follow its refs or `t`.
 - **Several inputs, one attribute:** give each input its own variable and read them all, `fill="linear([ref.x0.value, ref.y0.value, ref.x1.value, ref.y1.value], ['red', 'blue'])"`; a slider then sets one value (the docs pages call this Tier 2, `docs/DOCS_STANDARDS.md` §4).
 
 ## 12. Custom Shapes
