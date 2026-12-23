@@ -200,6 +200,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // none to removed elements); nothing for a variable, and a layer's shapes find nothing left to release
     this.stage?.interaction.releaseElement(this);
     this.stage = null;
+    this.parentLayer = null; // a later change must not redraw the old layer
   }
 
   // --- Reactive Values ---

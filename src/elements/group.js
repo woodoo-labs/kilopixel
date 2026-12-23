@@ -27,7 +27,7 @@ pxl.Group = class Group extends pxl.PxlNode {
   }
 
   unregisterChild(child) {
-    pxl.removeFromArray(this.childList, child);
+    pxl.removeFromSortedArray(this.childList, child);
     this.parentLayer?.invalidate();
   }
 

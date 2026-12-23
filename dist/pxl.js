@@ -21,6 +21,12 @@ pxl.removeFromArray = function(arr, item) {
   }
 };
 
+// The same for lists in DOM order: what is drawn and hit in this order must keep it
+pxl.removeFromSortedArray = function(arr, item) {
+  const idx = arr.indexOf(item);
+  if (idx !== -1) arr.splice(idx, 1);
+};
+
 pxl.sortByDOMPosition = function(a, b) {
   return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING) ? 1 : -1;
 };
@@ -2502,6 +2508,8 @@ pxl.Stage = class Stage extends HTMLElement {
       this.style.aspectRatio = this._parsedRatio;
       this.values.height = 1000 / this._parsedRatio;
       pxl.markChanged(this);
+      // A grid is drawn up to the height, also when the page's CSS sets the stage's size and nothing is resized
+      this.invalidateLayers();
     } else if (name === 'alwaysrender') {
       if (this.isAlwaysRender()) {
         this._intersectionObserver?.disconnect();
@@ -2640,7 +2648,7 @@ pxl.Stage = class Stage extends HTMLElement {
   }
 
   unregisterLayer(layer) {
-    pxl.removeFromArray(this.layers, layer);
+    pxl.removeFromSortedArray(this.layers, layer);
     this.requestRender();
   }
 
@@ -2652,7 +2660,7 @@ pxl.Stage = class Stage extends HTMLElement {
   }
 
   unregisterVariable(variable) {
-    pxl.removeFromArray(this._variables, variable);
+    pxl.removeFromSortedArray(this._variables, variable);
   }
 
   // The layer canvases get exactly the device pixels the stage covers, as its ResizeObserver reports them
@@ -3020,6 +3028,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // none to removed elements); nothing for a variable, and a layer's shapes find nothing left to release
     this.stage?.interaction.releaseElement(this);
     this.stage = null;
+    this.parentLayer = null; // a later change must not redraw the old layer
   }
 
   // --- Reactive Values ---
@@ -3454,7 +3463,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   }
 
   unregisterChild(child) {
-    pxl.removeFromArray(this.childList, child);
+    pxl.removeFromSortedArray(this.childList, child);
     this.invalidate();
   }
 
@@ -3673,24 +3682,27 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     return true;
   }
 
-  // The compositing CSS, then the pixels if they are out of date
+  // The compositing CSS, then the pixels if they are out of date. Each style is cleared before it is set: the browser
+  // ignores an invalid value, which would leave the last valid one instead of the default.
   drawCanvas(u) {
-
     const { alpha, blend, filter, hidden } = this.values;
 
     if (this._lastAlpha !== alpha) {
+      this._canvas.style.opacity = '';
       this._canvas.style.opacity = alpha;
       this._lastAlpha = alpha;
     }
 
     const cssBlend = blend === 'source-over' ? 'normal' : (blend === 'lighter' ? 'plus-lighter' : blend);
     if (this._lastBlend !== cssBlend) {
+      this._canvas.style.mixBlendMode = '';
       this._canvas.style.mixBlendMode = cssBlend;
       this._lastBlend = cssBlend;
     }
 
     const filterStr = filter === 'none' ? 'none' : this.resolveFilter(filter, u);
     if (this._lastAppliedFilter !== filterStr) {
+      this._canvas.style.filter = '';
       this._canvas.style.filter = filterStr;
       this._lastAppliedFilter = filterStr;
     }
@@ -3751,7 +3763,7 @@ pxl.Group = class Group extends pxl.PxlNode {
   }
 
   unregisterChild(child) {
-    pxl.removeFromArray(this.childList, child);
+    pxl.removeFromSortedArray(this.childList, child);
     this.parentLayer?.invalidate();
   }
 

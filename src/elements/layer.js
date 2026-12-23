@@ -100,7 +100,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   }
 
   unregisterChild(child) {
-    pxl.removeFromArray(this.childList, child);
+    pxl.removeFromSortedArray(this.childList, child);
     this.invalidate();
   }
 
@@ -319,24 +319,27 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     return true;
   }
 
-  // The compositing CSS, then the pixels if they are out of date
+  // The compositing CSS, then the pixels if they are out of date. Each style is cleared before it is set: the browser
+  // ignores an invalid value, which would leave the last valid one instead of the default.
   drawCanvas(u) {
-
     const { alpha, blend, filter, hidden } = this.values;
 
     if (this._lastAlpha !== alpha) {
+      this._canvas.style.opacity = '';
       this._canvas.style.opacity = alpha;
       this._lastAlpha = alpha;
     }
 
     const cssBlend = blend === 'source-over' ? 'normal' : (blend === 'lighter' ? 'plus-lighter' : blend);
     if (this._lastBlend !== cssBlend) {
+      this._canvas.style.mixBlendMode = '';
       this._canvas.style.mixBlendMode = cssBlend;
       this._lastBlend = cssBlend;
     }
 
     const filterStr = filter === 'none' ? 'none' : this.resolveFilter(filter, u);
     if (this._lastAppliedFilter !== filterStr) {
+      this._canvas.style.filter = '';
       this._canvas.style.filter = filterStr;
       this._lastAppliedFilter = filterStr;
     }

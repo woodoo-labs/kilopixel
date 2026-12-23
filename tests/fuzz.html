@@ -307,10 +307,10 @@
       section('A Changed Scene Looks Like a Fresh One');
 
       for (const first of [1, 2, 3, 4]) {
-        test.known(`random changes, seed ${first} (30 scenes)`, () => compareScenes(first, 30, false), TIMEOUT);
+        test(`random changes, seed ${first} (30 scenes)`, () => compareScenes(first, 30, false), TIMEOUT);
       }
       for (const first of [5, 6]) {
-        test.known(`the stage's height set by CSS, seed ${first} (30 scenes)`, () => compareScenes(first, 30, true), TIMEOUT);
+        test(`the stage's height set by CSS, seed ${first} (30 scenes)`, () => compareScenes(first, 30, true), TIMEOUT);
       }
     }
 

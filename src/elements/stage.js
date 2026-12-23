@@ -192,6 +192,8 @@ pxl.Stage = class Stage extends HTMLElement {
       this.style.aspectRatio = this._parsedRatio;
       this.values.height = 1000 / this._parsedRatio;
       pxl.markChanged(this);
+      // A grid is drawn up to the height, also when the page's CSS sets the stage's size and nothing is resized
+      this.invalidateLayers();
     } else if (name === 'alwaysrender') {
       if (this.isAlwaysRender()) {
         this._intersectionObserver?.disconnect();
@@ -330,7 +332,7 @@ pxl.Stage = class Stage extends HTMLElement {
   }
 
   unregisterLayer(layer) {
-    pxl.removeFromArray(this.layers, layer);
+    pxl.removeFromSortedArray(this.layers, layer);
     this.requestRender();
   }
 
@@ -342,7 +344,7 @@ pxl.Stage = class Stage extends HTMLElement {
   }
 
   unregisterVariable(variable) {
-    pxl.removeFromArray(this._variables, variable);
+    pxl.removeFromSortedArray(this._variables, variable);
   }
 
   // The layer canvases get exactly the device pixels the stage covers, as its ResizeObserver reports them

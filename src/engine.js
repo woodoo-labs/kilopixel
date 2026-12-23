@@ -14,6 +14,12 @@ pxl.removeFromArray = function(arr, item) {
   }
 };
 
+// The same for lists in DOM order: what is drawn and hit in this order must keep it
+pxl.removeFromSortedArray = function(arr, item) {
+  const idx = arr.indexOf(item);
+  if (idx !== -1) arr.splice(idx, 1);
+};
+
 pxl.sortByDOMPosition = function(a, b) {
   return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING) ? 1 : -1;
 };

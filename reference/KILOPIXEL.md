@@ -184,7 +184,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 
 ## 4. Compositing
 
-- **Layers use CSS** on their canvas: `alpha` → `opacity`, `blend` → `mix-blend-mode` (`source-over` → `normal`, `lighter` → `plus-lighter`), `filter` → `filter`. The finished canvas is composited with the layers below and the page; shapes inside don't inherit these values. Changing them (animated, a property, a `ref`) doesn't redraw the layer's shapes.
+- **Layers use CSS** on their canvas: `alpha` → `opacity`, `blend` → `mix-blend-mode` (`source-over` → `normal`, `lighter` → `plus-lighter`), `filter` → `filter`. The finished canvas is composited with the layers below and the page; shapes inside don't inherit these values. A value CSS doesn't know (`blend="xor"`) counts as the default. Changing them (animated, a property, a `ref`) doesn't redraw the layer's shapes.
 - **Shapes use the canvas context**, in this order after the transform: `alpha` multiplies `globalAlpha` (below 0 counts as 0); `mask` or `blend` set `globalCompositeOperation` (`mask` wins); `filter`; shadow (`shadowcolor`, `shadowblur`, `shadowx`, `shadowy`, only when `shadowcolor` is set). They affect how the shape combines with the shapes drawn before it in the same layer.
 - **Groups only transform:** no `alpha`, `blend`, `filter` or shadow. Use a layer, or set them on the shapes.
 - **`blend`** (layers and shapes) mixes colors (`screen`, `multiply`, `overlay`, `lighter`, …). **`mask`** (shapes only) is alpha compositing and clipping (`destination-in`, `destination-out`, `source-atop`, …): CSS `mix-blend-mode` has no such modes.

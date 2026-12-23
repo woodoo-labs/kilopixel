@@ -185,6 +185,10 @@ window.registerSceneChecks = function() {
     await settle();
     expect(!pxl.nodes[`${a().id}moon`] && !el(`${a().id}moon`), 'still registered');
   });
+  test('the shapes after it keep their drawing order', () => {
+    const layer = el(`${a().id}sun`).parentLayer, ids = (list) => [...list].map((shape) => shape.id).join(' ');
+    expect(ids(layer.childList) === ids(layer.children), `${ids(layer.childList)} instead of ${ids(layer.children)}`);
+  });
   test('mounting it again registers it, and it animates', async () => {
     a().set.showMoon(true);
     await settle();

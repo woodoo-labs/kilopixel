@@ -1148,6 +1148,16 @@
       if (pixelAt('fpFade', 150, 300)[3] === 0) throw new Error('the circle is gone');
     });
 
+    test('layer fast path: an invalid alpha, blend or filter gives the default, not the last valid value', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer id="fpInvalid" alpha="0.5" blend="multiply" filter="blur(4)"></pxl-layer></pxl-stage></div>`, (stage) => {
+        const layer = el('fpInvalid'), css = () => { const { opacity, mixBlendMode, filter } = layer._canvas.style; return [opacity, mixBlendMode, filter].join(' | '); };
+        stage.render(1);
+        const valid = css();
+        for (const [name, value] of [['alpha', 'oops'], ['blend', 'xor'], ['filter', 'bogus(3)']]) layer.setAttribute(name, value);
+        stage.render(2);
+        if (valid !== '0.5 | multiply | blur(2px)' || css() !== ' |  | ') throw new Error(`${valid}, then ${css()}`);
+      }));
+
     test('layer fast path: an animated hidden still clears and redraws the canvas', () => {
       fpRender(30, 1);   // t = 30.02: visible
       if (pixelAt('fpBlink', 450, 300)[3] === 0) throw new Error('not drawn while visible');
@@ -2757,6 +2767,16 @@
         }
       }));
 
+    test('stage sizing: a new ratio draws a grid up to the new height when CSS sets width and height', () =>
+      withStage(`<pxl-stage ratio="5" style="width: 500px; height: 300px" alwaysrender><pxl-layer id="szGrid"><pxl-grid step="100" stroke="#000" strokewidth="20"></pxl-grid></pxl-layer></pxl-stage>`, (stage) => {
+        stage.render(1);
+        const before = pixelAt('szGrid', 100, 550)[3];
+        stage.setAttribute('ratio', '5 / 3');
+        stage.render(2);
+        const after = pixelAt('szGrid', 100, 550)[3];
+        if (before !== 0 || after === 0) throw new Error(`alpha of the line at y 550: ${before} with ratio 5, ${after} with 5 / 3`);
+      }));
+
     test('stage sizing: page CSS sets the stage width without !important', async () => {
       const style = document.createElement('style');
       style.textContent = '.sz-author pxl-stage { width: 300px; }';
@@ -3575,6 +3595,48 @@
         if (one.childList.includes(mover) || count !== 1 || mover.parentLayer !== two) {
           throw new Error(`in old layer ${one.childList.includes(mover)}, ${count}× in new layer, parentLayer ${mover.parentLayer && mover.parentLayer.id}`);
         }
+      }));
+
+    test('lifecycle: removing an element keeps the drawing order of the others, in a layer, a group and the stage', () => {
+      const circles = (name) => [1, 2, 3, 4].map((n) => `<pxl-circle id="${name}${n}" r="9" fill="#000"></pxl-circle>`).join('');
+      return withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer id="lcOrder1">${circles('lcA')}
+        <pxl-group id="lcOrderGroup">${circles('lcB')}</pxl-group></pxl-layer><pxl-layer id="lcOrder2"></pxl-layer><pxl-layer id="lcOrder3"></pxl-layer></pxl-stage></div>`,
+      (stage) => {
+        stage.render(1);
+        for (const id of ['lcA1', 'lcB2', 'lcOrder1']) {
+          const removed = el(id), container = removed.parentElement;
+          removed.remove();
+          const list = container.childList ?? container.layers, order = list.map((c) => c.id).join(' ');
+          const dom = [...container.children].map((c) => c.id).join(' ');
+          if (order !== dom) throw new Error(`without ${id}: ${order} instead of ${dom}`);
+        }
+      });
+    });
+
+    test('lifecycle: a change to a removed shape redraws nothing; inserted again, it is drawn with the change', () =>
+      withStage(ixStage('<pxl-circle id="lcGone" x="500" y="200" r="50" fill="#000"></pxl-circle>'), (stage) => {
+        const shape = el('lcGone'), layer = shape.parentLayer;
+        layer.id = 'lcGoneLayer';
+        shape.remove();
+        stage.render(1);
+        const clears = countClears('lcGoneLayer', () => { shape.setAttribute('r', '80'); shape.r = 100; stage.render(2); });
+        layer.append(shape);
+        stage.render(3);
+        const drawn = layer._ctx.getImageData(Math.round(590 * stage.unit * layer.dpr), Math.round(200 * stage.unit * layer.dpr), 1, 1).data[3];
+        if (clears !== 0 || drawn !== 255) throw new Error(`${clears} redraws while removed, alpha at its edge after ${drawn}`);
+      }));
+
+    test('lifecycle: a layer changed while it is removed is up to date when it is inserted again', () =>
+      withStage(ixStage('<pxl-circle id="lcInLayer" x="500" y="200" r="50" fill="#000"></pxl-circle>'), (stage) => {
+        const shape = el('lcInLayer'), layer = shape.parentLayer;
+        stage.render(1);
+        layer.remove();
+        shape.setAttribute('r', '100');
+        layer.setAttribute('alpha', '0.5');
+        stage.append(layer);
+        stage.render(2);
+        const drawn = layer._ctx.getImageData(Math.round(590 * stage.unit * layer.dpr), Math.round(200 * stage.unit * layer.dpr), 1, 1).data[3];
+        if (drawn !== 255 || layer._canvas.style.opacity !== '0.5') throw new Error(`alpha at the edge ${drawn}, opacity ${layer._canvas.style.opacity}`);
       }));
 
     test('lifecycle: a shape moved into a group takes the group\'s transform', () =>
