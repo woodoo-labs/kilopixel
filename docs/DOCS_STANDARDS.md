@@ -1,6 +1,6 @@
 # Kilopixel Documentation Standards
 
-Rules for the pages in `docs/`, so every page looks and works the same way. The newest pages are the reference implementations: `circle.html`, `ellipse.html`, `line.html`, `polyline.html`. Copy page structure, controls and stage setup from them.
+Rules for the pages in `docs/`, so every page looks and works the same way. The reference implementations are `circle.html`, `ellipse.html`, `line.html` and `polyline.html`. Copy page structure, controls and stage setup from them.
 
 ## 1. Page Structure
 

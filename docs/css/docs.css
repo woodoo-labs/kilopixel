@@ -78,11 +78,6 @@ docs-sidebar {
   margin-bottom: 2rem;
 }
 
-.docs-content .subtitle-inline {
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
 .docs-content h2 {
   font-size: 1.75rem;
   margin-top: 4rem;

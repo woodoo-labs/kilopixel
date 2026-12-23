@@ -14,7 +14,7 @@ All on the shared `runner.js`:
 | `render.html` | pixel probes |
 | `fuzz.html` | random scenes, changed step by step: each looks like the same HTML loaded fresh. Fixed seeds; `?seed=7&scenes=500` for others. A new element or attribute needs values there |
 | `check.html` | the scene checker (`dist/pxl.check.js`): each scene in its own iframe |
-| `frameworks.html` | the DOM contract frameworks use (framework plan §11); `test.known()` for events and properties until they are built |
+| `frameworks.html` | the DOM contract frameworks use (framework plan §11) |
 | `scaling.html` | cost ratios n vs. 2n, or n vs. 4n for work that must not depend on the scene's size; slow |
 | `smoke/` | framework smoke pages (React, Vue, Tailwind from CDNs, `tests/smoke/README.md`); only with `--smoke` |
 | `types/` | the TypeScript definitions against the real framework types (npm, `tests/types/README.md`); only with `--types` |

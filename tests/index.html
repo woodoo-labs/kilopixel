@@ -155,7 +155,7 @@
         </pxl-stage>
 
         <!-- Stroke gradients on thin shapes, stop offsets, corner radii
-             (design/done/2026-10-11_stroke_gradient_zero_dimension_hardening_plan.md, design/2026-11-05_draw_errors_plan.md §3.1) -->
+             (design/done/2026-10-11_stroke_gradient_zero_dimension_hardening_plan.md, design/archive/2026-11-05_draw_errors_plan.md §3.1) -->
         <pxl-stage id="gsStage" ratio="5 / 3" alwaysrender>
           <pxl-layer id="gsLayer">
             <!-- The line from docs/line.html section 2 -->
@@ -530,7 +530,7 @@
 
     // ===================================================================
     // Stroke gradients on thin shapes (design/done/2026-10-11_stroke_gradient_zero_dimension_hardening_plan.md)
-    // and stop offsets / corner radii (design/2026-11-05_draw_errors_plan.md §3.1)
+    // and stop offsets / corner radii (design/archive/2026-11-05_draw_errors_plan.md §3.1)
     // ===================================================================
     section('Stroke gradients, stops and radii');
 
@@ -2564,14 +2564,6 @@
       const node = el(id), original = node.render;
       node.drawn = [];
       node.render = function(...args) { const r = original.apply(this, args); node.drawn.push(node.values[key]); return r; };
-    }
-    // Clears of a layer's canvas while fn runs
-    function countClears(layerId, fn) {
-      const ctx = el(layerId)._ctx, original = ctx.clearRect;
-      let calls = 0;
-      ctx.clearRect = function(...args) { calls++; return original.apply(this, args); };
-      try { fn(); } finally { ctx.clearRect = original; }
-      return calls;
     }
 
     test('two-phase frame: a reader in an earlier layer is drawn with its target\'s value of the same frame', () => {

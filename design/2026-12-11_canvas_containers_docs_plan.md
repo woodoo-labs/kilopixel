@@ -2,7 +2,7 @@
 
 - **Status**: 🟢 **Decided** (2026-12-18, D1–D3 as proposed; shapes in Stage demos 1 and 2)
 - **Size**: feature (three docs pages and a rule for what their examples show)
-- **Related**: `design/2026-11-27_release_0_1_plan.md` (C3), `design/done/2026-11-12_layer_throttling_plan.md` (§2, §4, D5), `STAGE_PAGE_NOTE.md` (temporary; §4 replaces its section list)
+- **Related**: `design/2026-11-27_release_0_1_plan.md` (C3), `design/done/2026-11-12_layer_throttling_plan.md` (§2, §4, D5)
 
 The three pages under "Canvas & Containers" in the sidebar. Each page teaches only what its element owns. A shape
 appears in a snippet only where it reads a value of that element or makes its effect visible. The stage page names the structure (stage,
@@ -96,4 +96,4 @@ belongs to it (links to Events); 4. Transforms only: effects go on a layer or on
   messages), `node tools/check_pages.js` finds nothing.
 - Links to the Stage page from Installation §2, Animation §2 and the `alwaysrender` line in Frameworks; the sidebar
   entries for Layer and Group link their pages.
-- The TODO item "Layer Throttling … Docs" is closed by the Stage and Layer pages; `STAGE_PAGE_NOTE.md` is deleted.
+- The TODO item "Layer Throttling … Docs" is closed by the Stage and Layer pages.

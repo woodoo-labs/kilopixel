@@ -56,7 +56,7 @@ Only git syncs. `scratch/`, `.claude/worktrees/` and Claude's memory are per mac
 ## Documentation Pages
 
 - Read `docs/DOCS_STANDARDS.md` before creating or changing a docs page, and follow it (layout, colors, IDs, snippet formatting, no inline styles, neutral tone).
-- The newest pages are the reference implementations: `polyline.html`, `circle.html`, `ellipse.html`, `line.html`.
+- The reference implementations are `polyline.html`, `circle.html`, `ellipse.html`, `line.html`.
 - Ask before adding new CSS rules to `docs/css/docs.css`.
 
 ## English & Language Coach
