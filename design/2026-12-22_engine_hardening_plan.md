@@ -1,6 +1,6 @@
 # Engine Hardening: Correct, Consistent, Fast
 
-- **Status**: 🟢 **Decided** (2026-12-23, prototyped and measured; D1–D9 decided, nothing built yet)
+- **Status**: 🟢 **Decided** (2026-12-23, prototyped and measured; D1–D9 decided; step 1 of §7 built, next the settable `t`)
 - **Size**: architecture (the frame, reactivity and drawing; D1–D7 and D9 change what pages may rely on)
 - **Replaces**: `design/archive/2026-12-07_frame_loop_hardening_plan.md` (all its open parts are in here)
 - **Related**: `design/2026-12-20_settable_t_plan.md` (built after step 1, §7), `design/2026-11-27_release_0_1_plan.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/archive/2026-11-30_shape_effects_plan.md`, `design/ideas/2026-12-22_engine_from_scratch_note.md` (what a rebuild would change)
@@ -9,7 +9,7 @@
 One plan to make the engine solid before 0.1: bugs, the frame loop, consistency and the speed of effects. The model
 stays as it is. Nearly everything runs together in one trial engine: 514 of 516 tests pass (the other two test the rule
 that D2 changes), and randomly changed scenes match a fresh page in 14,300 comparisons. Drawing still
-shapes only once (S3) is postponed. **Next**: build in six steps (§7).
+shapes only once (S3) is postponed. Built in six steps (§7), step 1 is done. **Next**: step 2.
 
 ---
 
@@ -63,7 +63,7 @@ All rows are from the same last version of the trial engine, without S3. Twice, 
 
 ## 3. Bugs
 
-Fixes without a decision. "Tried": in the trial engine, its probe passes. B1, B11 and B13 also show on our own pages (§2).
+Fixes without a decision; all built (step 1) except B5 (D6), B10 and B13. "Tried": in the trial engine, its probe passes. B1, B11 and B13 also show on our own pages (§2).
 
 | # | What happens | Fix | Tried |
 |---|---|---|---|
@@ -169,7 +169,7 @@ Each step is one or more commits with build, tests, references and docs in the s
 `compare_pages.js`, also with `--controls`, the build before against the new one, where every difference needs a reason. After steps 3 to 5 also
 `compare_builds.js --visible`; a difference beyond the spread of the rounds stops the step.
 
-1. **The fuzzer, B1–B4, B6–B9, B11, B12, B14–B16 and the mouse in `toLocal()` (§3.1).** The wide fuzzer becomes a test page with fixed seeds, first with B1, B11 and B14 as known failures. It takes the attribute names from the engine and must fail for one it has no values for (today it skips it). `examples/test18.html` loses its menu entry "XOR": CSS has no such blend for a layer; `examples/test11.html` takes 500 as the middle and changes to `ref.main.height / 2` (B16). A smoke check in React and Vue removes one item from a list.
+1. **Built (2026-12-23): the fuzzer, B1–B4, B6–B9, B11, B12, B14–B16 and the mouse in `toLocal()` (§3.1).** The wide fuzzer becomes a test page with fixed seeds, first with B1, B11 and B14 as known failures. It takes the attribute names from the engine and must fail for one it has no values for (today it skips it). `examples/test18.html` loses its menu entry "XOR": CSS has no such blend for a layer; `examples/test11.html` takes 500 as the middle and changes to `ref.main.height / 2` (B16). A smoke check in React and Vue removes one item from a list.
 2. **Settable `t`**, by its own plan (decided to come before the frame loop). When the frame loop follows, two places meet (`make_both.js` shows them).
 3. **L1–L9.** The two older fuzzers join the test pages. `tests/scaling.html`: adding one shape, shuffling, the order of sources.
 4. **D1–D7, D9.** Language §3.5, §3.6, §6.3, §11.6 and §11.8, the Animation page. `docs/expressions.html` explains today's rule for `closed="1"` and `closed="yes"` (D7). `wrap` (D9) changes `docs/text.html`, `examples/test15.html`, `test23.html` and `test37.html`, and `tests/index.html` and `render.html`. By hand in Firefox and on the iPhone: accordion, carousel, scrolling; hover with the real mouse.

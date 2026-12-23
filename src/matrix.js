@@ -81,14 +81,18 @@ pxl._scratchMatrixB = pxl.Matrix.create();
 pxl._identityMatrix = pxl.Matrix.create();
 
 // toLocal(ref.target, prop) in expressions (the compiler adds the caller): the target's frame
-// in the caller's parent space, the space of the caller's own x / y.
+// in the caller's parent space, the space of the caller's own x / y. Of the caller's stage: only the pointer.
 pxl.toLocal = function(caller, targetObj, prop) {
   if (!targetObj) return 0; // ref.<id> of an element that isn't connected yet
 
   const targetNode = targetObj.$node;
-  if (!targetNode.getGlobalMatrix) return 0; // pxl-stage: no frame
-
   const callerParentGlobal = caller.parentContainer ? caller.parentContainer.getGlobalMatrix() : pxl._identityMatrix;
+
+  if (!targetNode.getGlobalMatrix) { // pxl-stage: no frame, but its pointer has a place in the caller's space
+    if (targetNode !== caller.stage || (prop !== 'mouseX' && prop !== 'mouseY')) return 0;
+    const m = pxl.Matrix.invert(pxl._scratchMatrixA, callerParentGlobal), { mouseX, mouseY } = targetObj;
+    return prop === 'mouseX' ? m[0] * mouseX + m[2] * mouseY + m[4] : m[1] * mouseX + m[3] * mouseY + m[5];
+  }
 
   // d = inverse(caller parent global) × target global
   pxl.Matrix.invert(pxl._scratchMatrixA, callerParentGlobal);
@@ -119,4 +123,6 @@ pxl.toLocal = function(caller, targetObj, prop) {
   return 0;
 };
 
-pxl.toLocalProperties = ['x', 'y', 'dx', 'dy', 'tx', 'ty', 'rotate', 'scalex', 'scaley', 'skewx', 'zoom'];
+pxl.toLocalProperties = [
+  'x', 'y', 'dx', 'dy', 'tx', 'ty', 'rotate', 'scalex', 'scaley', 'skewx', 'zoom', 'mouseX', 'mouseY'
+];

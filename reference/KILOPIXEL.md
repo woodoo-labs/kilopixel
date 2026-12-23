@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~90KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~91KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -232,7 +232,7 @@ Every `px` value in the final string is multiplied by `u`, also in backticks (``
 | `alwaysrender` | `false` | `true` or bare: keep rendering when scrolled out of view (normally an `IntersectionObserver` pauses it, also inside scroll containers) |
 | `paused` | `false` | `true` or bare: the stage clock `t` stops and nothing animated asks for frames (motion, `time()`, `maxfps` windows), like a paused `<video>`; changes are still drawn at once (hover, handlers, attributes), so a play button on the stage works. Removed, the stage goes on where it stopped. A stage paused from the start draws its first picture (`t = 0`). Motion started while paused (`spring()` to a new target) moves after play. Toggle in a handler: `ref.main.paused = !ref.main.paused`. A paused stage without interaction adds the HTML `inert` attribute. Design: `design/done/2026-12-17_stage_paused_plan.md` |
 
-Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units, default `500`), `isHovered`, `paused`, `width` (always 1000), `height` (`1000 / ratio`), and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13). `toLocal(ref.<stage>, …)` returns `0` (no frame of its own).
+Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units; the middle of the stage until a pointer comes, and the last position after it leaves; in a transformed group: `toLocal()`, §9), `isHovered`, `paused`, `width` (always 1000), `height` (`1000 / ratio`), and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13). `toLocal(ref.<stage>, …)` gives only the pointer (§9).
 
 - Default styles: `display: block`, `position: relative`, `width: 100%`; any page CSS wins. Only `aspect-ratio` is written inline.
 - `hidden` is the HTML attribute, not an expression: the stage disappears from the page (also when the page's CSS sets its `display`) and pauses, as when scrolled out of view.
@@ -347,13 +347,15 @@ Only CSS: the hovered shape's computed `cursor` (inherited from its groups, laye
 | `'scalex'` | length of its x axis (all zooms included) |
 | `'scaley'` | height perpendicular to it, signed (negative: mirrored) |
 | `'skewx'` | lean of its y axis, degrees |
+| `'mouseX'`, `'mouseY'` | only of the reader's stage: the pointer in the caller's space (below) |
 | `'zoom'` | total uniform zoom (area factor as a length; `zoom="2"` inside a layer with `zoom="1.5"`: 3): exact while nothing between is stretched, otherwise read `'scalex'` / `'scaley'` |
 
 - **Totals, not attributes:** a target with `zoom="2"` reports `'scalex'` 2, one with `scalex="2"` reports `'zoom'` 1.41. `'skewy'` isn't offered (not unique; always 0). Unknown literal names warn once at compile time; at run time they return `0`.
 - **Clone rule** (exact copy of a frame from another space): `x="toLocal(ref.el, 'x')" y="toLocal(ref.el, 'y')" rotate="toLocal(ref.el, 'rotate')" skewx="toLocal(ref.el, 'skewx')" scalex="toLocal(ref.el, 'scalex')" scaley="toLocal(ref.el, 'scaley')" dx="ref.el.dx" dy="ref.el.dy"`, `skewy` and `zoom` left at their defaults (`zoom="1.1"`: an outline 10 % larger).
 - **Variant:** `'tx'` / `'ty'` with the same four frame values and no `dx` / `dy` draws the same shape around the drawn position: the copy's own `zoom` or `rotate` then acts around the shape (outlines), with `'x'` / `'y'` + `dx` / `dy` around the target's pivot (orbits).
 - Use `'tx'` / `'ty'` to connect drawn positions (lines between shapes), `'x'` / `'y'` for the pivot (orbit rings). `ref.el.tx` is the same as `toLocal(ref.el, 'tx')` only for a reader in the same space.
-- Targets: shapes, groups, layers. A stage or a target not connected yet gives `0`, a `<pxl-var>` `NaN`.
+- **The pointer in a transformed group or layer:** `ref.<stage>.mouseX` counts in stage units, a shape's `x` in its group's. `x="toLocal(ref.main, 'mouseX')" y="toLocal(ref.main, 'mouseY')"` puts the shape under the pointer, also inside `follow()`. Write it on the shape itself: a `<pxl-var>` outside the group converts into its own space.
+- Targets: shapes, groups, layers, and the reader's stage for the pointer (its other names, and another stage, give `0`). A target not connected yet gives `0`, a `<pxl-var>` `NaN`.
 
 ```html
 <pxl-line x1="toLocal(ref.planet, 'tx')" y1="toLocal(ref.planet, 'ty')" x2="0" y2="0" stroke="white"></pxl-line>
@@ -476,7 +478,7 @@ An infinite grid: it draws exactly the visible part, at any zoom, rotation or ne
 ```
 
 - From JavaScript or a framework: `document.getElementById('speed').value = 20`, React `<pxl-var value={speed}>` (numbers aren't compiled).
-- **Inside a layer** it is evaluated by that layer, like a shape: frozen while the layer or a group around it is hidden. **Stage-level** (in a stage, outside every layer): evaluated before the layers, every reader sees this frame's value; a static one keeps the page at 0 FPS. **Outside every stage:** static values work and can be set; an expression is calculated once, when the variable is inserted, and doesn't follow its refs or `t`.
+- **Inside a layer** it is evaluated by that layer, like a shape: frozen while the layer or a group around it is hidden. **Stage-level** (in a stage, outside every layer): evaluated before the layers, every reader sees this frame's value; a static one keeps the page at 0 FPS. **Outside every stage:** static values work and can be set; an expression is calculated when it is set or the variable is inserted, and doesn't follow its refs; one with `t` stays `0`.
 - **Several inputs, one attribute:** give each input its own variable and read them all, `fill="linear([ref.x0.value, ref.y0.value, ref.x1.value, ref.y1.value], ['red', 'blue'])"`; a slider then sets one value (the docs pages call this Tier 2, `docs/DOCS_STANDARDS.md` §4).
 
 ## 12. Custom Shapes

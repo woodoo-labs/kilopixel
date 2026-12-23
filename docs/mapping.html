@@ -165,6 +165,11 @@
         </ul>
         <p>The crosshair itself still turns with its layer, because only its position is mapped. Section 4 maps the rotation. The mapping also works when a layer is zoomed, and for shapes inside groups.</p>
 
+        <div class="callout-info">
+          <p class="callout-title">Following the Pointer</p>
+          <p class="callout-body">The pointer's position <code>ref.main.mouseX</code> and <code>ref.main.mouseY</code> is measured on the stage (here with the id <code>main</code>). In a layer or group that is moved, rotated or zoomed, <code>x="toLocal(ref.main, 'mouseX')"</code> and <code>y="toLocal(ref.main, 'mouseY')"</code> keep a shape under the pointer.</p>
+        </div>
+
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;!-- Layer 1, holds the target --&gt;

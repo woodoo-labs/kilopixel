@@ -99,9 +99,11 @@ pxl.Stage = class Stage extends HTMLElement {
     // The update phase: the order of sources and the readers (pxl.UpdateScheduler, reactivity.js)
     this.scheduler = new pxl.UpdateScheduler(this);
 
+    this.hasPointer = false; // a pointer has been over the stage; until then mouseX / mouseY are its middle
+
     // Published as ref.<id>.*; the monitor's fps, renderAvg, renderMax and load once per second (publishMetrics())
     this.values = {
-      mouseX: 500, mouseY: 500, isHovered: false, width: 1000, height: 1000 / this._parsedRatio,
+      mouseX: 500, mouseY: 500 / this._parsedRatio, isHovered: false, width: 1000, height: 1000 / this._parsedRatio,
       fps: 0, renderAvg: 0, renderMax: 0, load: 0, paused: false
     };
     Object.defineProperty(this.values, '$node', { value: this, enumerable: false, writable: false });
@@ -192,6 +194,7 @@ pxl.Stage = class Stage extends HTMLElement {
       this._parsedRatio = (newValue === null || newValue === '') ? 16 / 9 : pxl.parseAttributeValue(newValue);
       this.style.aspectRatio = this._parsedRatio;
       this.values.height = 1000 / this._parsedRatio;
+      if (!this.hasPointer) this.values.mouseY = this.values.height / 2 || 500; // ratio="none" has no height
       pxl.markChanged(this);
       // A grid is drawn up to the height, also when the page's CSS sets the stage's size and nothing is resized
       this.invalidateLayers();

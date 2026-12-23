@@ -599,14 +599,18 @@ pxl._scratchMatrixB = pxl.Matrix.create();
 pxl._identityMatrix = pxl.Matrix.create();
 
 // toLocal(ref.target, prop) in expressions (the compiler adds the caller): the target's frame
-// in the caller's parent space, the space of the caller's own x / y.
+// in the caller's parent space, the space of the caller's own x / y. Of the caller's stage: only the pointer.
 pxl.toLocal = function(caller, targetObj, prop) {
   if (!targetObj) return 0; // ref.<id> of an element that isn't connected yet
 
   const targetNode = targetObj.$node;
-  if (!targetNode.getGlobalMatrix) return 0; // pxl-stage: no frame
-
   const callerParentGlobal = caller.parentContainer ? caller.parentContainer.getGlobalMatrix() : pxl._identityMatrix;
+
+  if (!targetNode.getGlobalMatrix) { // pxl-stage: no frame, but its pointer has a place in the caller's space
+    if (targetNode !== caller.stage || (prop !== 'mouseX' && prop !== 'mouseY')) return 0;
+    const m = pxl.Matrix.invert(pxl._scratchMatrixA, callerParentGlobal), { mouseX, mouseY } = targetObj;
+    return prop === 'mouseX' ? m[0] * mouseX + m[2] * mouseY + m[4] : m[1] * mouseX + m[3] * mouseY + m[5];
+  }
 
   // d = inverse(caller parent global) × target global
   pxl.Matrix.invert(pxl._scratchMatrixA, callerParentGlobal);
@@ -637,7 +641,9 @@ pxl.toLocal = function(caller, targetObj, prop) {
   return 0;
 };
 
-pxl.toLocalProperties = ['x', 'y', 'dx', 'dy', 'tx', 'ty', 'rotate', 'scalex', 'scaley', 'skewx', 'zoom'];
+pxl.toLocalProperties = [
+  'x', 'y', 'dx', 'dy', 'tx', 'ty', 'rotate', 'scalex', 'scaley', 'skewx', 'zoom', 'mouseX', 'mouseY'
+];
 
 // =========================================================================
 // Expression Scope & Time Drivers
@@ -1921,9 +1927,12 @@ pxl.InteractionEngine = class InteractionEngine {
       this._x = e.offsetX / unit;
       this._y = e.offsetY / unit;
     } else {
-      const rect = this.stage.getBoundingClientRect();
-      this._x = (e.clientX - rect.left - this.stage.clientLeft) / unit;
-      this._y = (e.clientY - rect.top - this.stage.clientTop) / unit;
+      // The page's CSS may scale the stage (transform, zoom): then the box is larger than the stage's own width.
+      // offsetX above already has that in it. A hidden stage has no box: scale 1. A rotated stage isn't covered.
+      const stage = this.stage, rect = stage.getBoundingClientRect();
+      const scaleX = rect.width / stage.offsetWidth || 1, scaleY = rect.height / stage.offsetHeight || 1;
+      this._x = ((e.clientX - rect.left) / scaleX - stage.clientLeft) / unit;
+      this._y = ((e.clientY - rect.top) / scaleY - stage.clientTop) / unit;
     }
     return true;
   }
@@ -1931,6 +1940,7 @@ pxl.InteractionEngine = class InteractionEngine {
   // Moves the stage's pointer (mouseX / mouseY) to the event; true if it changed
   setPointer(e, isFromCanvas) {
     if (!this.readPosition(e, isFromCanvas)) return false;
+    this.stage.hasPointer = true;
     const values = this.stage.values;
     if (values.mouseX === this._x && values.mouseY === this._y) return false;
     values.mouseX = this._x;
@@ -2417,9 +2427,11 @@ pxl.Stage = class Stage extends HTMLElement {
     // The update phase: the order of sources and the readers (pxl.UpdateScheduler, reactivity.js)
     this.scheduler = new pxl.UpdateScheduler(this);
 
+    this.hasPointer = false; // a pointer has been over the stage; until then mouseX / mouseY are its middle
+
     // Published as ref.<id>.*; the monitor's fps, renderAvg, renderMax and load once per second (publishMetrics())
     this.values = {
-      mouseX: 500, mouseY: 500, isHovered: false, width: 1000, height: 1000 / this._parsedRatio,
+      mouseX: 500, mouseY: 500 / this._parsedRatio, isHovered: false, width: 1000, height: 1000 / this._parsedRatio,
       fps: 0, renderAvg: 0, renderMax: 0, load: 0, paused: false
     };
     Object.defineProperty(this.values, '$node', { value: this, enumerable: false, writable: false });
@@ -2510,6 +2522,7 @@ pxl.Stage = class Stage extends HTMLElement {
       this._parsedRatio = (newValue === null || newValue === '') ? 16 / 9 : pxl.parseAttributeValue(newValue);
       this.style.aspectRatio = this._parsedRatio;
       this.values.height = 1000 / this._parsedRatio;
+      if (!this.hasPointer) this.values.mouseY = this.values.height / 2 || 500; // ratio="none" has no height
       pxl.markChanged(this);
       // A grid is drawn up to the height, also when the page's CSS sets the stage's size and nothing is resized
       this.invalidateLayers();

@@ -216,9 +216,12 @@ pxl.InteractionEngine = class InteractionEngine {
       this._x = e.offsetX / unit;
       this._y = e.offsetY / unit;
     } else {
-      const rect = this.stage.getBoundingClientRect();
-      this._x = (e.clientX - rect.left - this.stage.clientLeft) / unit;
-      this._y = (e.clientY - rect.top - this.stage.clientTop) / unit;
+      // The page's CSS may scale the stage (transform, zoom): then the box is larger than the stage's own width.
+      // offsetX above already has that in it. A hidden stage has no box: scale 1. A rotated stage isn't covered.
+      const stage = this.stage, rect = stage.getBoundingClientRect();
+      const scaleX = rect.width / stage.offsetWidth || 1, scaleY = rect.height / stage.offsetHeight || 1;
+      this._x = ((e.clientX - rect.left) / scaleX - stage.clientLeft) / unit;
+      this._y = ((e.clientY - rect.top) / scaleY - stage.clientTop) / unit;
     }
     return true;
   }
@@ -226,6 +229,7 @@ pxl.InteractionEngine = class InteractionEngine {
   // Moves the stage's pointer (mouseX / mouseY) to the event; true if it changed
   setPointer(e, isFromCanvas) {
     if (!this.readPosition(e, isFromCanvas)) return false;
+    this.stage.hasPointer = true;
     const values = this.stage.values;
     if (values.mouseX === this._x && values.mouseY === this._y) return false;
     values.mouseX = this._x;

@@ -318,6 +318,8 @@ The compiler rewrites `toLocal(` to `pxl.toLocal(this, `. Delta = inverse(caller
 | `'skewx'` | `atan((d[0]·d[2] + d[1]·d[3]) / scalex²)` in degrees |
 | `'zoom'` | `√|det|` |
 
+The caller's stage has no frame: `'mouseX'` and `'mouseY'` give its pointer times the inverse of the caller's parent global matrix, every other name `0`, and so does another stage.
+
 Rotate, scalex, scaley and skewx decompose any 2×2 matrix in Kilopixel's order with `skewy = 0` (mirrors included). Names not in `pxl.toLocalProperties` return `0`. Design: `design/done/2026-10-29_tolocal_decomposition_plan.md`.
 
 ### 7.4 Position on the Page
@@ -338,7 +340,7 @@ Design: `design/done/2026-10-30_framework_compatibility_plan.md` §22–§23.
 The stage passes them to its `InteractionEngine` (`handleEvent`): `Stage.POINTER_EVENTS` (`pointermove`, `pointerenter`, `pointerleave`, `gotpointercapture`, `lostpointercapture`) in the bubble phase, `Stage.ARRIVING_EVENTS` (`pointerdown`, `pointerup`, `pointercancel`, `pointerout`, `mousedown`, `mouseup`, `click`, `dblclick`, `contextmenu`) in the capture phase.
 
 - Events over a canvas arrive retargeted to their layer (the canvas is in its shadow root). Any other target inside the stage (a shape holding capture, `shape.click()`, HTML in a layer) passes unchanged. The engine ignores its own dispatched event (`_dispatching`).
-- Position in stage units: `offsetX / unit` over a canvas; otherwise `clientX` minus the stage's box (`readPosition()`).
+- Position in stage units: `offsetX / unit` over a canvas; otherwise (pointer capture) `clientX` minus the stage's box, divided by the scale that page CSS gives the stage (its box against `offsetWidth` / `offsetHeight`; a rotated stage isn't covered) (`readPosition()`). `setPointer()` also sets `stage.hasPointer`: until then `mouseX` / `mouseY` are the middle of the stage and follow its `ratio`.
 - `pointermove`: stores the event, sums `movementX` / `movementY`, marks the pointer dirty, asks for a frame. Hit testing waits for the frame.
 - Press, release, click, `dblclick`, `contextmenu`: hit-tested at their own position when they arrive (`hitAt()`, cached for that position until the pointer moves or a frame runs: one click brings up to five events). A press or release first moves the pointer and updates the hover (enter events before the press). Over a shape: `redispatch()` stops the browser's event at the stage and dispatches the same type on the shape; `preventDefault()` is passed back.
 - **Click target:** `pointerup` decides it, `commonNode(pressed, released)` (`_isClickDecided`, `_clickTarget`); a click without a press on this stage is hit-tested.

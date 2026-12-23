@@ -461,6 +461,7 @@
         pxl.compileExpression(`toLocal(ref.dcPart, 'scale') + ${Math.random()}`);
         pxl.compileExpression(`toLocal(ref.dcPart, "rotat") + ${Math.random()}`);
         pxl.compileExpression(`toLocal(ref.dcPart, 'skewx') + toLocal(ref.dcPart, 'zoom') + ${Math.random()}`);
+        pxl.compileExpression(`toLocal(ref.ecStage, 'mouseX') + toLocal(ref.ecStage, 'mouseY') + ${Math.random()}`);
       } finally {
         console.warn = originalWarn;
       }
@@ -3013,6 +3014,35 @@
         }
       }));
 
+    test('pointer: under capture on a stage scaled by CSS, mouseX / mouseY are the same as over the canvas', () =>
+      withStage(`<div style="width: 500px; transform-origin: 0 0; transform: scale(0.5, 2)"><pxl-stage alwaysrender style="border: 10px solid">${SZ_LAYER}</pxl-stage></div>`, (stage) => {
+        const canvas = stage.querySelector('pxl-layer')._canvas, circle = stage.querySelector('pxl-circle');
+        for (const [x, y] of [[250, 400], [900, 100]]) {
+          const rect = canvas.getBoundingClientRect(), where = { bubbles: true, composed: true, clientX: rect.left + rect.width * x / 1000, clientY: rect.top + rect.height * y * stage.unit / stage.clientHeight };
+          const results = [canvas, circle].map((target) => {
+            stage.values.mouseX = stage.values.mouseY = -1;
+            target.dispatchEvent(new PointerEvent('pointermove', where));
+            return [stage.values.mouseX, stage.values.mouseY];
+          });
+          for (const [mouseX, mouseY] of results) {
+            if (Math.abs(mouseX - x) > 2.5 || Math.abs(mouseY - y) > 2.5) throw new Error(`pointer at ${x}, ${y}: over the canvas ${results[0].map(round)}, under capture ${results[1].map(round)}`);
+          }
+        }
+      }));
+
+    test('pointer: until it comes, mouseX / mouseY are the middle of the stage, also after a new ratio; then they stay where it was', () =>
+      withStage(`<div style="width: 500px"><pxl-stage ratio="2" alwaysrender>${SZ_LAYER}</pxl-stage></div>`, (stage) => {
+        const read = () => `${round(stage.values.mouseX)}/${round(stage.values.mouseY)}`, seen = [read()];
+        for (const ratio of ['4', '', 'none', '2']) { stage.setAttribute('ratio', ratio); seen.push(read()); }
+        stage.resize();
+        const rect = stage.getBoundingClientRect();
+        stage.querySelector('pxl-layer')._canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true, clientX: rect.left + 100, clientY: rect.top + 50 }));
+        seen.push(read());
+        stage.setAttribute('ratio', '4');
+        seen.push(read());
+        if (seen.join(' ') !== '500/250 500/125 500/281.3 500/500 500/250 200/100 200/100') throw new Error(seen.join(' '));
+      }));
+
     // --- getBoundingClientRect() of shapes and groups ---
     section('Positions on the page');
 
@@ -3258,6 +3288,24 @@
         expectLog(['line', 'text', 'rect']);
       });
     });
+
+    test('interaction: toLocal(ref.<stage>, \'mouseX\') puts a shape in a transformed, turning group under the pointer, in the same frame', () =>
+      withStage(`<div style="width: 500px"><pxl-stage id="ixMouse" alwaysrender>
+        <pxl-layer x="300" y="100" rotate="30" zoom="0.7"><pxl-group x="-80" y="40" scalex="-1.5" skewx="20" rotate="t * 60">
+          <pxl-circle id="ixAtMouse" x="toLocal(ref.ixMouse, 'mouseX')" y="toLocal(ref.ixMouse, 'mouseY')" r="10" fill="#000"></pxl-circle>
+        </pxl-group></pxl-layer></pxl-stage>
+        <pxl-stage alwaysrender><pxl-layer><pxl-circle id="ixOtherMouse" x="toLocal(ref.ixMouse, 'mouseX')" y="toLocal(ref.ixMouse, 'width')" r="10"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
+        for (const [i, [x, y]] of [[600, 300], [100, 500], [820, 40]].entries()) {
+          pointerAt(stage, 'pointermove', x, y);
+          stage.render(1 + i);
+          const m = el('ixAtMouse').getGlobalMatrix();
+          if (Math.abs(m[4] - stage.values.mouseX) > 0.01 || Math.abs(m[5] - stage.values.mouseY) > 0.01 || Math.abs(m[4] - x) > 1) {
+            throw new Error(`pointer at ${x}, ${y}, shape at ${round(m[4])}, ${round(m[5])}`);
+          }
+        }
+        const other = el('ixOtherMouse').values;
+        if (other.x !== 0 || other.y !== 0) throw new Error(`from another stage: ${other.x}, ${other.y}`);
+      }));
 
     test('interaction: handlers read and set refs, and may remove themselves while running', () => {
       ixLog = [];
