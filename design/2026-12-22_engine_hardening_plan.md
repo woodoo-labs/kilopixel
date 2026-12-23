@@ -1,15 +1,15 @@
 # Engine Hardening: Correct, Consistent, Fast
 
-- **Status**: 🟡 **Proposed** (2026-12-23, prototyped and measured; D8 decided: still shapes later; D1–D7 and D9 open)
+- **Status**: 🟢 **Decided** (2026-12-23, prototyped and measured; D1–D9 decided, nothing built yet)
 - **Size**: architecture (the frame, reactivity and drawing; D1–D7 and D9 change what pages may rely on)
 - **Replaces**: `design/archive/2026-12-07_frame_loop_hardening_plan.md` (all its open parts are in here)
 - **Related**: `design/2026-12-20_settable_t_plan.md` (built after step 1, §7), `design/2026-11-27_release_0_1_plan.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/archive/2026-11-30_shape_effects_plan.md`, `design/ideas/2026-12-22_engine_from_scratch_note.md` (what a rebuild would change)
-- **Prototype**: `design/prototypes/2026-12-22_engine_hardening/` (`make_engine.js` with `NO_S3=1` builds the trial engine, without it also the postponed S3; `make_both.js` adds the settable `t`; `compare_pages.js` runs all pages and their controls with two engines; `fuzz_wide.html`, `fuzz_fresh.html`, `fuzz_edges.html`, `effects_matrix.js`, `ratio_grid.html`, `effects.html`, `still.html`, `gpu_reset.js`, `drag_sliders.js`, probes; pages run with `run.js` and `run_firefox.js`), and the folder of the replaced plan, `design/prototypes/2026-12-07_frame_loop_hardening/`
+- **Prototype**: `design/prototypes/2026-12-22_engine_hardening/` (`make_engine.js` with `NO_S3=1` builds the trial engine, without it also the postponed S3; `make_both.js` adds the settable `t`; `make_mouse.js` (B16, §3.1), `make_on_off.js` (D7) and `make_text_size.js` (TODO "Text: Readable Size") build what was tried later; `compare_pages.js` runs all pages and their controls with two engines; `fuzz_wide.html`, `fuzz_fresh.html`, `fuzz_edges.html`, `effects_matrix.js`, `ratio_grid.html`, `effects.html`, `still.html`, `gpu_reset.js`, `drag_sliders.js`, probes; pages run with `run.js` and `run_firefox.js`), and the folder of the replaced plan, `design/prototypes/2026-12-07_frame_loop_hardening/`
 
 One plan to make the engine solid before 0.1: bugs, the frame loop, consistency and the speed of effects. The model
 stays as it is. Nearly everything runs together in one trial engine: 514 of 516 tests pass (the other two test the rule
 that D2 changes), and randomly changed scenes match a fresh page in 14,300 comparisons. Drawing still
-shapes only once (S3) is postponed. **Next**: decide D1–D7 and D9, then build in six steps (§7).
+shapes only once (S3) is postponed. **Next**: build in six steps (§7).
 
 ---
 
@@ -18,7 +18,7 @@ shapes only once (S3) is postponed. **Next**: decide D1–D7 and D9, then build 
 1. **Always right:** a scene that was changed looks exactly like the same HTML loaded fresh.
 2. **Consistent:** one rule for all elements; a mistake never draws something in a wrong place.
 3. **Fast with effects:** 30 shapes with a filter, or 200 with a stroke and `blend`, at 60 fps. Still shapes belong in their own layer; the docs and the checker say so.
-4. **Small:** no limit, but every step names its cost. All of it: +6.5 KB minified, +2.0 KB gzipped (89.7 / 27.4 KB today). With the settable `t`: 99.3 / 30.2 KB in total.
+4. **Small:** no limit, but every step names its cost. All of it: +6.5 KB minified, +2.0 KB gzipped (89.7 / 27.4 KB today). With the settable `t`: 99.3 / 30.2 KB in total. B16 and §3.1 came later: +0.3 / +0.1 KB.
 
 The model is kept: values are static, animated or reactive, and a stage runs a frame because of time, a change or a
 motion. The faults sit where features meet: moves and pending frames, "in view" and "hidden", "changed" and "equal".
@@ -59,7 +59,7 @@ All rows are from the same last version of the trial engine, without S3. Twice, 
 
 **Not checked:** Safari, phones, a visible browser window, and hovering with a real mouse.
 
-**Not in the trial engine:** D7, D9, the labels of B10, and the string comparison of L9.
+**Not in the trial engine:** B15, B16, the mouse in `toLocal()` (§3.1), D7, D9, the labels of B10, and the string comparison of L9.
 
 ## 3. Bugs
 
@@ -81,6 +81,23 @@ Fixes without a decision. "Tried": in the trial engine, its probe passes. B1, B1
 | B12 | A `<pxl-var>` outside every stage is calculated once and never updated, but `reference/KILOPIXEL.md` §11.8 says that reactive values work there | Correct the sentence (decided in the evaluation model plan, D13); the checker reports such a variable | a text |
 | B13 | A shape with a fill **and** a stroke (or arrowheads) that is partly outside the stage: its shadow or filter is wrong near the edge, by up to 255 of 255 levels. With only a fill it is right. The part outside the layer is cut off before the effect is applied | Draw as much beyond the layer's edges as the effect reaches. Easy with S2, so it is built there | yes |
 | B14 | A new `ratio` on a stage whose size is set by the page's CSS: a grid in a still layer keeps its old lines (it is drawn up to the stage's height) | A new `ratio` redraws all layers | yes |
+| B15 | `<pxl-stage hidden>` stays visible and keeps running: the engine's own `display: block` for stages overrides the browser's `[hidden]` | `pxl-stage[hidden] { display: none !important; }` in the default styles; without `!important`, a page's own `display` for stages wins (the gallery pages set one). Its time then stops, and goes on when it is shown again, as out of view (D1) | on a test page |
+| B16 | Before the first pointer event, `ref.<stage>.mouseX` / `mouseY` are 500 / 500: the bottom edge with `ratio="2"`, outside the stage with `ratio="3"` | They start in the middle of the stage (`width / 2`, `height / 2`) and follow a new `ratio` until the first pointer event. With `ratio="none"` the height is unknown (`NaN`): `mouseY` starts at 500, as today. When the pointer leaves, the last position stays, as today | in a copy of today's engine and of the trial engine |
+
+### 3.1 Addition: the Mouse in `toLocal()`
+
+Agreed 2026-12-23. `ref.<stage>.mouseX` is in stage units, a shape's `x` in the units of its group: in a rotated, zoomed
+or mirrored group or layer, a shape that follows the mouse is in the wrong place (up to 613 px off), and nothing converts it.
+
+```html
+<pxl-circle x="toLocal(ref.main, 'mouseX')" y="toLocal(ref.main, 'mouseY')" r="10"></pxl-circle>
+```
+
+- **How:** `toLocal()` accepts the reader's own stage with these two names: the point (`mouseX`, `mouseY`) times the inverse global matrix of the reader's container. Every other name on a stage, and another stage, still give 0. `pxl.toLocalProperties` gets both names.
+- **Tried** with simulated mouse input in a layer with a transform and in rotated, nested, skewed, mirrored and turning groups, in a copy of today's engine and of the trial engine: 0.0 px off. All tests pass (with the trial engine: except the two of D2).
+- **With `follow()`**, the shape comes to rest exactly at the mouse, except in a group that keeps turning: there the target moves all the time in the group's units, and the shape stays a little behind (8.6 px at 60° per second).
+- **Rejected:** converting `ref.<stage>.mouseX` by itself. Scenes also use it as a number (a color, an angle, a distance); it would change when the shape moves into a group.
+- **For the docs:** it belongs on the shape itself; in a `<pxl-var>` outside the group it converts to the wrong units. It is also what dragging inside such groups needs (not tried).
 
 ## 4. Frame Loop
 
@@ -107,7 +124,7 @@ From the replaced plan, checked again on today's code. Its rule "in view means a
 |---|---|---|
 | L10 | A visible stage shows an old value calculated in a stage out of view ("price 50, total 20" instead of 100) | D1 |
 | L11 | A hidden shape with `t` keeps the stage running; in a hidden group it rests | D2 |
-| L12 | An animated variable in a throttled layer or a hidden group reaches its readers late or never | D3 |
+| L12 | An animated variable in a throttled layer reaches its readers late; one in a hidden group never reaches a reader that a script adds later in another layer | D3 |
 | L13 | A gradient or array that reads a `ref` counts as changed whenever its source does: a background with `ref.main.height` redraws on every pointer move; two shapes that read each other look like an endless cycle; a finished `clamp()` in a gradient redraws forever | D4 |
 | L14 | Hover stays stuck when a shape leaves a resting pointer on a page at rest | D5 |
 
@@ -136,15 +153,15 @@ Gradients, simple shadows and any filter on the **layer** run at full speed toda
 
 | # | Question | Options | Recommended |
 |---|---|---|---|
-| D1 | Values calculated in a stage out of view | a) document it · b) update without drawing · c) one shared frame for all stages | **b**: only sources that another stage reads; the clock and motions stay paused. Such a stage must also wake for the ids that its expressions with `t` read: without it, `ref.a.value + t` kept an old value in 2 of 500 scenes. (c) stays possible |
-| D2 | Hidden shapes | a) evaluated, as today · b) they rest unless someone reads them, as in hidden groups | **b**: one rule. `hidden` itself with `t` stays evaluated; motions go on. Two tests change |
-| D3 | Who asks for frames for an animated source | a) its layer, as today · b) the stage's order of sources | **b**: a throttled layer with such a source no longer sleeps between its windows; its drawing stays throttled |
-| D4 | When a gradient or array is a change | a) always, as today · b) compare the content | **b**: 500 equal gradients 1.16 → 0.04 ms. Arrays with objects always count as changed |
-| D5 | Hover under a resting pointer | a) as today · b) one more hit test within 0.1–0.2 s after the picture changed | **b**: nothing without a pointer on the stage; then the page rests again |
-| D6 | A transform value that isn't a number | a) drawn at the top left, as today · b) draws nothing | **b**: polylines and texts already do it with invalid values; the checker names the cause. What is inside such a group is still updated, so others can read it and it is current once the position is valid |
-| D7 | On / off attributes with other values than `true` | a) `hidden` and `labels` take 1, `closed`, `pie` and `anticlockwise` don't, as today · b) every truthy value counts, for all | **b**: `closed="ref.on.value"` works with 1. Text such as `"no"` counts too; the checker reports it |
+| D1 | Values calculated in a stage out of view | a) document it · b) update without drawing · c) one shared frame for all stages | **Decided (2026-12-23): b.** Ids stay unique for the whole page and every element can read every other one, so the value must always be right. Only sources that another stage reads are updated; the clock and motions stay paused. Such a stage must also wake for the ids that its expressions with `t` read: without it, `ref.a.value + t` kept an old value in 2 of 500 scenes. (c) stays possible |
+| D2 | Hidden shapes | a) evaluated, as today · b) they rest unless someone reads them, as in hidden groups | **Decided (2026-12-23): b.** With D1 it is one rule for shapes, groups and stages: what is hidden rests, unless something reads it. The time differs: it belongs to the stage, so it goes on for a hidden shape and stops for a stage out of view. `hidden` itself with `t` stays evaluated; motions go on. Two tests change |
+| D3 | Who asks for frames for an animated source | a) its layer, as today · b) the stage's order of sources | **Decided (2026-12-23): b.** `maxfps` limits how often a layer draws, not how correct its values are: a bar that reads an angle from a layer with `maxfps="2"` shows 73 positions in 1.2 s instead of 3. The price: a throttled layer with such a source no longer sleeps between its windows (50 shapes: 8.3 instead of 0.9 ms of work per second); its drawing stays throttled |
+| D4 | When a gradient or array is a change | a) always, as today · b) compare the content | **Decided (2026-12-23): b.** The picture stays the same, with less work: a gradient background that reads `ref.main.height` is drawn 0 times instead of 60 in 60 pointer moves, a finished intro in a gradient 0 instead of 60 times in 60 frames; 500 equal gradients 1.16 → 0.04 ms. Arrays with objects always count as changed: a new list with the same objects, one of them changed by a script, would look equal |
+| D5 | Hover under a resting pointer | a) as today · b) one more hit test within 0.1–0.2 s after the picture changed | **Decided (2026-12-23): b.** Today it depends on the speed of the click: with simulated clicks, a button that jumps away stayed hovered in 8 of 16 cases and a closing menu in 3 of 10, in the trial engine in none. Nothing happens without a pointer on the stage; after the test the page rests again |
+| D6 | A transform value that isn't a number | a) drawn at the top left, as today · b) draws nothing | **Decided (2026-12-23): b.** Polylines already do it with invalid points; all other shapes, also texts, are drawn in the corner today, which looks like `x="0"`. In a framework, a shape whose variable arrives later no longer flashes there. The checker names the cause (a typo in a `ref`, `500px`), so the docs recommend it at the start. What is inside such a group is still updated, so others can read it and it is current once the position is valid |
+| D7 | On / off attributes with other values than `true` | a) `hidden` and `labels` take 1, `closed`, `pie` and `anticlockwise` don't, as today · b) every truthy value counts, for all | **Decided (2026-12-23): b.** `false`, `0` and empty values are off, everything else is on, so `closed="ref.on.value"` works with 1 and `closed="strobe(2)"` blinks as `hidden` does. Text counts as on (`"no"` too), as in HTML (`disabled="no"`) and in `hidden` today; no list of words, the checker reports them (step 6). Tried in a copy of today's engine: all tests pass |
 | D8 | Still shapes (S3) | a) drawn every time, as today: authors split layers · b) one picture per layer, of the still shapes at its start · c) a picture for every shape | **Decided (2026-12-23): a for 0.1.** Two layers run at full speed today, and the checker points to them (step 6); a kept picture is the riskiest part. (b) stays possible later (§10). (c) also helps moving shapes (200 blurred ones: 61 fps in a raw canvas test), but costs more memory and needs rules for every value |
-| D9 | The wrap width of a text is `width`, a rect's is `w` | a) keep · b) rename to `wrap` | **b**, before 0.1: `width` promises a size, but it breaks lines |
+| D9 | The wrap width of a text is `width`, a rect's is `w` | a) keep · b) rename to `wrap` | **Decided (2026-12-23): b**, before 0.1. `ref.<text>.width` looks like the real width of the text, which is what canvas calls `width` (`measureText()`), but it is only where lines break; it is 0 without wrapping. Against it: CSS and other canvas libraries break lines at `width`, so people will try that first, and `w` as on a rect; the checker answers both with `wrap` (step 6). Leaves room for the real size, `ref.<text>.w` and `h` (TODO "Text: Readable Size") |
 
 ## 7. Steps
 
@@ -152,12 +169,12 @@ Each step is one or more commits with build, tests, references and docs in the s
 `compare_pages.js`, also with `--controls`, the build before against the new one, where every difference needs a reason. After steps 3 to 5 also
 `compare_builds.js --visible`; a difference beyond the spread of the rounds stops the step.
 
-1. **The fuzzer and B1–B4, B6–B12, B14.** The wide fuzzer becomes a test page with fixed seeds, first with B1, B11 and B14 as known failures. It takes the attribute names from the engine and must fail for one it has no values for (today it skips it). `examples/test18.html` loses its menu entry "XOR": CSS has no such blend for a layer. A smoke check in React and Vue removes one item from a list.
+1. **The fuzzer, B1–B4, B6–B12, B14–B16 and the mouse in `toLocal()` (§3.1).** The wide fuzzer becomes a test page with fixed seeds, first with B1, B11 and B14 as known failures. It takes the attribute names from the engine and must fail for one it has no values for (today it skips it). `examples/test18.html` loses its menu entry "XOR": CSS has no such blend for a layer; `examples/test11.html` takes 500 as the middle and changes to `ref.main.height / 2` (B16). A smoke check in React and Vue removes one item from a list.
 2. **Settable `t`**, by its own plan (decided to come before the frame loop). When the frame loop follows, two places meet (`make_both.js` shows them).
 3. **L1–L9.** The two older fuzzers join the test pages. `tests/scaling.html`: adding one shape, shuffling, the order of sources.
-4. **D1–D7, D9.** Language §3.5, §3.6, §6.3, §11.6 and §11.8, the Animation page. By hand in Firefox and on the iPhone: accordion, carousel, scrolling; hover with the real mouse.
+4. **D1–D7, D9.** Language §3.5, §3.6, §6.3, §11.6 and §11.8, the Animation page. `docs/expressions.html` explains today's rule for `closed="1"` and `closed="yes"` (D7). `wrap` (D9) changes `docs/text.html`, `examples/test15.html`, `test23.html` and `test37.html`, and `tests/index.html` and `render.html`. By hand in Firefox and on the iPhone: accordion, carousel, scrolling; hover with the real mouse.
 5. **S1, S2 with B13.** Pixel tests for every mask, `blend` and filter, with and without a shadow and in every unit (`effects_matrix.js`), on layers with a transform and shapes at the edge (`fuzz_edges.html`). The speed pages on a visible Chrome, Firefox and the iPhone. The docs advice can go out before.
-6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
+6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), text in an on / off attribute (`closed="no"`, `"flase"`; D7), `width` or `w` on a text ("Did you mean `wrap`?"; D9, together with step 4), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
 
 **Done when** all fuzzers run 2,500 scenes without a failure, every B and L has a test, the goals of §1 are measured
 in a visible browser, and all docs and example pages work with every control and show no console messages (except where a page shows a mistake on

@@ -1,6 +1,6 @@
 # Scoped Names for `ref.*` (`name`)
 
-- **Status**: 💬 **Discussion** (2026-11-27, parked: global ids kept; for a native `<pxl-repeat>` or a user who needs it)
+- **Status**: 💬 **Discussion** (2026-12-23, parked: global ids kept, confirmed; for a native `<pxl-repeat>` or a user who needs it)
 - **Date**: 2026-11-27
 - **Related**: `design/done/2026-11-20_evaluation_model_plan.md` (D8 there: global ids kept, §10.4), `design/done/2026-10-30_framework_compatibility_plan.md` (§8.2: global ids, stage-scoped ids or a `name` attribute)
 - **Target Implementation**: `src/compiler.js`, `src/engine.js`, `src/elements/node.js`, `src/elements/stage.js`
@@ -56,5 +56,6 @@ Global ids stay (evaluation model §10.4): one lookup rule that every web develo
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-23: global ids confirmed: every rule in between ("my stage first", "the nearest one") is hard to explain. An addition that breaks nothing would be `name` next to `id`, both found by `ref`, as `form.elements` does it.
 - 2026-11-27: handlers have a `ref` of their own (`pxl.handlerRef`, `design/done/2026-11-27_handler_assignment_plan.md`): resolving names must cover it as well as `pxl.nodes`.
 - 2026-11-27: written from the evaluation model discussion (D8 there) and parked: global ids kept.

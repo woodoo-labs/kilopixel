@@ -1,13 +1,13 @@
 # What a Rebuild Would Change
 
-- **Status**: 💬 **Discussion** (2026-12-22, four ideas tried out; §1 and §2 are easier to decide before 0.1)
+- **Status**: 💬 **Discussion** (2026-12-23, ideas tried out; §1 is easier to decide before 0.1, §2 is decided: ids stay)
 - **Related**: `design/2026-12-22_engine_hardening_plan.md` (the fixes for today's engine), `design/ideas/2026-11-27_scoped_names_note.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/2026-12-11_canvas_containers_docs_plan.md` (accessibility on the Layer page)
 - **Prototype**: `design/prototypes/2026-12-22_engine_from_scratch/`; its pages run with the hardening plan's `run.js`
 
 The question was: what would be different if Kilopixel were built again, still as a declarative canvas framework? The
 foundation stays (§5). Four things would change: an expression language of its own (§1), names that belong to their
 stage (§2), shapes that keyboards and screen readers can reach (§3), and values that know their readers (§4). The
-fifth, drawing still shapes only once, is described in the hardening plan and postponed (S3). Nothing here is decided.
+fifth, drawing still shapes only once, is described in the hardening plan and postponed (S3). Decided so far: names per stage (§2) are not built.
 
 ---
 
@@ -40,8 +40,8 @@ twice is the normal case, and each copy then needs ids of its own.
 **Idea:** `ref.x` looks in the reader's own stage first, then on the page. Attributes stay as they are: this is smaller
 than the `name` attribute of the scoped names note, which also covers repeated parts within one stage.
 
-- **Before 0.1:** it changes which element a `ref` finds.
-- **Open:** the same id twice is still invalid HTML (it works, but validators complain); compiled expressions are shared between stages, so they must get their stage when they run; handlers and `toLocal()` need the same rule. Not prototyped.
+- **Decided (2026-12-23): not built, ids stay unique for the whole page.** It is HTML's own rule, and one slider can drive several stages without JavaScript. "First my stage, then the page" and "the nearest one" need a table to explain, and a `ref` that sees only its own stage loses the shared values. Copies of a scene need ids of their own (`docs/frameworks.html`). A `name` attribute can still be added later without breaking pages.
+- **If picked up again:** the same id twice is still invalid HTML (it works, but validators complain); compiled expressions are shared between stages, so they must get their stage when they run; handlers and `toLocal()` need the same rule. Not prototyped.
 
 ## 3. Shapes That Everyone Can Reach
 

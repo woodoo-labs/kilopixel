@@ -11,10 +11,10 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Decided**: R1–R5 (plan §6). **Next**: the decision on shape filters in Safari.
 
 ## Engine Hardening (Bugs, Frame Loop, Consistency, Speed of Effects)
-- **Status**: 🟡 **Proposed**
+- **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-22_engine_hardening_plan.md`
-- One plan for a solid engine: 14 bugs (removing an element changes the drawing order, layers hidden by page CSS, shadows cut at the stage's edge), 14 faults of the frame loop (a moved stage runs several loops, a visible stage can stay frozen), one rule for on/off attributes and invalid values, and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
-- **Open**: D1–D7 and D9 (plan §6). **Next**: the decisions, then plan §7; before 0.1, because D1–D7 and D9 change what pages may rely on.
+- One plan for a solid engine: 16 bugs (removing an element changes the drawing order, layers hidden by page CSS, shadows cut at the stage's edge), 14 faults of the frame loop (a moved stage runs several loops, a visible stage can stay frozen), one rule for on/off attributes and invalid values, the mouse position inside transformed groups (`toLocal()`), and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
+- **Decided**: D1–D9 (plan §6). **Next**: build, plan §7; steps 1 to 4 before 0.1, because D1–D7 and D9 change what pages may rely on.
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)
@@ -74,6 +74,13 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided** (built with 9 examples: `design/done/2026-12-16_gallery_plan.md`; what is left follows its rules)
 - More examples, sorted with `tools/examples_overview.js`: the square docs showcases and test pages, then pictures of `examples/gallery/`, `examples/gallery2/` and test pages adapted to square in plain HTML (plan §6); then remove `examples/gallery/` and `examples/gallery2/`.
 - **Open**: a showcase exists on its docs page and in the gallery: keep both, or the docs page links to the gallery.
+
+## Text: Readable Size (`ref.<text>.w` / `h`)
+- **Status**: 🟢 **Decided** (small, no plan; may follow after 0.1)
+- A text's real size in its own units, for a box, a line or an icon next to it: `w="ref.title.w + 60"`. **Read-only**, like `tx`: assigning it in a handler warns.
+- `w`: the widest line, as canvas `measureText().width`; `h`: lines × `size` × `lineheight`. Not the bounding box: it is tight around the letters (at size 40, "ace" 21 high, "Ågy" 43).
+- Tried (+0.15 KB gzipped): two getters that lay out through `Layer.prepareShape()`; `pxl.fontsArrived()` marks such texts as changed.
+- **Next**: build it after the rename to `wrap` (engine hardening, D9), with its docs: a section with an example in `docs/text.html`, and the reference (§3.6, §11.6); both say "read-only".
 
 ## Grid Density and Labels
 - **Status**: 💬 **Discussion** (no plan yet; decide with the Grid docs page, release plan C3)
