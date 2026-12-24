@@ -122,10 +122,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
       }
     }
 
-    this.isAnimated = this.animatedAttributeKeys.length > 0;
-    // Readers of ref.<id>.pN update like for any other attribute
-    pxl.markChanged(this);
-    this.parentLayer?.invalidate();
+    this.valueChanged('points');
   }
 
   // Keys beyond the new count go, new ones are added; keys below it keep their value until set again (animated

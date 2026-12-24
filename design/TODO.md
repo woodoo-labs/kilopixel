@@ -13,8 +13,8 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Engine Hardening (Bugs, Frame Loop, Consistency, Speed of Effects)
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-22_engine_hardening_plan.md`
-- One plan for a solid engine. Built: step 1 (13 bugs, the mouse in `toLocal()`, a test page with random scenes) and step 2 (the settable `t`). Open: 14 faults of the frame loop (a moved stage runs several loops, a visible stage can stay frozen), one rule for on/off attributes and invalid values, shadows cut at the stage's edge, and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
-- **Decided**: D1–D9 (plan §6). **Next**: step 3 of plan §7, the frame loop; steps 3 and 4 before 0.1, because D1–D7 and D9 change what pages may rely on.
+- One plan for a solid engine. Built: step 1 (13 bugs, the mouse in `toLocal()`, a test page with random scenes), step 2 (the settable `t`) and step 3 (nine faults of the frame loop). Open: values calculated in a stage out of view, one rule for what is hidden, hover under a resting pointer, one rule for on/off attributes and invalid values, shadows cut at the stage's edge, and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
+- **Decided**: D1–D9 (plan §6). **Next**: step 4 of plan §7, before 0.1, because D1–D7 and D9 change what pages may rely on.
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)

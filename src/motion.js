@@ -96,6 +96,15 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
     else if (slot[MOVING] === 0) slot[TIME] = NaN;
   };
 
+  // The element moved to another stage, which has a clock of its own: its moves go on from the values shown
+  pxl.changeMotionClock = function(motions) {
+    for (const key in motions) {
+      for (const slot of motions[key]) {
+        if (slot !== undefined) slot[TIME] = NaN;
+      }
+    }
+  };
+
   // What the three functions with a target share: the first value, the time step, a new target, the end of a move.
   // setting: the spring's bounce, the curve of ease
   pxl.moveTo = function(index, kind, target, seconds, setting) {

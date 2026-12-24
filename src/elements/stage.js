@@ -77,9 +77,12 @@ pxl.Stage = class Stage extends HTMLElement {
     // Before any field exists: own properties now were set before the upgrade (pxl.takeOwnProperties)
     const ownKeys = Object.keys(this);
     this.layers = [];
-    this._variables = []; // stage-level <pxl-var>: inside the stage, outside every layer
-    this._isOrderDirty = false;
+    // Stage-level <pxl-var>: inside the stage, outside every layer. In no order: what others read is a source, evaluated
+    // before
+    this._variables = [];
+    this._isOrderDirty = false; // layers need sorting by DOM position
     this._isUpdatePending = false;
+    this._frameRequest = 0; // the frame asked for while _isUpdatePending
     this._isRendering = false; // render() is running: it asks for the next frame itself when it ends
     this._isSizePending = true;
     this._isVisible = true;
@@ -300,6 +303,8 @@ pxl.Stage = class Stage extends HTMLElement {
     this._intersectionObserver = null;
     this._resizeObserver.disconnect();
     this._resizeObserver = null;
+    // A stage that is moved connects again at once and asks for a frame of its own: the old one would add a second loop
+    cancelAnimationFrame(this._frameRequest);
     this._isUpdatePending = false;
     clearTimeout(this._sleepTimer);
     this._sleepTimer = 0;
@@ -345,7 +350,8 @@ pxl.Stage = class Stage extends HTMLElement {
     if (this._intersectionObserver) return;
     this._intersectionObserver = new IntersectionObserver((entries) => {
       const wasVisible = this._isVisible;
-      this._isVisible = entries[0].intersectionRatio > 0;
+      // On a slow page several changes arrive together: the last one is how it is now
+      this._isVisible = entries[entries.length - 1].intersectionRatio > 0;
       if (!this._isVisible) return;
       // The time out of view doesn't count, not even pxl.MAX_CLOCK_GAP: a stage below the fold has drawn a frame on
       // load, and a short tween() would start half finished
@@ -372,12 +378,11 @@ pxl.Stage = class Stage extends HTMLElement {
   registerVariable(variable) {
     if (this._variables.includes(variable)) return;
     this._variables.push(variable);
-    this._isOrderDirty = true;
     this.requestRender();
   }
 
   unregisterVariable(variable) {
-    pxl.removeFromSortedArray(this._variables, variable);
+    pxl.removeFromArray(this._variables, variable);
   }
 
   // The layer canvases get exactly the device pixels the stage covers, as its ResizeObserver reports them
@@ -423,7 +428,7 @@ pxl.Stage = class Stage extends HTMLElement {
   requestRender() {
     if (!this._isVisible || this._isSizePending || this._isUpdatePending || this._isRendering) return;
     this._isUpdatePending = true;
-    requestAnimationFrame(this._frameCallback);
+    this._frameRequest = requestAnimationFrame(this._frameCallback);
   }
 
   // Two phases: everything is evaluated first (update), then the layers draw. A reader drawn before its target then
@@ -509,7 +514,6 @@ pxl.Stage = class Stage extends HTMLElement {
   runFrame(t) {
     if (this._isOrderDirty) {
       this.layers.sort(pxl.sortByDOMPosition);
-      this._variables.sort(pxl.sortByDOMPosition);
       this._isOrderDirty = false;
     }
 

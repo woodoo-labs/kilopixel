@@ -1,6 +1,6 @@
 # Engine Hardening: Correct, Consistent, Fast
 
-- **Status**: 🟢 **Decided** (2026-12-23, prototyped and measured; D1–D9 decided; steps 1 and 2 of §7 built, next the frame loop)
+- **Status**: 🟢 **Decided** (2026-12-23, prototyped and measured; D1–D9 decided; steps 1 to 3 of §7 built, next the decisions D1–D7 and D9)
 - **Size**: architecture (the frame, reactivity and drawing; D1–D7 and D9 change what pages may rely on)
 - **Replaces**: `design/archive/2026-12-07_frame_loop_hardening_plan.md` (all its open parts are in here)
 - **Related**: `design/done/2026-12-20_settable_t_plan.md` (step 2 of §7), `design/2026-11-27_release_0_1_plan.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/archive/2026-11-30_shape_effects_plan.md`, `design/ideas/2026-12-22_engine_from_scratch_note.md` (what a rebuild would change)
@@ -9,7 +9,7 @@
 One plan to make the engine solid before 0.1: bugs, the frame loop, consistency and the speed of effects. The model
 stays as it is. Nearly everything runs together in one trial engine: 514 of 516 tests pass (the other two test the rule
 that D2 changes), and randomly changed scenes match a fresh page in 14,300 comparisons. Drawing still
-shapes only once (S3) is postponed. Built in six steps (§7), steps 1 and 2 are done. **Next**: step 3.
+shapes only once (S3) is postponed. Built in six steps (§7), steps 1 to 3 are done. **Next**: step 4.
 
 ---
 
@@ -171,8 +171,14 @@ Each step is one or more commits with build, tests and references in the same ch
 
 1. **Built (2026-12-23): the fuzzer, B1–B4, B6–B9, B11, B12, B14–B16 and the mouse in `toLocal()` (§3.1).** The wide fuzzer becomes a test page with fixed seeds, first with B1, B11 and B14 as known failures. It takes the attribute names from the engine and must fail for one it has no values for (today it skips it). `examples/test18.html` loses its menu entry "XOR": CSS has no such blend for a layer; `examples/test11.html` takes 500 as the middle and changes to `ref.main.height / 2` (B16). A smoke check in React and Vue removes one item from a list.
 2. **Built (2026-12-23): the settable `t`** (`design/done/2026-12-20_settable_t_plan.md`). When the frame loop follows, two places meet (`make_both.js` shows them).
-3. **L1–L9.** The two older fuzzers join the test pages. `tests/scaling.html`: adding one shape, shuffling, the order of sources.
-4. **D1–D7, D9.** Language §3.5, §3.6, §6.3, §11.6 and §11.8, the Animation page. `docs/expressions.html` explains today's rule for `closed="1"` and `closed="yes"` (D7). `wrap` (D9) changes `docs/text.html`, `examples/test15.html`, `test23.html` and `test37.html`, and `tests/index.html` and `render.html`. By hand in Firefox and on the iPhone: accordion, carousel, scrolling; hover with the real mouse.
+3. **Built (2026-12-24): L1–L9.** The two older fuzzers are a part of `tests/fuzz.html` ("At Rest"; a stage out of view is a known failure until D1), and `tests/scaling.html` times adding one shape and shuffling. For the order of sources, a test counts the comparisons of positions: the ratio of its times varies too much. Beyond §4:
+   - **L3:** outside a frame, a failing value is silent and tried again in the next one; only a failure there is reported, or a correct page would warn because a variable comes further down. The message names the attribute. Setting a property or attribute never throws into the page.
+   - **L6:** stage-level variables aren't sorted any more; nothing depends on their order.
+   - **L9:** the parsed value is compared, not the string: the same expression is the same cached function.
+   - **L5:** an element with a new expression, or a new `toLocal()` reader, asks for one frame also in a hidden container: it changes the order of evaluation, and nothing else would apply it.
+   - **Found on the way:** shapes that read something and are added and removed again stayed in the stage's list of readers while nothing they read changed.
+   - **Measured:** loading 3,000 still shapes 149 → 73 ms, adding and removing one of them 42 → 5 ms per frame, the order of 5,000 sources 208 → 7 ms. A frame costs at most about 0.03 ms more for 2,000 changing shapes, which is near the noise. +1.0 KB minified, +0.4 KB gzipped.
+4. **D1–D7, D9.** With D3, `tests/fuzz.html` ("At Rest") can also check that a stage at rest stays at rest when it is drawn by force: today a moving group in a hidden layer starts it again (`?seed=14&scenes=350&rest`, scene 136). Language §3.5, §3.6, §6.3, §11.6 and §11.8, the Animation page. `docs/expressions.html` explains today's rule for `closed="1"` and `closed="yes"` (D7). `wrap` (D9) changes `docs/text.html`, `examples/test15.html`, `test23.html` and `test37.html`, and `tests/index.html` and `render.html`. By hand in Firefox and on the iPhone: accordion, carousel, scrolling; hover with the real mouse.
 5. **S1, S2 with B13.** Pixel tests for every mask, `blend` and filter, with and without a shadow and in every unit (`effects_matrix.js`), on layers with a transform and shapes at the edge (`fuzz_edges.html`). The speed pages on a visible Chrome, Firefox and the iPhone. The docs advice can go out before.
 6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `t="3s"` on a stage (ignored), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), text in an on / off attribute (`closed="no"`, `"flase"`; D7), `width` or `w` on a text ("Did you mean `wrap`?"; D9, together with step 4), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
 
@@ -223,10 +229,13 @@ What the public pages (`docs/`) don't say yet. Each step adds its lines; written
 | Stage | `<pxl-stage hidden>` hides the stage and pauses it | step 1 |
 | Stage | `mouseX` and `mouseY` are the middle of the stage until a pointer comes | step 1 |
 | Animation | one sentence in "5. Entrances": `ref.main.t = 0` plays an intro again | step 2 |
+| Animation | a motion goes on when its element is moved, also into another stage | step 3 |
+| Expressions | what happens when an expression fails (§3.6), and how to read the message: `<pxl-circle id="c"> x keeps its last value: TypeError…` | step 3 |
 | Expressions | spaces and line breaks around a value don't count: a long expression may start on its own line | step 1 |
 | Text | font names with digits work without quotes (`Press Start 2P`) | step 1 |
 | Frameworks | the `t` property: a number; `false`, `null` and `undefined` change nothing; it writes no attribute | step 2 |
 | Frameworks | removing an element keeps the drawing order of the others | step 1 |
+| Frameworks | data may arrive after the elements: a value that fails keeps its last one, nothing throws into the component, and the console stays empty if the next frame has the data | step 3 |
 | Layer (to be written) | an invalid `alpha`, `blend` or `filter` gives the default | step 1 |
 | Events (to be written) | a handler that doesn't compile is logged with element, attribute and source; dragging inside transformed groups with `toLocal(ref.main, 'mouseX')` (done on the Mapping page); `ref.main.t` in handlers | steps 1, 2 |
 | Variables (to be written) | what a `<pxl-var>` outside every stage does | step 1 |

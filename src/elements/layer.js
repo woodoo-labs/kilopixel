@@ -23,7 +23,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   constructor() {
     super();
     this.childList = []; // groups and shapes
-    this._isOrderDirty = false; // children need sorting by DOM position
+    this._isOrderDirty = false; // children were added: childList is no longer in DOM order
 
     // Pixels out of date: something in the layer changed since its last draw
     this.isDirty = true;
@@ -286,7 +286,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     const start = pxl.isRead(this) ? performance.now() : -1; // the monitor times a layer only while it is read
     this._updatedFrame = pxl._frame;
     if (this._isOrderDirty) {
-      this.childList.sort(pxl.sortByDOMPosition);
+      pxl.collectChildren(this);
       this._isOrderDirty = false;
     }
 

@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~94KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~95KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -130,6 +130,7 @@ Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale
 - Readers see this frame's values of their targets, whatever the DOM order, also readers that use `t`. A reader that reaches a source on several paths (diamonds) is evaluated once, with all its inputs new.
 - **Derived values update in the next frame,** before it is drawn: what is drawn is always current. A handler or script that sets a value and reads one derived from it in its next statement sees the old one (`ref.price.value = 5`, then `ref.total.value`) until the stage has run a frame. A stage out of view (or in a background tab) runs no frames: values derived inside it update when it runs again; values set from outside are current at once.
 - A self-reference with `t` reads the previous frame's value, so it changes once per frame, not per second: `x="ref.me.x + 1 + t * 0"` moves 60 units per second on a 60 Hz screen and 120 on a 120 Hz screen. To approach a target, use `follow()` (§3.8).
+- **A value that fails** (`text="${ref.list.value.join(', ')}"` before the list is there) keeps its last one, and the other values of the element go on. It is tried again when something it reads changes. A warning names the element and the attribute, but only if the value still fails in the next frame, so data may arrive after the elements. With `t` in the expression, the whole element is skipped for the frame (§7).
 - A `ref` cycle whose values keep changing (`a = b + 1`, `b = a + 1`) stops after 100 rounds per frame with a warning; a cycle that settles (`a = b`, `b = a`) keeps its values.
 - **Setting from handlers** (§8.2): assign, `ref.counter.value++`, `ref.box.r += 10`, `ref.box.fill = 'red'`. An assignment does what the property does (§3.7): numbers and arrays are stored as they are, `null` gives the default, strings are compiled, except `text`, which is literal. A new expression, also for `text`, goes through `setAttribute()` on the element (`this.setAttribute(…)`, `document.getElementById(…).setAttribute(…)`). `ref.<stage>.t` reads and sets the stage's time (§6.1), in handlers only: expressions have `t`. Only attributes can be assigned, not `id` or `pxl-on-*`: a state (`isHovered`), a readout (`tx`, `pN`, a stage's `mouseX`) or an unknown name warns once per element type and name and changes nothing. Assignment works in handlers only; in an attribute it is a SyntaxError.
 
@@ -143,7 +144,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 | string | compiled like the attribute string (CSS colors stay text, §3.1). Except template attributes (`text`), below |
 | `undefined` / `null` | the default, as a removed attribute; `''` like a bare one |
 | a function | not supported: warned once per element, the value stays |
-| the same parsed value again | nothing happens (no redraw) |
+| the same value or string again | nothing happens (no redraw); only an expression with `random()` and without `t` or `ref` gives a new number |
 
 - The getter returns the evaluated value (same as `ref.<id>.<name>`).
 - No reflection: a property doesn't write the attribute. The last change wins; setting an attribute to the text it already has is no change.
@@ -175,7 +176,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 
 - **The first value is taken as it is:** nothing moves on load, except with `tween()`. At rest, a motion needs no frames.
 - **Targets:** numbers and booleans (`true` is 1). Anything else (a color, `undefined` from a `ref` not connected yet) is passed on as it is, and the next number is a first value again.
-- **The state belongs to the element, the attribute and the place of the call in the expression.** A new string on the same attribute goes on from the value shown (`zoom={`spring(${on ? 1.2 : 1})`}` in a framework); a static value ends it. An element moved in the DOM keeps its state. One call inside a loop or `map()` has one state for all rounds.
+- **The state belongs to the element, the attribute and the place of the call in the expression.** A new string on the same attribute goes on from the value shown (`zoom={`spring(${on ? 1.2 : 1})`}` in a framework); a static value ends it. An element moved in the DOM keeps its state, also in another stage. One call inside a loop or `map()` has one state for all rounds.
 - **`tween()` runs once per element:** a finished one stays at 1, also with a new string. It plays again in a new element, after a static value, or when the stage's time is set back (§6.1). For something that opens and closes, use `ease()` or `spring()`: `ref.open.value ? tween(0.5) : 0` moves only the first time.
 - **Hidden elements move too,** also in a hidden group and with `t` in the same expression: a motion goes on until it arrives. So `<pxl-group hidden="!ref.open.value">` with `zoom="ease(ref.open.value ? 1 : 0)"` on a shape inside plays at every opening; a `tween()` there is over before the group is shown.
 - `seconds` of 0, below 0 or `NaN`: no motion, the target at once (`tween()`: 1, after its delay). A negative delay starts partway. `rotate` from 350 to 10 turns back the long way.
@@ -283,7 +284,7 @@ Every shape: the ten transform attributes and
 | `hidden` | `false` | |
 | `pxl-on-click`, `-enter`, `-leave`, `-down`, `-up`, `-move` | | handlers, §8.2 |
 
-States `isHovered`, `isPressed` (§8.1). Fill first, then stroke on top (half the stroke width covers the fill). A shape with neither `fill` nor `stroke` is invisible. A shape that throws while evaluating or drawing is skipped for that frame with a warning (at most 3 per element); the rest of the frame goes on.
+States `isHovered`, `isPressed` (§8.1). Fill first, then stroke on top (half the stroke width covers the fill). A shape with neither `fill` nor `stroke` is invisible. A shape that throws while drawing, or in a value with `t`, is skipped for that frame with a warning (at most 3 per element); the rest of the frame goes on. A value without `t` that fails: §3.6.
 
 ## 8. Interaction
 

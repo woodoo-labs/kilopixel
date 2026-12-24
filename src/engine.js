@@ -20,8 +20,24 @@ pxl.removeFromSortedArray = function(arr, item) {
   if (idx !== -1) arr.splice(idx, 1);
 };
 
+// For short lists only: a comparison walks through the siblings between a and b
 pxl.sortByDOMPosition = function(a, b) {
   return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING) ? 1 : -1;
+};
+
+// Writes the children of a layer or group into its childList, in DOM order: one walk, where sorting would take a time
+// that grows with the square of their number. It goes through the HTML elements in between (a framework's wrappers), not
+// into groups, which have a list of their own.
+pxl.collectChildren = function(container) {
+  container.childList.length = pxl.collectInto(container, container, 0);
+};
+
+pxl.collectInto = function(container, node, count) {
+  for (let child = node.firstElementChild; child !== null; child = child.nextElementSibling) {
+    if (child.parentContainer === container) container.childList[count++] = child;
+    if (!Array.isArray(child.childList)) count = pxl.collectInto(container, child, count);
+  }
+  return count;
 };
 
 // The ten transform attributes of layers, groups and shapes with their defaults, spread into each class's defaults
@@ -80,15 +96,17 @@ pxl.resolveEmptyAttribute = function(element, name, newValue) {
   return value === undefined ? null : value;
 };
 
-// newValue: an attribute string, or null for a removed attribute
+// newValue: an attribute string, or null for a removed attribute. Returns whether it changed anything: the same expression
+// string is the same function (from the cache).
 pxl.compileAttribute = function(element, name, newValue) {
   let parsed;
   if (newValue === null || newValue === '') parsed = pxl.resolveEmptyAttribute(element, name, newValue);
   else if (element.constructor.templateAttributes.includes(name)) parsed = pxl.parseTemplate(newValue);
   else parsed = pxl.parseAttributeValue(newValue);
+  if (parsed === element.expressions[name]) return false;
   if (typeof parsed !== 'function') {
     pxl.storeValue(element, name, parsed);
-    return;
+    return true;
   }
   element.expressions[name] = parsed;
   if (!parsed.isMotion) element.dropMotion(name);
@@ -102,10 +120,10 @@ pxl.compileAttribute = function(element, name, newValue) {
     // (src/motion.js). A function without time reads at least one id or has a motion call.
     pxl.removeFromArray(element.animatedAttributeKeys, name);
     if (!element.reactiveAttributeKeys.includes(name)) element.reactiveAttributeKeys.push(name);
-    // Not connected yet: connectedCallback evaluates it
-    if (element.isConnected) element.values[name] = element.evaluateExpression(name, 0);
+    element.evaluateNew(name);
   }
   pxl.expressionsChanged(element);
+  return true;
 };
 
 // A value that needs no compiling, stored as it is: a parsed attribute string, or a property value (number, boolean,
@@ -128,6 +146,7 @@ pxl.expressionsChanged = function(element) {
   if (element.isConnected) element.collectSources();
   if (element.orderStage !== null || element.hasToLocal || element.childList !== null || pxl.isRead(element)) {
     pxl._orderVersion++;
+    element.stage?.requestRender(); // applies the order; a change in a hidden container asks for no frame itself
   }
 };
 

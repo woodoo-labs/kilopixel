@@ -14,7 +14,7 @@ pxl.Group = class Group extends pxl.PxlNode {
     this.values.isPressed = false;
 
     this.childList = []; // groups and shapes
-    this._isOrderDirty = false; // children need sorting by DOM position
+    this._isOrderDirty = false; // children were added: childList is no longer in DOM order
     // pxl-on-* listeners by DOM event type (PxlNode.setHandler()): events from the shapes inside bubble up to them
     this.handlers = pxl.createHandlers();
   }
@@ -45,7 +45,7 @@ pxl.Group = class Group extends pxl.PxlNode {
   // A hidden group doesn't evaluate its children: their values that follow t stay as they are until it is shown.
   update(t) {
     if (this._isOrderDirty) {
-      this.childList.sort(pxl.sortByDOMPosition);
+      pxl.collectChildren(this);
       this._isOrderDirty = false;
     }
 

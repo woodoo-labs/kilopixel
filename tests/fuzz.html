@@ -14,7 +14,7 @@
     .test-table td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: top; overflow-wrap: anywhere; }
     .test-section td { font-weight: 700; padding-top: 16px; }
     .fixed-height pxl-stage { height: 100px !important; aspect-ratio: auto !important; }
-    #fresh { width: 300px; height: 200px; border: 0; }
+    #fresh, #manual { width: 300px; height: 200px; border: 0; }
   </style>
   <!-- The built bundle: run `node build.js` before opening this page -->
   <script src="../dist/pxl.min.js"></script>
@@ -25,11 +25,12 @@
     <div class="docs-inner">
       <h1>Random Scenes</h1>
       <p>One rule for the whole engine: <strong>a scene that was changed looks exactly like the same HTML loaded fresh.</strong> Each test builds random scenes, changes them step by step (attributes, properties, elements added, moved and removed, a new <code>ratio</code> or size) and compares every layer after each step with a fresh copy in an iframe.</p>
-      <p>The seeds are fixed, so every run has the same scenes. <code>?seed=7&amp;scenes=500</code> runs other ones, <code>&amp;fixed</code> with a stage whose height is set by CSS, <code>&amp;jumps</code> scenes with motion whose time is set (<code>stage.t</code>): a jump looks like playing. A failure names the scene, the last changes and the HTML. Design: <code>design/2026-12-22_engine_hardening_plan.md</code>.</p>
+      <p>The seeds are fixed, so every run has the same scenes. <code>?seed=7&amp;scenes=500</code> runs other ones, <code>&amp;fixed</code> with a stage whose height is set by CSS, <code>&amp;jumps</code> scenes with motion whose time is set (<code>stage.t</code>): a jump looks like playing. <code>&amp;rest</code> checks scenes at rest, whose frames run only when the engine asks for one: evaluating and drawing everything again must change nothing (<code>&amp;rest=two</code> with a second stage that reads the first, <code>&amp;rest=out of view</code> while that one is out of view). A failure names the scene, the last changes and the HTML. Design: <code>design/2026-12-22_engine_hardening_plan.md</code>.</p>
       <p id="summary" class="test-summary">Running…</p>
       <table class="test-table"><tbody id="results"></tbody></table>
       <div id="host" style="width: 200px"></div>
       <iframe id="fresh" title="The same scenes, loaded fresh"></iframe>
+      <iframe id="manual" title="Scenes whose frames run by hand"></iframe>
     </div>
   </main>
 
@@ -47,10 +48,11 @@
     // What an expression reads: the variable, or an element created earlier (so nothing reads itself in a circle)
     const source = (index) => (index > 0 && random() < 0.5 ? `ref.e${integer(index)}.x` : 'ref.v0.value * 5');
 
-    // Motion functions, whose value depends on the way there; only in the scenes that jump in time
+    // Motion functions, whose value depends on the way there; only in the scenes that jump in time. Steps (floor(t),
+    // t < 0.695) lie between two frames: on one, rounding decides on which side of the step a sum of 1 / 60 s ends.
     let hasMotion = false;
     const motion = (part, index) => pick([
-      `spring(floor(t * 2) % 2 * ${part}, 0.6, 0.6)`, `follow(sin(t * 2) * ${part})`, `ease(floor(t) % 3 * ${part}, 0.7, 'back')`,
+      `spring(floor(t * 2 + 0.01) % 2 * ${part}, 0.6, 0.6)`, `follow(sin(t * 2) * ${part})`, `ease(floor(t + 0.005) % 3 * ${part}, 0.7, 'back')`,
       `tween(1.2, 'elastic', 0.3) * ${part}`, `lerp(0, ${part}, tween(2))`, `spring(${source(index)} / 500 * ${part}, 0.8)`,
       `follow(${source(index)} / 500 * ${part}, 0.5) + sin(t)`, `ease(${source(index)} > 300 ? ${part} : 0, 1)`
     ]);
@@ -87,7 +89,7 @@
       mask: oneOf('none', 'none', 'destination-in', 'destination-out', 'destination-over', 'source-atop', 'xor', 'source-in', 'source-out', 'destination-atop', 'copy'),
       shadowcolor: oneOf('black', 'red', 'none', 'transparent', '#1e3a5f', 'rgba(0, 0, 0, 0.5)'),
       shadowblur: number(0, 60), shadowx: number(-80, 80), shadowy: number(-80, 80),
-      hidden: (index) => pick(['true', 'false', '', 'ref.v0.value > 50', 't > 2', `${source(index)} > 500`]),
+      hidden: (index) => pick(['true', 'false', '', 'ref.v0.value > 50', 't > 1.995', `${source(index)} > 500`]),
       r: number(10, 140), ir: number(0, 60), rx: number(10, 200), ry: number(10, 100), irx: number(0, 60), iry: number(0, 40),
       start: number(-180, 360), end: number(0, 360), sweep: number(-300, 300), pie: onOff, closed: onOff, anticlockwise: onOff,
       arrowstart: oneOf('0', '2', '4', 'true'), arrowend: oneOf('0', '3', '5', 'true'), arrowstyle: oneOf('filled', 'open'),
@@ -95,7 +97,7 @@
       anchor: oneOf('center', 'top', 'bottom', 'left', 'top-left', 'bottom-right'),
       x1: number(0, 1000), y1: number(0, 500), x2: number(0, 1000), y2: number(0, 500),
       points, smooth: oneOf('true', 'false', '0.5', '1'), smoothstyle: oneOf('centripetal', 'uniform', 'monotone'), mode: oneOf('absolute', 'relative'),
-      text: oneOf('Hello', 'v ${ref.v0.value}', 'W\nMy long line', 'one two three four five six', 'fÅjg', '${t.toFixed(1)} s', ''),
+      text: oneOf('Hello', 'v ${round(ref.v0.value)}', 'W\nMy long line', 'one two three four five six', 'fÅjg', '${(t + 0.005).toFixed(1)} s', ''),
       size: number(10, 90), font: oneOf('sans-serif', 'serif', 'monospace'), align: oneOf('left', 'center', 'right'),
       baseline: oneOf('middle', 'top', 'bottom', 'alphabetic'), weight: oneOf('normal', 'bold', '700'), fontstyle: oneOf('normal', 'italic'),
       maxwidth: number(0, 200), direction: oneOf('ltr', 'rtl'), width: number(0, 300), lineheight: number(0.8, 2),
@@ -328,7 +330,7 @@
       nextId = 0;
       host.className = '';
       for (const h of [host, fresh]) h.style.width = '200px';
-      const hidden = pick(['false', 'false', 't % 2 > 1', 't < 0.7', 'ref.v0.value > 50']), value = pick(['30', 'floor(t) % 2 * 90', 'spring(floor(t) % 2 * 90)', '50 + sin(t) * 40']);
+      const hidden = pick(['false', 'false', '(t + 0.005) % 2 > 1', 't < 0.695', 'ref.v0.value > 50']), value = pick(['30', 'floor(t + 0.005) % 2 * 90', 'spring(floor(t + 0.005) % 2 * 90)', '50 + sin(t) * 40']);
       host.innerHTML = `<pxl-stage id="S" ratio="2" alwaysrender><pxl-var id="v0" value="${value}"></pxl-var><pxl-layer id="L0"></pxl-layer><pxl-layer id="L1" hidden="${hidden}"></pxl-layer></pxl-stage>`;
       for (let i = 0; i < 9; i++) pick([...host.querySelectorAll('pxl-layer, pxl-group')]).append(createElement(pick(TAGS)));
       const html = host.innerHTML, time = (30 + integer(150)) / 60, later = time + (1 + integer(120)) / 60;
@@ -354,12 +356,197 @@
       compare('on from there');
     }
 
+    // --- At Rest ---
+
+    // The engine draws only when something asks for a frame. This document runs its frames by hand, and only those, so a
+    // forgotten request leaves an old picture. After each step, everything is evaluated and drawn once more by force:
+    // that must change nothing.
+    const manual = document.getElementById('manual');
+    const manualWindow = new Promise((resolve) => {
+      manual.onload = () => resolve(manual.contentWindow);
+      manual.srcdoc = `<body style="margin: 0"><script>
+        let requests = new Map(), lastRequest = 0, now = 1000;
+        window.requestAnimationFrame = (callback) => { requests.set(++lastRequest, callback); return lastRequest; };
+        window.cancelAnimationFrame = (id) => requests.delete(id);
+        window.runFrames = (count) => {
+          for (; count > 0 && requests.size > 0; count--) {
+            const callbacks = [...requests.values()];
+            requests = new Map();
+            now += 16.7;
+            for (const callback of callbacks) callback(now);
+          }
+        };
+        window.ResizeObserver = class { observe() {} disconnect() {} };
+        window.IntersectionObserver = class {
+          constructor(callback) { this.callback = callback; }
+          observe(element) { element.setInView = (isIn) => this.callback([{ isIntersecting: isIn, intersectionRatio: isIn ? 1 : 0 }]); }
+          disconnect() {}
+        };
+        window.messages = [];
+        console.warn = console.error = (...args) => messages.push(args.join(' '));
+        window.onerror = (message) => messages.push(message);
+        <\/script><script src="/dist/pxl.min.js"><\/script>`;
+    });
+
+    // Variables v0 to v5 read lower ones, containers read variables, shapes c0 to c5 read variables and lower shapes:
+    // nothing reads itself in a circle. timedShare: how many values have t; with few, the stage comes to rest.
+    let timedShare = 0;
+    const below = (most) => String(integer(most));
+    const anyVariable = () => `ref.v${integer(6)}.value`;
+    const variableValue = (i) => (random() < timedShare
+      ? pick(['t * 10', i > 0 ? `ref.v${integer(i)}.value + t` : 't'])
+      : pick([below(100), below(100), ...(i > 0 ? [`ref.v${integer(i)}.value + 1`, `ref.v${integer(i)}.value * 2`, `ease(ref.v${integer(i)}.value, 0.1)`] : [])]));
+    const shapeX = (i) => (random() < timedShare
+      ? pick(['t * 7 % 90', `ease(${anyVariable()} % 80, 0.1) + t % 5`, i > 0 ? `ref.c${integer(i)}.x + t` : 't'])
+      : pick([below(90), `${anyVariable()} % 100`, `ease(${anyVariable()} % 80, 0.1)`, ...(i > 0 ? [`ref.c${integer(i)}.x + 3`, `toLocal(ref.c${integer(i)}, 'x')`] : [])]));
+    const containerX = () => (random() < timedShare ? 't % 30' : pick([below(40), `${anyVariable()} % 50`, `follow(${anyVariable()} % 60, 0.1)`]));
+    const hiddenValue = () => pick(['true', 'false', 'false', `${anyVariable()} % 20 < 10`, `${anyVariable()} > 50`]);
+
+    function restScene(hasReaderStage) {
+      const variable = (i) => `<pxl-var id="v${i}" value="${variableValue(i)}"></pxl-var>`;
+      const circle = (i) => `<pxl-circle id="c${i}" r="4" y="${10 + i * 10}" x="${shapeX(i)}" fill="rgb(${i * 30 + 20}, 0, 0)"></pxl-circle>`;
+      const group = (i) => `<pxl-group id="g${i}" ${random() < 0.4 ? `hidden="${hiddenValue()}"` : ''} x="${containerX()}">${circle(i)}${i === 1 ? variable(3) : ''}${i === 2 ? variable(4) : ''}</pxl-group>`;
+      const reader = (i) => `<pxl-circle id="d${i}" r="4" y="${i * 10}" fill="red" x="ref.${pick([`v${i}.value`, `c${i}.x`])} % 90"></pxl-circle>`;
+      return `<pxl-stage ratio="1">${variable(0)}${variable(1)}${variable(2)}<pxl-layer id="l0" zoom="10">${group(0)}${group(1)}${circle(4)}</pxl-layer>
+        <pxl-layer id="l1" zoom="10">${group(2)}${group(3)}${circle(5)}</pxl-layer>${variable(5)}</pxl-stage>
+        ${hasReaderStage ? `<pxl-stage ratio="1"><pxl-layer zoom="10">${[0, 1, 2, 3, 4, 5].map(reader).join('')}</pxl-layer></pxl-stage>` : ''}`;
+    }
+
+    // One random change; returns its description. removed: the elements to insert again, each with its parent.
+    function changeAtRest(byId, removed) {
+      const set = (element, name, value) => {
+        element.setAttribute(name, value);
+        return `${element.id} ${name}="${value}"`;
+      };
+      const move = (element, container) => {
+        if (!element.isConnected || !container.isConnected) return '';
+        if (random() < 0.5) container.append(element); else container.prepend(element);
+        return `${element.id} moved to ${container.id}`;
+      };
+      const i = integer(6), containers = ['g0', 'g1', 'g2', 'g3', 'l0', 'l1'];
+      switch (integer(9)) {
+        case 0: return set(byId['v' + i], 'value', variableValue(i));
+        case 1: return `v${i}.value = ${byId['v' + i].value = integer(100)}`;
+        case 2: return set(byId['c' + i], 'x', shapeX(i));
+        case 3: return set(byId[pick(containers)], 'x', containerX());
+        case 4: return set(byId[pick([...containers, 'c0', 'c3', 'c5'])], 'hidden', hiddenValue());
+        case 5: return move(byId[pick(['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'v3', 'v4'])], byId[pick(containers)]);
+        case 6: return move(byId[pick(['g0', 'g1', 'g2', 'g3'])], byId[pick(['l0', 'l1'])]);
+        case 7: {
+          const element = byId[pick(['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'g1', 'v3', 'l1'])];
+          if (!element.isConnected) return '';
+          removed.push([element, element.parentNode]);
+          element.remove();
+          return `${element.id} removed`;
+        }
+        default: {
+          if (removed.length === 0) return '';
+          const [element, parent] = removed.pop();
+          parent.append(element);
+          return `${element.id} inserted again`;
+        }
+      }
+    }
+
+    // Marks the elements and layers of a stage as out of date, so that its next frame evaluates and draws everything
+    function markOutOfDate(engine, stage) {
+      for (const element of stage.querySelectorAll('*')) if (element instanceof engine.PxlNode) element._seenVersion = -1;
+      for (const layer of stage.layers) layer.isDirty = true;
+      stage.scheduler._checkedCounter = -1;
+      engine._registryVersion = engine._changeCounter;
+    }
+
+    const METRICS = new Set(['fps', 'load', 'renderAvg', 'renderMax']);
+    function hash(layer) {
+      const { data } = layer._ctx.getImageData(0, 0, layer._canvas.width, layer._canvas.height);
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 0) sum = (sum * 31 + i + data[i + 3] + data[i]) | 0;
+      return sum;
+    }
+
+    // What is wrong with a stage, or null
+    function restFault(view, stage) {
+      const elements = [...stage.querySelectorAll('*')].filter((element) => element instanceof view.pxl.PxlNode);
+      const isVisible = (element) => !element.isInHiddenContainer();
+      if (!stage._isUpdatePending) {
+        for (const element of elements) {
+          const isRead = elements.some((other) => other !== element && [...other.animatedAttributeKeys, ...other.reactiveAttributeKeys]
+            .some((key) => other.expressions[key].sourceIds.includes(element.registeredId)));
+          if (element.isAnimated && (isRead || (isVisible(element) && !element.values.hidden))) return `the stage sleeps, but ${element.id} is animated`;
+        }
+      }
+      const shown = elements.filter(isVisible), before = shown.map((element) => ({ ...element.values })), pictures = stage.layers.map(hash);
+      markOutOfDate(view.pxl, stage);
+      stage.render();
+      for (let i = 0; i < shown.length; i++) {
+        for (const [key, value] of Object.entries(before[i])) {
+          if (!METRICS.has(key) && !Object.is(value, shown[i].values[key])) return `${shown[i].id}.${key} was ${value}, should be ${shown[i].values[key]}`;
+        }
+      }
+      const i = stage.layers.findIndex((layer, index) => hash(layer) !== pictures[index]);
+      return i < 0 ? null : `${stage.layers[i].id} shows an old picture`;
+    }
+
+    // What is wrong with a stage that reads another one, or null. While the other one moves, its reader may be a frame behind.
+    function readerStageFault(view, stage, readerStage) {
+      if (stage._isVisible && stage._isUpdatePending) return null;
+      const readers = [...readerStage.querySelectorAll('pxl-circle')], before = readers.map((reader) => reader.values.x);
+      markOutOfDate(view.pxl, stage);
+      markOutOfDate(view.pxl, readerStage);
+      view.pxl._frame++;
+      stage.scheduler.evaluateSources(stage._clock);
+      readerStage.render();
+      const i = readers.findIndex((reader, index) => !Object.is(reader.values.x, before[index]));
+      return i < 0 ? null : `${readers[i].id}.x was ${before[i]}, should be ${readers[i].values.x}`;
+    }
+
+    // stages: 'one', 'two' (a second one reads the first) or 'out of view' (the first one leaves the view and comes back)
+    async function compareAtRest(firstSeed, count, stages) {
+      const view = await manualWindow;
+      seed = firstSeed;
+      for (let scene = 0; scene < count; scene++) {
+        timedShare = pick([0.01, 0.01, 0.3]);
+        const box = view.document.createElement('div'), html = restScene(stages !== 'one'), changes = [], removed = [];
+        box.style.width = '100px';
+        view.document.body.append(box);
+        box.innerHTML = html;
+        const [stage, readerStage] = box.querySelectorAll('pxl-stage'), byId = {};
+        for (const element of box.querySelectorAll('[id]')) byId[element.id] = element;
+        for (const s of box.querySelectorAll('pxl-stage')) s.resize();
+        try {
+          for (let step = 0; step < 25; step++) {
+            view.runFrames(30);
+            const fault = view.messages[0] ?? (stages === 'one' ? restFault(view, stage) : readerStageFault(view, stage, readerStage));
+            if (fault) throw new Error(`scene ${scene}, step ${step}: ${fault}. Changes: ${changes.filter(Boolean).join('; ')}. ${html}`);
+            for (let n = 1 + integer(3); n > 0; n--) {
+              if (stages === 'out of view' && random() < 0.18) {
+                const isIn = random() < 0.5;
+                stage.setInView(isIn);
+                changes.push(isIn ? 'in view' : 'out of view');
+              } else {
+                changes.push(changeAtRest(byId, removed));
+              }
+            }
+          }
+        } finally {
+          box.remove();
+          view.runFrames(3);
+          view.messages.length = 0;
+        }
+        if (scene % 20 === 19) await wait(0);
+      }
+    }
+
     // --- Tests ---
 
     const query = new URLSearchParams(location.search), TIMEOUT = { timeout: 100000 };
     if (query.has('seed')) {
       const first = Number(query.get('seed')), count = Number(query.get('scenes') || 100);
-      test(`seed ${first}: ${count} scenes`, () => (query.has('jumps') ? compareJumps(first, count) : compareScenes(first, count, query.has('fixed'))), { timeout: 3600000 });
+      test(`seed ${first}: ${count} scenes`, () => {
+        if (query.has('jumps')) return compareJumps(first, count);
+        if (query.has('rest')) return compareAtRest(first, count, query.get('rest') || 'one');
+        return compareScenes(first, count, query.has('fixed'));
+      }, { timeout: 3600000 });
     } else {
       section('Coverage');
 
@@ -384,6 +571,15 @@
       section('A Jump in Time Looks Like Playing');
 
       test('scenes with motion: forward, back and on, seed 7 (20 scenes)', () => compareJumps(7, 20), TIMEOUT);
+
+      section('At Rest, Nothing Is Out of Date');
+
+      for (const first of [1, 2]) {
+        test(`one stage, seed ${first} (100 scenes)`, () => compareAtRest(first, 100, 'one'), TIMEOUT);
+      }
+      test('a stage that reads another one, seed 3 (100 scenes)', () => compareAtRest(3, 100, 'two'), TIMEOUT);
+      // Until a stage out of view updates what other stages read (design/2026-12-22_engine_hardening_plan.md, D1)
+      test.known('a stage that reads one out of view, seed 4 (100 scenes)', () => compareAtRest(4, 100, 'out of view'), TIMEOUT);
     }
 
     runTests();

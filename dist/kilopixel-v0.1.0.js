@@ -27,8 +27,24 @@ pxl.removeFromSortedArray = function(arr, item) {
   if (idx !== -1) arr.splice(idx, 1);
 };
 
+// For short lists only: a comparison walks through the siblings between a and b
 pxl.sortByDOMPosition = function(a, b) {
   return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING) ? 1 : -1;
+};
+
+// Writes the children of a layer or group into its childList, in DOM order: one walk, where sorting would take a time
+// that grows with the square of their number. It goes through the HTML elements in between (a framework's wrappers), not
+// into groups, which have a list of their own.
+pxl.collectChildren = function(container) {
+  container.childList.length = pxl.collectInto(container, container, 0);
+};
+
+pxl.collectInto = function(container, node, count) {
+  for (let child = node.firstElementChild; child !== null; child = child.nextElementSibling) {
+    if (child.parentContainer === container) container.childList[count++] = child;
+    if (!Array.isArray(child.childList)) count = pxl.collectInto(container, child, count);
+  }
+  return count;
 };
 
 // The ten transform attributes of layers, groups and shapes with their defaults, spread into each class's defaults
@@ -87,15 +103,17 @@ pxl.resolveEmptyAttribute = function(element, name, newValue) {
   return value === undefined ? null : value;
 };
 
-// newValue: an attribute string, or null for a removed attribute
+// newValue: an attribute string, or null for a removed attribute. Returns whether it changed anything: the same expression
+// string is the same function (from the cache).
 pxl.compileAttribute = function(element, name, newValue) {
   let parsed;
   if (newValue === null || newValue === '') parsed = pxl.resolveEmptyAttribute(element, name, newValue);
   else if (element.constructor.templateAttributes.includes(name)) parsed = pxl.parseTemplate(newValue);
   else parsed = pxl.parseAttributeValue(newValue);
+  if (parsed === element.expressions[name]) return false;
   if (typeof parsed !== 'function') {
     pxl.storeValue(element, name, parsed);
-    return;
+    return true;
   }
   element.expressions[name] = parsed;
   if (!parsed.isMotion) element.dropMotion(name);
@@ -109,10 +127,10 @@ pxl.compileAttribute = function(element, name, newValue) {
     // (src/motion.js). A function without time reads at least one id or has a motion call.
     pxl.removeFromArray(element.animatedAttributeKeys, name);
     if (!element.reactiveAttributeKeys.includes(name)) element.reactiveAttributeKeys.push(name);
-    // Not connected yet: connectedCallback evaluates it
-    if (element.isConnected) element.values[name] = element.evaluateExpression(name, 0);
+    element.evaluateNew(name);
   }
   pxl.expressionsChanged(element);
+  return true;
 };
 
 // A value that needs no compiling, stored as it is: a parsed attribute string, or a property value (number, boolean,
@@ -135,6 +153,7 @@ pxl.expressionsChanged = function(element) {
   if (element.isConnected) element.collectSources();
   if (element.orderStage !== null || element.hasToLocal || element.childList !== null || pxl.isRead(element)) {
     pxl._orderVersion++;
+    element.stage?.requestRender(); // applies the order; a change in a hidden container asks for no frame itself
   }
 };
 
@@ -224,7 +243,7 @@ pxl._duplicateIds = new Set();
 // Counts the changes of elements that someone reads. Such an element's changeVersion is the count at its last
 // change; a reader keeps the count at its last evaluation and is out of date when a source's version is newer.
 pxl._changeCounter = 0;
-// The count when an element last left the registry: its readers now read undefined
+// The count when an element that someone reads last left the registry: its readers now read undefined
 pxl._registryVersion = 0;
 // Every id an expression reads (filled by the compiler, never shrinks): only changes of these elements count
 pxl._readIds = new Set();
@@ -291,11 +310,10 @@ pxl.registerNode = function(element, id) {
 // An element left the registry (removed, or its id changed): its readers now read undefined
 pxl.unregisterNode = function(id) {
   delete pxl.nodes[id];
+  if (!pxl._readIds.has(id)) return;
   pxl._registryVersion = ++pxl._changeCounter;
-  if (pxl._readIds.has(id)) {
-    pxl.wakeReaders(id);
-    pxl._orderVersion++;
-  }
+  pxl.wakeReaders(id);
+  pxl._orderVersion++;
 };
 
 // An element's id was set, changed or removed after it connected (connectedCallback reads the id once). The old
@@ -474,8 +492,8 @@ pxl.UpdateScheduler = class UpdateScheduler {
 
   // The sources of part 1, sorted so that each comes after the sources it reads. Nodes: the elements of this stage
   // that others read and that have expressions; toLocal() readers; and, for a toLocal() reader, the containers above
-  // it and above its target that have expressions. Sorted with Kahn's algorithm, starting from DOM order; what is
-  // left over is in a cycle or reads one, and goes to the end (_cycleStart). Built only when pxl._orderVersion
+  // it and above its target that have expressions. Sorted with Kahn's algorithm; what is left over is in a cycle or
+  // reads one, and goes to the end (_cycleStart), in DOM order, on which its values depend. Built only when pxl._orderVersion
   // changed: an element that someone reads connects, leaves, gets an id or new expressions; a toLocal() reader
   // connects; a container's expressions change. Allocates, but only then.
   buildOrder() {
@@ -498,7 +516,6 @@ pxl.UpdateScheduler = class UpdateScheduler {
       for (let j = 0; j < list.length; j++) this.addOrderNode(list[j]);
     }
 
-    nodes.sort(pxl.sortByDOMPosition);
     const inDegree = new Map();
     const readersOf = new Map();
     for (const node of nodes) {
@@ -523,9 +540,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
       }
     }
     this._cycleStart = sorted.length;
-    for (const node of nodes) {
-      if (inDegree.get(node) > 0) sorted.push(node);
-    }
+    sorted.push(...nodes.filter((node) => inDegree.get(node) > 0).sort(pxl.sortByDOMPosition));
     for (let i = 0; i < sorted.length; i++) nodes[i] = sorted[i];
   }
 
@@ -582,12 +597,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
     for (let round = 1; round < pxl.MAX_CYCLE_ROUNDS; round++) {
       let changed = false;
       for (let i = this._cycleStart; i < order.length; i++) {
-        const node = order[i];
-        try {
-          if (node.evaluateReactive()) changed = true;
-        } catch (error) {
-          node.reportError(error);
-        }
+        if (order[i].evaluateReactive()) changed = true;
       }
       if (!changed) return;
     }
@@ -1229,6 +1239,15 @@ pxl.ease = (index, target, seconds = 0.3, curve = 'out') => pxl.moveTo(index, 2,
     slot[DT] = slot[MOVING] === 1 && now > slot[TIME] ? now - slot[TIME] : 0;
     if (now === now) slot[TIME] = now;
     else if (slot[MOVING] === 0) slot[TIME] = NaN;
+  };
+
+  // The element moved to another stage, which has a clock of its own: its moves go on from the values shown
+  pxl.changeMotionClock = function(motions) {
+    for (const key in motions) {
+      for (const slot of motions[key]) {
+        if (slot !== undefined) slot[TIME] = NaN;
+      }
+    }
   };
 
   // What the three functions with a target share: the first value, the time step, a new target, the end of a move.
@@ -2490,9 +2509,12 @@ pxl.Stage = class Stage extends HTMLElement {
     // Before any field exists: own properties now were set before the upgrade (pxl.takeOwnProperties)
     const ownKeys = Object.keys(this);
     this.layers = [];
-    this._variables = []; // stage-level <pxl-var>: inside the stage, outside every layer
-    this._isOrderDirty = false;
+    // Stage-level <pxl-var>: inside the stage, outside every layer. In no order: what others read is a source, evaluated
+    // before
+    this._variables = [];
+    this._isOrderDirty = false; // layers need sorting by DOM position
     this._isUpdatePending = false;
+    this._frameRequest = 0; // the frame asked for while _isUpdatePending
     this._isRendering = false; // render() is running: it asks for the next frame itself when it ends
     this._isSizePending = true;
     this._isVisible = true;
@@ -2713,6 +2735,8 @@ pxl.Stage = class Stage extends HTMLElement {
     this._intersectionObserver = null;
     this._resizeObserver.disconnect();
     this._resizeObserver = null;
+    // A stage that is moved connects again at once and asks for a frame of its own: the old one would add a second loop
+    cancelAnimationFrame(this._frameRequest);
     this._isUpdatePending = false;
     clearTimeout(this._sleepTimer);
     this._sleepTimer = 0;
@@ -2758,7 +2782,8 @@ pxl.Stage = class Stage extends HTMLElement {
     if (this._intersectionObserver) return;
     this._intersectionObserver = new IntersectionObserver((entries) => {
       const wasVisible = this._isVisible;
-      this._isVisible = entries[0].intersectionRatio > 0;
+      // On a slow page several changes arrive together: the last one is how it is now
+      this._isVisible = entries[entries.length - 1].intersectionRatio > 0;
       if (!this._isVisible) return;
       // The time out of view doesn't count, not even pxl.MAX_CLOCK_GAP: a stage below the fold has drawn a frame on
       // load, and a short tween() would start half finished
@@ -2785,12 +2810,11 @@ pxl.Stage = class Stage extends HTMLElement {
   registerVariable(variable) {
     if (this._variables.includes(variable)) return;
     this._variables.push(variable);
-    this._isOrderDirty = true;
     this.requestRender();
   }
 
   unregisterVariable(variable) {
-    pxl.removeFromSortedArray(this._variables, variable);
+    pxl.removeFromArray(this._variables, variable);
   }
 
   // The layer canvases get exactly the device pixels the stage covers, as its ResizeObserver reports them
@@ -2836,7 +2860,7 @@ pxl.Stage = class Stage extends HTMLElement {
   requestRender() {
     if (!this._isVisible || this._isSizePending || this._isUpdatePending || this._isRendering) return;
     this._isUpdatePending = true;
-    requestAnimationFrame(this._frameCallback);
+    this._frameRequest = requestAnimationFrame(this._frameCallback);
   }
 
   // Two phases: everything is evaluated first (update), then the layers draw. A reader drawn before its target then
@@ -2922,7 +2946,6 @@ pxl.Stage = class Stage extends HTMLElement {
   runFrame(t) {
     if (this._isOrderDirty) {
       this.layers.sort(pxl.sortByDOMPosition);
-      this._variables.sort(pxl.sortByDOMPosition);
       this._isOrderDirty = false;
     }
 
@@ -3024,6 +3047,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     // which makes the element out of date in every frame until it arrives
     this._motions = null;
     this._isMoving = false;
+    this._motionStage = null; // the stage whose clock the slots follow
     // Whether an expression has motion and t, and whether such a value is on its way. The walk evaluates it; inside a
     // hidden container, which the walk skips, updateHidden() does.
     this.hasTimedMotion = false;
@@ -3105,30 +3129,39 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
 
   // One path for attributes and properties (the accessors of pxl.defineAccessors()). A string is compiled like an
   // attribute (null: removed, the default); any other value is stored as it is, without parsing or compiling.
-  // The same parsed value again changes nothing: frameworks and hydration set unchanged values again.
+  // The same value again changes nothing: frameworks and hydration set unchanged values again.
   setValue(name, value) {
-    if (value === this.expressions[name]) return;
+    if (Object.is(value, this.expressions[name])) return; // also NaN after NaN
     if (typeof value === 'function') {
       pxl.warnFunctionValue(this, name);
       return;
     }
-    if (value === null || typeof value === 'string') pxl.compileAttribute(this, name, value);
-    else pxl.storeValue(this, name, value);
+    if (value === null || typeof value === 'string') {
+      if (!pxl.compileAttribute(this, name, value)) return;
+    } else {
+      pxl.storeValue(this, name, value);
+    }
     this.valueChanged(name);
   }
 
   // After a value changed: the animation state, the matrix, readers and the layer
   valueChanged(name) {
     this.isAnimated = this.animatedAttributeKeys.length > 0;
-    if (pxl.isSpatialKey(name)) this.setLocalMatrixDirty();
-    pxl.markChanged(this);
-    if (this.affectsPixels(name)) {
-      this.parentLayer?.invalidate();
-    } else {
-      this.compositingChanged();
-      // Nothing to redraw, but an animated value must be evaluated in the next frames (a hidden shape, a variable)
-      if (this.isAnimated) this.parentLayer?.wake();
+    if (pxl.isSpatialKey(name)) {
+      this.setLocalMatrixDirty();
+      // What toLocal() returns for the elements inside changed, also when nothing is redrawn (a hidden group)
+      if (this.childList !== null) this.stage?.requestRender();
     }
+    pxl.markChanged(this);
+    if (this.affectsPixels(name)) this.invalidateLayer();
+    else this.compositingChanged();
+    // An animated value must be evaluated in the next frames, also when nothing is redrawn (a hidden shape, a variable)
+    if (this.isAnimated) this.parentLayer?.wake();
+  }
+
+  // The element's pixels changed: its layer draws again, unless a container above is hidden (showing it redraws the layer)
+  invalidateLayer() {
+    if (this.parentLayer !== null && !this.isInHiddenContainer()) this.parentLayer.invalidate();
   }
 
   // Whether a changed value changes the pixels of the layer. A hidden element draws nothing, so only its hidden
@@ -3156,12 +3189,19 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     this.parentContainer = parent === null ? null : parent.closest('pxl-group, pxl-layer');
     this._lastParentMatrixVersion = -1; // a new parent's version may equal the old one's
     this.parentContainer?.registerChild(this);
+    if (this._motionStage !== this.stage) {
+      if (this._motions !== null) pxl.changeMotionClock(this._motions);
+      this._motionStage = this.stage;
+    }
 
     // Reactive attributes are evaluated now: their refs and toLocal() need the element in the DOM. Not counted as a
     // change: the element isn't registered yet, and registering it below tells its readers.
     this.evaluateReactive();
     this.collectSources();
-    if (this.hasToLocal) pxl._orderVersion++; // a toLocal() reader is a source in its stage's order
+    if (this.hasToLocal) { // a source in its stage's order, which the next frame builds anew
+      pxl._orderVersion++;
+      this.stage?.requestRender();
+    }
     if (this.id) pxl.registerNode(this, this.id);
     this._isRegistered = true;
   }
@@ -3172,6 +3212,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     if (id !== null && pxl.nodes[id] === this.values) pxl.unregisterNode(id);
     this.registeredId = null;
     if (this.orderStage !== null) pxl._orderVersion++;
+    if (this.listedIn !== null) pxl._changeCounter++; // the next pass over the readers drops it from their list
     this.parentContainer?.unregisterChild(this);
     // Hover and press inside the element pass to its nearest group still in the page, without events (the DOM sends
     // none to removed elements); nothing for a variable, and a layer's shapes find nothing left to release
@@ -3235,44 +3276,68 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     return false;
   }
 
-  // Evaluates the reactive values; returns whether one changed
+  // Evaluates the reactive values; returns whether one changed. One that fails keeps its value, and the others go on.
   evaluateReactive() {
     let changed = false;
     let pixelsChanged = false;
     let matrixDirtied = false;
     this._isMoving = false; // set again by evaluateMotion()
+    this._seenVersion = pxl._changeCounter; // first: evaluationFailed() may ask for another try
     const keys = this.reactiveAttributeKeys;
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
-      const newVal = this.evaluateExpression(key, 0);
-      if (this.values[key] !== newVal) {
-        this.values[key] = newVal;
-        changed = true;
-        if (key === 'hidden' && !newVal && this.childList !== null) this.parentLayer?.containerShown();
-        if (this.affectsPixels(key)) pixelsChanged = true;
-        if (pxl.isSpatialKey(key)) matrixDirtied = true;
+      let newVal;
+      try {
+        newVal = this.evaluateExpression(key, 0);
+      } catch (error) {
+        this.evaluationFailed(key, error);
+        continue;
       }
+      const oldVal = this.values[key];
+      if (oldVal === newVal || Object.is(oldVal, newVal)) continue; // Object.is(): NaN after NaN
+      this.values[key] = newVal;
+      changed = true;
+      if (key === 'hidden' && !newVal && this.childList !== null) this.parentLayer?.containerShown();
+      if (this.affectsPixels(key)) pixelsChanged = true;
+      if (pxl.isSpatialKey(key)) matrixDirtied = true;
     }
-    this._seenVersion = pxl._changeCounter;
     if (!changed) return false;
 
     if (matrixDirtied) this.setLocalMatrixDirty();
     pxl.markChanged(this);
-    if (pixelsChanged) this.parentLayer?.invalidate();
-    else this.compositingChanged();
+    if (!pixelsChanged) this.compositingChanged();
+    else if (!this.parentLayer?.isDirty) this.invalidateLayer(); // a dirty layer is drawn in this frame anyway
     return true;
+  }
+
+  // An attribute got an expression without t (pxl.compileAttribute()): its first value. Before connectedCallback has run,
+  // that evaluates it.
+  evaluateNew(key) {
+    if (!this._isRegistered) return;
+    try {
+      this.values[key] = this.evaluateExpression(key, 0);
+    } catch (error) {
+      this.evaluationFailed(key, error);
+    }
+  }
+
+  // A reactive value failed: it keeps its last value and is tried again when something it reads changes. Outside a frame
+  // (the element connects, an attribute is set), what it reads may still be missing, such as a variable further down the
+  // page: then the next frame tries again, and only a failure there is reported.
+  evaluationFailed(key, error) {
+    if (this.stage === null || !Number.isNaN(this.stage.frameTime)) {
+      this.reportError(error, key);
+      return;
+    }
+    this._seenVersion = -1;
+    pxl._changeCounter++; // or the stage's pass over its readers may be skipped
+    this.stage.requestRender();
   }
 
   // Update phase. An element that reads itself sees its own new values in the same frame: one more round when a
   // value changed.
   updateReactive() {
-    try {
-      if (this.evaluateReactive() && this.readsItself()) this.evaluateReactive();
-    } catch (error) {
-      this._seenVersion = pxl._changeCounter; // tried again when a source changes
-      this._isMoving = false; // not in every frame
-      this.reportError(error);
-    }
+    if (this.evaluateReactive() && this.readsItself()) this.evaluateReactive();
   }
 
   readsItself() {
@@ -3307,12 +3372,12 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
       const newVal = this.evaluateExpression(key, t);
-      if (this.values[key] !== newVal) {
-        this.values[key] = newVal;
-        animatedValuesChanged = true;
-        if (this.affectsPixels(key)) pixelsChanged = true;
-        if (pxl.isSpatialKey(key)) matrixDirtied = true;
-      }
+      const oldVal = this.values[key];
+      if (oldVal === newVal || Object.is(oldVal, newVal)) continue; // Object.is(): NaN after NaN
+      this.values[key] = newVal;
+      animatedValuesChanged = true;
+      if (this.affectsPixels(key)) pixelsChanged = true;
+      if (pxl.isSpatialKey(key)) matrixDirtied = true;
     }
 
     if (matrixDirtied) this.setLocalMatrixDirty();
@@ -3321,10 +3386,10 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
 
     // Only a value that changed redraws the layer: a clock showing floor(t) redraws once per second, a finished
     // clamp() animation not at all (design/done/2026-11-20_evaluation_model_plan.md, step 2)
-    if (pixelsChanged) this.parentLayer?.invalidate();
-    else if (animatedValuesChanged) this.compositingChanged();
-
-    return animatedValuesChanged;
+    if (!animatedValuesChanged) return false;
+    if (!pixelsChanged) this.compositingChanged();
+    else if (!this.parentLayer?.isDirty) this.invalidateLayer(); // a dirty layer is drawn in this frame anyway
+    return true;
   }
 
   // --- Motion ---
@@ -3418,21 +3483,22 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
 
   // --- Errors ---
 
-  // An element that throws while evaluating or drawing is skipped for this frame instead of breaking the frame.
+  // An element that throws while drawing, or in a value with t, is skipped for this frame instead of breaking the frame.
+  // With a key, only this value failed and keeps its last one (evaluationFailed()).
   // Warns once per distinct message and at most 3 times per element: a message that contains a changing value
   // (an animated negative radius in a custom shape's arc()) would otherwise warn in every frame.
   // An animated element keeps the frames coming (evaluateAnimations() marks it before evaluating), so an error that
   // depends on t can recover.
-  reportError(error) {
+  reportError(error, key = null) {
     // The same error object again (a gradient that failed before): nothing new to report or allocate
     if (error === this._lastError) return;
     this._lastError = error;
-    const message = String(error);
+    const message = `${key === null ? 'skipped' : `${key} keeps its last value`}: ${error}`;
     if (message === this._lastErrorMessage || this._errorCount === 3) return;
     this._lastErrorMessage = message;
     this._errorCount++;
     const more = this._errorCount === 3 ? ' (further errors of this element are not shown)' : '';
-    console.warn(`[pxl] ${pxl.describe(this)} skipped: ${message}${more}`);
+    console.warn(`[pxl] ${pxl.describe(this)} ${message}${more}`);
   }
 
   // --- Handlers ---
@@ -3574,7 +3640,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   constructor() {
     super();
     this.childList = []; // groups and shapes
-    this._isOrderDirty = false; // children need sorting by DOM position
+    this._isOrderDirty = false; // children were added: childList is no longer in DOM order
 
     // Pixels out of date: something in the layer changed since its last draw
     this.isDirty = true;
@@ -3837,7 +3903,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     const start = pxl.isRead(this) ? performance.now() : -1; // the monitor times a layer only while it is read
     this._updatedFrame = pxl._frame;
     if (this._isOrderDirty) {
-      this.childList.sort(pxl.sortByDOMPosition);
+      pxl.collectChildren(this);
       this._isOrderDirty = false;
     }
 
@@ -3950,7 +4016,7 @@ pxl.Group = class Group extends pxl.PxlNode {
     this.values.isPressed = false;
 
     this.childList = []; // groups and shapes
-    this._isOrderDirty = false; // children need sorting by DOM position
+    this._isOrderDirty = false; // children were added: childList is no longer in DOM order
     // pxl-on-* listeners by DOM event type (PxlNode.setHandler()): events from the shapes inside bubble up to them
     this.handlers = pxl.createHandlers();
   }
@@ -3981,7 +4047,7 @@ pxl.Group = class Group extends pxl.PxlNode {
   // A hidden group doesn't evaluate its children: their values that follow t stay as they are until it is shown.
   update(t) {
     if (this._isOrderDirty) {
-      this.childList.sort(pxl.sortByDOMPosition);
+      pxl.collectChildren(this);
       this._isOrderDirty = false;
     }
 
@@ -4968,10 +5034,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
       }
     }
 
-    this.isAnimated = this.animatedAttributeKeys.length > 0;
-    // Readers of ref.<id>.pN update like for any other attribute
-    pxl.markChanged(this);
-    this.parentLayer?.invalidate();
+    this.valueChanged('points');
   }
 
   // Keys beyond the new count go, new ones are added; keys below it keep their value until set again (animated

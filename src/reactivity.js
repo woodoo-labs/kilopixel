@@ -14,7 +14,7 @@ pxl._duplicateIds = new Set();
 // Counts the changes of elements that someone reads. Such an element's changeVersion is the count at its last
 // change; a reader keeps the count at its last evaluation and is out of date when a source's version is newer.
 pxl._changeCounter = 0;
-// The count when an element last left the registry: its readers now read undefined
+// The count when an element that someone reads last left the registry: its readers now read undefined
 pxl._registryVersion = 0;
 // Every id an expression reads (filled by the compiler, never shrinks): only changes of these elements count
 pxl._readIds = new Set();
@@ -81,11 +81,10 @@ pxl.registerNode = function(element, id) {
 // An element left the registry (removed, or its id changed): its readers now read undefined
 pxl.unregisterNode = function(id) {
   delete pxl.nodes[id];
+  if (!pxl._readIds.has(id)) return;
   pxl._registryVersion = ++pxl._changeCounter;
-  if (pxl._readIds.has(id)) {
-    pxl.wakeReaders(id);
-    pxl._orderVersion++;
-  }
+  pxl.wakeReaders(id);
+  pxl._orderVersion++;
 };
 
 // An element's id was set, changed or removed after it connected (connectedCallback reads the id once). The old
@@ -264,8 +263,8 @@ pxl.UpdateScheduler = class UpdateScheduler {
 
   // The sources of part 1, sorted so that each comes after the sources it reads. Nodes: the elements of this stage
   // that others read and that have expressions; toLocal() readers; and, for a toLocal() reader, the containers above
-  // it and above its target that have expressions. Sorted with Kahn's algorithm, starting from DOM order; what is
-  // left over is in a cycle or reads one, and goes to the end (_cycleStart). Built only when pxl._orderVersion
+  // it and above its target that have expressions. Sorted with Kahn's algorithm; what is left over is in a cycle or
+  // reads one, and goes to the end (_cycleStart), in DOM order, on which its values depend. Built only when pxl._orderVersion
   // changed: an element that someone reads connects, leaves, gets an id or new expressions; a toLocal() reader
   // connects; a container's expressions change. Allocates, but only then.
   buildOrder() {
@@ -288,7 +287,6 @@ pxl.UpdateScheduler = class UpdateScheduler {
       for (let j = 0; j < list.length; j++) this.addOrderNode(list[j]);
     }
 
-    nodes.sort(pxl.sortByDOMPosition);
     const inDegree = new Map();
     const readersOf = new Map();
     for (const node of nodes) {
@@ -313,9 +311,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
       }
     }
     this._cycleStart = sorted.length;
-    for (const node of nodes) {
-      if (inDegree.get(node) > 0) sorted.push(node);
-    }
+    sorted.push(...nodes.filter((node) => inDegree.get(node) > 0).sort(pxl.sortByDOMPosition));
     for (let i = 0; i < sorted.length; i++) nodes[i] = sorted[i];
   }
 
@@ -372,12 +368,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
     for (let round = 1; round < pxl.MAX_CYCLE_ROUNDS; round++) {
       let changed = false;
       for (let i = this._cycleStart; i < order.length; i++) {
-        const node = order[i];
-        try {
-          if (node.evaluateReactive()) changed = true;
-        } catch (error) {
-          node.reportError(error);
-        }
+        if (order[i].evaluateReactive()) changed = true;
       }
       if (!changed) return;
     }

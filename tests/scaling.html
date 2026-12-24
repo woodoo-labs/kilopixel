@@ -158,6 +158,38 @@
       return ms;
     }, 1000), { timeout: 30000 });
 
+    // A frame after the change brings the layer's list into the order of the page
+    // (design/2026-12-22_engine_hardening_plan.md, L6). From 4,000 elements on, because sorting them, which takes a time
+    // that grows with the square of their number, gave a ratio of only about 3 with 1,000 and 2,000.
+    test('adding one shape beside n others is linear', () => expectLinear((n) => {
+      const { stage, layer, clear } = freshStage();
+      layer.insertAdjacentHTML('beforeend', shapesMarkup(n, false, 'one'));
+      stage.render(1);
+      const t0 = performance.now();
+      for (let i = 0; i < 3; i++) {
+        layer.insertAdjacentHTML('beforeend', '<pxl-circle r="3"></pxl-circle>');
+        stage.render(1);
+      }
+      const ms = performance.now() - t0;
+      clear();
+      return ms;
+    }, 4000), { timeout: 60000 });
+
+    test('the frame after n shapes were shuffled is linear', () => expectLinear((n) => {
+      const { stage, layer, clear } = freshStage();
+      layer.insertAdjacentHTML('beforeend', shapesMarkup(n, false, 'shu'));
+      stage.render(1);
+      // Every 7th shape first, then every 7th from the second on, and so on: the same shuffle in every run
+      const shapes = [...layer.querySelectorAll('pxl-circle')], shuffled = [];
+      for (let first = 0; first < 7; first++) for (let i = first; i < n; i += 7) shuffled.push(shapes[i]);
+      layer.append(...shuffled);
+      const t0 = performance.now();
+      stage.render(1);
+      const ms = performance.now() - t0;
+      clear();
+      return ms;
+    }, 4000), { timeout: 60000 });
+
     // ===================================================================
     // Changing values
     // ===================================================================

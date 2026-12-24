@@ -4816,6 +4816,314 @@
       }));
 
     // ===================================================================
+    // Frame loop: what runs, what is evaluated and what redraws (design/2026-12-22_engine_hardening_plan.md, L1 to L9)
+    // ===================================================================
+    section('Frame loop');
+
+    const flStage = (content) => `<div style="width: 500px"><pxl-stage id="flStage" alwaysrender>${content}</pxl-stage></div>`;
+    const flCircle = (id, attributes = 'x="500"') => `<pxl-circle id="${id}" y="300" r="50" fill="#000" ${attributes}></pxl-circle>`;
+
+    test('frame loop: a stage moved in the page several times runs one frame per screen frame', () =>
+      withStage(flStage(`<pxl-layer>${flCircle('flMoved', 'x="t * 10"')}</pxl-layer>`), (stage) => {
+        const { requestAnimationFrame: realRequest, cancelAnimationFrame: realCancel } = window;
+        const queued = new Map(), holder = stage.parentElement;
+        window.requestAnimationFrame = (callback) => {
+          const id = realRequest(callback === stage._frameCallback ? () => {} : callback);
+          if (callback === stage._frameCallback) queued.set(id, callback);
+          return id;
+        };
+        window.cancelAnimationFrame = (id) => { queued.delete(id); realCancel(id); };
+        try {
+          for (let i = 0; i < 4; i++) {
+            holder.append(stage);
+            stage.resize();
+            stage.requestRender();
+          }
+          if (queued.size !== 1) throw new Error(`${queued.size} frames wait after 4 moves`);
+        } finally {
+          Object.assign(window, { requestAnimationFrame: realRequest, cancelAnimationFrame: realCancel });
+        }
+      }));
+
+    test('frame loop: of several reports about the view that arrive together, the last one counts', () =>
+      withStage(flStage(`<pxl-layer>${flCircle('flView')}</pxl-layer>`), (stage) => {
+        const RealObserver = window.IntersectionObserver;
+        let report;
+        window.IntersectionObserver = class { constructor(callback) { report = callback; } observe() {} disconnect() {} };
+        try {
+          stage.observeVisibility();
+        } finally {
+          window.IntersectionObserver = RealObserver;
+        }
+        const seen = [[0, 1], [1, 0], [0, 1, 0]].map((ratios) => {
+          report(ratios.map((ratio) => ({ isIntersecting: ratio > 0, intersectionRatio: ratio })));
+          return stage._isVisible;
+        });
+        if (seen.join() !== 'true,false,false') throw new Error(`visible after out + in, in + out, out + in + out: ${seen}`);
+      }));
+
+    test('frame loop: a value that fails keeps its last one, the others go on; warned once, naming element and attribute', () =>
+      withStage(flStage(`<pxl-var id="flData" value="7"></pxl-var><pxl-layer>
+        ${flCircle('flFails', 'x="ref.flData.value.toFixed(0) * 10" rotate="ref.flData.value"')}</pxl-layer>`), (stage) => {
+        const { flFails, flData } = pxl.nodes, seen = [];
+        const show = () => seen.push(`${flFails.x} ${flFails.rotate}`);
+        stage.render(1);
+        show();
+        const warnings = captureWarnings(() => {
+          el('flData').value = 'text'; // has no toFixed()
+          for (let t = 2; t < 6; t++) stage.render(t);
+          show();
+        });
+        el('flData').value = 9;
+        stage.render(6);
+        show();
+        if (seen.join(', ') !== '70 7, 70 text, 90 9' || flData.value !== 9) throw new Error(`x and rotate: ${seen.join(', ')}`);
+        if (warnings.length !== 1 || !warnings[0].startsWith('[pxl] <pxl-circle id="flFails"> x keeps its last value: TypeError')) throw new Error(JSON.stringify(warnings));
+      }));
+
+    test('frame loop: a mistake in an expression is reported by the next frame, once, also in a hidden shape and in one without an id', () =>
+      withStage(flStage(`<pxl-var id="flZero" value="0"></pxl-var><pxl-layer id="flLayer">${flCircle('flVisible')}${flCircle('flUnseen', 'x="500" hidden')}</pxl-layer>`), (stage) => {
+        stage.render(1);
+        const problems = [], add = (name, change) => {
+          stage._isUpdatePending = false; // at rest
+          let isAsked = false;
+          const early = captureWarnings(() => { change(); isAsked = stage._isUpdatePending; });
+          const next = captureWarnings(() => stage.render(2)), later = captureWarnings(() => { stage.render(3); el('flZero').value++; stage.render(4); });
+          if (!isAsked || early.length !== 0 || next.length !== 1 || later.length !== 0) {
+            problems.push(`${name}: frame asked for ${isAsked}, warnings ${early.length}, ${next.length}, ${later.length}`);
+          }
+        };
+        add('an attribute', () => el('flVisible').setAttribute('x', 'ref.flZero.value.foo.bar'));
+        add('a property of a hidden shape', () => { el('flUnseen').x = 'ref.flZero.value.foo.bar'; });
+        add('a new shape', () => el('flLayer').insertAdjacentHTML('beforeend', '<pxl-circle r="ref.flZero.value.foo.bar"></pxl-circle>'));
+        if (problems.length > 0) throw new Error(problems.join('; '));
+      }));
+
+    test('frame loop: data that arrives after the elements: no error in the page, no warning before the next frame, right afterwards', () =>
+      withStage(flStage('<pxl-var id="flLate" value="0"></pxl-var><pxl-layer id="flLayer"></pxl-layer>'), (stage) => {
+        const layer = el('flLayer'), errors = [], onError = (e) => { errors.push(e.message); e.preventDefault(); };
+        window.addEventListener('error', onError);
+        try {
+          stage.render(1);
+          // Connected, set as an attribute and set as a property while the list is still missing: as a framework renders
+          let warnings = captureWarnings(() => {
+            layer.insertAdjacentHTML('beforeend', flCircle('flA', 'x="ref.flLate.value.length * 10"') + flCircle('flB') + flCircle('flC'));
+            el('flA').setAttribute('rotate', 'ref.flLate.value.indexOf(8)');
+            el('flB').setAttribute('x', 'ref.flLate.value.join("").length');
+            el('flC').x = 'ref.flLate.value.reduce((a, b) => a + b)';
+          });
+          if (errors.length > 0 || warnings.length > 0) throw new Error(`while loading: ${[...errors, ...warnings]}`);
+          if (el('flC').values.x !== 500) throw new Error(`a property that fails must keep the last value: ${el('flC').values.x}`);
+
+          warnings = captureWarnings(() => { el('flLate').value = [7, 8]; stage.render(2); });
+          const values = ['flA', 'flB', 'flC'].map((id) => pxl.nodes[id].x).join();
+          if (values !== '20,2,15' || pxl.nodes.flA.rotate !== 1 || warnings.length > 0) throw new Error(`with the data: ${values}, rotate ${pxl.nodes.flA.rotate}, ${warnings}`);
+        } finally {
+          window.removeEventListener('error', onError);
+        }
+      }));
+
+    test('frame loop: an expression that fails with a variable further down the page works from the first frame, without a warning', () => {
+      const warnings = [], warn = console.warn;
+      console.warn = (...args) => warnings.push(args.join(' '));
+      return withStage(flStage(`<pxl-layer>${flCircle('flEarly', 'x="max(...ref.flBelow.value)"')}</pxl-layer><pxl-var id="flBelow" value="[4, 9]"></pxl-var>`), (stage) => {
+        stage.render(1);
+        if (pxl.nodes.flEarly.x !== 9 || warnings.length > 0) throw new Error(`x ${pxl.nodes.flEarly.x}, warnings: ${warnings}`);
+      }).finally(() => { console.warn = warn; });
+    });
+
+    test('frame loop: toLocal() follows a target in a hidden group that the page moves; the stage asks for the frame itself', () =>
+      withStage(flStage(`<pxl-layer><pxl-group id="flOuter" hidden><pxl-group id="flInner">${flCircle('flTarget', 'x="10"')}</pxl-group></pxl-group></pxl-layer>
+        <pxl-layer>${flCircle('flFollows', `x="toLocal(ref.flTarget, 'x')"`)}</pxl-layer>`), (stage) => {
+        stage.render(1);
+        let requests = 0, expected = 10;
+        for (const id of ['flOuter', 'flInner']) {
+          const before = requests;
+          stage.requestRender = () => requests++;
+          try { el(id).x = 300; } finally { delete stage.requestRender; }
+          stage.render(2);
+          expected += 300;
+          if (requests === before || pxl.nodes.flFollows.x !== expected) throw new Error(`${id}: ${requests - before} frames asked for, x ${pxl.nodes.flFollows.x} instead of ${expected}`);
+        }
+      }));
+
+    test('frame loop: a new toLocal() reader in a hidden container follows a target that moves with t, also in a stage at rest', () => {
+      const reader = `x="toLocal(ref.flGoes, 'x')"`, moving = `<pxl-group x="t * 10">${flCircle('flGoes', 'x="0"')}</pxl-group>`;
+      return withStage(flStage(`<pxl-layer hidden id="flLayer">${moving}</pxl-layer>`), (stage) => {
+        for (const [name, add] of [
+          ['inserted', () => el('flLayer').insertAdjacentHTML('beforeend', flCircle('flNew', reader))],
+          ['set', () => el('flNew').setAttribute('x', `${reader.slice(3, -1)} + 0`)]
+        ]) {
+          stage.render(1);
+          stage._isUpdatePending = false; // at rest
+          add();
+          if (!stage._isUpdatePending) throw new Error(`${name}: no frame asked for`);
+          stage.render(3);
+          if (pxl.nodes.flNew.x !== 30) throw new Error(`${name}: x ${pxl.nodes.flNew.x} instead of 30`);
+          el('flNew').setAttribute('x', '5');
+        }
+      });
+    });
+
+    test('frame loop: changes inside a hidden group redraw nothing; shown again, the group looks as it is now', () =>
+      withStage(flStage(`<pxl-var id="flSource" value="100"></pxl-var><pxl-layer id="flLayer"><pxl-group id="flHidden" hidden>
+        ${flCircle('flByRef', 'x="ref.flSource.value"')}${flCircle('flBySet')}
+        <pxl-polyline id="flLine" points="0,500; 1000,500" stroke="#000" strokewidth="10"></pxl-polyline></pxl-group></pxl-layer>`), (stage) => {
+        stage.render(1);
+        const clears = countClears('flLayer', () => {
+          for (let i = 1; i <= 5; i++) {
+            el('flSource').value = 100 + i * 20;
+            el('flBySet').x = 500 + i * 20;
+            el('flBySet').setAttribute('fill', i % 2 === 1 ? '#f00' : '#00f');
+            el('flLine').points = `0,${500 + i * 10}; 1000,${500 + i * 10}`;
+            stage.render(1 + i / 60);
+          }
+        });
+        if (clears !== 0) throw new Error(`${clears} redraws for 5 changes`);
+        el('flHidden').setAttribute('hidden', 'false');
+        stage.render(2);
+        const shown = [pixelAt('flLayer', 200, 300), pixelAt('flLayer', 600, 300), pixelAt('flLayer', 900, 550)].map(rgba).join(' ');
+        if (shown !== 'rgba(0, 0, 0, 255) rgba(255, 0, 0, 255) rgba(0, 0, 0, 255)') throw new Error(`circles and line: ${shown}`);
+      }));
+
+    test('frame loop: the drawing order follows the page through HTML wrappers, after moves, and in groups', () =>
+      withStage(flStage(`<pxl-layer id="flLayer"><div>${flCircle('flO1')}<span>${flCircle('flO2')}</span></div>
+        <pxl-group id="flO3">${flCircle('flO4')}<div>${flCircle('flO5')}</div></pxl-group>${flCircle('flO6')}</pxl-layer>`), (stage) => {
+        const layer = el('flLayer'), group = el('flO3');
+        const order = (container) => container.childList.map((child) => child.id.slice(-1)).join('');
+        const expect = (what, inLayer, inGroup) => {
+          stage.render(1);
+          if (order(layer) !== inLayer || order(group) !== inGroup) throw new Error(`${what}: layer ${order(layer)}, group ${order(group)}; expected ${inLayer}, ${inGroup}`);
+        };
+        expect('as written', '1236', '45');
+        layer.prepend(el('flO6'));
+        group.prepend(el('flO2'));
+        expect('after two moves', '613', '245');
+        layer.insertBefore(group, el('flO1').parentElement);
+        el('flO1').after(el('flO5'));
+        expect('group before the wrapper, one shape out of it', '6315', '24');
+      }));
+
+    test('frame loop: a value that is NaN redraws once, not in every frame', () =>
+      withStage(flStage(`<pxl-var id="flNaN" value="1"></pxl-var><pxl-layer id="flLayer">${flCircle('flTimed', 'x="sqrt(-1 - t)"')}
+        ${flCircle('flReads', 'x="ref.flNaN.value * 0 / 0" y="t * 0"')}${flCircle('flSet')}</pxl-layer>`), (stage) => {
+        el('flSet').x = NaN;
+        stage.render(1);
+        const clears = countClears('flLayer', () => {
+          for (let i = 1; i <= 10; i++) {
+            el('flSet').x = NaN;
+            el('flNaN').value = i;
+            stage.render(1 + i / 60);
+          }
+        });
+        if (clears !== 0) throw new Error(`${clears} redraws in 10 frames`);
+      }));
+
+    test('frame loop: a move goes on when its element is moved to another stage, whose clock shows another time', () =>
+      withStage(`${flStage('<pxl-var id="flGoal" value="0"></pxl-var><pxl-layer id="flFrom"></pxl-layer>')}
+        <div style="width: 500px"><pxl-stage id="flOther" alwaysrender><pxl-layer id="flTo"></pxl-layer></pxl-stage></div>`, (stage) => {
+        const other = document.getElementById('flOther');
+        other.resize();
+        el('flFrom').innerHTML = flCircle('flEase', `x="ease(ref.flGoal.value, 1, 'linear')"`) + flCircle('flSpring', 'x="spring(ref.flGoal.value, 1)"')
+          + flCircle('flTween', 'x="tween(2) * 1000"') + flCircle('flWithT', 'x="follow(ref.flGoal.value, 1) + t * 0"');
+        const ids = ['flEase', 'flSpring', 'flTween', 'flWithT'], values = () => ids.map((id) => pxl.nodes[id].x);
+        stage.render(0);
+        el('flGoal').value = 1000;
+        for (let i = 1; i <= 30; i++) stage.render(i / 60);
+        const before = values();
+        for (const id of ids) el('flTo').append(el(id));
+        for (let i = 0; i <= 2; i++) other.render(50 + i / 60);
+        const after = values();
+        for (let i = 3; i <= 300; i++) other.render(50 + i / 60);
+        const wrong = ids.filter((id, i) => !(before[i] > 100 && Math.abs(after[i] - before[i]) < 90) || Math.abs(pxl.nodes[id].x - 1000) > 1);
+        if (wrong.length > 0) throw new Error(`${wrong}: before ${before.map(Math.round)}, after ${after.map(Math.round)}, at the end ${values().map(Math.round)}`);
+      }));
+
+    test('frame loop: removing or adding an element that nobody reads evaluates no readers', () => {
+      let evaluations = 0;
+      window.flCount = (value) => { evaluations++; return value; };
+      return withStage(flStage(`<pxl-var id="flRead" value="5"></pxl-var><pxl-layer id="flLayer">${flCircle('flUnread')}
+        ${flCircle('flReader', 'x="window.flCount(ref.flRead.value)"')}</pxl-layer>`), (stage) => {
+        stage.render(1);
+        evaluations = 0;
+        const unread = el('flUnread');
+        unread.remove();
+        stage.render(2);
+        el('flLayer').append(unread);
+        stage.render(3);
+        const forUnread = evaluations;
+        el('flRead').remove(); // read: its reader must notice
+        stage.render(4);
+        if (forUnread !== 0 || evaluations !== 1) throw new Error(`${forUnread} evaluations for the unread element, ${evaluations} for the read one`);
+      }).finally(() => { delete window.flCount; });
+    });
+
+    test('frame loop: setting the same expression again redraws nothing; one with random() is evaluated again', () =>
+      withStage(flStage(`<pxl-var id="flBase" value="5"></pxl-var><pxl-layer id="flLayer">${flCircle('flSame')}</pxl-layer>`), (stage) => {
+        const shape = el('flSame'), redraws = {};
+        for (const value of ['120', '100 * 2', 'ref.flBase.value * 10', null, 'random(0, 1000)']) {
+          redraws[value] = countClears('flLayer', () => {
+            for (let i = 0; i < 5; i++) {
+              shape.x = value;
+              stage.render(1 + i / 60);
+            }
+          });
+        }
+        if (Object.values(redraws).join() !== '1,1,1,1,5') throw new Error(JSON.stringify(redraws));
+      }));
+
+    test('frame loop: shapes that read something and are removed again leave the stage\'s list, although nothing else changes', () =>
+      withStage(flStage('<pxl-var id="flKept" value="5"></pxl-var><pxl-layer id="flLayer"></pxl-layer>'), (stage) => {
+        for (let i = 0; i < 20; i++) {
+          el('flLayer').insertAdjacentHTML('beforeend', '<pxl-circle r="ref.flKept.value"></pxl-circle>');
+          stage.render(1 + i / 60);
+          el('flLayer').querySelector('pxl-circle').remove();
+        }
+        stage.render(2);
+        if (stage.scheduler._readers.length !== 0) throw new Error(`${stage.scheduler._readers.length} of 20 are kept`);
+      }));
+
+    // A comparison of two positions walks through the siblings in between, so sorting long lists takes a time that grows
+    // with the square of their number. Counted instead of timed: the ratio of the times varies too much.
+    test('frame loop: new shapes and sources compare no positions in the page, only a circle of refs does', () =>
+      withStage(flStage('<pxl-layer id="flLayer"></pxl-layer>'), (stage) => {
+        const layer = el('flLayer'), original = Node.prototype.compareDocumentPosition, counts = [];
+        const chain = Array.from({ length: 200 }, (_, i) => `<pxl-var id="flS${i}" value="${i === 0 ? '1' : `ref.flS${i - 1}.value + 1`}"></pxl-var>`).join('');
+        let count = 0;
+        Node.prototype.compareDocumentPosition = function(other) { count++; return original.call(this, other); };
+        try {
+          for (const html of [chain, flCircle('flLast', 'x="ref.flS199.value"'), '<pxl-var id="flC1" value="ref.flC2.value"></pxl-var><pxl-var id="flC2" value="ref.flC1.value"></pxl-var>']) {
+            count = 0;
+            layer.insertAdjacentHTML('beforeend', html);
+            stage.render(1);
+            counts.push(count);
+          }
+        } finally {
+          Node.prototype.compareDocumentPosition = original;
+        }
+        if (counts[0] !== 0 || counts[1] !== 0 || counts[2] === 0 || pxl.nodes.flLast.x !== 200) throw new Error(`comparisons for 200 sources, a shape, a circle: ${counts}; x ${pxl.nodes.flLast.x}`);
+      }));
+
+    test('frame loop: a circle of refs with t is evaluated in the order of the page, however its elements were added', () =>
+      withStage(flStage('<pxl-layer id="flLayer"></pxl-layer>'), (stage) => {
+        // The first one adds 1 per frame to what the second one had, and the second one shows the same as the first
+        const first = '<pxl-var id="flFirst" value="ref.flSecond.value + 1 + t * 0"></pxl-var>', second = '<pxl-var id="flSecond" value="ref.flFirst.value + t * 0"></pxl-var>';
+        for (const how of ['at once', 'one by one', 'the second one first']) {
+          const layer = el('flLayer');
+          layer.innerHTML = how === 'at once' ? first + second : '';
+          if (how !== 'at once') layer.insertAdjacentHTML('beforeend', how === 'one by one' ? first : second);
+          if (how !== 'at once') layer.insertAdjacentHTML(how === 'one by one' ? 'beforeend' : 'afterbegin', how === 'one by one' ? second : first);
+          el('flFirst').value = el('flSecond').value = 0;
+          stage.render(1);
+          el('flFirst').value = 'ref.flSecond.value + 1 + t * 0';
+          el('flSecond').value = 'ref.flFirst.value + t * 0';
+          for (let i = 0; i < 3; i++) stage.render(2 + i);
+          const values = `${pxl.nodes.flFirst.value} ${pxl.nodes.flSecond.value}`;
+          if (values !== '3 3') throw new Error(`${how}: ${values}, expected 3 3`);
+        }
+      }));
+
+    // ===================================================================
     // Setting the time: t on the stage (design/done/2026-12-20_settable_t_plan.md)
     // ===================================================================
     section('Setting the time');
