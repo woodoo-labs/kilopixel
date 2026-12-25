@@ -6,7 +6,9 @@
 // instead, which then goes onto the layer once, with the shape's compositing state (Shape.needsIsolation();
 // design/done/2026-11-01_isolated_shape_compositing_plan.md). Isolation never nests: groups have no compositing state.
 
-pxl._deviceBox = new Float64Array(4); // left, top, right, bottom (Shape.measureDeviceBox())
+// left, top, right, bottom
+pxl._deviceBox = new Float64Array(4); // of what a shape draws (Shape.measureDeviceBox())
+pxl._copyBox = new Float64Array(4);   // of what is copied onto the layer (Shape.measureCopyBox())
 
 // How far a filter paints beyond the shape, in the pixels of its lengths: a blur reaches three times its value, so three
 // times every length. -1: not known (url(), calc() and the like, lengths in other units than px).
@@ -142,14 +144,15 @@ pxl.Isolation = class Isolation {
   // within its device box. False: no room left in this batch.
   drawShape(shape, layerCanvas, k) {
     if (shape.scratchPlace === null) shape.scratchPlace = { batch: 0, x: 0, y: 0, left: 0, top: 0, width: 0, height: 0 };
-    const place = shape.scratchPlace, layer = shape.parentLayer, margin = this._margin;
+    const place = shape.scratchPlace, layer = shape.parentLayer;
     place.width = 0; // nothing to copy, until the shape is drawn
     try {
       if (layer.prepareShape(shape) && shape.measureDeviceBox(k, layerCanvas)) {
-        const box = pxl._deviceBox;
-        const width = box[2] - box[0] + 2 * margin, height = box[3] - box[1] + 2 * margin;
+        const box = pxl._deviceBox, copy = pxl._copyBox;
+        shape.measureCopyBox(k, layerCanvas, this._margin);
+        const left = copy[0], top = copy[1], width = copy[2] - left, height = copy[3] - top;
         if (!this.findPlace(width, height)) return false;
-        const ctx = this._ctx, x = this._x, y = this._y, left = box[0] - margin, top = box[1] - margin;
+        const ctx = this._ctx, x = this._x, y = this._y;
         const m = shape.getGlobalMatrix(); // in logical units: scaled by k like the layer
         this._x += width;
         this._width = Math.max(this._width, this._x);
@@ -157,7 +160,7 @@ pxl.Isolation = class Isolation {
         ctx.save();
         try {
           ctx.beginPath();
-          ctx.rect(x + margin, y + margin, width - 2 * margin, height - 2 * margin);
+          ctx.rect(x + box[0] - left, y + box[1] - top, box[2] - box[0], box[3] - box[1]);
           ctx.clip();
           ctx.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k - left + x, m[5] * k - top + y);
           shape.draw(ctx);

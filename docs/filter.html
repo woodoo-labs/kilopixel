@@ -34,6 +34,12 @@
         <p class="lead">Filters (<code>filter</code>) apply blurs, drop shadows, and color adjustments such as brightness, contrast, and saturation to shapes and layers. Several filters can be chained in an array, and every value can be animated.</p>
 
         <div class="callout-info">
+          <p class="callout-title">Safari Ignores Filters on Shapes</p>
+          <p class="callout-body">In Safari, and in other browsers on the iPhone and iPad, a <code>filter</code> on a shape has no effect: the shape is drawn without it. A filter on a layer works in every browser. If the effect matters, put the shape in a <code>&lt;pxl-layer&gt;</code> of its own and set the filter there.</p>
+          <p class="callout-body"><strong>For Shadows:</strong> <code>shadowcolor</code>, <code>shadowblur</code>, <code>shadowx</code>, and <code>shadowy</code> work on shapes in every browser.</p>
+        </div>
+
+        <div class="callout-info">
           <p class="callout-title">Never Use Units!</p>
           <p class="callout-body">By sticking to pure numbers (e.g., <code>filter="blur(15)"</code> or <code>contrast(130)</code>), you can animate filters with math and time variables. The engine handles all the CSS units (<code>px</code>, <code>%</code>, <code>deg</code>) behind the scenes and automatically scales spatial filters with the stage.</p>
           <p class="callout-body"><strong>Exception:</strong> With JavaScript <strong>backticks</strong> (template literals), e.g. <code>filter="`blur(${t * 10}px)`"</code>, JavaScript builds the string, so you write the units (<code>px</code>, <code>%</code>, <code>deg</code>) yourself. <code>px</code> values still scale with the stage, like the helpers' values: <code>px</code> means stage units here, not screen pixels.</p>
@@ -46,7 +52,7 @@
         <p>Filters work on two levels:</p>
         <ul>
           <li><strong>Layer Level:</strong> Applied to the layer canvas via CSS (<code>canvas.style.filter</code>). The entire composition is flattened and filtered together, producing one drop shadow or blur for all shapes together. Supported in every current desktop and mobile browser.</li>
-          <li><strong>Shape Level:</strong> Applied directly to the Canvas 2D context (<code>ctx.filter</code>) during the shape's draw pass. This filters only that specific shape, leaving other shapes crisp and unfiltered. Supported out of the box in Chrome, Firefox, and Edge. Safari supports it only behind its <em>Canvas Filters</em> feature flag, which is off by default: visitors using Safari see the shape unfiltered, and Kilopixel logs one warning in the console. For an effect that must show in every browser, put the shape in a layer of its own and filter the layer.</li>
+          <li><strong>Shape Level:</strong> Applied directly to the Canvas 2D context (<code>ctx.filter</code>) during the shape's draw pass. This filters only that specific shape, leaving other shapes crisp and unfiltered. Supported in Chrome, Firefox, and Edge. Safari has it only behind its <em>Canvas Filters</em> feature flag, which is off by default; Kilopixel then logs one warning in the console.</li>
         </ul>
         <p>To combine two or more filters, wrap them in a standard JavaScript array: <code>filter="[blur(10), contrast(150)]"</code>. Single filters do not require an array (e.g., <code>filter="blur(10)"</code>). The engine automatically separates array items with spaces in the generated CSS.</p>
 

@@ -1580,13 +1580,14 @@
       getBoundingBox() { return this.setBoundingBox(-20, -20, 20, 20); }
     });
 
-    test('isolated box: only the shape\'s box is composited, not the whole layer', () => isoStage(
+    test('isolated box: only the shape\'s box and its shadow are composited, not the whole layer', () => isoStage(
       `<pxl-circle id="ibCircle" x="500" y="250" r="50" fill="#1d4ed8" stroke="#0f172a" strokewidth="4" shadowcolor="#000" shadowblur="10"></pxl-circle>`,
       (layer, shape) => {
         const calls = isoComposites(layer, () => isoRender(layer));
         const k = layer.stage.unit * layer.dpr, [, , , , , , , dw, dh] = calls[0];
-        // The circle (100 units) plus the miter padding of its stroke (2 × 10 × 2 units) and a pixel each side
-        if (calls.length !== 1 || dw < 100 * k || dw > 140 * k + 4 || dh > 140 * k + 4 || dw >= layer._canvas.width / 2) {
+        // The circle (100 units) plus the miter padding of its stroke (2 × 10 × 2 units), the blur of its shadow
+        // (2 × 1.5 × 10 units) and a few pixels each side
+        if (calls.length !== 1 || dw < 100 * k || dw > 170 * k + 10 || dh > 170 * k + 10 || dw >= layer._canvas.width / 2) {
           throw new Error(`${calls.length} composites, ${dw} × ${dh} px of a ${layer._canvas.width} px wide layer`);
         }
       }));
@@ -1783,6 +1784,44 @@
           if (count > 10 || ink === 0) throw new Error(`${count} pixels differ (largest ${largest}), ${ink} painted`);
         }));
     }
+
+    // Safari cuts a copied part of a canvas off at the part's own edge, with its shadow. Here every copy is clipped like that.
+    const isoShadow = 'shadowcolor="#1d4ed8" shadowblur="20" shadowx="-45" shadowy="30"';
+    for (const [name, html] of [
+      ['one shape', isoRow(1, isoShadow)],
+      ['two shapes, not shared', isoRow(2, isoShadow)],
+      ['shapes that share it', isoRow(5, isoShadow)],
+      ['a different shadow on each shape', [0, 1, 2, 3].map((i) => isoRow(1, `shadowcolor="#1d4ed8" shadowblur="${i * 8}" shadowx="${40 - i * 25}" shadowy="${i * 12 - 20}"`, 70 + i * 110)).join('')],
+      ['a shape with blend', isoRow(1, `${isoShadow} blend="multiply"`)],
+      ['a text with two lines', `<pxl-text x="500" y="250" text="Kilo\\npixel" size="80" fill="#0f172a" ${isoShadow}></pxl-text>`],
+      ['a turned and zoomed group', `<pxl-group x="80" y="-60" rotate="12" zoom="1.2">${isoRow(2, isoShadow)}</pxl-group>`],
+      ['a shape outside the stage', `<pxl-group x="-290">${isoRow(1, 'shadowcolor="#1d4ed8" shadowblur="10" shadowx="160"')}</pxl-group>`]
+    ]) {
+      test(`shadow: nothing is cut off where a copied part ends (Safari): ${name}`, () => isoStage(html, (layer) => {
+        isoRender(layer);
+        const usual = isoPixels(layer), ctx = layer._ctx, original = ctx.drawImage;
+        let copies = 0;
+        ctx.drawImage = function(...args) {
+          copies++;
+          this.save();
+          this.beginPath();
+          this.rect(...args.slice(5));
+          this.clip();
+          original.apply(this, args);
+          this.restore();
+        };
+        try { isoRender(layer); } finally { ctx.drawImage = original; }
+        const { count, largest } = isoDiff(usual, isoPixels(layer)), ink = usual.filter((v, i) => i % 4 === 3 && v > 0).length;
+        if (count > 0 || copies === 0 || ink === 0) throw new Error(`${count} pixels cut off (largest ${largest}), ${copies} copies, ${ink} painted`);
+      }));
+    }
+
+    test('shadow: a shape far outside that shows only its shadow doesn\'t make the scratch canvas grow with the distance', () => isoStage(
+      isoRow(1, 'dx="-9000" shadowcolor="#1d4ed8" shadowx="9000"').replace('rotate="0"', ''),
+      (layer) => {
+        const [[, , , width]] = isoComposites(layer, () => isoRender(layer)), shadow = isoPixel(layer, 200, 250)[3];
+        if (width > 2 * layer._canvas.width || shadow !== 255) throw new Error(`${width} pixels copied, the shadow's alpha is ${shadow}`);
+      }));
 
     test('filter clip: shadow values the canvas ignores (infinite, NaN, a negative blur) cut nothing off', () => isoStage(
       '<pxl-rect id="ibOdd" x="500" y="250" w="100" h="100" fill="#fb923c" filter="blur(1)" shadowcolor="#000"></pxl-rect>',

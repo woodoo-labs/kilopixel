@@ -190,6 +190,30 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return d[2] > d[0] && d[3] > d[1];
   }
 
+  // Writes the part that is copied onto the layer into pxl._copyBox: pxl._deviceBox with room around it, for a shared
+  // effect on all sides (margin), otherwise for what the shape's shadow paints inside the canvas. Safari cuts a shadow
+  // off where the copied part ends. A shape far outside that shows only its shadow gets no room if the part would be
+  // larger than two canvases, or the scratch canvas would grow with the distance.
+  measureCopyBox(k, canvas, margin) {
+    const d = pxl._deviceBox, c = pxl._copyBox;
+    c[0] = d[0] - margin;
+    c[1] = d[1] - margin;
+    c[2] = d[2] + margin;
+    c[3] = d[3] + margin;
+    if (margin > 0 || !this.hasShadow()) return;
+    const { shadowblur, shadowx, shadowy } = this.values, blur = Math.max(shadowblur, 0) * 1.5 * k + 2;
+    const left = Math.min(d[0], Math.max(0, Math.floor(d[0] + shadowx * k - blur)));
+    const top = Math.min(d[1], Math.max(0, Math.floor(d[1] + shadowy * k - blur)));
+    const right = Math.max(d[2], Math.min(canvas.width, Math.ceil(d[2] + shadowx * k + blur)));
+    const bottom = Math.max(d[3], Math.min(canvas.height, Math.ceil(d[3] + shadowy * k + blur)));
+    const maxWidth = Math.max(2 * canvas.width, d[2] - d[0]), maxHeight = Math.max(2 * canvas.height, d[3] - d[1]);
+    if (!(right - left <= maxWidth && bottom - top <= maxHeight)) return; // also with a value that is NaN
+    c[0] = left;
+    c[1] = top;
+    c[2] = right;
+    c[3] = bottom;
+  }
+
   // Device pixels the filter paints beyond the shape; -1: not known
   reachOfFilter(k) {
     const filter = this.resolveFilter(this.values.filter, k);
