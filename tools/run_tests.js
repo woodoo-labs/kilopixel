@@ -95,7 +95,9 @@ const OTHER_BROWSERS = {
       '/Applications/Firefox.app/Contents/MacOS/firefox', '/usr/bin/firefox', '/snap/bin/firefox'],
     args: (profile, url) => ['--headless', '--no-remote', '--profile', profile, url],
     atOnce: 3
-  }
+  },
+  safari: { paths: ['/usr/bin/open'], args: (profile, url) => ['-a', 'Safari', url], atOnce: 1 },
+  iphone: { paths: ['/usr/bin/xcrun'], args: (profile, url) => ['simctl', 'openurl', 'booted', url], atOnce: 1 }
 };
 
 function findBrowser(paths) {
