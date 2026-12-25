@@ -31,7 +31,7 @@
       <pxl-rect anchor="top-left" y="330" w="1000" h="40" fill="#a16207"></pxl-rect>
 
       <!-- Each orb blends itself: shadow and orb are blended separately -->
-      <pxl-group hidden="ref.mode.value === 1">
+      <pxl-group visible="ref.mode.value !== 1">
         <pxl-circle x="500 + cos(t * 0.5) * 330"       y="265 + sin(t * 0.5) * 150"       r="45" fill="hsl(0, 70, 30)"   blend="screen" shadowcolor="hsl(0, 100, 60)"   shadowblur="30"></pxl-circle>
         <pxl-circle x="500 + cos(t * 0.5 + 0.785) * 330" y="265 + sin(t * 0.5 + 0.785) * 150" r="45" fill="hsl(45, 70, 30)"  blend="screen" shadowcolor="hsl(45, 100, 60)"  shadowblur="30"></pxl-circle>
         <pxl-circle x="500 + cos(t * 0.5 + 1.571) * 330" y="265 + sin(t * 0.5 + 1.571) * 150" r="45" fill="hsl(90, 70, 30)"  blend="screen" shadowcolor="hsl(90, 100, 60)"  shadowblur="30"></pxl-circle>
@@ -47,7 +47,7 @@
     <!-- LAYER 2: THE ORBS OF "LAYER"                                      -->
     <!-- Drawn normally, then the whole layer is blended once (CSS).       -->
     <!-- ================================================================= -->
-    <pxl-layer id="orbs" blend="screen" hidden="ref.mode.value === 0">
+    <pxl-layer id="orbs" blend="screen" visible="ref.mode.value !== 0">
       <pxl-circle x="500 + cos(t * 0.5) * 330"       y="265 + sin(t * 0.5) * 150"       r="45" fill="hsl(0, 70, 30)"   shadowcolor="hsl(0, 100, 60)"   shadowblur="30"></pxl-circle>
       <pxl-circle x="500 + cos(t * 0.5 + 0.785) * 330" y="265 + sin(t * 0.5 + 0.785) * 150" r="45" fill="hsl(45, 70, 30)"  shadowcolor="hsl(45, 100, 60)"  shadowblur="30"></pxl-circle>
       <pxl-circle x="500 + cos(t * 0.5 + 1.571) * 330" y="265 + sin(t * 0.5 + 1.571) * 150" r="45" fill="hsl(90, 70, 30)"  shadowcolor="hsl(90, 100, 60)"  shadowblur="30"></pxl-circle>

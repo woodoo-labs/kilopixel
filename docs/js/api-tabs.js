@@ -32,14 +32,14 @@ class DocsApiStyling extends HTMLElement {
 
               <div class="api-item">
                 <div class="api-item-header">
-                  <code class="api-name">hidden</code>
+                  <code class="api-name">visible</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">false | true</span>
-                    <span class="api-pill default-pill">default: false</span>
+                    <span class="api-pill values-pill">true | false | expr</span>
+                    <span class="api-pill default-pill">default: true</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  When set to <code>true</code>, hides the shape from rendering.
+                  Shows or hides the shape (e.g. <code>visible="false"</code> or <code>visible="ref.id.isHovered"</code>). See <a href="visible.html">Visibility</a>, also for the HTML attribute <code>hidden</code>.
                 </div>
               </div>
 

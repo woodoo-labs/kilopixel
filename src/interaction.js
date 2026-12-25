@@ -471,7 +471,7 @@ pxl.InteractionEngine = class InteractionEngine {
     const layers = this.stage.layers;
     for (let i = layers.length - 1; i >= 0; i--) {
       const layer = layers[i];
-      if (layer.values.hidden) continue;
+      if (layer.isHidden()) continue;
       // A layer is a real box on the page: CSS can hide it (display, visibility). Few layers, so reading them costs
       // little. Its pointer-events is not checked here: the shapes inherit it, and a shape with pointer-events: auto
       // inside a layer with none is hit, as in the DOM. Shapes are only read when they could be hit.
@@ -487,7 +487,7 @@ pxl.InteractionEngine = class InteractionEngine {
     const children = container.childList;
     for (let i = children.length - 1; i >= 0; i--) {
       const child = children[i];
-      if (child.values.hidden || !pxl.isChildOf(child, container)) continue;
+      if (child.isHidden() || !pxl.isChildOf(child, container)) continue;
       if (child.childList !== null) {
         // A group (also a layer nested in a layer, which the engine doesn't really support)
         const hit = this.findShapeIn(child, x, y);

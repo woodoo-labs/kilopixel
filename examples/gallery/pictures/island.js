@@ -25,8 +25,8 @@ gallery.add((() => {
       <pxl-rect anchor="top-left" x="${-A}" y="-${h}" w="${A + 0.3}" h="${h}" skewy="26.565" fill="${zone(h, 2)}"></pxl-rect>
       <pxl-rect anchor="top-left" y="${B}-${h}" w="${A}" h="${h}" skewy="-26.565" fill="${zone(h, 3)}"></pxl-rect>
       <pxl-polyline y="-${h}" points="0,${-B - 0.3}; ${A + 0.3},0; 0,${B + 0.3}; ${-A - 0.3},0" closed="true" fill="${zone(h, 1)}"></pxl-polyline>${tree ? `
-      <pxl-polyline y="-${h}" points="-8,0; 0,-27; 8,0; 0,4" closed="true" fill="#1f6b3c" hidden="${h} < 44 || ${h} > 104"></pxl-polyline>
-      <pxl-polyline y="-${h}" points="0,-27; 8,0; 0,4" closed="true" fill="#15512d" hidden="${h} < 44 || ${h} > 104"></pxl-polyline>` : ''}
+      <pxl-polyline y="-${h}" points="-8,0; 0,-27; 8,0; 0,4" closed="true" fill="#1f6b3c" visible="${h} >= 44 && ${h} <= 104"></pxl-polyline>
+      <pxl-polyline y="-${h}" points="0,-27; 8,0; 0,4" closed="true" fill="#15512d" visible="${h} >= 44 && ${h} <= 104"></pxl-polyline>` : ''}
     </pxl-group>`;
   };
 

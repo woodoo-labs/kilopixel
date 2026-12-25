@@ -4,7 +4,7 @@ pxl.Group = class Group extends pxl.PxlNode {
     return [...super.observedAttributes, ...Object.keys(pxl.HANDLER_EVENTS)];
   }
 
-  static defaults = { ...pxl.TRANSFORM_DEFAULTS, hidden: false };
+  static defaults = { ...pxl.TRANSFORM_DEFAULTS, visible: true, hidden: false };
 
   constructor() {
     super();
@@ -47,7 +47,7 @@ pxl.Group = class Group extends pxl.PxlNode {
   }
 
   extendBounds(bounds) {
-    if (this.values.hidden) return;
+    if (this.isHidden()) return;
     for (let i = 0; i < this.childList.length; i++) {
       if (pxl.isChildOf(this.childList[i], this)) this.childList[i].extendBounds(bounds);
     }
@@ -68,7 +68,7 @@ pxl.Group = class Group extends pxl.PxlNode {
     }
 
     // Also when it failed as a source in part 1 of the update phase (PxlNode.updateAsSource())
-    if (this._failedFrame === pxl._frame || this.values.hidden) return;
+    if (this._failedFrame === pxl._frame || this.isHidden()) return;
     for (let i = 0; i < this.childList.length; i++) {
       this.childList[i].update(t);
     }

@@ -143,6 +143,17 @@ window.registerSceneChecks = function() {
     await settle();
     expect(state().buttonHovered === true, show());
   });
+  test('visible takes an expression: the tip shows while the group is hovered', async () => {
+    stage().render();
+    const shown = !!el(`${a().id}tip`).values.visible;
+    hover(stage(), 120, 60);
+    await settle();
+    stage().render();
+    const left = !!el(`${a().id}tip`).values.visible;
+    hover(stage(), 820, 250);
+    await settle();
+    expect(shown && !left, `over the group ${shown}, outside ${left}`);
+  });
   test('the group stays hovered over its label, and the cursor style on the group shows the hand', async () => {
     hover(stage(), 820, 250);
     await settle();

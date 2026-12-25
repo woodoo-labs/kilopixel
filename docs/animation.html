@@ -853,7 +853,7 @@
         <p>A menu, a tooltip or a panel opens and closes many times. One variable says if it is open, 1 or 0, and <code>ease()</code> follows it:</p>
         <ul>
           <li><strong>Both Ways:</strong> <code>zoom="ease(ref.open.value, 0.5)"</code> on the group grows the panel from 0 to 1 and shrinks it back to 0. At 0 there is nothing to see or to click.</li>
-          <li><strong>Only Opening:</strong> <code>hidden="!ref.open.value"</code> on the same group removes the panel at once when it closes. The motion goes on while the group is hidden, so the next opening starts from 0 again.</li>
+          <li><strong>Only Opening:</strong> <code>visible="ref.open.value"</code> on the same group removes the panel at once when it closes. The motion goes on while the group is hidden, so the next opening starts from 0 again.</li>
           <li><strong>No Motion:</strong> <code>tween()</code> doesn't work here. It runs once, when the stage starts, and is over before the panel is shown.</li>
         </ul>
 
@@ -870,14 +870,14 @@
 
     &lt;!-- Middle: Only Opening, disappears at once --&gt;
     &lt;pxl-group x="500" y="200"
-      hidden="!ref.open.value" zoom="ease(ref.open.value, <mark id="sec8Group2SecondsCode">0.5</mark>)"&gt;
+      visible="ref.open.value" zoom="ease(ref.open.value, <mark id="sec8Group2SecondsCode">0.5</mark>)"&gt;
       &lt;pxl-rect w="220" h="200" r="15" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-rect&gt;
       &lt;pxl-text size="27" fill="#3b82f6" text="Panel"&gt;&lt;/pxl-text&gt;
     &lt;/pxl-group&gt;
 
     &lt;!-- Right: No Motion, tween() is already over --&gt;
     &lt;pxl-group x="800" y="200"
-      hidden="!ref.open.value" zoom="tween(<mark id="sec8Group3SecondsCode">0.5</mark>)"&gt;
+      visible="ref.open.value" zoom="tween(<mark id="sec8Group3SecondsCode">0.5</mark>)"&gt;
       &lt;pxl-rect w="220" h="200" r="15" fill="#dcfce7" stroke="#22c55e" strokewidth="4"&gt;&lt;/pxl-rect&gt;
       &lt;pxl-text size="27" fill="#22c55e" text="Panel"&gt;&lt;/pxl-text&gt;
     &lt;/pxl-group&gt;
@@ -929,7 +929,7 @@
 
               <!-- Middle: Only Opening (Blue Scheme), the open panel as an outline -->
               <pxl-rect x="500" y="200" w="220" h="200" r="15" fill="none" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-rect>
-              <pxl-group id="sec8Group2" x="500" y="200" hidden="!ref.sec8Var1.value" zoom="ease(ref.sec8Var1.value, ref.sec8Var2.value)">
+              <pxl-group id="sec8Group2" x="500" y="200" visible="ref.sec8Var1.value" zoom="ease(ref.sec8Var1.value, ref.sec8Var2.value)">
                 <pxl-rect w="220" h="200" r="15" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-rect>
                 <pxl-text size="27" fill="#3b82f6" text="Panel"></pxl-text>
               </pxl-group>
@@ -937,7 +937,7 @@
 
               <!-- Right: No Motion (Green Scheme), the open panel as an outline -->
               <pxl-rect x="800" y="200" w="220" h="200" r="15" fill="none" stroke="#86efac" strokewidth="2" linedash="[5, 5]"></pxl-rect>
-              <pxl-group id="sec8Group3" x="800" y="200" hidden="!ref.sec8Var1.value" zoom="tween(ref.sec8Var2.value)">
+              <pxl-group id="sec8Group3" x="800" y="200" visible="ref.sec8Var1.value" zoom="tween(ref.sec8Var2.value)">
                 <pxl-rect w="220" h="200" r="15" fill="#dcfce7" stroke="#22c55e" strokewidth="4"></pxl-rect>
                 <pxl-text size="27" fill="#22c55e" text="Panel"></pxl-text>
               </pxl-group>

@@ -382,7 +382,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
     // Whether a source has values with t: wherever it is (a hidden group, a layer between two windows of its maxfps), it
     // needs every frame, because someone reads it
     this.hasAnimatedSource = false;
-    // Filled only during replay(): the elements with motion, and the containers above them whose hidden may change
+    // Filled only during replay(): the elements with motion, and the containers above them whose visible may change
     this._movers = [];
     this._hiders = [];
   }
@@ -527,13 +527,13 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this._hiders.length = 0;
   }
 
-  // A motion with t rests in a hidden container, so a hidden that follows t or a ref counts in every step. Containers in
+  // A motion with t rests in a hidden container, so a visible that follows t or a ref counts in every step. Containers in
   // the order are evaluated with it.
   collectHiders() {
     const hiders = this._hiders;
     for (const mover of this._movers) {
       for (let p = mover.parentContainer; p !== null; p = p.parentContainer) {
-        if (p.orderStage !== this.stage && p.hasLiveHidden() && !hiders.includes(p)) hiders.push(p);
+        if (p.orderStage !== this.stage && p.hasLiveVisible() && !hiders.includes(p)) hiders.push(p);
       }
     }
   }
@@ -2538,7 +2538,7 @@ pxl.InteractionEngine = class InteractionEngine {
     const layers = this.stage.layers;
     for (let i = layers.length - 1; i >= 0; i--) {
       const layer = layers[i];
-      if (layer.values.hidden) continue;
+      if (layer.isHidden()) continue;
       // A layer is a real box on the page: CSS can hide it (display, visibility). Few layers, so reading them costs
       // little. Its pointer-events is not checked here: the shapes inherit it, and a shape with pointer-events: auto
       // inside a layer with none is hit, as in the DOM. Shapes are only read when they could be hit.
@@ -2554,7 +2554,7 @@ pxl.InteractionEngine = class InteractionEngine {
     const children = container.childList;
     for (let i = children.length - 1; i >= 0; i--) {
       const child = children[i];
-      if (child.values.hidden || !pxl.isChildOf(child, container)) continue;
+      if (child.isHidden() || !pxl.isChildOf(child, container)) continue;
       if (child.childList !== null) {
         // A group (also a layer nested in a layer, which the engine doesn't really support)
         const hit = this.findShapeIn(child, x, y);
@@ -3132,7 +3132,7 @@ pxl.Stage = class Stage extends HTMLElement {
 
   // Out of view, or without a size yet, a stage draws nothing and its clock stands still, but what other stages read from it
   // stays current: a change brings a frame for the sources. A script that reads calculates them itself (PxlNode.refresh()).
-  // Design: design/2026-12-22_engine_hardening_plan.md, D1
+  // Design: design/done/2026-12-22_engine_hardening_plan.md, D1
   updateUnseen() {
     this._isRendering = true;
     this.frameTime = this._clock;
@@ -3409,7 +3409,8 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       this.setHandler(name, newValue);
       return;
     }
-    this.setValue(name, newValue);
+    // hidden is HTML's own attribute: there or not, whatever its text says. visible is the one that takes expressions.
+    this.setValue(name, name === 'hidden' ? newValue !== null : newValue);
   }
 
   // --- Values ---
@@ -3451,11 +3452,11 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     if (this.parentLayer !== null && !this.isInHiddenContainer()) this.parentLayer.invalidate();
   }
 
-  // Whether a changed value changes the pixels of the layer. A hidden element draws nothing, so only its hidden
+  // Whether a changed value changes the pixels of the layer. A hidden element draws nothing, so only what shows it
   // counts. A layer (its alpha, blend and filter are CSS on its canvas) and a variable (its readers redraw their own
   // layers) override it.
   affectsPixels(key) {
-    return key === 'hidden' || !this.values.hidden;
+    return key === 'hidden' || key === 'visible' || !this.isHidden();
   }
 
   // A changed value that leaves the pixels as they are but needs new CSS: only a layer has such values
@@ -3587,7 +3588,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       if (oldVal === newVal || pxl.isSameValue(oldVal, newVal)) continue;
       this.values[key] = newVal;
       changed = true;
-      if (key === 'hidden' && !newVal && (this.childList !== null || this.isAnimated)) this.parentLayer?.contentShown();
+      if (key === 'visible' && newVal && (this.childList !== null || this.isAnimated)) this.parentLayer?.contentShown();
       if (this.affectsPixels(key)) pixelsChanged = true;
       if (pxl.isSpatialKey(key)) matrixDirtied = true;
     }
@@ -3746,10 +3747,15 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     if (this._isTimedMoving) this.stage.scheduler.keepMoving();
   }
 
-  // The walk passes a hidden element by: its values with t stay as they are until it is shown, unless hidden itself
+  // By the attribute hidden or by visible. What is inside a hidden container: isInHiddenContainer()
+  isHidden() {
+    return this.values.hidden || !this.values.visible;
+  }
+
+  // The walk passes a hidden element by: its values with t stay as they are until it is shown, unless visible itself
   // follows t. A source is evaluated before the walk, hidden or not.
   isResting() {
-    return !!this.values.hidden && !this.animatedAttributeKeys.includes('hidden');
+    return this.isHidden() && (this.values.hidden || !this.animatedAttributeKeys.includes('visible'));
   }
 
   // Whether the walk doesn't reach the element, so that its motions with t go on in updateHidden()
@@ -3759,7 +3765,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
 
   isInHiddenContainer() {
     for (let p = this.parentContainer; p !== null; p = p.parentContainer) {
-      if (p.values.hidden) return true;
+      if (p.isHidden()) return true;
     }
     return false;
   }
@@ -3796,9 +3802,9 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     pxl.markChanged(this);
   }
 
-  // Whether hidden follows t or a ref
-  hasLiveHidden() {
-    return this.animatedAttributeKeys.includes('hidden') || this.reactiveAttributeKeys.includes('hidden');
+  // Whether visible follows t or a ref
+  hasLiveVisible() {
+    return this.animatedAttributeKeys.includes('visible') || this.reactiveAttributeKeys.includes('visible');
   }
 
   // --- Errors ---
@@ -3842,7 +3848,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
 
   // Whether the draw phase draws this shape, or what is in this group
   isDrawn() {
-    return this._failedFrame !== pxl._frame && !this.values.hidden && pxl.isPlaced(this.values);
+    return this._failedFrame !== pxl._frame && !this.isHidden() && pxl.isPlaced(this.values);
   }
 
   // Filter string with the helpers' px values scaled: by u for a layer's CSS filter (CSS pixels), by u × DPR for a
@@ -3953,13 +3959,12 @@ pxl.isFrameLimit = function(maxfps) {
 };
 
 pxl.Layer = class Layer extends pxl.PxlNode {
-  static defaults = { ...pxl.TRANSFORM_DEFAULTS, alpha: 1, blend: 'source-over', filter: 'none', hidden: false, maxfps: 0 };
+  static defaults = { ...pxl.TRANSFORM_DEFAULTS, alpha: 1, blend: 'source-over', filter: 'none', visible: true, hidden: false, maxfps: 0 };
 
   // :host styles have the lowest priority, so page CSS on pxl-layer wins
-  // hidden is a value that may be an expression or "false": the canvas is cleared, and a page's own rule for [hidden]
-  // must not decide on the presence of the attribute
+  // :host also beats the browser's own rule for [hidden], so that needs one here
   static STYLES = ':host { display: block; position: absolute; inset: 0; } ' +
-                  ':host([hidden]) { display: block !important; } ' +
+                  ':host([hidden]) { display: none !important; } ' +
                   'canvas { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }';
 
   constructor() {
@@ -3988,13 +3993,15 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._canvas.addEventListener('contextrestored', () => this.resize(this._canvas.width, this._canvas.height, this.dpr));
     const style = document.createElement('style');
     style.textContent = pxl.Layer.STYLES;
-    this.attachShadow({ mode: 'open' }).append(style, this._canvas, document.createElement('slot'));
+    this._slot = document.createElement('slot');
+    this.attachShadow({ mode: 'open' }).append(style, this._canvas, this._slot);
 
     // Compositing is CSS on the canvas element; only written when it changes
     this._lastAlpha = null;
     this._lastBlend = null;
     this._lastAppliedFilter = 'none';
     this._isCompositingDirty = false; // alpha, blend or filter changed from outside: new CSS, same pixels
+    this._isSlotHidden = false;
 
     // maxfps (isInWindow()): the decision of the frame _windowFrame, the time (s) of the last window, and whether the
     // next frame updates and draws whatever the window (after connect and resize)
@@ -4064,9 +4071,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   // Called by the layer itself and by everything inside it
   invalidate() {
     this.isDirty = true;
-    // A hidden layer renders once more to clear its canvas, then stays idle. The current value, not the expression:
-    // a reactive hidden is a function, which would keep the layer idle after it turned false.
-    if (this.values.hidden && this._isCanvasEmpty) return;
+    // A hidden layer renders once more to clear its canvas, then stays idle
+    if (this.isHidden() && this._isCanvasEmpty) return;
     this.stage?.requestRender();
   }
 
@@ -4087,7 +4093,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._animatedFrame = pxl._frame;
   }
 
-  // A reactive hidden showed the layer or something inside. After the walk (part 3) it was skipped in this frame, so the
+  // A reactive visible showed the layer or something inside. After the walk (part 3) it was skipped in this frame, so the
   // layer counts as not updated and render() updates it first; what was evaluated already is skipped.
   contentShown() {
     this._updatedFrame = -1;
@@ -4249,7 +4255,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     }
 
     // A hidden layer doesn't evaluate its children: their values that follow t stay as they are until it is shown
-    if (this._failedFrame !== pxl._frame && !this.values.hidden) {
+    if (this._failedFrame !== pxl._frame && !this.isHidden()) {
       for (let i = 0; i < this.childList.length; i++) {
         this.childList[i].update(t);
       }
@@ -4288,7 +4294,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   // The compositing CSS, then the pixels if they are out of date. Each style is cleared before it is set: the browser
   // ignores an invalid value, which would leave the last valid one instead of the default.
   drawCanvas(u) {
-    const { alpha, blend, filter, hidden } = this.values;
+    const { alpha, blend, filter } = this.values;
 
     if (this._lastAlpha !== alpha) {
       this._canvas.style.opacity = '';
@@ -4318,7 +4324,14 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     const ctx = this._ctx;
     ctx.clearRect(0, 0, this._canvas.width / this.dpr, this._canvas.height / this.dpr);
 
-    if (hidden || !pxl.isPlaced(this.values)) {
+    // HTML placed in the layer goes with it
+    const isHidden = this.isHidden();
+    if (isHidden !== this._isSlotHidden) {
+      this._isSlotHidden = isHidden;
+      this._slot.style.display = isHidden ? 'none' : '';
+    }
+
+    if (isHidden || !pxl.isPlaced(this.values)) {
       this._isCanvasEmpty = true;
       return;
     }
@@ -4344,7 +4357,7 @@ pxl.Group = class Group extends pxl.PxlNode {
     return [...super.observedAttributes, ...Object.keys(pxl.HANDLER_EVENTS)];
   }
 
-  static defaults = { ...pxl.TRANSFORM_DEFAULTS, hidden: false };
+  static defaults = { ...pxl.TRANSFORM_DEFAULTS, visible: true, hidden: false };
 
   constructor() {
     super();
@@ -4387,7 +4400,7 @@ pxl.Group = class Group extends pxl.PxlNode {
   }
 
   extendBounds(bounds) {
-    if (this.values.hidden) return;
+    if (this.isHidden()) return;
     for (let i = 0; i < this.childList.length; i++) {
       if (pxl.isChildOf(this.childList[i], this)) this.childList[i].extendBounds(bounds);
     }
@@ -4408,7 +4421,7 @@ pxl.Group = class Group extends pxl.PxlNode {
     }
 
     // Also when it failed as a source in part 1 of the update phase (PxlNode.updateAsSource())
-    if (this._failedFrame === pxl._frame || this.values.hidden) return;
+    if (this._failedFrame === pxl._frame || this.isHidden()) return;
     for (let i = 0; i < this.childList.length; i++) {
       this.childList[i].update(t);
     }
@@ -4480,7 +4493,7 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   static defaults = {
     ...pxl.TRANSFORM_DEFAULTS,
     fill: null, stroke: null, strokewidth: 1, linecap: 'butt', linejoin: 'miter', miterlimit: 10, linedash: null, dashoffset: 0,
-    alpha: 1, blend: 'source-over', mask: 'none', filter: 'none', shadowcolor: null, shadowblur: 0, shadowx: 0, shadowy: 0, hidden: false
+    alpha: 1, blend: 'source-over', mask: 'none', filter: 'none', shadowcolor: null, shadowblur: 0, shadowx: 0, shadowy: 0, visible: true, hidden: false
   };
 
   constructor() {
@@ -4729,7 +4742,7 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   // no corners are needed. abs also covers a rect with a negative w or h. No box: a hidden shape, one without its own
   // getBoundingBox(), the grid (it has no edge), a text without content, a value that isn't a finite number.
   extendBounds(bounds) {
-    if (this.values.hidden || !this.hasBoxBeforeDraw() || !this.parentLayer.prepareShape(this)) return;
+    if (this.isHidden() || !this.hasBoxBeforeDraw() || !this.parentLayer.prepareShape(this)) return;
     const box = this.getHitBox(), m = this.getGlobalMatrix();
     const cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
     let hx = Math.abs(box.right - box.left) / 2, hy = Math.abs(box.bottom - box.top) / 2;

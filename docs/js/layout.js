@@ -111,6 +111,7 @@ class DocsSidebar extends HTMLElement {
           <div class="sidebar-title">Compositing &amp; Clipping</div>
           <ul>
             <li><a href="blend.html" class="${currentPath === 'blend.html' ? 'active' : ''}">Alpha &amp; Blend</a></li>
+            <li><a href="visible.html" class="${currentPath === 'visible.html' ? 'active' : ''}">Visibility</a></li>
             <li><a href="mask.html" class="${currentPath === 'mask.html' ? 'active' : ''}">Mask</a></li>
           </ul>
         </div>

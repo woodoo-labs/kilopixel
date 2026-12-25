@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visibility | Kilopixel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/docs.css">
+
+  <!-- Prism Syntax Highlighting -->
+  <link href="https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-ghcolors.min.css" rel="stylesheet" />
+
+  <!-- Import our custom layout elements and interactive framework -->
+  <script src="js/layout.js"></script>
+  <script src="js/docs.js"></script>
+  <!-- Kilopixel Engine -->
+  <script src="js/pxl.min.js"></script>
+</head>
+<body>
+
+  <!-- Centralized Header -->
+  <docs-header></docs-header>
+
+  <div class="layout-container">
+
+    <!-- Centralized Sidebar -->
+    <docs-sidebar></docs-sidebar>
+
+    <!-- Main Content Area -->
+    <main class="docs-content">
+      <div class="docs-inner">
+        <h1>Visibility</h1>
+        <p class="lead">The <code>visible</code> attribute shows and hides shapes, groups and layers. It takes a value or an expression, so a tooltip can follow the pointer and a light can blink without JavaScript.</p>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 1: SHOW AND HIDE                                          -->
+        <!-- ================================================================= -->
+        <h2>1. Show and Hide</h2>
+        <p>Every shape is visible unless <code>visible</code> is off. Off are <code>false</code> and <code>0</code>; every other value is on.</p>
+        <ul>
+          <li><strong>Value:</strong> <code>visible="false"</code> hides the shape. <code>visible="true"</code> shows it, and so does leaving the attribute out.</li>
+          <li><strong>Hover and Clicks:</strong> <code>visible="ref.circle.isHovered"</code> shows a tooltip while the pointer is over the circle. <code>visible="ref.open.value"</code> shows a menu as long as a variable is on (<a href="animation.html">Animation</a> has an example that moves, too).</li>
+          <li><strong>Time:</strong> <code>visible="strobe(1)"</code> blinks once per second, and <code>visible="t &gt; 3"</code> shows a shape after three seconds.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Value --&gt;
+    &lt;pxl-circle x="200" y="275" r="100"
+      fill="#ffedd566" stroke="#f97316" strokewidth="4" visible="<mark id="sec1Circle1VisibleCode">true</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Middle: Hover, shows while the pointer is over the circle --&gt;
+    &lt;pxl-circle id="circle" x="500" y="315" r="60"
+      fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;
+    &lt;/pxl-circle&gt;
+    &lt;pxl-group x="500" y="200" visible="ref.circle.isHovered"&gt;
+      &lt;pxl-rect w="180" h="70" r="15" fill="#475569"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-text size="27" fill="#ffffff" text="Tooltip"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Right: Time, blinks --&gt;
+    &lt;pxl-circle x="800" y="275" r="100"
+      fill="#dcfce766" stroke="#22c55e" strokewidth="4" visible="strobe(<mark id="sec1Circle3VisibleCode">1</mark>)"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1Circle1Tab')">Value</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec1Circle3Tab')">Time</button>
+              </div>
+            </div>
+
+            <!-- Value Tab -->
+            <div class="tab-content active" id="sec1Circle1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Visible <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec1Circle1').setAttribute('visible', 'false'); pxlDocs.updateToggle(this, null, 'sec1Circle1VisibleCode', 'false');">false</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec1Circle1').setAttribute('visible', 'true'); pxlDocs.updateToggle(this, null, 'sec1Circle1VisibleCode', 'true');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Time Tab -->
+            <div class="tab-content" id="sec1Circle3Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Seconds</span> <span id="sec1Circle3VisibleVal">1</span></label>
+                  <input id="sec1Circle3VisibleInput" type="range" min="0.2" max="4" step="0.2" value="1" autocomplete="off"
+                    oninput="document.getElementById('sec1Circle3').setAttribute('visible', 'strobe(' + this.value + ')'); document.getElementById('sec1Circle3VisibleVal').innerText = this.value; document.getElementById('sec1Circle3VisibleCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage">
+            <!-- Background, the places of what is hidden -->
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+              <pxl-circle x="200" y="275" r="100" fill="none" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="500" y="200" w="180" h="70" r="15" fill="none" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="800" y="275" r="100" fill="none" stroke="#86efac" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-text x="200" y="450" text="Value" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="500" y="450" text="Hover" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="800" y="450" text="Time" size="27" weight="700" fill="#4ade80" font="monospace"></pxl-text>
+            </pxl-layer>
+
+            <pxl-layer>
+              <!-- Left: Value (Orange Scheme) -->
+              <pxl-circle id="sec1Circle1" x="200" y="275" r="100" fill="#ffedd566" stroke="#f97316" strokewidth="4" visible="true"></pxl-circle>
+
+              <!-- Middle: Hover (Blue Scheme) -->
+              <pxl-circle id="sec1Circle2" x="500" y="315" r="60" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+              <pxl-group x="500" y="200" visible="ref.sec1Circle2.isHovered">
+                <pxl-rect w="180" h="70" r="15" fill="#475569"></pxl-rect>
+                <pxl-text size="27" fill="#ffffff" text="Tooltip"></pxl-text>
+              </pxl-group>
+
+              <!-- Right: Time (Green Scheme) -->
+              <pxl-circle id="sec1Circle3" x="800" y="275" r="100" fill="#dcfce766" stroke="#22c55e" strokewidth="4" visible="strobe(1)"></pxl-circle>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 2: SHAPES, GROUPS AND LAYERS                              -->
+        <!-- ================================================================= -->
+        <h2>2. Shapes, Groups and Layers</h2>
+        <p>Hiding a group or a layer hides everything inside it. A shape shows only if it is visible itself and so is everything around it. What stays doesn't move: a hidden shape leaves its place empty.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer visible="<mark id="sec2LayerVisibleCode">true</mark>"&gt;
+    &lt;!-- Left: Group, two circles --&gt;
+    &lt;pxl-group x="325" y="275" visible="<mark id="sec2GroupVisibleCode">true</mark>"&gt;
+      &lt;pxl-circle x="-100" r="80"
+        fill="#ffedd566" stroke="#f97316" strokewidth="4" visible="<mark id="sec2CircleVisibleCode">true</mark>"&gt;
+      &lt;/pxl-circle&gt;
+      &lt;pxl-circle x="100" r="80"
+        fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Right: Rect, outside the group --&gt;
+    &lt;pxl-rect x="775" y="275" w="180" h="160"
+      fill="#dcfce766" stroke="#22c55e" strokewidth="4"&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2VisibleTab')">Visible</button>
+              </div>
+            </div>
+
+            <!-- Visible Tab -->
+            <div class="tab-content active" id="sec2VisibleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Layer</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec2Layer').setAttribute('visible', 'false'); pxlDocs.updateToggle(this, null, 'sec2LayerVisibleCode', 'false');">false</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec2Layer').setAttribute('visible', 'true'); pxlDocs.updateToggle(this, null, 'sec2LayerVisibleCode', 'true');">true</button>
+                  </div>
+                </div>
+                <div class="control-group">
+                  <label><span>Group <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec2Group').setAttribute('visible', 'false'); pxlDocs.updateToggle(this, null, 'sec2GroupVisibleCode', 'false');">false</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec2Group').setAttribute('visible', 'true'); pxlDocs.updateToggle(this, null, 'sec2GroupVisibleCode', 'true');">true</button>
+                  </div>
+                </div>
+                <div class="control-group">
+                  <label><span>Orange Circle</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec2Circle1').setAttribute('visible', 'false'); pxlDocs.updateToggle(this, null, 'sec2CircleVisibleCode', 'false');">false</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec2Circle1').setAttribute('visible', 'true'); pxlDocs.updateToggle(this, null, 'sec2CircleVisibleCode', 'true');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage">
+            <!-- Background, the places of what is hidden -->
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+              <pxl-rect x="325" y="275" w="450" h="250" r="15" fill="none" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="225" y="275" r="80" fill="none" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-circle x="425" y="275" r="80" fill="none" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="775" y="275" w="180" h="160" fill="none" stroke="#86efac" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-text x="325" y="450" text="Group" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="775" y="450" text="Rect" size="27" weight="700" fill="#4ade80" font="monospace"></pxl-text>
+            </pxl-layer>
+
+            <pxl-layer id="sec2Layer" visible="true">
+              <!-- Left: Group, two circles (Orange and Blue Scheme) -->
+              <pxl-group id="sec2Group" x="325" y="275" visible="true">
+                <pxl-circle id="sec2Circle1" x="-100" r="80" fill="#ffedd566" stroke="#f97316" strokewidth="4" visible="true"></pxl-circle>
+                <pxl-circle x="100" r="80" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+              </pxl-group>
+
+              <!-- Right: Rect, outside the group (Green Scheme) -->
+              <pxl-rect x="775" y="275" w="180" h="160" fill="#dcfce766" stroke="#22c55e" strokewidth="4"></pxl-rect>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <p>While something is hidden:</p>
+        <ul>
+          <li><strong>No Hover, No Clicks:</strong> the pointer reaches what lies behind it.</li>
+          <li><strong>No Work:</strong> values that move with <code>t</code> rest until it shows again. Then a shape with <code>x="t * 10"</code> is where it would be by now, not where it disappeared.</li>
+          <li><strong>Still There for Others:</strong> <code>ref.ball.x</code> gives the current value, also when the ball is hidden.</li>
+        </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">Transparent Is Not Hidden</p>
+          <p class="callout-body">A shape with <code>alpha="0"</code> can't be seen, but it still catches hover and clicks. That is useful for a large invisible click area. To take a shape away, use <code>visible="false"</code>.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: THE HTML ATTRIBUTE HIDDEN                              -->
+        <!-- ================================================================= -->
+        <h2>3. The HTML Attribute <code>hidden</code></h2>
+        <p>Every HTML element has the attribute <code>hidden</code>, and Kilopixel's elements follow the same rule: if the attribute is there, the element is hidden, whatever its value is. It takes no expressions.</p>
+
+        <pre><code class="language-html">&lt;!-- All three are hidden --&gt;
+&lt;pxl-circle hidden&gt;&lt;/pxl-circle&gt;
+&lt;pxl-circle hidden="false"&gt;&lt;/pxl-circle&gt;
+&lt;pxl-circle hidden="!ref.open.value"&gt;&lt;/pxl-circle&gt;
+
+&lt;!-- Shown while the variable is on --&gt;
+&lt;pxl-circle visible="ref.open.value"&gt;&lt;/pxl-circle&gt;</code></pre>
+
+        <ul>
+          <li><strong>In the Markup:</strong> use <code>visible</code>. It says when a shape shows and takes values and expressions.</li>
+          <li><strong>From JavaScript:</strong> <code>el.hidden = true</code> works as on any HTML element, and so does <code>el.visible = false</code>.</li>
+          <li><strong>Both:</strong> an element shows only if it has no <code>hidden</code> and <code>visible</code> is on.</li>
+          <li><strong>Stage:</strong> a stage has only <code>hidden</code>. It then takes up no room on the page, and its time stops until it shows again (<a href="stage.html">Stage</a>).</li>
+        </ul>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Prism Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
+</body>
+</html>

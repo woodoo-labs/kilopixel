@@ -25,6 +25,8 @@
   const INTERVAL = 1000;     // ms between two passes at least
   const SLICE = 8;           // ms of work at once, so that a large scene doesn't drop frames
   const MAX_MESSAGES = 50;   // then one last line; more would only bury the first ones
+  const STILL = 200;         // so many still shapes in a layer with a moving one cost a phone or a computer without a
+  const COSTLY = 20;         // graphics card frames; with a filter or shadow, already these few
 
   // =========================================================================
   // What Is Valid
@@ -53,7 +55,8 @@
     'stroke-miterlimit': 'miterlimit', 'stroke-dasharray': 'linedash', 'stroke-dashoffset': 'dashoffset',
     'font-size': 'size', 'fontsize': 'size', 'font-family': 'font', 'fontfamily': 'font', 'font-weight': 'weight',
     'fontweight': 'weight', 'text-anchor': 'align', 'text-align': 'align', 'textalign': 'align',
-    'dominant-baseline': 'baseline', 'textbaseline': 'baseline', 'mix-blend-mode': 'blend', 'viewbox': 'ratio'
+    'dominant-baseline': 'baseline', 'textbaseline': 'baseline', 'mix-blend-mode': 'blend', 'viewbox': 'ratio',
+    'visibility': 'visible', 'display': 'visible'
   };
 
   // Attributes that aren't Kilopixel's but belong there: HTML's global ones, and what frameworks leave in the page
@@ -112,12 +115,142 @@
       add('element', `unknown element.${didYouMean(el.localName, tags) || ' Is the script that defines it loaded?'}`);
       return;
     }
+    checkHidden(el, add);
     const misnamed = checkNames(el, Class, add);
     const unresolved = checkRefs(el, Class, add);
-    if (!(el instanceof pxl.PxlNode)) return; // the stage
+    for (const name of checkCode(el, Class, add)) unresolved.add(name); // the cause is named: no second message
+    if (!(el instanceof pxl.PxlNode)) {
+      checkStage(el, add);
+      return;
+    }
+    checkParent(el, add);
     if (el instanceof pxl.Layer && el.stage === null) add('stage', 'outside a stage, so nothing in it is drawn. Put it inside <pxl-stage>.');
     checkValues(el, Class, unresolved, isEvaluated, add);
+    if (el instanceof pxl.Layer) checkSpeed(el, add);
     if (el instanceof pxl.Shape) checkVisible(el, misnamed, add);
+  }
+
+  // HTML's hidden hides whatever its text says, also "false" and an expression. Words such as "true" and "hidden" are fine.
+  function checkHidden(el, add) {
+    const value = el.getAttribute('hidden')?.trim() ?? '';
+    const isOff = /^(false|no|off|0)$/i.test(value);
+    if (!isOff && !/\W/.test(value.replace('until-found', ''))) return;
+    const isStage = el instanceof pxl.Stage;
+    let hint;
+    if (isOff) hint = isStage ? 'Leave it out to show the stage.' : 'Leave it out, or write visible="true".';
+    else if (isStage) hint = 'Write the condition into visible on a layer or group.';
+    else hint = `Write visible="${short(/^![\w$.]+$/.test(value) ? value.slice(1) : /^[\w$.]+$/.test(value) ? `!${value}` : `!(${value})`, 60)}".`;
+    add('hidden', `hidden: "${short(value, 40)}" hides, too: hidden is HTML's attribute, and its value doesn't matter. ${hint}`);
+  }
+
+  // The stage reads its attributes once, without t and ref
+  function checkStage(el, add) {
+    const source = el.getAttribute('ratio'), t = el.getAttribute('t'), { ratio } = el;
+    const isRatio = Number.isFinite(ratio) ? ratio > 0 : typeof ratio === 'string' && CSS.supports('aspect-ratio', ratio);
+    if (source && source !== 'none' && !isRatio) {
+      const parts = source.match(/^\s*([\d.]+)\s*[:x×]\s*([\d.]+)\s*$/);
+      const hint = parts ? `"${parts[1]} / ${parts[2]}"` : 'for example "16 / 9"';
+      add('ratio', `ratio: "${short(source, 40)}" is no ratio, so the stage may have no height. Write ${hint}.`);
+    }
+    if (t && !Number.isFinite(pxl.parseAttributeValue(t))) {
+      const parts = t.match(/^\s*([\d.]+)\s*(m?s)\s*$/);
+      const hint = parts ? ` Write ${parts[2] === 's' ? parts[1] : parts[1] / 1000}: times are in seconds.` : '';
+      add('t', `t: "${short(t, 40)}" is not a number, so it is ignored.${hint}`);
+    }
+    for (const name of ['paused', 'alwaysrender']) {
+      const value = el.getAttribute(name);
+      if (value && value !== 'true' && value !== 'false') {
+        add(name, `${name}: "${short(value, 40)}" counts as off. Write "true", or leave the attribute out.`);
+      }
+    }
+  }
+
+  // HTML ignores the slash of <pxl-circle />: everything after it is inside the circle. One message, for the first one.
+  function checkParent(el, add) {
+    const parent = el.parentElement;
+    if (parent instanceof pxl.Shape || parent instanceof pxl.Variable) {
+      for (let node = parent.parentElement; node instanceof pxl.PxlNode; node = node.parentElement) {
+        if (node instanceof pxl.Shape || node instanceof pxl.Variable) return;
+      }
+      if (parent.querySelector('pxl-layer, pxl-group, pxl-var, ' + pxl._shapeTags.join(', ')) !== el) return;
+      add('parent', `is inside ${pxl.describe(parent)}, which can't hold other elements. Close that one with </${parent.localName}>: in HTML, "/>" closes nothing.`);
+    } else if (el instanceof pxl.Variable && el.stage === null && el.animatedAttributeKeys.length + el.reactiveAttributeKeys.length > 0) {
+      add('stage', 'outside a stage, so its value is calculated once and never again. Put it inside <pxl-stage>.');
+    }
+  }
+
+  // The arguments of a call as they are written, from the position after its opening parenthesis
+  function argumentsAt(code, from) {
+    const args = [];
+    let depth = 0, start = from;
+    for (let i = from; i < code.length; i++) {
+      const c = code[i];
+      if (c === '(' || c === '[' || c === '{') depth++;
+      else if (depth > 0 && (c === ')' || c === ']' || c === '}')) depth--;
+      else if (depth === 0 && (c === ',' || c === ')')) {
+        args.push(code.slice(start, i).trim());
+        start = i + 1;
+        if (c === ')') break;
+      }
+    }
+    return args[0] === '' ? [] : args;
+  }
+
+  // Where a call takes its seconds: the time drivers first, the motion functions at this position
+  const DRIVERS = ['loop', 'yoyo', 'wave', 'bounce', 'strobe', 'glide', 'pulse', 'glitch'];
+  const SECONDS_AT = { tween: 0, follow: 1, spring: 1, ease: 1 };
+  const isNumber = (text) => text !== undefined && text !== '' && Number.isFinite(Number(text));
+
+  // Calls with arguments of another unit or order, and handlers that do nothing; returns the attributes with a mistake
+  function checkCode(el, Class, add) {
+    const found = new Set();
+    const addTo = (name, call, message) => {
+      found.add(name);
+      add(`${name} ${call}`, `${name}: ${message}`);
+    };
+    for (const { name, value } of el.attributes) {
+      if (!Class.observedAttributes.includes(name)) continue;
+      if (name.startsWith('pxl-on-')) {
+        // A function as the handler's code is made at each event and never called
+        if (/^\s*(async\s+)?(function\b|\([^()]*\)\s*=>|[\w$]+\s*=>)/.test(value)) {
+          addTo(name, 'function', 'a handler is code that runs, not a function. Write only what is inside it.');
+        } else if (/^\s*(?!ref\b|this\b)[a-z_$][\w$]*(\.[a-z_$][\w$]*)*\s*;?\s*$/i.test(value)) {
+          addTo(name, 'function', `"${short(value, 40)}" does nothing. To call a function, write ${value.trim().replace(/;$/, '')}().`);
+        }
+        continue;
+      }
+      if (!value.includes('(')) continue;
+      const code = codeOf(Class, name, value);
+      for (const { 1: call, 0: { length }, index } of code.matchAll(/(?<![\w$.])([a-z]\w*)\s*\(/gi)) {
+        const args = argumentsAt(code, index + length);
+        const written = short(`${call}(${args.map((arg) => arg || '\'…\'').join(', ')})`, 40); // codeOf() took the strings
+        if (call === 'random') {
+          if (args.length > 0) {
+            const range = args.length === 1 ? `random() * ${args[0]}` : `lerp(${args[0]}, ${args[1]}, random())`;
+            addTo(name, call, `${written}: random() takes no arguments and gives 0 to 1. Write ${range}.`);
+          } else if (el.animatedAttributeKeys?.includes(name)) {
+            addTo(name, call, 'random() together with t gives another number in every frame. Keep the random part in an attribute or a <pxl-var> without t.');
+          }
+          continue;
+        }
+        const isDriver = DRIVERS.includes(call);
+        const seconds = isDriver ? args[0] : args[SECONDS_AT[call]];
+        const isTooLong = isNumber(seconds) && (isDriver ? seconds >= 500 && seconds % 100 === 0 && seconds % 3600 !== 0 : seconds > 60);
+        if (isDriver && /\bt\b/.test(seconds ?? '')) {
+          addTo(name, call, `${written}: a duration in seconds belongs here, not t, for example ${call}(2). With t in it, the value stands still.`);
+        } else if (call === 'tween' && isNumber(args[1])) {
+          // Written like a tween from one value to another: tween(100, 500, 2)
+          const duration = Number(args[2]) > 60 ? args[2] / 1000 : Number(args[2]) > 0 ? args[2] : 1;
+          const hint = args.length > 2 ? `lerp(${args[0]}, ${args[1]}, tween(${duration}))` : 'for example lerp(100, 500, tween(2))';
+          addTo(name, call, `${written}: tween(seconds, curve, delay) runs from 0 to 1. Write ${hint}.`);
+        } else if (call === 'ease' && isNumber(args[2])) {
+          addTo(name, call, `${written}: the third argument of ease() is the name of a curve, for example 'inOut'.`);
+        } else if (isTooLong) {
+          addTo(name, call, `${written} takes ${seconds} seconds. Durations are in seconds: ${seconds} ms are ${seconds / 1000}.`);
+        }
+      }
+    }
+    return found;
   }
 
   // Unknown attributes; returns whether there are any
@@ -133,6 +266,10 @@
         hint = pxl.HANDLER_EVENTS[name] ? ' Handlers work on shapes and groups.' : ` Handlers: ${Object.keys(pxl.HANDLER_EVENTS).join(', ')}.`;
       } else if (name === 'transform') {
         hint = ' Use x, y, rotate, zoom, scalex, scaley, skewx, skewy.';
+      } else if (name === 'visible' && Class === pxl.Stage) {
+        hint = ' A stage has only hidden, which takes no expression. Use visible on a layer or group.';
+      } else if (Class === pxl.Text && (name === 'width' || name === 'w')) {
+        hint = ' Use "wrap" for the width where lines break.';
       } else if (known.includes(other)) {
         hint = ` Use "${other}".`;
       } else if (known.includes(joined)) {
@@ -147,7 +284,6 @@
 
   // The code of an attribute without its quoted strings: ref.a.b inside a string or a label is only text
   function codeOf(Class, name, value) {
-    if (!value.includes('ref.')) return '';
     let code = value;
     if (Class.templateAttributes?.includes(name)) {
       code = '';
@@ -166,6 +302,7 @@
   function checkRefs(el, Class, add) {
     const unresolved = new Set();
     for (const { name, value } of el.attributes) {
+      if (!value.includes('ref.')) continue;
       for (const [, id, key] of codeOf(Class, name, value).matchAll(/\bref\.([\w$]+(?:-[\w$]+)*)\.([\w$]+)/g)) {
         const values = pxl.nodes[id];
         if (values !== undefined && !id.includes('-')) {
@@ -206,7 +343,8 @@
         const unit = typeof value === 'string' && value.trim().match(/^(-?[\d.]+)\s*(px|deg|%|em|rem|pt)$/);
         let hint = '';
         if (unit) {
-          hint = unit[2] === 'deg' ? ` Write ${unit[1]}: angles are in degrees.`
+          hint = name === 'alpha' && unit[2] === '%' ? ` Write ${unit[1] / 100}: alpha goes from 0 to 1.`
+            : unit[2] === 'deg' ? ` Write ${unit[1]}: angles are in degrees.`
             : unit[2] === 'px' ? ` Write ${unit[1]}: lengths are in stage units.`
             : ' Lengths are in stage units: a stage is 1000 wide.';
         }
@@ -220,6 +358,29 @@
           !(name === 'weight' && Number(value) > 0) &&
           !(name === 'blend' && el instanceof pxl.Shape && value !== 'none' && pxl.KEYWORDS.mask.includes(value))) {
         add(name, `${name}: "${short(value, 40)}" is not one of ${list(words)}.${didYouMean(value, words)}`);
+      }
+    }
+
+    for (const name in defaults) {
+      const value = values[name];
+      if (typeof defaults[name] !== 'boolean' || typeof value !== 'string' || value === '' || value === name) continue;
+      if (typeof el.expressions[name] !== 'function') add(name, `${name}: "${short(value, 40)}" is text, which counts as on. Write "true" or "false".`);
+    }
+    if (values.alpha > 1 && typeof el.expressions.alpha !== 'function') {
+      add('alpha', `alpha: ${values.alpha} counts as 1.${values.alpha <= 100 ? ` Write ${values.alpha / 100}: alpha goes from 0 to 1.` : ''}`);
+    }
+    for (const name of ['rotate', 'skewx', 'skewy', 'start', 'sweep']) {
+      const source = el.getAttribute(name);
+      if (name in defaults && source !== null && /\bPI\b/.test(source) && !/\d{3}|\b(sin|cos|tan|asin|acos|atan|atan2)\s*\(/.test(source)) {
+        add(name, `${name}: "${short(source, 40)}" looks like radians. Angles are in degrees: PI is 180.`);
+      }
+    }
+    if (typeof values.filter === 'string' && values.filter !== 'none' && values.filter !== '' && !isOpen('filter')) {
+      const text = `filter: "${short(values.filter, 40)}"`;
+      if (!CSS.supports('filter', values.filter)) {
+        add('filter', `${text} is no filter. Write for example blur(5) or dropShadow(5, 5, 10, 'red').`);
+      } else if (typeof el.expressions.filter !== 'function' && /\d(px|deg|%)/.test(el.getAttribute('filter') ?? '')) {
+        add('filter', `${text}: write the numbers without units, blur(5), then they are stage units.`);
       }
     }
 
@@ -257,6 +418,35 @@
     }
   }
 
+  // A layer is drawn as a whole: one moving shape redraws all the still ones, in every frame. Shapes that only follow
+  // others count as neither. A blend or mask mixes with what is in the same layer, so such a layer can't be split.
+  function checkSpeed(layer, add) {
+    if (layer.isResting() || layer.animatedAttributeKeys.length > 0) return; // a moving layer redraws them anyway
+    let still = 0, costly = 0, moving = 0, mixed = 0, first = null;
+    const count = (node, isMoving, isFollowing) => {
+      if (node instanceof pxl.Variable || node.isResting()) return;
+      isMoving ||= node.animatedAttributeKeys.length > 0;
+      isFollowing ||= node.reactiveAttributeKeys.length > 0;
+      if (node instanceof pxl.Shape) {
+        const { blend, mask, filter, shadowcolor } = node.values;
+        if (!['source-over', 'normal', 'none'].includes(blend) || !['none', 'source-over'].includes(mask)) mixed++;
+        if (isMoving) {
+          moving++;
+          first ??= node;
+        } else if (!isFollowing) {
+          still++;
+          if (filter !== 'none' || shadowcolor || node.needsIsolation()) costly++;
+        }
+      }
+      for (const child of node.childList ?? []) count(child, isMoving, isFollowing);
+    };
+    for (const child of layer.childList) count(child, false, false);
+    if (moving === 0 || mixed > 0 || (still < STILL && costly < COSTLY)) return;
+    const what = costly >= COSTLY ? `${costly} still shapes with a filter, shadow or blend` : `${still} still shapes`;
+    const why = moving > 1 ? `${moving} moving ones, such as ${pxl.describe(first)}` : `${pxl.describe(first)}, which moves`;
+    add('speed', `redraws ${what} in every frame, because of ${why}. Put what stands still into a layer of its own.`);
+  }
+
   // Shapes that can never be seen. Only clear cases: a shape that stands still, with no id (others read it, or a
   // script changes it), and nothing hidden around it.
   function checkVisible(el, misnamed, add) {
@@ -266,7 +456,7 @@
     }
     if (el.stage === null || el.id || misnamed || !BUILT_IN.has(el.constructor) || el instanceof pxl.Grid) return;
     for (let node = el; node instanceof pxl.PxlNode; node = node.parentElement) {
-      if (node.values.hidden || node.animatedAttributeKeys.length > 0 || node.reactiveAttributeKeys.length > 0) return;
+      if (node.isHidden() || node.animatedAttributeKeys.length > 0 || node.reactiveAttributeKeys.length > 0) return;
     }
     const { fill, stroke, shadowcolor, filter } = el.values;
     if (!fill && !stroke) {
@@ -310,7 +500,11 @@
   // elements that come later in the page, so until the first frame it can give undefined. A stage out of view or in a
   // hidden tab draws no frames.
   function hasDrawn(el, change) {
-    return el.stage === null || el.stage.scheduler._checkedCounter >= change;
+    if (el.stage === null) return true;
+    if (el.stage.scheduler._checkedCounter < change) return false;
+    // An element it reads came or changed since (a stage out of view isn't updated). With toLocal() and while a motion
+    // runs, isOutOfDate() is always true.
+    return el.hasToLocal || el._isMoving || !el.isOutOfDate();
   }
 
   // The start of the tag for an element without an id, so that it can be found in the page's source
@@ -358,8 +552,11 @@
 
   const observer = new MutationObserver((records) => {
     for (const { type, target, addedNodes } of records) {
-      if (type === 'childList') addedNodes.forEach(enqueue);
-      else if (target.localName.startsWith('pxl-')) queue.set(target, pxl._changeCounter);
+      if (type === 'childList') {
+        addedNodes.forEach(enqueue);
+        const layer = addedNodes.length > 0 && target.closest?.('pxl-layer'); // how many shapes it draws
+        if (layer) queue.set(layer, pxl._changeCounter);
+      } else if (target.localName.startsWith('pxl-')) queue.set(target, pxl._changeCounter);
     }
     schedule();
   });

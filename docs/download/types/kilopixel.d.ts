@@ -49,6 +49,7 @@ declare global {
     shadowblur?: PxlNumber | null;
     shadowx?: PxlNumber | null;
     shadowy?: PxlNumber | null;
+    visible?: PxlBoolean | null;
     'pxl-on-click'?: string;
     'pxl-on-enter'?: string;
     'pxl-on-leave'?: string;
@@ -110,6 +111,8 @@ declare global {
     set shadowx(value: PxlNumber | null | undefined);
     get shadowy(): number;
     set shadowy(value: PxlNumber | null | undefined);
+    get visible(): boolean;
+    set visible(value: PxlBoolean | null | undefined);
   }
   /** Props of <pxl-stage> in JSX and templates (null or undefined: the default) */
   interface PxlStageAttributes {
@@ -144,6 +147,7 @@ declare global {
     alpha?: PxlNumber | null;
     blend?: GlobalCompositeOperation | PxlExpression | null;
     filter?: string | readonly string[] | null;
+    visible?: PxlBoolean | null;
     maxfps?: PxlNumber | null;
   }
   /** <pxl-layer>: every attribute is also a property; reading returns the evaluated value */
@@ -174,6 +178,8 @@ declare global {
     set blend(value: GlobalCompositeOperation | PxlExpression | null | undefined);
     get filter(): string | string[];
     set filter(value: string | readonly string[] | null | undefined);
+    get visible(): boolean;
+    set visible(value: PxlBoolean | null | undefined);
     get maxfps(): number;
     set maxfps(value: PxlNumber | null | undefined);
   }
@@ -189,6 +195,7 @@ declare global {
     scaley?: PxlNumber | null;
     skewx?: PxlNumber | null;
     skewy?: PxlNumber | null;
+    visible?: PxlBoolean | null;
     'pxl-on-click'?: string;
     'pxl-on-enter'?: string;
     'pxl-on-leave'?: string;
@@ -218,6 +225,8 @@ declare global {
     set skewx(value: PxlNumber | null | undefined);
     get skewy(): number;
     set skewy(value: PxlNumber | null | undefined);
+    get visible(): boolean;
+    set visible(value: PxlBoolean | null | undefined);
   }
   /** Props of <pxl-circle> in JSX and templates (null or undefined: the default) */
   interface PxlCircleAttributes extends PxlShapeAttributes {

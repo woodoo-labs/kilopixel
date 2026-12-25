@@ -161,7 +161,7 @@
     }, 8000), { timeout: 60000 });
 
     // A frame after the change brings the layer's list into the order of the page
-    // (design/2026-12-22_engine_hardening_plan.md, L6). From 4,000 elements on, because sorting them, which takes a time
+    // (design/done/2026-12-22_engine_hardening_plan.md, L6). From 4,000 elements on, because sorting them, which takes a time
     // that grows with the square of their number, gave a ratio of only about 3 with 1,000 and 2,000.
     test('adding one shape beside n others is linear', () => expectLinear((n) => {
       const { stage, layer, clear } = freshStage();

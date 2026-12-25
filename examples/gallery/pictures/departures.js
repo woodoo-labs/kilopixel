@@ -38,9 +38,9 @@ gallery.add((() => {
   </pxl-layer>
   <pxl-layer style="pointer-events: none">${halves(false, (i) => `floor(${cell(i)})`)}
   </pxl-layer>
-  <pxl-layer style="pointer-events: none">${halves(true, (i) => `floor(${cell(i)})`, (i) => ` hidden="${cell(i)} % 1 == 0 || ${cell(i)} % 1 >= 0.5" scaley="cos(${cell(i)} % 1 * PI)"`, '#1d1f24')}
+  <pxl-layer style="pointer-events: none">${halves(true, (i) => `floor(${cell(i)})`, (i) => ` visible="${cell(i)} % 1 > 0 && ${cell(i)} % 1 < 0.5" scaley="cos(${cell(i)} % 1 * PI)"`, '#1d1f24')}
   </pxl-layer>
-  <pxl-layer style="pointer-events: none">${halves(false, (i) => `ceil(${cell(i)})`, (i) => ` hidden="${cell(i)} % 1 < 0.5" scaley="-cos(${cell(i)} % 1 * PI)"`, '#3a3e47')}
+  <pxl-layer style="pointer-events: none">${halves(false, (i) => `ceil(${cell(i)})`, (i) => ` visible="${cell(i)} % 1 >= 0.5" scaley="-cos(${cell(i)} % 1 * PI)"`, '#3a3e47')}
   </pxl-layer>`,
 
     start(stage) {

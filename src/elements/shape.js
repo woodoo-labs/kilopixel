@@ -40,7 +40,7 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   static defaults = {
     ...pxl.TRANSFORM_DEFAULTS,
     fill: null, stroke: null, strokewidth: 1, linecap: 'butt', linejoin: 'miter', miterlimit: 10, linedash: null, dashoffset: 0,
-    alpha: 1, blend: 'source-over', mask: 'none', filter: 'none', shadowcolor: null, shadowblur: 0, shadowx: 0, shadowy: 0, hidden: false
+    alpha: 1, blend: 'source-over', mask: 'none', filter: 'none', shadowcolor: null, shadowblur: 0, shadowx: 0, shadowy: 0, visible: true, hidden: false
   };
 
   constructor() {
@@ -289,7 +289,7 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   // no corners are needed. abs also covers a rect with a negative w or h. No box: a hidden shape, one without its own
   // getBoundingBox(), the grid (it has no edge), a text without content, a value that isn't a finite number.
   extendBounds(bounds) {
-    if (this.values.hidden || !this.hasBoxBeforeDraw() || !this.parentLayer.prepareShape(this)) return;
+    if (this.isHidden() || !this.hasBoxBeforeDraw() || !this.parentLayer.prepareShape(this)) return;
     const box = this.getHitBox(), m = this.getGlobalMatrix();
     const cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
     let hx = Math.abs(box.right - box.left) / 2, hy = Math.abs(box.bottom - box.top) / 2;

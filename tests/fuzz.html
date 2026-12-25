@@ -25,7 +25,7 @@
     <div class="docs-inner">
       <h1>Random Scenes</h1>
       <p>One rule for the whole engine: <strong>a scene that was changed looks exactly like the same HTML loaded fresh.</strong> Each test builds random scenes, changes them step by step (attributes, properties, elements added, moved and removed, a new <code>ratio</code> or size) and compares every layer after each step with a fresh copy in an iframe.</p>
-      <p>The seeds are fixed, so every run has the same scenes. <code>?seed=7&amp;scenes=500</code> runs other ones, <code>&amp;fixed</code> with a stage whose height is set by CSS, <code>&amp;jumps</code> scenes with motion whose time is set (<code>stage.t</code>): a jump looks like playing. <code>&amp;rest</code> checks scenes at rest, whose frames run only when the engine asks for one: evaluating and drawing everything again must change nothing (<code>&amp;rest=two</code> with a second stage that reads the first, <code>&amp;rest=out of view</code> while that one is out of view). A failure names the scene, the last changes and the HTML. Design: <code>design/2026-12-22_engine_hardening_plan.md</code>.</p>
+      <p>The seeds are fixed, so every run has the same scenes. <code>?seed=7&amp;scenes=500</code> runs other ones, <code>&amp;fixed</code> with a stage whose height is set by CSS, <code>&amp;jumps</code> scenes with motion whose time is set (<code>stage.t</code>): a jump looks like playing. <code>&amp;rest</code> checks scenes at rest, whose frames run only when the engine asks for one: evaluating and drawing everything again must change nothing (<code>&amp;rest=two</code> with a second stage that reads the first, <code>&amp;rest=out of view</code> while that one is out of view). A failure names the scene, the last changes and the HTML. Design: <code>design/done/2026-12-22_engine_hardening_plan.md</code>.</p>
       <p id="summary" class="test-summary">Running…</p>
       <table class="test-table"><tbody id="results"></tbody></table>
       <div id="host" style="width: 200px"></div>
@@ -89,7 +89,7 @@
       mask: oneOf('none', 'none', 'destination-in', 'destination-out', 'destination-over', 'source-atop', 'xor', 'source-in', 'source-out', 'destination-atop', 'copy'),
       shadowcolor: oneOf('black', 'red', 'none', 'transparent', '#1e3a5f', 'rgba(0, 0, 0, 0.5)'),
       shadowblur: number(0, 60), shadowx: number(-80, 80), shadowy: number(-80, 80),
-      hidden: (index) => pick(['true', 'false', '', 'ref.v0.value > 50', 't > 1.995', `${source(index)} > 500`]),
+      hidden: oneOf('', 'true', 'false'), visible: (index) => pick(['true', 'false', '', 'ref.v0.value <= 50', 't <= 1.995', `${source(index)} <= 500`]),
       r: number(10, 140), ir: number(0, 60), rx: number(10, 200), ry: number(10, 100), irx: number(0, 60), iry: number(0, 40),
       start: number(-180, 360), end: number(0, 360), sweep: number(-300, 300), pie: onOff, closed: onOff, anticlockwise: onOff,
       arrowstart: oneOf('0', '2', '4', 'true'), arrowend: oneOf('0', '3', '5', 'true'), arrowstyle: oneOf('filled', 'open'),
@@ -221,7 +221,9 @@
       for (let i = 0; i < layers.length; i++) {
         const canvas = layers[i]._canvas, freshCanvas = freshLayers[i]._canvas, name = layers[i].id;
         if (canvas.width !== freshCanvas.width || canvas.height !== freshCanvas.height) return `${name}: other canvas size`;
-        for (const [key, usual] of Object.entries(CSS_DEFAULTS)) {
+        // Of a hidden layer only the pixels count: its canvas is empty, and an alpha or filter with t rests
+        const isCompared = !layers[i].isHidden() || !freshLayers[i].isHidden();
+        for (const [key, usual] of isCompared ? Object.entries(CSS_DEFAULTS) : []) {
           const a = canvas.style[key] || usual, b = freshCanvas.style[key] || usual;
           if (a !== b) return `${name}: ${key} ${a}, fresh ${b}`;
         }
@@ -330,8 +332,8 @@
       nextId = 0;
       host.className = '';
       for (const h of [host, fresh]) h.style.width = '200px';
-      const hidden = pick(['false', 'false', '(t + 0.005) % 2 > 1', 't < 0.695', 'ref.v0.value > 50']), value = pick(['30', 'floor(t + 0.005) % 2 * 90', 'spring(floor(t + 0.005) % 2 * 90)', '50 + sin(t) * 40']);
-      host.innerHTML = `<pxl-stage id="S" ratio="2" alwaysrender><pxl-var id="v0" value="${value}"></pxl-var><pxl-layer id="L0"></pxl-layer><pxl-layer id="L1" hidden="${hidden}"></pxl-layer></pxl-stage>`;
+      const visible = pick(['true', 'true', '(t + 0.005) % 2 <= 1', 't >= 0.695', 'ref.v0.value <= 50']), value = pick(['30', 'floor(t + 0.005) % 2 * 90', 'spring(floor(t + 0.005) % 2 * 90)', '50 + sin(t) * 40']);
+      host.innerHTML = `<pxl-stage id="S" ratio="2" alwaysrender><pxl-var id="v0" value="${value}"></pxl-var><pxl-layer id="L0"></pxl-layer><pxl-layer id="L1" visible="${visible}"></pxl-layer></pxl-stage>`;
       for (let i = 0; i < 9; i++) pick([...host.querySelectorAll('pxl-layer, pxl-group')]).append(createElement(pick(TAGS)));
       const html = host.innerHTML, time = (30 + integer(150)) / 60, later = time + (1 + integer(120)) / 60;
       host.innerHTML = html;
@@ -400,8 +402,8 @@
       ? pick(['t * 7 % 90', `ease(${anyVariable()} % 80, 0.1) + t % 5`, i > 0 ? `ref.c${integer(i)}.x + t` : 't'])
       : pick([below(90), `${anyVariable()} % 100`, `ease(${anyVariable()} % 80, 0.1)`, ...(i > 0 ? [`ref.c${integer(i)}.x + 3`, `toLocal(ref.c${integer(i)}, 'x')`] : [])]));
     const containerX = () => (random() < timedShare ? 't % 30' : pick([below(40), `${anyVariable()} % 50`, `follow(${anyVariable()} % 60, 0.1)`]));
-    const hiddenValue = () => (random() < timedShare / 2 ? 't % 3 < 1.5' : anyHidden());
-    const anyHidden = () => pick(['true', 'false', 'false', `${anyVariable()} % 20 < 10`, `${anyVariable()} > 50`]);
+    const visibleValue = () => (random() < timedShare / 2 ? 't % 3 >= 1.5' : anyVisible());
+    const anyVisible = () => pick(['false', 'true', 'true', `${anyVariable()} % 20 >= 10`, `${anyVariable()} <= 50`]);
 
     // Every scene has ids of its own (c0_7): the engine keeps the ids that were read once, so that a hidden c0 would never
     // rest again
@@ -411,7 +413,7 @@
     function restScene(hasReaderStage) {
       const variable = (i) => `<pxl-var id="v${i}" value="${variableValue(i)}"></pxl-var>`;
       const circle = (i) => `<pxl-circle id="c${i}" r="4" y="${10 + i * 10}" x="${shapeX(i)}" fill="rgb(${i * 30 + 20}, 0, 0)"></pxl-circle>`;
-      const group = (i) => `<pxl-group id="g${i}" ${random() < 0.4 ? `hidden="${hiddenValue()}"` : ''} x="${containerX()}">${circle(i)}${i === 1 ? variable(3) : ''}${i === 2 ? variable(4) : ''}</pxl-group>`;
+      const group = (i) => `<pxl-group id="g${i}" ${random() < 0.4 ? `visible="${visibleValue()}"` : ''} x="${containerX()}">${circle(i)}${i === 1 ? variable(3) : ''}${i === 2 ? variable(4) : ''}</pxl-group>`;
       const reader = (i) => `<pxl-circle id="d${i}" r="4" y="${i * 10}" fill="red" x="ref.${pick([`v${i}.value`, `c${i}.x`])} % 90"></pxl-circle>`;
       return withOwnIds(`<pxl-stage ratio="1">${variable(0)}${variable(1)}${variable(2)}<pxl-layer id="l0" zoom="10">${group(0)}${group(1)}${circle(4)}</pxl-layer>
         <pxl-layer id="l1" zoom="10">${group(2)}${group(3)}${circle(5)}</pxl-layer>${variable(5)}</pxl-stage>
@@ -436,7 +438,11 @@
         case 1: return `v${i}.value = ${byId['v' + i].value = integer(100)}`;
         case 2: return set(byId['c' + i], 'x', shapeX(i));
         case 3: return set(byId[pick(containers)], 'x', containerX());
-        case 4: return set(byId[pick([...containers, 'c0', 'c3', 'c5'])], 'hidden', hiddenValue());
+        case 4: {
+          const element = byId[pick([...containers, 'c0', 'c3', 'c5'])];
+          if (random() < 0.7) return set(element, 'visible', visibleValue());
+          return `${element.id} hidden: ${element.toggleAttribute('hidden')}`;
+        }
         case 5: return move(byId[pick(['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'v3', 'v4'])], byId[pick(containers)]);
         case 6: return move(byId[pick(['g0', 'g1', 'g2', 'g3'])], byId[pick(['l0', 'l1'])]);
         case 7: {

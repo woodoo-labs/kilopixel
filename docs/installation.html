@@ -177,7 +177,8 @@
 [pxl check] &lt;pxl-rect id="button"&gt; fill: "bluee" is not a color.</code></pre>
 
       <ul>
-        <li><strong>What It Finds:</strong> unknown elements, attributes and keywords, a <code>ref</code> to an element or value that doesn't exist, values that aren't a number or a color, and shapes that can't be seen, for example outside a layer.</li>
+        <li><strong>What It Finds:</strong> unknown elements, attributes and keywords, a <code>ref</code> to an element or value that doesn't exist, values that aren't a number or a color, milliseconds instead of seconds, a shape closed with <code>/&gt;</code>, and shapes that can't be seen, for example outside a layer.</li>
+        <li><strong>Speed:</strong> a layer is redrawn as a whole. When one moving shape redraws many still ones, the checker suggests a second layer: from 200 still shapes, or from 20 with a filter or shadow.</li>
         <li><strong>When It Runs:</strong> after the page has loaded, and again for elements that are added or changed, also by a framework.</li>
         <li><strong>What It Can't Find:</strong> whether the picture looks as intended. An empty console doesn't mean that everything is right.</li>
       </ul>

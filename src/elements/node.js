@@ -122,7 +122,8 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       this.setHandler(name, newValue);
       return;
     }
-    this.setValue(name, newValue);
+    // hidden is HTML's own attribute: there or not, whatever its text says. visible is the one that takes expressions.
+    this.setValue(name, name === 'hidden' ? newValue !== null : newValue);
   }
 
   // --- Values ---
@@ -164,11 +165,11 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     if (this.parentLayer !== null && !this.isInHiddenContainer()) this.parentLayer.invalidate();
   }
 
-  // Whether a changed value changes the pixels of the layer. A hidden element draws nothing, so only its hidden
+  // Whether a changed value changes the pixels of the layer. A hidden element draws nothing, so only what shows it
   // counts. A layer (its alpha, blend and filter are CSS on its canvas) and a variable (its readers redraw their own
   // layers) override it.
   affectsPixels(key) {
-    return key === 'hidden' || !this.values.hidden;
+    return key === 'hidden' || key === 'visible' || !this.isHidden();
   }
 
   // A changed value that leaves the pixels as they are but needs new CSS: only a layer has such values
@@ -300,7 +301,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       if (oldVal === newVal || pxl.isSameValue(oldVal, newVal)) continue;
       this.values[key] = newVal;
       changed = true;
-      if (key === 'hidden' && !newVal && (this.childList !== null || this.isAnimated)) this.parentLayer?.contentShown();
+      if (key === 'visible' && newVal && (this.childList !== null || this.isAnimated)) this.parentLayer?.contentShown();
       if (this.affectsPixels(key)) pixelsChanged = true;
       if (pxl.isSpatialKey(key)) matrixDirtied = true;
     }
@@ -459,10 +460,15 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     if (this._isTimedMoving) this.stage.scheduler.keepMoving();
   }
 
-  // The walk passes a hidden element by: its values with t stay as they are until it is shown, unless hidden itself
+  // By the attribute hidden or by visible. What is inside a hidden container: isInHiddenContainer()
+  isHidden() {
+    return this.values.hidden || !this.values.visible;
+  }
+
+  // The walk passes a hidden element by: its values with t stay as they are until it is shown, unless visible itself
   // follows t. A source is evaluated before the walk, hidden or not.
   isResting() {
-    return !!this.values.hidden && !this.animatedAttributeKeys.includes('hidden');
+    return this.isHidden() && (this.values.hidden || !this.animatedAttributeKeys.includes('visible'));
   }
 
   // Whether the walk doesn't reach the element, so that its motions with t go on in updateHidden()
@@ -472,7 +478,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
 
   isInHiddenContainer() {
     for (let p = this.parentContainer; p !== null; p = p.parentContainer) {
-      if (p.values.hidden) return true;
+      if (p.isHidden()) return true;
     }
     return false;
   }
@@ -509,9 +515,9 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     pxl.markChanged(this);
   }
 
-  // Whether hidden follows t or a ref
-  hasLiveHidden() {
-    return this.animatedAttributeKeys.includes('hidden') || this.reactiveAttributeKeys.includes('hidden');
+  // Whether visible follows t or a ref
+  hasLiveVisible() {
+    return this.animatedAttributeKeys.includes('visible') || this.reactiveAttributeKeys.includes('visible');
   }
 
   // --- Errors ---
@@ -555,7 +561,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
 
   // Whether the draw phase draws this shape, or what is in this group
   isDrawn() {
-    return this._failedFrame !== pxl._frame && !this.values.hidden && pxl.isPlaced(this.values);
+    return this._failedFrame !== pxl._frame && !this.isHidden() && pxl.isPlaced(this.values);
   }
 
   // Filter string with the helpers' px values scaled: by u for a layer's CSS filter (CSS pixels), by u × DPR for a

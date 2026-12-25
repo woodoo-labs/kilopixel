@@ -102,6 +102,10 @@
         ['keywords', '<pxl-text id="a9" x="500" y="300" text="Hi" align="middle" fill="red"></pxl-text><pxl-rect id="a10" x="500" y="300" w="9" h="9" anchor="topleft" fill="red"></pxl-rect>',
           ['<pxl-text id="a9"> align: "middle" is not one of start, end, left, right, center.',
            '<pxl-rect id="a10"> anchor: "topleft" is not one of left, right, center, top-left, top-right, bottom-left, bottom-right, top, …. Did you mean "top-left"?']],
+        ['width on a text', '<pxl-text id="a12" x="500" y="300" text="Hi" width="200" fill="red"></pxl-text>',
+          ['<pxl-text id="a12"> unknown attribute "width". Use "wrap" for the width where lines break.']],
+        ['visibility and display', '<pxl-circle id="a13" r="50" fill="red" visibility="hidden" display="none"></pxl-circle>',
+          ['<pxl-circle id="a13"> unknown attribute "visibility". Use "visible".', '<pxl-circle id="a13"> unknown attribute "display". Use "visible".']],
         ['HTML and framework attributes are none of its business', '<pxl-circle id="a11" x="500" y="300" r="50" fill="red" class="c" data-k="1" aria-label="b" onclick="" :r="5" @click="x" x-data="{}" _ngcontent-abc="" v-if="a"></pxl-circle>', []]
       ],
       'References': [
@@ -141,7 +145,50 @@
         ['correct: auto arrows, dashes, gradients, weights, none, any variable, blend with a mask word on a shape', `<pxl-circle id="c13" r="9" fill="red" blend="destination-out"></pxl-circle><pxl-line id="c8" x1="0" y1="9" x2="90" y2="9" stroke="hsl(200, 50, 40)" linedash="[5, 5]" arrowend="auto"></pxl-line>
           <pxl-line id="c9" x1="0" y1="9" x2="90" y2="9" stroke="oklch(0.7 0.1 200)" linedash="8"></pxl-line>
           <pxl-circle id="c10" x="500" y="300" r="90" fill="radial([0.5, 0.5, 'right'], ['red', 'blue'])" stroke="none" linedash="none"></pxl-circle>
-          <pxl-text id="c11" x="500" y="300" text="Hi" weight="650" fill="linear(90, ['red', 'blue'])"></pxl-text><pxl-var id="c12" value="hello"></pxl-var>`, []]
+          <pxl-text id="c11" x="500" y="300" text="Hi" weight="650" fill="linear(90, ['red', 'blue'])"></pxl-text><pxl-var id="c12" value="hello"></pxl-var>`, []],
+        ['alpha above 1, or in percent', '<pxl-circle id="c14" r="50" fill="red" alpha="50"></pxl-circle><pxl-circle id="c15" r="50" fill="red" alpha="50%"></pxl-circle>',
+          ['<pxl-circle id="c14"> alpha: 50 counts as 1. Write 0.5: alpha goes from 0 to 1.', '<pxl-circle id="c15"> alpha: "50%" is not a number. Write 0.5: alpha goes from 0 to 1.']],
+        ['radians', '<pxl-rect id="c16" w="9" h="9" fill="red" rotate="PI / 2"></pxl-rect>',
+          ['<pxl-rect id="c16"> rotate: "PI / 2" looks like radians. Angles are in degrees: PI is 180.']],
+        ['filters: a wrong name, units', `<pxl-circle id="c17" r="50" fill="red" filter="blurr(5)"></pxl-circle><pxl-circle id="c18" r="50" fill="red" filter="blur(5px)"></pxl-circle>`,
+          ['<pxl-circle id="c17"> filter: "blurr(5)" is no filter. Write for example blur(5) or dropShadow(5, 5, 10, \'red\').',
+           '<pxl-circle id="c18"> filter: "blur(5px)": write the numbers without units, blur(5), then they are stage units.']],
+        ['correct: angles made of PI, filters, an alpha that swings above 1', `<pxl-rect id="c19" w="9" h="9" fill="red" rotate="atan2(3, 4) * 180 / PI" skewx="sin(t * PI) * 30"></pxl-rect>
+          <pxl-circle id="c20" r="50" fill="red" filter="[blur(2), dropShadow(0, 0, 5, 'red')]" alpha="wave(2) * 1.5"></pxl-circle>
+          <pxl-circle id="c21" r="50" fill="red" filter="ref.main.isHovered ? hueRotate(t * 90) : 'none'"></pxl-circle><pxl-circle id="c22" r="50" fill="red" filter></pxl-circle>`, []]
+      ],
+      'On and Off': [
+        ['text in an on/off attribute', '<pxl-circle id="o1" r="50" sweep="90" fill="red" pie="no"></pxl-circle><pxl-circle id="o2" r="50" fill="red" visible="none"></pxl-circle>',
+          ['<pxl-circle id="o1"> pie: "no" is text, which counts as on. Write "true" or "false".', '<pxl-circle id="o2"> visible: "none" is text, which counts as on. Write "true" or "false".']],
+        ['hidden="false"', '<pxl-circle id="o3" r="50" fill="red" hidden="false"></pxl-circle>',
+          ['<pxl-circle id="o3"> hidden: "false" hides, too: hidden is HTML\'s attribute, and its value doesn\'t matter. Leave it out, or write visible="true".']],
+        ['hidden with an expression', '<pxl-group id="o4" hidden="!ref.count.value"></pxl-group><pxl-circle id="o5" r="50" fill="red" hidden="t < 3"></pxl-circle><pxl-circle id="o6" r="50" fill="red" hidden="ref.count.value"></pxl-circle>',
+          ['<pxl-group id="o4"> hidden: "!ref.count.value" hides, too: hidden is HTML\'s attribute, and its value doesn\'t matter. Write visible="ref.count.value".',
+           '<pxl-circle id="o5"> hidden: "t < 3" hides, too: hidden is HTML\'s attribute, and its value doesn\'t matter. Write visible="!(t < 3)".',
+           '<pxl-circle id="o6"> hidden: "ref.count.value" hides, too: hidden is HTML\'s attribute, and its value doesn\'t matter. Write visible="!ref.count.value".']],
+        ['correct: hidden, visible and closed as they are meant', `<pxl-circle r="50" fill="red" hidden></pxl-circle><pxl-circle r="50" fill="red" hidden="true"></pxl-circle><pxl-circle r="50" fill="red" hidden="hidden"></pxl-circle>
+          <pxl-circle r="50" fill="red" visible="false"></pxl-circle><pxl-circle r="50" fill="red" visible></pxl-circle><pxl-circle r="50" fill="red" visible="visible"></pxl-circle><pxl-circle r="50" fill="red" visible="strobe(1)"></pxl-circle>
+          <pxl-polyline points="0,0; 90,0; 90,90" stroke="red" closed></pxl-polyline><pxl-polyline points="0,0; 90,0; 90,90" stroke="red" closed="ref.word.value" smooth="true"></pxl-polyline><pxl-var id="word" value="yes"></pxl-var>`, []]
+      ],
+      'Expressions': [
+        ['seconds, not milliseconds; nothing for long durations that are meant', `<pxl-circle id="e1" r="9" fill="red" dx="wave(2000) * 50" dy="spring(ref.ball.isHovered ? 50 : 0, 400)"></pxl-circle>`,
+          ['<pxl-circle id="e1"> dx: wave(2000) takes 2000 seconds. Durations are in seconds: 2000 ms are 2.', '<pxl-circle id="e1"> dy: spring(ref.ball.isHovered ? 50 : 0, 400) takes 400 seconds. Durations are in seconds: 400 ms are 0.4.']],
+        ['a time driver with t as its duration; nothing about the value, which follows from it', '<pxl-circle id="e2" r="9" fill="red" dx="loop(t * 2) * 100"></pxl-circle>',
+          ['<pxl-circle id="e2"> dx: loop(t * 2): a duration in seconds belongs here, not t, for example loop(2). With t in it, the value stands still.']],
+        ['tween() from one value to another', '<pxl-circle id="e3" r="9" fill="red" dx="tween(0, 100, 500)"></pxl-circle><pxl-circle id="e4" r="9" fill="red" dx="tween(0, 100)"></pxl-circle>',
+          ['<pxl-circle id="e3"> dx: tween(0, 100, 500): tween(seconds, curve, delay) runs from 0 to 1. Write lerp(0, 100, tween(0.5)).',
+           '<pxl-circle id="e4"> dx: tween(0, 100): tween(seconds, curve, delay) runs from 0 to 1. Write for example lerp(100, 500, tween(2)).']],
+        ['ease() with a number as its curve', '<pxl-circle id="e5" r="9" fill="red" dx="ease(ref.count.value, 1, 3)"></pxl-circle>',
+          ['<pxl-circle id="e5"> dx: ease(ref.count.value, 1, 3): the third argument of ease() is the name of a curve, for example \'inOut\'.']],
+        ['random() with a range, and in every frame', '<pxl-circle id="e6" r="9" fill="red" dx="random(-5, 5)" dy="random(9)"></pxl-circle><pxl-circle id="e7" r="9" fill="red" dx="random() * 90 + sin(t)"></pxl-circle>',
+          ['<pxl-circle id="e6"> dx: random(-5, 5): random() takes no arguments and gives 0 to 1. Write lerp(-5, 5, random()).', '<pxl-circle id="e6"> dy: random(9): random() takes no arguments and gives 0 to 1. Write random() * 9.',
+           '<pxl-circle id="e7"> dx: random() together with t gives another number in every frame. Keep the random part in an attribute or a <pxl-var> without t.']],
+        ['handlers that do nothing', '<pxl-circle id="e8" r="9" fill="red" pxl-on-click="() => ref.ball.r = 5" pxl-on-enter="open2"></pxl-circle>',
+          ['<pxl-circle id="e8"> pxl-on-click: a handler is code that runs, not a function. Write only what is inside it.', '<pxl-circle id="e8"> pxl-on-enter: "open2" does nothing. To call a function, write open2().']],
+        ['correct: durations, curves, handlers, and calls that are only words in a label', ['wave(60)', 'loop(3600)', 'loop(86400)', 'loop(60 / 72)', 'wave(2) * 500', 'wave(wave(2) + 3)', "tween(2, 'back', 0.5) * 100",
+          "ease(ref.main.mouseX, 0.5, 'inOut')", 'spring(ref.main.mouseX / 10, 0.5, 0.2)', 'follow(max(ref.main.mouseX, 500), 0.4)', 'ease([100, 200, 300][floor(t) % 3], 1)', 'random() * 20 + ref.main.mouseX * 0'
+        ].map((code) => `<pxl-circle r="9" fill="red" dx="${code}"></pxl-circle>`).join('') + ['ref.ball.r += 5', 'open2(); ref.ball.r = 5', '[1, 2].forEach((x) => { ref.ball.r += x; })', 'this.remove()', 'setTimeout(() => ref.ball.r = 5, 100)', ''
+        ].map((code) => `<pxl-circle r="9" fill="red" pxl-on-click="${code}"></pxl-circle>`).join('') + '<pxl-text text="Drivers: wave(t), tween(0, 100, 5), random(1, 2)" fill="red"></pxl-text>', []]
       ],
       'Never visible': [
         ['no fill and no stroke', '<pxl-circle x="501" y="300" r="50"></pxl-circle>',
@@ -150,12 +197,12 @@
           ['<pxl-circle x="502" y="300" fill="red"> its size is 0, so it is invisible.']],
         ['outside the stage, with the stage\'s size', '<pxl-circle x="503" y="800" r="50" fill="red"></pxl-circle>',
           ['<pxl-circle x="503" y="800" r="50" fill="red"> outside the stage, which is 1000 × 600 units.']],
-        ['500 equal elements give one message', '<pxl-rect x="504" y="300" fill="red"></pxl-rect>'.repeat(500),
+        ['150 equal elements give one message', '<pxl-rect x="504" y="300" fill="red"></pxl-rect>'.repeat(150),
           ['<pxl-rect x="504" y="300" fill="red"> its size is 0, so it is invisible.']],
         ['correct: a shape that grows from 0, flies in, is moved by its group, hidden, or has an id', `
           <pxl-circle x="500" y="300" r="tween(1) * 50" fill="red"></pxl-circle><pxl-circle x="t * 100 - 900" y="300" r="50" fill="red"></pxl-circle>
           <pxl-group x="ref.ball.x"><pxl-circle x="-2000" y="300" r="50" fill="red"></pxl-circle></pxl-group>
-          <pxl-group hidden><pxl-circle x="505" y="300" r="50"></pxl-circle></pxl-group><pxl-circle id="d1" x="-400" y="300" r="0"></pxl-circle>`, []],
+          <pxl-group hidden><pxl-circle x="505" y="300" r="50"></pxl-circle></pxl-group><pxl-circle x="506" y="300" r="50" visible="false"></pxl-circle><pxl-circle id="d1" x="-400" y="300" r="0"></pxl-circle>`, []],
         ['correct: its shadow reaches into the stage; the grid; a line without a height', `<pxl-rect x="-300" y="300" w="90" h="90" fill="red" shadowcolor="black" shadowx="400"></pxl-rect>
           <pxl-grid stroke="#eee"></pxl-grid><pxl-line x1="0" y1="300" x2="900" y2="300" stroke="red"></pxl-line>`, []]
       ]
@@ -186,6 +233,29 @@
       '<pxl-layer id="s3"> outside a stage, so nothing in it is drawn. Put it inside <pxl-stage>.'
     ]));
 
+    const slash = page(scene('<pxl-circle id="s4" x="500" y="300" r="50" fill="red" /><pxl-rect id="s5" x="300" y="300" w="9" h="9" fill="red" /><pxl-group><pxl-rect id="s6" w="9" h="9" fill="red" /></pxl-group>'));
+    test('/> closes nothing: one message for the first shape that swallows others', async () => expectSaid(await settled(slash), [
+      '<pxl-rect id="s5"> is inside <pxl-circle id="s4">, which can\'t hold other elements. Close that one with </pxl-circle>: in HTML, "/>" closes nothing.'
+    ]));
+
+    const variables = page('<pxl-var id="g1" value="t * 2"></pxl-var><pxl-var id="g2" value="random() * 100"></pxl-var><pxl-stage><pxl-var id="g3" value="t"></pxl-var></pxl-stage>');
+    test('a variable outside every stage that follows t; one with a fixed value is fine there', async () => expectSaid(await settled(variables), [
+      '<pxl-var id="g1"> outside a stage, so its value is calculated once and never again. Put it inside <pxl-stage>.'
+    ]));
+
+    const stage = (id, attributes) => `<pxl-stage id="${id}" ${attributes}></pxl-stage>`;
+    const stages = page(stage('t1', 'ratio="16:9"') + stage('t2', 'ratio="wide"') + stage('t3', 't="3s" paused="yes"') + stage('t4', 'hidden="false"') + stage('t5', 'hidden="ref.t1.isHovered"') + stage('t6', 'visible="false"') +
+      ['ratio="4 / 3"', 'ratio="1.5"', 'ratio', 'ratio="none"', 'ratio="auto"', 't="3"', 't="10 / 4" paused', 'paused="false" alwaysrender', 'hidden'].map((a, i) => stage(`u${i}`, a)).join(''));
+    test('the attributes of a stage, wrong and right', async () => expectSaid(await settled(stages), [
+      '<pxl-stage id="t1"> ratio: "16:9" is no ratio, so the stage may have no height. Write "16 / 9".',
+      '<pxl-stage id="t2"> ratio: "wide" is no ratio, so the stage may have no height. Write for example "16 / 9".',
+      '<pxl-stage id="t3"> t: "3s" is not a number, so it is ignored. Write 3: times are in seconds.',
+      '<pxl-stage id="t3"> paused: "yes" counts as off. Write "true", or leave the attribute out.',
+      '<pxl-stage id="t4"> hidden: "false" hides, too: hidden is HTML\'s attribute, and its value doesn\'t matter. Leave it out to show the stage.',
+      '<pxl-stage id="t5"> hidden: "ref.t1.isHovered" hides, too: hidden is HTML\'s attribute, and its value doesn\'t matter. Write the condition into visible on a layer or group.',
+      '<pxl-stage id="t6"> unknown attribute "visible". A stage has only hidden, which takes no expression. Use visible on a layer or group.'
+    ]));
+
     const custom = page(scene('<pxl-star id="k1" x="500" y="300" r="9" ir="5" points="abc" fill="red"></pxl-star><pxl-star id="k2" x="500" y="300" radius="9" points="7" fill="red"></pxl-star><pxl-mark x="5" y="5" mode="own"></pxl-mark>'),
       SCRIPTS + '<script src="../docs/js/shapes/star.js"><\/script>' +
       `<script>pxl.defineShape('pxl-mark', class Mark extends pxl.Shape { static defaults = { ...pxl.Shape.defaults, mode: 'own' };
@@ -194,6 +264,29 @@
       '<pxl-star id="k1"> points: "abc" is not a number.',
       '<pxl-star id="k2"> unknown attribute "radius". Use "r".'
     ]));
+
+    section('Speed');
+
+    const still = (count, attributes = '') => Array.from({ length: count }, (_, i) => `<pxl-circle x="${i % 100 * 10}" y="${i}" r="4" fill="blue" ${attributes}></pxl-circle>`).join('');
+    const MOVING = '<pxl-circle r="100" fill="red" x="t * 10"></pxl-circle>';
+    const layers = (...contents) => contents.map(([id, shapes, attributes = '']) => `<pxl-stage><pxl-layer id="${id}" ${attributes}>${shapes}</pxl-layer></pxl-stage>`).join('');
+
+    const slow = page(layers(['p1', still(200) + MOVING], ['p2', still(20, 'shadowcolor="black" shadowblur="5"') + `<pxl-group dx="t">${still(2)}</pxl-group>`]));
+    test('one moving shape redraws 200 still ones, or 20 with a shadow', async () => expectSaid(await settled(slow), [
+      '<pxl-layer id="p1"> redraws 200 still shapes in every frame, because of <pxl-circle>, which moves. Put what stands still into a layer of its own.',
+      '<pxl-layer id="p2"> redraws 20 still shapes with a filter, shadow or blend in every frame, because of 2 moving ones, such as <pxl-circle>. Put what stands still into a layer of its own.'
+    ]));
+
+    const fast = page(layers(['p3', still(199) + MOVING], ['p4', still(300)], ['p5', still(300, 'dx="sin(t)"')], ['p6', still(300) + MOVING, 'rotate="t"'], ['p7', still(300, 'visible="false"') + MOVING], ['p8', still(300) + MOVING.replace('x=', 'visible="false" x=')],
+      ['p9', still(300) + MOVING.replace('x=', 'blend="multiply" x=')], ['p10', still(300, 'dy="ref.main.mouseX"') + MOVING], ['p11', still(300) + '<pxl-circle r="9" fill="red" x="tween(5) * 90"></pxl-circle>'], ['p12', still(300) + MOVING, 'visible="false"']) + '<pxl-stage id="main"></pxl-stage>');
+    test('nothing is said about: fewer shapes, only still or only moving ones, a moving layer, hidden shapes, blending, shapes that follow others, an entrance', async () => expectSaid(await settled(fast), []));
+
+    const growing = page(layers(['p13', still(150) + MOVING]));
+    test('shapes that a script adds to a layer count, too', async () => {
+      expectSaid(await settled(growing), []);
+      growing.contentDocument.getElementById('p13').insertAdjacentHTML('beforeend', still(100));
+      expectSaid(await settled(growing), ['<pxl-layer id="p13"> redraws 250 still shapes in every frame, because of <pxl-circle>, which moves. Put what stands still into a layer of its own.']);
+    });
 
     section('When It Runs');
 
@@ -222,6 +315,20 @@
       draw(undrawn);
       await wait(2200);
       expectSaid(undrawn.said, [color, '<pxl-circle id="u1"> y: "ref.u3.value" gives "word", not a number.']);
+    });
+
+    // Out of view, a stage draws one frame. Its expression is out of date once the element it reads arrives.
+    const outOfView = page(scene('<pxl-circle id="w1" x="500" y="ref.w2.value * 2" r="50" fill="red"></pxl-circle>'),
+      '<script>requestAnimationFrame = () => 0; ResizeObserver = class { observe() {} disconnect() {} };<\/script>' + SCRIPTS +
+      `<script>addEventListener('load', () => { for (const stage of pxl.stages) { stage.resize(); stage.render(0); }
+        document.querySelector('pxl-layer').insertAdjacentHTML('beforeend', '<pxl-var id="w2" value="5"></pxl-var>'); });<\/script>`);
+    test('a stage out of view that reads an element added after its first frame: no false alarm', async () => {
+      await outOfView.loaded;
+      await wait(1600);
+      expectSaid(outOfView.said, []);
+      draw(outOfView);
+      await wait(2200);
+      expectSaid(outOfView.said, []);
     });
 
     const shadow = page('<div id="host"></div>');

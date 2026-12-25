@@ -699,7 +699,7 @@
     // The hand-written lists the engine had before they were derived; the derived ones must observe the same names
     const COMMON = 'x y dx dy rotate zoom scalex scaley skewx skewy';
     const SHAPE = `${COMMON} fill stroke strokewidth linecap linejoin miterlimit linedash dashoffset alpha blend mask filter ` +
-      'shadowcolor shadowblur shadowx shadowy hidden pxl-on-click pxl-on-enter pxl-on-leave pxl-on-down pxl-on-up pxl-on-move id';
+      'shadowcolor shadowblur shadowx shadowy visible hidden pxl-on-click pxl-on-enter pxl-on-leave pxl-on-down pxl-on-up pxl-on-move id';
     const ARROWS = 'arrowstart arrowend arrowstyle';
     table('observedAttributes: the same names as the former hand-written lists', [
       ['pxl-circle', `${SHAPE} r ir start end sweep pie closed anticlockwise ${ARROWS}`],
@@ -709,8 +709,8 @@
       ['pxl-polyline', `${SHAPE} points closed smooth smoothstyle mode ${ARROWS}`],
       ['pxl-text', `${SHAPE} text size font align baseline weight fontstyle maxwidth direction wrap lineheight letterspacing reveal`],
       ['pxl-grid', `${SHAPE} step major labels labelsize`],
-      ['pxl-group', `${COMMON} hidden pxl-on-click pxl-on-enter pxl-on-leave pxl-on-down pxl-on-up pxl-on-move id`],
-      ['pxl-layer', `${COMMON} alpha blend filter hidden maxfps id`],
+      ['pxl-group', `${COMMON} visible hidden pxl-on-click pxl-on-enter pxl-on-leave pxl-on-down pxl-on-up pxl-on-move id`],
+      ['pxl-layer', `${COMMON} alpha blend filter visible hidden maxfps id`],
       ['pxl-var', 'value id']
     ], ([tag, names]) => [customElements.get(tag).observedAttributes.slice().sort(), names.split(' ').sort()], ([tag]) => tag);
 
@@ -720,7 +720,7 @@
         const defaults = customElements.get(tag).defaults;
         for (const name of Object.keys(defaults)) if (typeof defaults[name] === 'boolean') found.add(name);
       }
-      const expected = ['anticlockwise', 'closed', 'hidden', 'labels', 'pie', 'smooth'];
+      const expected = ['anticlockwise', 'closed', 'hidden', 'labels', 'pie', 'smooth', 'visible'];
       if (!same([...found].sort(), expected)) throw new Error(`${[...found].sort()} instead of ${expected}`);
     });
 

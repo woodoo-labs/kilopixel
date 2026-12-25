@@ -1,7 +1,7 @@
 # What a Rebuild Would Change
 
 - **Status**: 💬 **Discussion** (2026-12-23, ideas tried out; §1 is easier to decide before 0.1, §2 is decided: ids stay)
-- **Related**: `design/2026-12-22_engine_hardening_plan.md` (the fixes for today's engine), `design/ideas/2026-11-27_scoped_names_note.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/2026-12-11_canvas_containers_docs_plan.md` (accessibility on the Layer page)
+- **Related**: `design/done/2026-12-22_engine_hardening_plan.md` (the fixes for today's engine), `design/ideas/2026-11-27_scoped_names_note.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/2026-12-11_canvas_containers_docs_plan.md` (accessibility on the Layer page)
 - **Prototype**: `design/prototypes/2026-12-22_engine_from_scratch/`; its pages run with the hardening plan's `run.js`
 
 The question was: what would be different if Kilopixel were built again, still as a declarative canvas framework? The

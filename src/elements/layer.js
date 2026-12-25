@@ -11,13 +11,12 @@ pxl.isFrameLimit = function(maxfps) {
 };
 
 pxl.Layer = class Layer extends pxl.PxlNode {
-  static defaults = { ...pxl.TRANSFORM_DEFAULTS, alpha: 1, blend: 'source-over', filter: 'none', hidden: false, maxfps: 0 };
+  static defaults = { ...pxl.TRANSFORM_DEFAULTS, alpha: 1, blend: 'source-over', filter: 'none', visible: true, hidden: false, maxfps: 0 };
 
   // :host styles have the lowest priority, so page CSS on pxl-layer wins
-  // hidden is a value that may be an expression or "false": the canvas is cleared, and a page's own rule for [hidden]
-  // must not decide on the presence of the attribute
+  // :host also beats the browser's own rule for [hidden], so that needs one here
   static STYLES = ':host { display: block; position: absolute; inset: 0; } ' +
-                  ':host([hidden]) { display: block !important; } ' +
+                  ':host([hidden]) { display: none !important; } ' +
                   'canvas { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }';
 
   constructor() {
@@ -46,13 +45,15 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._canvas.addEventListener('contextrestored', () => this.resize(this._canvas.width, this._canvas.height, this.dpr));
     const style = document.createElement('style');
     style.textContent = pxl.Layer.STYLES;
-    this.attachShadow({ mode: 'open' }).append(style, this._canvas, document.createElement('slot'));
+    this._slot = document.createElement('slot');
+    this.attachShadow({ mode: 'open' }).append(style, this._canvas, this._slot);
 
     // Compositing is CSS on the canvas element; only written when it changes
     this._lastAlpha = null;
     this._lastBlend = null;
     this._lastAppliedFilter = 'none';
     this._isCompositingDirty = false; // alpha, blend or filter changed from outside: new CSS, same pixels
+    this._isSlotHidden = false;
 
     // maxfps (isInWindow()): the decision of the frame _windowFrame, the time (s) of the last window, and whether the
     // next frame updates and draws whatever the window (after connect and resize)
@@ -122,9 +123,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   // Called by the layer itself and by everything inside it
   invalidate() {
     this.isDirty = true;
-    // A hidden layer renders once more to clear its canvas, then stays idle. The current value, not the expression:
-    // a reactive hidden is a function, which would keep the layer idle after it turned false.
-    if (this.values.hidden && this._isCanvasEmpty) return;
+    // A hidden layer renders once more to clear its canvas, then stays idle
+    if (this.isHidden() && this._isCanvasEmpty) return;
     this.stage?.requestRender();
   }
 
@@ -145,7 +145,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._animatedFrame = pxl._frame;
   }
 
-  // A reactive hidden showed the layer or something inside. After the walk (part 3) it was skipped in this frame, so the
+  // A reactive visible showed the layer or something inside. After the walk (part 3) it was skipped in this frame, so the
   // layer counts as not updated and render() updates it first; what was evaluated already is skipped.
   contentShown() {
     this._updatedFrame = -1;
@@ -307,7 +307,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     }
 
     // A hidden layer doesn't evaluate its children: their values that follow t stay as they are until it is shown
-    if (this._failedFrame !== pxl._frame && !this.values.hidden) {
+    if (this._failedFrame !== pxl._frame && !this.isHidden()) {
       for (let i = 0; i < this.childList.length; i++) {
         this.childList[i].update(t);
       }
@@ -346,7 +346,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   // The compositing CSS, then the pixels if they are out of date. Each style is cleared before it is set: the browser
   // ignores an invalid value, which would leave the last valid one instead of the default.
   drawCanvas(u) {
-    const { alpha, blend, filter, hidden } = this.values;
+    const { alpha, blend, filter } = this.values;
 
     if (this._lastAlpha !== alpha) {
       this._canvas.style.opacity = '';
@@ -376,7 +376,14 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     const ctx = this._ctx;
     ctx.clearRect(0, 0, this._canvas.width / this.dpr, this._canvas.height / this.dpr);
 
-    if (hidden || !pxl.isPlaced(this.values)) {
+    // HTML placed in the layer goes with it
+    const isHidden = this.isHidden();
+    if (isHidden !== this._isSlotHidden) {
+      this._isSlotHidden = isHidden;
+      this._slot.style.display = isHidden ? 'none' : '';
+    }
+
+    if (isHidden || !pxl.isPlaced(this.values)) {
       this._isCanvasEmpty = true;
       return;
     }

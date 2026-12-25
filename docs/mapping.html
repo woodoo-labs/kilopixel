@@ -518,8 +518,8 @@
                 <div class="control-group">
                   <label><span>Mapping Mode <span class="indicator-dot"></span></span></label>
                   <div class="toggle-group">
-                    <button class="toggle-btn" onclick="document.getElementById('sec4Needle').setAttribute('rotate', 'ref.sec4Pointer.rotate'); document.getElementById('sec4Crosshair').setAttribute('rotate', 'ref.sec4Pointer.rotate'); document.getElementById('sec4Sum').setAttribute('hidden', 'true'); pxlDocs.updateToggle(this, null, 'sec4NeedleRotateCode', 'ref.pointer.rotate'); pxlDocs.updateToggle(this, null, 'sec4CrosshairRotateCode', 'ref.pointer.rotate');">ref</button>
-                    <button class="toggle-btn active" onclick="document.getElementById('sec4Needle').setAttribute('rotate', 'toLocal(ref.sec4Pointer, \'rotate\')'); document.getElementById('sec4Crosshair').setAttribute('rotate', 'toLocal(ref.sec4Pointer, \'rotate\')'); document.getElementById('sec4Sum').setAttribute('hidden', 'false'); pxlDocs.updateToggle(this, null, 'sec4NeedleRotateCode', 'toLocal(ref.pointer, \'rotate\')'); pxlDocs.updateToggle(this, null, 'sec4CrosshairRotateCode', 'toLocal(ref.pointer, \'rotate\')');">toLocal()</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec4Needle').setAttribute('rotate', 'ref.sec4Pointer.rotate'); document.getElementById('sec4Crosshair').setAttribute('rotate', 'ref.sec4Pointer.rotate'); document.getElementById('sec4Sum').setAttribute('visible', 'false'); pxlDocs.updateToggle(this, null, 'sec4NeedleRotateCode', 'ref.pointer.rotate'); pxlDocs.updateToggle(this, null, 'sec4CrosshairRotateCode', 'ref.pointer.rotate');">ref</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec4Needle').setAttribute('rotate', 'toLocal(ref.sec4Pointer, \'rotate\')'); document.getElementById('sec4Crosshair').setAttribute('rotate', 'toLocal(ref.sec4Pointer, \'rotate\')'); document.getElementById('sec4Sum').setAttribute('visible', 'true'); pxlDocs.updateToggle(this, null, 'sec4NeedleRotateCode', 'toLocal(ref.pointer, \'rotate\')'); pxlDocs.updateToggle(this, null, 'sec4CrosshairRotateCode', 'toLocal(ref.pointer, \'rotate\')');">toLocal()</button>
                   </div>
                 </div>
               </div>
@@ -572,11 +572,11 @@
 
               <!-- Readout, toLocal(): total = layer (violet 400) + group (orange 300) + pointer (orange 400); ref: the pointer's value only (sec4Sum hidden).
                    The raw sum, not toLocal's value: toLocal wraps to -180..180, so 300 would show as -60 next to 120 + 90 + 90. -->
-              <pxl-text x="375" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec4Sum.hidden ? 'Plain rotate:' : 'Total rotate:'}"></pxl-text>
-              <pxl-text x="680" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="right" text="${ref.sec4Sum.hidden ? ref.sec4Pointer.rotate : ref.sec4Layer.rotate + ref.sec4Group.rotate + ref.sec4Pointer.rotate}"></pxl-text>
+              <pxl-text x="375" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec4Sum.visible ? 'Total rotate:' : 'Plain rotate:'}"></pxl-text>
+              <pxl-text x="680" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="right" text="${ref.sec4Sum.visible ? ref.sec4Layer.rotate + ref.sec4Group.rotate + ref.sec4Pointer.rotate : ref.sec4Pointer.rotate}"></pxl-text>
               <pxl-text x="697" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="="></pxl-text>
-              <pxl-text x="ref.sec4Sum.hidden ? 780 : 970" y="570" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${ref.sec4Sum.hidden ? ref.sec4Pointer.rotate : Math.abs(ref.sec4Pointer.rotate)}"></pxl-text>
-              <pxl-group id="sec4Sum" hidden="false">
+              <pxl-text x="ref.sec4Sum.visible ? 970 : 780" y="570" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${ref.sec4Sum.visible ? Math.abs(ref.sec4Pointer.rotate) : ref.sec4Pointer.rotate}"></pxl-text>
+              <pxl-group id="sec4Sum" visible="true">
                 <pxl-text x="780" y="570" baseline="bottom" size="27" font="monospace" fill="#a78bfa" align="right" text="${ref.sec4Layer.rotate}"></pxl-text>
                 <pxl-text x="797" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec4Group.rotate < 0 ? '-' : '+'}"></pxl-text>
                 <pxl-text x="875" y="570" baseline="bottom" size="27" font="monospace" fill="#fdba74" align="right" text="${Math.abs(ref.sec4Group.rotate)}"></pxl-text>
@@ -655,8 +655,8 @@
                 <div class="control-group">
                   <label><span>Mapping Mode <span class="indicator-dot"></span></span></label>
                   <div class="toggle-group">
-                    <button class="toggle-btn" onclick="document.getElementById('sec5Crosshair').setAttribute('zoom', 'ref.sec5Target.zoom'); document.getElementById('sec5Product').setAttribute('hidden', 'true'); pxlDocs.updateToggle(this, null, 'sec5CrosshairZoomCode', 'ref.target.zoom');">ref</button>
-                    <button class="toggle-btn active" onclick="document.getElementById('sec5Crosshair').setAttribute('zoom', 'toLocal(ref.sec5Target, \'zoom\')'); document.getElementById('sec5Product').setAttribute('hidden', 'false'); pxlDocs.updateToggle(this, null, 'sec5CrosshairZoomCode', 'toLocal(ref.target, \'zoom\')');">toLocal()</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5Crosshair').setAttribute('zoom', 'ref.sec5Target.zoom'); document.getElementById('sec5Product').setAttribute('visible', 'false'); pxlDocs.updateToggle(this, null, 'sec5CrosshairZoomCode', 'ref.target.zoom');">ref</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5Crosshair').setAttribute('zoom', 'toLocal(ref.sec5Target, \'zoom\')'); document.getElementById('sec5Product').setAttribute('visible', 'true'); pxlDocs.updateToggle(this, null, 'sec5CrosshairZoomCode', 'toLocal(ref.target, \'zoom\')');">toLocal()</button>
                   </div>
                 </div>
               </div>
@@ -692,11 +692,11 @@
               <pxl-text x="ref.sec5Crosshair.x" y="ref.sec5Crosshair.y + 42 * Math.max(ref.sec5Crosshair.zoom, toLocal(ref.sec5Target, 'zoom')) + 15" baseline="top" text="Target" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Readout, toLocal(): total = layer (violet 400) × target (orange 400); ref: the target's value only (sec5Product hidden) -->
-              <pxl-text x="375" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec5Product.hidden ? 'Plain zoom:' : 'Total zoom:'}"></pxl-text>
+              <pxl-text x="375" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec5Product.visible ? 'Total zoom:' : 'Plain zoom:'}"></pxl-text>
               <pxl-text x="680" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="right" text="${Math.round(ref.sec5Crosshair.zoom * 100) / 100}"></pxl-text>
               <pxl-text x="697" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="="></pxl-text>
-              <pxl-text x="ref.sec5Product.hidden ? 780 : 875" y="570" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${ref.sec5Target.zoom}"></pxl-text>
-              <pxl-group id="sec5Product" hidden="false">
+              <pxl-text x="ref.sec5Product.visible ? 875 : 780" y="570" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${ref.sec5Target.zoom}"></pxl-text>
+              <pxl-group id="sec5Product" visible="true">
                 <pxl-text x="780" y="570" baseline="bottom" size="27" font="monospace" fill="#a78bfa" align="right" text="${ref.sec5Layer.zoom}"></pxl-text>
                 <pxl-text x="797" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="×"></pxl-text>
               </pxl-group>

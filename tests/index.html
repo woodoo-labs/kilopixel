@@ -217,7 +217,7 @@
           <pxl-layer id="fpFade" alpha="0.5 + wave(2) * 0.5">
             <pxl-circle id="fpFadeCircle" x="150" y="300" r="80" fill="#38bdf8"></pxl-circle>
           </pxl-layer>
-          <pxl-layer id="fpBlink" alpha="0.5 + wave(2) * 0.5" hidden="t % 2 >= 1">
+          <pxl-layer id="fpBlink" alpha="0.5 + wave(2) * 0.5" visible="t % 2 < 1">
             <pxl-circle x="450" y="300" r="80" fill="#38bdf8"></pxl-circle>
           </pxl-layer>
           <pxl-layer id="fpMoving" alpha="0.5 + wave(2) * 0.5">
@@ -1197,7 +1197,7 @@
         if (valid !== '0.5 | multiply | blur(2px)' || css() !== ' |  | ') throw new Error(`${valid}, then ${css()}`);
       }));
 
-    test('layer fast path: an animated hidden still clears and redraws the canvas', () => {
+    test('layer fast path: an animated visible still clears and redraws the canvas', () => {
       fpRender(30, 1);   // t = 30.02: visible
       if (pixelAt('fpBlink', 450, 300)[3] === 0) throw new Error('not drawn while visible');
       fpRender(31, 1);   // t = 31.02: hidden
@@ -1320,12 +1320,11 @@
       if (shownPixel === 0) throw new Error('not drawn again when shown');
     });
 
-    // A hidden layer with an empty canvas asks for no frames. It must check the current value of hidden: for a reactive
-    // hidden, expressions.hidden is the compiled function, which is always truthy, so the layer never came back
-    // when nothing else asked for a frame (here: its source is outside the stage).
-    test('layer hidden: a reactive hidden that turns false asks for a frame, also when its source is outside the stage', () =>
+    // A hidden layer with an empty canvas asks for no frames. When it is shown, nothing else asks for one here: its source is
+    // outside the stage.
+    test('layer visible: a reactive visible that turns on asks for a frame, also when its source is outside the stage', () =>
       withStage(`<pxl-var id="lhSource" value="1"></pxl-var>
-        <div style="width: 500px"><pxl-stage alwaysrender><pxl-layer id="lhLayer" hidden="ref.lhSource.value > 0">
+        <div style="width: 500px"><pxl-stage alwaysrender><pxl-layer id="lhLayer" visible="ref.lhSource.value === 0">
           <pxl-circle x="500" y="300" r="100" fill="#0f172a"></pxl-circle>
         </pxl-layer></pxl-stage></div>`, (stage) => {
         const layer = el('lhLayer');
@@ -1338,8 +1337,8 @@
           delete stage.requestRender;
         }
         stage.render(2);
-        const state = { hidden: layer.values.hidden, requests, alpha: alphaAt(layer, 500, 300) };
-        if (state.hidden !== false || requests === 0 || state.alpha === 0) throw new Error(JSON.stringify(state));
+        const state = { visible: layer.values.visible, requests, alpha: alphaAt(layer, 500, 300) };
+        if (state.visible !== true || requests === 0 || state.alpha === 0) throw new Error(JSON.stringify(state));
       }));
 
     // ===================================================================
@@ -1666,7 +1665,7 @@
       }));
 
     // ===================================================================
-    // Batches, the clip of filters, effects at the stage's edge (design/2026-12-22_engine_hardening_plan.md §5, S1, S2, B13)
+    // Batches, the clip of filters, effects at the stage's edge (design/done/2026-12-22_engine_hardening_plan.md §5, S1, S2, B13)
     // ===================================================================
     section('Batches and effects');
 
@@ -2902,7 +2901,7 @@
     test('redraws: a hidden group shown again by a reader nobody reads draws its animated shapes current and keeps them moving', () => {
       srClear();
       el('srStage').insertAdjacentHTML('beforeend', '<pxl-var id="rdShow" value="1"></pxl-var>');
-      srAdd('srLayerB', '<pxl-group hidden="ref.rdShow.value === 0"><pxl-circle id="rdShown" x="t * 100" y="100" r="10" fill="#000"></pxl-circle></pxl-group>');
+      srAdd('srLayerB', '<pxl-group visible="ref.rdShow.value"><pxl-circle id="rdShown" x="t * 100" y="100" r="10" fill="#000"></pxl-circle></pxl-group>');
       framesFrom(1, 2, 'srLayerB');
       el('rdShow').value = 0;
       framesFrom(2, 3, 'srLayerB'); // hidden: the layer has nothing animated and isn't walked
@@ -3009,17 +3008,85 @@
           if (hidden !== 'none' || shown !== 'grid') throw new Error(`display ${hidden}, then ${shown}`);
         })));
 
-    test('layer canvas: a page rule for [hidden] does not hide a layer with hidden="false" or an expression that gives false', () =>
-      withPageStyle('[hidden] { display: none !important; }', () =>
-        withStage(`<div style="width: 500px"><pxl-stage alwaysrender>${SZ_LAYER.replace('<pxl-layer', '<pxl-layer id="szShown" hidden="false"')}</pxl-stage></div>`, (stage) => {
-          const layer = el('szShown'), results = [];
-          for (const hidden of ['false', 't < 0', 't >= 0']) {
-            layer.setAttribute('hidden', hidden);
+    // --- hidden and visible ---
+
+    // hidden is HTML's own attribute, visible is the engine's
+    const SHOWN = ['', 'visible', 'visible="true"', 'visible="1"', 'visible="t > 0"', 'visible="ref.hvOn.value"', 'visible="no"'];
+    const NOT_SHOWN = ['hidden', 'hidden="true"', 'hidden="false"', 'hidden="t < 0"', 'hidden="!ref.hvOn.value"', 'hidden visible="true"', 'hidden="false" visible="ref.hvOn.value"',
+      'visible="false"', 'visible="0"', 'visible="t < 0"', 'visible="!ref.hvOn.value"', 'visible="ref.hvMissing.value"'];
+    for (const tag of ['pxl-circle', 'pxl-group', 'pxl-layer']) {
+      test(`hidden and visible: ${tag}: hidden hides, whatever its text says; visible takes values and expressions`, () =>
+        withStage('<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="hvOn" value="1"></pxl-var></pxl-stage></div>', (stage) => {
+          const wrong = [];
+          for (const attributes of [...SHOWN, ...NOT_SHOWN]) {
+            for (const layer of [...stage.layers]) layer.remove();
+            stage.insertAdjacentHTML('beforeend', `<pxl-layer id="hvLayer"><pxl-group><pxl-circle x="500" y="300" r="100" fill="#000"></pxl-circle></pxl-group></pxl-layer>`.replace(`<${tag}`, `<${tag} ${attributes}`));
             stage.render(1);
-            results.push(`${getComputedStyle(layer).display} ${pixelAt('szShown', 500, 300)[3]}`);
+            const isShown = pixelAt('hvLayer', 500, 300)[3] === 255;
+            if (isShown !== SHOWN.includes(attributes)) wrong.push(`${attributes || 'without'}: ${isShown ? 'shown' : 'not shown'}`);
           }
-          if (results.join(', ') !== 'block 255, block 255, block 0') throw new Error(results.join(', '));
+          if (wrong.length > 0) throw new Error(wrong.join('; '));
+        }));
+    }
+
+    test('hidden and visible: a layer takes the HTML placed in it along, whatever the page says about [hidden] and layers', () =>
+      withPageStyle('.hv-page [hidden] { display: flex; } .hv-page pxl-layer { display: block; }', () =>
+        withStage('<div class="hv-page" style="width: 500px"><pxl-stage alwaysrender><pxl-layer id="hvLayer"><button id="hvButton">Button</button></pxl-layer></pxl-stage></div>', (stage) => {
+          const layer = el('hvLayer'), seen = [];
+          const look = (change) => {
+            change();
+            stage.render(1);
+            seen.push(document.getElementById('hvButton').getClientRects().length > 0 ? 'shown' : 'gone');
+          };
+          look(() => {});
+          look(() => { layer.hidden = true; });
+          look(() => { layer.hidden = false; });
+          look(() => { layer.visible = false; });
+          look(() => { layer.visible = 't < 2'; });
+          look(() => { layer.setAttribute('visible', 't > 2'); });
+          look(() => { layer.removeAttribute('visible'); });
+          if (seen.join(' ') !== 'shown gone shown gone shown gone shown') throw new Error(seen.join(' '));
         })));
+
+    test('hidden and visible: what is not shown is not hit and has no box', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer><pxl-circle id="hvBelow" x="500" y="300" r="50" fill="#000"></pxl-circle>
+        <pxl-group id="hvGroup"><pxl-circle id="hvAbove" x="500" y="300" r="50" fill="#000"></pxl-circle></pxl-group></pxl-layer></pxl-stage></div>`, (stage) => {
+        const hit = () => `${stage.interaction.findShapeAt(500, 300)?.id} ${Math.round(el('hvAbove').getBoundingClientRect().width)}`, seen = [];
+        for (const id of ['hvAbove', 'hvGroup']) {
+          for (const [name, value, back] of [['visible', false, true], ['hidden', true, false]]) {
+            el(id)[name] = value;
+            stage.render(1);
+            seen.push(hit());
+            el(id)[name] = back;
+            stage.render(1);
+            seen.push(hit());
+          }
+        }
+        if (seen.join(', ') !== Array(4).fill('hvBelow 0, hvAbove 50').join(', ')) throw new Error(seen.join(', '));
+      }));
+
+    test('hidden and visible: with hidden a shape rests, also when visible follows t; shown again, it is current', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer id="hvLayer"><pxl-circle id="hvBoth" hidden visible="t > 1" x="t * 100" y="300" r="20" fill="#000"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
+        stage.render(2);
+        stage.render(3);
+        const { x, visible } = el('hvBoth').values, isAnimated = stage.layers[0].hasAnimatedContent;
+        el('hvBoth').hidden = false;
+        stage.render(4);
+        const shown = pixelAt('hvLayer', 400, 300)[3];
+        if (x !== 0 || visible !== true || isAnimated || shown !== 255) throw new Error(`hidden: x ${x}, visible ${visible}, animated ${isAnimated}; shown: ${shown}`);
+      }));
+
+    test('hidden and visible: a handler switches both', () =>
+      withStage(`<div style="width: 500px"><pxl-stage alwaysrender><pxl-layer id="hvLayer"><pxl-circle id="hvMenu" x="500" y="300" r="20" fill="#000"></pxl-circle>
+        <pxl-circle id="hvOne" pxl-on-click="ref.hvMenu.visible = !ref.hvMenu.visible"></pxl-circle><pxl-circle id="hvTwo" pxl-on-click="ref.hvMenu.hidden = !ref.hvMenu.hidden"></pxl-circle></pxl-layer></pxl-stage></div>`, (stage) => {
+        const seen = [];
+        for (const id of ['hvOne', 'hvOne', 'hvTwo', 'hvTwo']) {
+          el(id).click();
+          stage.render(1);
+          seen.push(pixelAt('hvLayer', 500, 300)[3]);
+        }
+        if (seen.join(' ') !== '0 255 0 255') throw new Error(seen.join(' '));
+      }));
 
     test('layer canvas: after a graphics reset a layer that does not change is drawn again, at the right scale', () =>
       withStage(`<div style="width: 500px"><pxl-stage alwaysrender>${SZ_LAYER.replace('<pxl-layer', '<pxl-layer id="szReset"')}</pxl-stage></div>`, (stage) => {
@@ -4839,8 +4906,8 @@
     const moUnreadX = () => pxl.nodes.moUnread.x;
 
     for (const [what, box] of [
-      ['group with a reactive hidden', '<pxl-layer><pxl-group hidden="!ref.moTarget.value">BALL</pxl-group></pxl-layer>'],
-      ['layer with a reactive hidden', '<pxl-layer hidden="!ref.moTarget.value">BALL</pxl-layer>']
+      ['group with a reactive visible', '<pxl-layer><pxl-group visible="ref.moTarget.value">BALL</pxl-group></pxl-layer>'],
+      ['layer with a reactive visible', '<pxl-layer visible="ref.moTarget.value">BALL</pxl-layer>']
     ]) {
       test(`motion: with t in a ${what}, it plays at every opening, and the closed panel comes to rest`, () =>
         withStage('<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var>' + box.replace('BALL',
@@ -4893,11 +4960,11 @@
 
     // The walk has passed the layer when part 3 shows the container
     for (const [what, layer] of [
-      ['a group beside other animation', '<pxl-layer><pxl-group hidden="!ref.moTarget.value">BALL</pxl-group>COUNTER</pxl-layer>'],
-      ['nested groups', '<pxl-layer><pxl-group hidden="!ref.moTarget.value"><pxl-group hidden="!ref.moTarget.value">BALL</pxl-group></pxl-group>COUNTER</pxl-layer>'],
-      ['a layer that is animated itself', '<pxl-layer rotate="t * 0" hidden="!ref.moTarget.value">BALL</pxl-layer><pxl-layer>COUNTER</pxl-layer>']
+      ['a group beside other animation', '<pxl-layer><pxl-group visible="ref.moTarget.value">BALL</pxl-group>COUNTER</pxl-layer>'],
+      ['nested groups', '<pxl-layer><pxl-group visible="ref.moTarget.value"><pxl-group visible="ref.moTarget.value">BALL</pxl-group></pxl-group>COUNTER</pxl-layer>'],
+      ['a layer that is animated itself', '<pxl-layer rotate="t * 0" visible="ref.moTarget.value">BALL</pxl-layer><pxl-layer>COUNTER</pxl-layer>']
     ]) {
-      test(`hidden: ${what}, shown through a ref, draws its values with t current in the first frame; nothing is evaluated twice`, () =>
+      test(`visible: ${what}, shown through a ref, draws its values with t current in the first frame; nothing is evaluated twice`, () =>
         withStage('<div style="width: 500px"><pxl-stage alwaysrender><pxl-var id="moTarget" value="0"></pxl-var>' + layer
           .replace('BALL', '<pxl-circle id="moUnread" r="10" fill="#000" x="t * 10"></pxl-circle>')
           .replace('COUNTER', '<pxl-circle id="moUnread2" r="10" fill="#000" x="t"></pxl-circle>') + '</pxl-stage></div>', (stage) => {
@@ -5032,7 +5099,7 @@
       }));
 
     // ===================================================================
-    // Frame loop: what runs, what is evaluated and what redraws (design/2026-12-22_engine_hardening_plan.md, L1 to L9)
+    // Frame loop: what runs, what is evaluated and what redraws (design/done/2026-12-22_engine_hardening_plan.md, L1 to L9)
     // ===================================================================
     section('Frame loop');
 
@@ -5196,7 +5263,7 @@
           }
         });
         if (clears !== 0) throw new Error(`${clears} redraws for 5 changes`);
-        el('flHidden').setAttribute('hidden', 'false');
+        el('flHidden').hidden = false;
         stage.render(2);
         const shown = [pixelAt('flLayer', 200, 300), pixelAt('flLayer', 600, 300), pixelAt('flLayer', 900, 550)].map(rgba).join(' ');
         if (shown !== 'rgba(0, 0, 0, 255) rgba(255, 0, 0, 255) rgba(0, 0, 0, 255)') throw new Error(`circles and line: ${shown}`);
@@ -5340,7 +5407,7 @@
       }));
 
     // ===================================================================
-    // What rests, and what its readers get (design/2026-12-22_engine_hardening_plan.md, D1 to D5)
+    // What rests, and what its readers get (design/done/2026-12-22_engine_hardening_plan.md, D1 to D5)
     // ===================================================================
     section('At rest');
 
@@ -5431,11 +5498,11 @@
         }
       }));
 
-    test('at rest: hidden with t shows itself; a shape that a ref shows is current in its first picture', () =>
-      withStage(flStage(`<pxl-var id="flOn" value="0"></pxl-var><pxl-layer>${flCircle('arBlinks', 'x="500" hidden="t < 0.3"')}</pxl-layer>
-        <pxl-layer id="flLayer">${flCircle('arRuns', 'x="t"')}${flCircle('arShown', 'x="t * 100 + 1" hidden="!ref.flOn.value"')}</pxl-layer>`), (stage) => {
+    test('at rest: visible with t shows its shape; a shape that a ref shows is current in its first picture', () =>
+      withStage(flStage(`<pxl-var id="flOn" value="0"></pxl-var><pxl-layer>${flCircle('arBlinks', 'x="500" visible="t >= 0.3"')}</pxl-layer>
+        <pxl-layer id="flLayer">${flCircle('arRuns', 'x="t"')}${flCircle('arShown', 'x="t * 100 + 1" visible="ref.flOn.value"')}</pxl-layer>`), (stage) => {
         framesOf(stage, 30);
-        if (pxl.nodes.arBlinks.hidden) throw new Error('hidden="t < 0.3" still hides at 0.5 s');
+        if (!pxl.nodes.arBlinks.visible) throw new Error('visible="t >= 0.3" still hides at 0.5 s');
         el('flOn').value = 1;
         const clears = countClears('flLayer', () => framesOf(stage, 1)), first = pxl.nodes.arShown.x;
         const later = framesOf(stage, 5);
@@ -5582,8 +5649,8 @@
       <pxl-layer id="stLayer" alpha="0.5 + ease(floor(t) % 2 * 0.5)">
         <pxl-circle id="stSpring" x="spring(ref.stStep.value * 5, 2, 0.8)" y="follow(sin(t * 3) * 100, 1)" r="tween(4, 'inOut', 0.5) * 50"></pxl-circle>
         <pxl-circle id="stReader" x="ref.stSpring.x + 10" y="ref.stSoft.value" r="ease(ref.stSpring.x > 200 ? 50 : 10, 0.5)"></pxl-circle>
-        <pxl-group hidden="t % 2 > 1"><pxl-circle id="stTimed" x="follow(ref.stStep.value) + wave(2) * 20" r="5"></pxl-circle></pxl-group>
-        <pxl-group hidden="ref.stStep.value > 50"><pxl-group><pxl-circle id="stNested" x="spring(floor(t * 2) * 10) + t" r="5"></pxl-circle></pxl-group></pxl-group>
+        <pxl-group visible="t % 2 <= 1"><pxl-circle id="stTimed" x="follow(ref.stStep.value) + wave(2) * 20" r="5"></pxl-circle></pxl-group>
+        <pxl-group visible="ref.stStep.value <= 50"><pxl-group><pxl-circle id="stNested" x="spring(floor(t * 2) * 10) + t" r="5"></pxl-circle></pxl-group></pxl-group>
         <pxl-circle id="stPairA" x="follow(ref.stPairB.x + t * 0 + 50)" r="5"></pxl-circle><pxl-circle id="stPairB" x="ref.stPairA.x * 0.5" r="5"></pxl-circle>
       </pxl-layer>
       <pxl-layer maxfps="2"><pxl-circle id="stSlow" x="follow(ref.stStep.value)" r="5"></pxl-circle></pxl-layer>`;

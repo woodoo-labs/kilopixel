@@ -788,16 +788,17 @@
         <!-- SECTION 7: EMPTY AND REMOVED ATTRIBUTES                           -->
         <!-- ================================================================= -->
         <h2>7. Empty and Removed Attributes</h2>
-        <p>An attribute can be <strong>bare</strong>, written without a value (<code>&lt;pxl-polyline closed&gt;</code>, <code>el.hidden = true</code>), or <strong>removed</strong> (<code>removeAttribute()</code>, a framework dropping <code>null</code>). Most attributes go back to their default in both cases, the value listed on the element's page:</p>
+        <p>An attribute can be <strong>bare</strong>, written without a value (<code>&lt;pxl-polyline closed&gt;</code>), or <strong>removed</strong> (<code>removeAttribute()</code>, a framework dropping <code>null</code>). Most attributes go back to their default in both cases, the value listed on the element's page:</p>
         <ul>
-          <li><strong>Presence Attributes:</strong> <code>hidden</code>, <code>closed</code>, <code>smooth</code>, <code>pie</code>, <code>anticlockwise</code> and <code>labels</code>. Bare is <code>true</code>, removed is <code>false</code>.</li>
+          <li><strong>Presence Attributes:</strong> <code>closed</code>, <code>smooth</code>, <code>pie</code>, <code>anticlockwise</code> and <code>labels</code>. Bare is <code>true</code>, removed is <code>false</code>.</li>
+          <li><strong>Visible:</strong> <code>visible</code> is on unless it is switched off, so bare and removed are both <code>true</code> (<a href="visible.html">Visibility</a>).</li>
           <li><strong>Variables:</strong> a bare <code>value</code> of <code>&lt;pxl-var&gt;</code> is <code>''</code>, so a cleared text input gives <code>''</code>. Removed, it is <code>0</code>.</li>
         </ul>
         <p>Removing an animated or reactive attribute also stops it: the element keeps the default and doesn't move any more. Frameworks follow the same rules: <code>null</code> and <code>undefined</code> work like a removed attribute (<a href="frameworks.html">Frameworks</a>).</p>
 
         <div class="callout-info">
           <p class="callout-title">On or Off</p>
-          <p class="callout-body">A presence attribute is off with <code>false</code> or <code>0</code> and on with any other value, so <code>closed="ref.on.value"</code> works with 1 and 0. Text counts as on, whatever it says: <code>closed="no"</code> closes the shape.</p>
+          <p class="callout-body">A presence attribute and <code>visible</code> are off with <code>false</code> or <code>0</code> and on with any other value, so <code>closed="ref.on.value"</code> works with 1 and 0. Text counts as on, whatever it says: <code>closed="no"</code> closes the shape.</p>
         </div>
 
         <!-- Declarative HTML markup above stage -->

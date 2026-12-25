@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script>
+// ?e=engine ?s=<kind><number><one|two>: n still shapes and 3 moving circles, in one or two layers; fps and JS per frame
+const Q = new URLSearchParams(location.search), kind = Q.get('s'), N = +(Q.get('n') || 0), two = kind.endsWith('two'), k = kind.replace(/two$/, '');
+document.write(`<script src="${Q.get('e') || '/dist/pxl.min.js'}"><\/script>`);
+</script><script>
+const A = { plain: 'fill="#38bdf8"', stroke: 'fill="#38bdf8" stroke="#0f172a" strokewidth="3"', gradient: `fill="linear(45, ['#38bdf8', '#0f172a'])" stroke="#0f172a" strokewidth="2"`, shadow: 'fill="#38bdf8" shadowcolor="#0008" shadowblur="10" shadowy="5"', strokeshadow: 'fill="#38bdf8" stroke="#0f172a" strokewidth="3" shadowcolor="#0008" shadowblur="10"', blur: 'fill="#38bdf8" filter="blur(4)"' }[k];
+let still = ''; for (let i = 0; i < N; i++) still += k === 'text' ? `<pxl-text x="${(i * 97) % 940 + 20}" y="${(i * 61) % 560 + 20}" size="22" fill="#0f172a" text="Label ${i}"></pxl-text>` : `<pxl-circle x="${(i * 97) % 940 + 30}" y="${(i * 61) % 540 + 30}" r="22" ${A}></pxl-circle>`;
+const moving = [1, 2, 3].map((i) => `<pxl-circle x="${i * 250}" y="300 + sin(t * ${i}) * 200" r="40" fill="#f43f5e"></pxl-circle>`).join('');
+document.write(`<pxl-stage id="main" ratio="5 / 3"><pxl-layer>${still}${two ? '</pxl-layer><pxl-layer>' : ''}${moving}</pxl-layer></pxl-stage>`);
+addEventListener('load', () => setTimeout(() => { let n = 0, js = 0, t0 = 0; const S = pxl.Stage.prototype, r = S.render; S.render = function(...a) { const s = performance.now(); const v = r.apply(this, a); js += performance.now() - s; return v; }; const f = (t) => { if (!t0) { t0 = t; js = 0; } else n++; if (t - t0 < 3000) requestAnimationFrame(f); else window.result = `${Math.round(n * 1000 / (t - t0))} fps, JS ${(js / n).toFixed(2)}`; }; requestAnimationFrame(f); }, 700));
+</script>

@@ -437,7 +437,7 @@ pxl.Stage = class Stage extends HTMLElement {
 
   // Out of view, or without a size yet, a stage draws nothing and its clock stands still, but what other stages read from it
   // stays current: a change brings a frame for the sources. A script that reads calculates them itself (PxlNode.refresh()).
-  // Design: design/2026-12-22_engine_hardening_plan.md, D1
+  // Design: design/done/2026-12-22_engine_hardening_plan.md, D1
   updateUnseen() {
     this._isRendering = true;
     this.frameTime = this._clock;

@@ -114,11 +114,12 @@ Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale
 
 | Incoming | Boolean attribute | `<pxl-var>` `value` | Any other attribute |
 |---|---|---|---|
-| bare (`''`: `<pxl-polyline closed>`, `el.hidden = true`, `toggleAttribute`) | `true` | `''` | the class default |
-| removed (`removeAttribute`, `el.hidden = false`, a framework dropping `null`) | the default (`false`) | `0` | the class default |
+| bare (`''`: `<pxl-polyline closed>`, `toggleAttribute`) | `true` | `''` | the class default |
+| removed (`removeAttribute`, a framework dropping `null`) | the default (`false`; `visible`: `true`) | `0` | the class default |
 
-- Boolean attributes are those with a `false` / `true` default: `hidden`, `closed`, `smooth`, `pie`, `anticlockwise`, `labels`. Off are `false`, `0`, `''` from an expression, `null`, `undefined` and `NaN`; every other value is on, so `closed="ref.on.value"` works with 1 and 0, and `closed="strobe(2)"` switches. Text is on, too, whatever it says (`closed="no"`). Examples write `="true"` for readability, except `smooth`, which also takes a number and is written as one (`smooth="1"`).
+- Boolean attributes are those with a `false` / `true` default: `visible` (the only one that is on), `closed`, `smooth`, `pie`, `anticlockwise`, `labels`. Off are `false`, `0`, `''` from an expression, `null`, `undefined` and `NaN`; every other value is on, so `closed="ref.on.value"` works with 1 and 0, and `closed="strobe(2)"` switches. Text is on, too, whatever it says (`closed="no"`). Examples write `="true"` for readability, except `smooth`, which also takes a number and is written as one (`smooth="1"`).
 - The resolved value is static: removing an animated or reactive attribute also stops its animation or its updates.
+- **`visible` and `hidden`** (shapes, groups, layers): `visible` is Kilopixel's attribute and takes values and expressions, `visible="ref.open.value"`. `hidden` is HTML's own: there or not, whatever its text says, so `hidden="false"` and `hidden="!ref.open.value"` always hide. An element shows when it has no `hidden`, its `visible` is on and everything around it shows. `ref.<id>.hidden` is `true` while the attribute is there, `ref.<id>.visible` the value of `visible`; handlers assign both. A stage has only `hidden` (§6.1).
 - Defaults that are `null` on purpose mean "not set" (rect `r1`–`r4` fall back to `r`; circle `end` / `sweep`: a full circle).
 - Not handled: whitespace-only values (`" "` parses to `0`) and invalid values (`miterlimit="abc"`).
 
@@ -130,7 +131,7 @@ Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale
 - **Ids in camelCase:** `id="orbitSpeed"`. A hyphen is a minus sign: `ref.orbit-speed.x` reads as `ref.orbit - speed.x`.
 - Readers see this frame's values of their targets, whatever the DOM order, also readers that use `t`. A reader that reaches a source on several paths (diamonds) is evaluated once, with all its inputs new.
 - **Derived values update in the next frame,** before it is drawn: what is drawn is always current. A handler or script that sets a value and reads one derived from it in its next statement sees the old one (`ref.price.value = 5`, then `ref.total.value`) until the stage has run a frame (a background tab runs none).
-- **What nobody sees rests, but whoever reads it gets the right value.** In a hidden shape, group or layer, values that follow `t` stay as they are until it is shown, and need no frames; those that follow other refs keep updating. In a stage out of view or with `hidden`, everything rests, also its time (§3.4). But a value that another element reads is kept current wherever it is, also from another stage: a hidden shape or stage can hold values for others. A script or handler that reads a resting value gets it calculated at that moment. Two things go on in what is hidden: `hidden` itself when it follows `t` (`hidden="t < 3"` shows the shape), and motion functions until they arrive (§3.8).
+- **What nobody sees rests, but whoever reads it gets the right value.** In a hidden shape, group or layer, values that follow `t` stay as they are until it is shown, and need no frames; those that follow other refs keep updating. In a stage out of view or with `hidden`, everything rests, also its time (§3.4). But a value that another element reads is kept current wherever it is, also from another stage: a hidden shape or stage can hold values for others. A script or handler that reads a resting value gets it calculated at that moment. "Hidden" means not shown, by `visible` or `hidden` (§3.5). Two things go on in what is hidden: `visible` itself when it follows `t` (`visible="t > 3"` shows the shape; not with the attribute `hidden`), and motion functions until they arrive (§3.8).
 - A self-reference with `t` reads the previous frame's value, so it changes once per frame, not per second: `x="ref.me.x + 1 + t * 0"` moves 60 units per second on a 60 Hz screen and 120 on a 120 Hz screen. To approach a target, use `follow()` (§3.8).
 - **A value that fails** (`text="${ref.list.value.join(', ')}"` before the list is there) keeps its last one, and the other values of the element go on. It is tried again when something it reads changes. A warning names the element and the attribute, but only if the value still fails in the next frame, so data may arrive after the elements. With `t` in the expression, the whole element is skipped for the frame (§7).
 - A `ref` cycle whose values keep changing (`a = b + 1`, `b = a + 1`) stops after 100 rounds per frame with a warning; a cycle that settles (`a = b`, `b = a`) keeps its values.
@@ -152,7 +153,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 - No reflection: a property doesn't write the attribute. The last change wins; setting an attribute to the text it already has is no change.
 - **`text` is literal** as a property (so is every template attribute, §3.1): shown as it is, also with `${` and backslashes (`C:\notes` stays one line; a line break is a newline character, `el.text = 'a\nb'` in JavaScript), never compiled, because frameworks bind data to it (compiling would run `alert(1)` or fail on `Q1 - 2024`). Every other string property is code like an attribute value: never pass untrusted strings to them (colors from data: `#hex`, `rgb()` and the CSS color functions stay text).
 - Values set before the element upgraded (a script loaded late) are applied on connect, after the attributes, so a framework value wins over server HTML.
-- Special: `<pxl-polyline>` `points` (§11.5); `<pxl-var>` `value` also asks for a frame; `<pxl-stage>` `ratio`, `alwaysrender` and `paused` write the attribute (`false`, `null`, `undefined` remove it), its `t` is the current time and writes no attribute (§6.1); `id` and `hidden` are the native ones (`hidden` reflects).
+- Special: `<pxl-polyline>` `points` (§11.5); `<pxl-var>` `value` also asks for a frame; `<pxl-stage>` `ratio`, `alwaysrender` and `paused` write the attribute (`false`, `null`, `undefined` remove it), its `t` is the current time and writes no attribute (§6.1); `id` and `hidden` are the native ones (they write the attribute; `el.hidden` is on with any text, so an expression, also in a framework, belongs in `visible`).
 - Cost: a number property about 0.5 µs per set, `setAttribute()` about 4–5 µs, a new CSS color string about 1 µs. Nothing per frame.
 
 ### 3.8 Motion Functions
@@ -180,7 +181,7 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 - **Targets:** numbers and booleans (`true` is 1). Anything else (a color, `undefined` from a `ref` not connected yet) is passed on as it is, and the next number is a first value again.
 - **The state belongs to the element, the attribute and the place of the call in the expression.** A new string on the same attribute goes on from the value shown (`zoom={`spring(${on ? 1.2 : 1})`}` in a framework); a static value ends it. An element moved in the DOM keeps its state, also in another stage. One call inside a loop or `map()` has one state for all rounds.
 - **`tween()` runs once per element:** a finished one stays at 1, also with a new string. It plays again in a new element, after a static value, or when the stage's time is set back (§6.1). For something that opens and closes, use `ease()` or `spring()`: `ref.open.value ? tween(0.5) : 0` moves only the first time.
-- **Hidden elements move too,** also in a hidden group and with `t` in the same expression: a motion goes on until it arrives. So `<pxl-group hidden="!ref.open.value">` with `zoom="ease(ref.open.value ? 1 : 0)"` on a shape inside plays at every opening; a `tween()` there is over before the group is shown.
+- **Hidden elements move too,** also in a hidden group and with `t` in the same expression: a motion goes on until it arrives. So `<pxl-group visible="ref.open.value">` with `zoom="ease(ref.open.value ? 1 : 0)"` on a shape inside plays at every opening; a `tween()` there is over before the group is shown.
 - `seconds` of 0, below 0 or `NaN`: no motion, the target at once (`tween()`: 1, after its delay). A negative delay starts partway. `rotate` from 350 to 10 turns back the long way.
 - In attributes only, not in handlers: a handler changes the target.
 - **With time drivers:** added (`spring(ref.y.value) + wave(2) * 20`), as the size of a wave (`wave(2) * ease(ref.on.value ? 50 : 0, 1)`), or around a driver that steps (`rotate="spring(floor(t) * 6)"`). Not as the duration: `wave(ease(ref.speed.value))` runs through many waves at once, because drivers divide the whole time `t` by it. A target that changes in every frame restarts `ease()` each time: use `follow()` or `spring()`. `follow(loop(4) * 360)` turns all the way back when `loop()` starts again: use `t * 90`.
@@ -253,13 +254,13 @@ Every `px` value in the final string is multiplied by `u`, also in backticks (``
 Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units; the middle of the stage until a pointer comes, and the last position after it leaves; in a transformed group: `toLocal()`, §9), `isHovered`, `paused`, `width` (always 1000), `height` (`1000 / ratio`), and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13). `toLocal(ref.<stage>, …)` gives only the pointer (§9).
 
 - Default styles: `display: block`, `position: relative`, `width: 100%`; any page CSS wins. Only `aspect-ratio` is written inline.
-- `hidden` is the HTML attribute, not an expression: the stage disappears from the page (also when the page's CSS sets its `display`) and pauses, as when scrolled out of view.
+- `hidden` is the HTML attribute, not an expression, and there is no `visible` (a stage's attributes aren't live): the stage disappears from the page (also when the page's CSS sets its `display`) and pauses, as when scrolled out of view.
 - A parent that sizes itself to its content (centered flex item, `inline-block`, absolute card) would give the stage 0 width: it then reports 300 px like `<canvas>` (custom state `:state(fallback)`, shrinkable as a flex or grid item).
 - **Accessibility:** a canvas is invisible to screen readers. A stage is an element: `role="img"` and `aria-label="…"` describe a picture, and `aria-hidden="true"` hides a decorative one. A chart's data goes into HTML placed in a layer (§1), for example a table, visually hidden or shown below the chart.
 
 ### 6.2 `<pxl-layer>`
 
-The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `filter` (`'none'`), `hidden` (`false`), `maxfps` (`0`, below). Its canvas fills the stage (`position: absolute; inset: 0`). Compositing values are CSS (§4). A layer redraws only in frames where something in it changed (a `floor(t)` clock: once per second; a finished `clamp(t * 100, 0, 300)`: never again; a gradient or list with the same content as before is no change, except a list that holds objects), and a static layer costs nothing per frame. One change redraws the whole layer, so put shapes that change into their own layer. Layers don't nest: a layer inside another warns once, because its canvas covers the outer one; place layers side by side (they stack in DOM order). Readable as `ref.<layer>.*`: its attributes and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13).
+The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `filter` (`'none'`), `visible` (`true`; it takes HTML placed in the layer along), `hidden`, `maxfps` (`0`, below). Its canvas fills the stage (`position: absolute; inset: 0`). Compositing values are CSS (§4). A layer redraws only in frames where something in it changed (a `floor(t)` clock: once per second; a finished `clamp(t * 100, 0, 300)`: never again; a gradient or list with the same content as before is no change, except a list that holds objects), and a static layer costs nothing per frame. One change redraws the whole layer, so put shapes that change into their own layer. Layers don't nest: a layer inside another warns once, because its canvas covers the outer one; place layers side by side (they stack in DOM order). Readable as `ref.<layer>.*`: its attributes and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13).
 
 **`maxfps`:** at most this many updates and redraws per second (`maxfps="12"`); `0`, bare, removed, negative, `NaN`, `Infinity`: no limit. A ceiling, not a rate: a machine that manages 20 shows 20. The sleep between windows counts in full in `t` (§3.4), so motion keeps its speed at any rate.
 
@@ -270,7 +271,7 @@ The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `f
 
 ### 6.3 `<pxl-group>`
 
-The ten transform attributes, `hidden`, the handlers (§8.2); states `isHovered`, `isPressed` (§8.1). Transforms only (§4). `hidden` hides everything inside; what that means for the values: §3.6.
+The ten transform attributes, `visible` (`true`), `hidden`, the handlers (§8.2); states `isHovered`, `isPressed` (§8.1). Transforms only (§4). `visible="false"` hides everything inside; what that means for the values: §3.6.
 
 ## 7. Shapes: Common Attributes
 
@@ -288,7 +289,8 @@ Every shape: the ten transform attributes and
 | `dashoffset` | `0` | scaled by `u` |
 | `alpha`, `blend`, `mask`, `filter` | `1`, `'source-over'`, `'none'`, `'none'` | §4 |
 | `shadowcolor`, `shadowblur`, `shadowx`, `shadowy` | `null`, `0`, `0`, `0` | lengths in logical units |
-| `hidden` | `false` | |
+| `visible` | `true` | off: not drawn, not hit, its values with `t` rest (§3.5, §3.6) |
+| `hidden` | not set | the HTML attribute: there, it hides, whatever its value (§3.5) |
 | `pxl-on-click`, `-enter`, `-leave`, `-down`, `-up`, `-move` | | handlers, §8.2 |
 
 States `isHovered`, `isPressed` (§8.1). Fill first, then stroke on top (half the stroke width covers the fill). A shape with neither `fill` nor `stroke` is invisible. A shape that throws while drawing, or in a value with `t`, is skipped for that frame with a warning (at most 3 per element); the rest of the frame goes on. A value without `t` that fails: §3.6.
@@ -343,8 +345,8 @@ Shapes and groups get real DOM events, so `addEventListener()`, React `onClick` 
 
 ### 8.4 What Is Hit
 
-- Every visible shape, like elements in the DOM: no registration needed. The hit area is the shape's own path with its stroke width (text: its bounding box, padded by half the stroke; nothing when it shows nothing). Alpha, blend, mask, filter and shadows don't change it. The topmost shape wins; a group's shapes are part of it.
-- Out of hit testing: CSS `pointer-events: none` on a shape, group or layer (inherited; `auto` on a shape inside brings it back, as in the DOM); `hidden` shapes, groups, layers; layers hidden by CSS. `<pxl-grid>` has `pointer-events: none` by default (it covers the stage).
+- Every visible shape, like elements in the DOM: no registration needed. The hit area is the shape's own path with its stroke width (text: its bounding box, padded by half the stroke; nothing when it shows nothing). Alpha, blend, mask, filter and shadows don't change it: a shape with `alpha="0"` is still hit. The topmost shape wins; a group's shapes are part of it.
+- Out of hit testing: CSS `pointer-events: none` on a shape, group or layer (inherited; `auto` on a shape inside brings it back, as in the DOM); hidden shapes, groups, layers (§3.5); layers hidden by CSS. `<pxl-grid>` has `pointer-events: none` by default (it covers the stage).
 - A decoration on top of a clickable shape catches the pointer too: give it `pointer-events: none`, or put both into a group with the handler on the group (`examples/test37.html`).
 - A shape that moves under a resting pointer is hovered within 0.2 s, and one that leaves it no longer is, also when nothing else on the stage moves.
 
@@ -560,11 +562,14 @@ The same four values on a stage and on every layer with an `id` (`ref.<stage>.*`
 
 A second script for development, after `pxl.min.js` and from the same version: it writes the mistakes that the engine accepts silently to the console, as `[pxl check] <element> message`. No calls, no settings; remove the tag before publishing. The starter kit includes it.
 
-- **Names:** unknown `pxl-*` elements, attributes (with the right name for common SVG and CSS ones) and keywords. Global HTML attributes and those of frameworks (`:r`, `@click`, `x-*`, `_ng*`, …) are left out.
+- **Names:** unknown `pxl-*` elements, attributes (with the right name for common SVG and CSS ones, `wrap` for `width` on a text) and keywords. Global HTML attributes and those of frameworks (`:r`, `@click`, `x-*`, `_ng*`, …) are left out.
 - **References:** `ref.<id>.<value>` to a missing id or value, also in handlers; `ref.<id>?.<value>` is taken as a question and not reported. `ref.<stage>.t` in an expression (§6.1). An id with a hyphen. A label that is or ends with a `ref` without `${…}`.
-- **Values:** a number attribute that isn't a finite number, colors, `linedash`, `points`, gradient points and radii in the wrong unit, text inside `<pxl-text>`.
-- **Never visible:** a shape outside a layer, a layer outside a stage. Without an `id`, and only when the shape and everything around it stands still: no fill and no stroke, size 0, outside the stage.
-- **When:** after the load event, then for added and changed elements, at most once per second; the values of expressions after the stage has drawn. A property set from JavaScript (`el.r = …`) isn't noticed. Each mistake once, at most 50 messages.
+- **Values:** a number attribute that isn't a finite number, `alpha` above 1, angles that look like radians (`rotate="PI / 2"`), colors, `linedash`, `points`, gradient points and radii in the wrong unit, filters with units or an unknown name, text inside `<pxl-text>`. Text in an on/off attribute (`closed="no"`); `hidden="false"` and `hidden` with an expression (§3.5). On a stage: `ratio="16:9"`, `t="3s"`, `paused` or `alwaysrender` with other text than `true` and `false`.
+- **Expressions and handlers:** a time driver with `t` or milliseconds as its duration (`wave(t)`, `wave(2000)`), motion functions longer than 60 seconds, `tween()` and `ease()` with a number as the curve (`tween(0, 100, 2)`), `random()` with arguments or together with `t`; a handler that is a function or only its name (`pxl-on-click="start"`).
+- **Structure:** a shape outside a layer, a layer outside a stage, a `<pxl-var>` with `t` or `ref` outside a stage, an element inside a shape (`<pxl-circle />`: in HTML, `/>` closes nothing, so the next elements end up inside the circle).
+- **Never visible:** without an `id`, and only when the shape and everything around it stands still: no fill and no stroke, size 0, outside the stage.
+- **Speed:** a layer in which moving shapes redraw 200 still ones or more, or 20 with a filter or shadow, or isolated ones (§4): the still ones belong in a layer of their own. Not when a `blend` or `mask` needs them in the same layer, and shapes that only follow others don't count.
+- **When:** after the load event, then for added and changed elements, at most once per second; the values of expressions after the stage has drawn, and in a stage out of view only while they are up to date. A property set from JavaScript (`el.r = …`) isn't noticed. Each mistake once, at most 50 messages.
 - It doesn't judge what a scene looks like; `getBoundingClientRect()` (§8.3) tells where a shape is, and `<pxl-stage paused t="3">` (§6.1) shows the same moment in every screenshot.
 
 ## 15. Pitfalls

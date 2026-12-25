@@ -1,15 +1,15 @@
 # Engine Hardening: Correct, Consistent, Fast
 
-- **Status**: 🟢 **Decided** (2026-12-25, prototyped and measured; D1–D9 decided; steps 1 to 5 of §7 built, next the checker)
-- **Size**: architecture (the frame, reactivity and drawing; D1–D7 and D9 change what pages may rely on)
+- **Status**: ✅ **Implemented** (2026-12-25, all six steps of §7; S3 is postponed, the docs of new pages are left, §11)
+- **Size**: architecture (the frame, reactivity and drawing; D1–D7, D9 and D10 change what pages may rely on)
 - **Replaces**: `design/archive/2026-12-07_frame_loop_hardening_plan.md` (all its open parts are in here)
 - **Related**: `design/done/2026-12-20_settable_t_plan.md` (step 2 of §7), `design/2026-11-27_release_0_1_plan.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/archive/2026-11-30_shape_effects_plan.md`, `design/ideas/2026-12-22_engine_from_scratch_note.md` (what a rebuild would change)
-- **Prototype**: `design/prototypes/2026-12-22_engine_hardening/` (`make_engine.js` with `NO_S3=1` builds the trial engine, without it also the postponed S3; `make_both.js` adds the settable `t`; `make_mouse.js` (B16, §3.1), `make_on_off.js` (D7) and `make_text_size.js` (TODO "Text: Readable Size") build what was tried later; `compare_pages.js` runs all pages and their controls with two engines; `fuzz_wide.html`, `fuzz_fresh.html`, `fuzz_edges.html`, `fuzz_batch.html` (many shapes with few effects, two engines), `effects_matrix.js`, `ratio_grid.html`, `effects.html` (`effects_bench.js` measures its scenes), `firefox_edge.html`, `canvas_corners.html`, `still.html`, `gpu_reset.js`, `drag_sliders.js`, probes; pages run with `run.js` and `run_firefox.js`), and the folder of the replaced plan, `design/prototypes/2026-12-07_frame_loop_hardening/`
+- **Prototype**: `design/prototypes/2026-12-22_engine_hardening/` (`make_engine.js` with `NO_S3=1` builds the trial engine, without it also the postponed S3; `make_both.js` adds the settable `t`; `make_mouse.js` (B16, §3.1), `make_on_off.js` (D7) and `make_text_size.js` (TODO "Text: Readable Size") build what was tried later; `compare_pages.js` runs all pages and their controls with two engines; `fuzz_wide.html`, `fuzz_fresh.html`, `fuzz_edges.html`, `fuzz_batch.html` (many shapes with few effects, two engines), `effects_matrix.js`, `ratio_grid.html`, `effects.html` (`effects_bench.js` measures its scenes), `firefox_edge.html`, `canvas_corners.html`, `still.html`, `still_cost.html` (what a second layer gains) and `checker_correct.html` (correct scenes for the checker; step 6), `gpu_reset.js`, `drag_sliders.js`, probes; pages run with `run.js` and `run_firefox.js`), and the folder of the replaced plan, `design/prototypes/2026-12-07_frame_loop_hardening/`
 
 One plan to make the engine solid before 0.1: bugs, the frame loop, consistency and the speed of effects. The model
 stays as it is. Nearly everything runs together in one trial engine: 514 of 516 tests pass (the other two test the rule
 that D2 changes), and randomly changed scenes match a fresh page in 14,300 comparisons. Drawing still
-shapes only once (S3) is postponed. Built in six steps (§7), steps 1 to 5 are done. **Next**: step 6, the checker.
+shapes only once (S3, §10) is postponed. Built in six steps (§7). Left: points for docs pages to be written (§11).
 
 ---
 
@@ -68,7 +68,7 @@ All built (step 1, B5 in step 4, B13 in step 5) except B10. "Tried": in the tria
 | # | What happens | Fix | Tried |
 |---|---|---|---|
 | B1 | Removing an element changes the drawing order of the others; for layers, the order of clicks | Remove from `childList` and `layers` with `splice()`; `removeFromArray()` only where order doesn't matter | yes |
-| B2 | A layer with `hidden="false"` or an expression stays invisible when the page's CSS has `[hidden] { display: none }` | `:host([hidden]) { display: block !important; }` in the layer's styles | yes, also against `!important` |
+| B2 | A layer with `hidden="false"` or an expression stays invisible when the page's CSS has `[hidden] { display: none }` | `:host([hidden]) { display: block !important; }` in the layer's styles; since D10 the other way round: such a layer is hidden, and `visible` takes the expression | yes, also against `!important` |
 | B3 | Font names with a word that starts with a digit (`Press Start 2P`, `Source Sans 3`) give 10 px text in the default font | Quote such names when the font string is built | yes |
 | B4 | A line break before an expression gives `undefined`; `"true "` is text | Trim the value before parsing; templates keep their spaces | yes |
 | B5 | A shape or group with an invalid position is drawn at the top left | D6 | yes |
@@ -165,6 +165,7 @@ Gradients, simple shadows and any filter on the **layer** ran at full speed befo
 | D7 | On / off attributes with other values than `true` | a) `hidden` and `labels` take 1, `closed`, `pie` and `anticlockwise` don't, as today · b) every truthy value counts, for all | **Decided (2026-12-23): b.** `false`, `0` and empty values are off, everything else is on, so `closed="ref.on.value"` works with 1 and `closed="strobe(2)"` blinks as `hidden` does. Text counts as on (`"no"` too), as in HTML (`disabled="no"`) and in `hidden` today; no list of words, the checker reports them (step 6). Tried in a copy of today's engine: all tests pass |
 | D8 | Still shapes (S3) | a) drawn every time, as today: authors split layers · b) one picture per layer, of the still shapes at its start · c) a picture for every shape | **Decided (2026-12-23): a for 0.1.** Two layers run at full speed today, and the checker points to them (step 6); a kept picture is the riskiest part. (b) stays possible later (§10). (c) also helps moving shapes (200 blurred ones: 61 fps in a raw canvas test), but costs more memory and needs rules for every value |
 | D9 | The wrap width of a text is `width`, a rect's is `w` | a) keep · b) rename to `wrap` | **Decided (2026-12-23): b**, before 0.1. `ref.<text>.width` looks like the real width of the text, which is what canvas calls `width` (`measureText()`), but it is only where lines break; it is 0 without wrapping. Against it: CSS and other canvas libraries break lines at `width`, so people will try that first, and `w` as on a rect; the checker answers both with `wrap` (step 6). Leaves room for the real size, `ref.<text>.w` and `h` (TODO "Text: Readable Size") |
+| D10 | `hidden` with a value or an expression | a) Kilopixel's own meaning, as today · b) `hidden` is plain HTML, a new attribute `visible` takes values and expressions | **Decided (2026-12-25): b.** In React 19 and Vue 3, `hidden="!ref.open.value"` and `hidden="false"` always hid: both set the browser's property, which knows only on and off. One rule is left: HTML's attributes are HTML, Kilopixel's take expressions. Konva, Fabric, PixiJS and Three.js say `visible`, too. A stage keeps only `hidden`, because none of its attributes is live |
 
 ## 7. Steps
 
@@ -196,13 +197,16 @@ Each step is one or more commits with build, tests and references in the same ch
    - **Without a graphics card** Chrome gains most: 30 blurred shapes 1 → 37 fps.
    - **Measured:** `examples/test48.html` by hand 5.1 → 0.9 ms per frame; a page without effects unchanged. +4.2 KB minified, +1.4 KB gzipped, with the room for shadows below.
    - **On the iPhone** (Safari 27.2; it has no shape filters): moving shapes with a stroke and a shadow: 10: 49 → 60 fps, 30: 14 → 60, 100: 5 → 60, 200: 2 → 32. A shadow was cut off at the edge of the shape's box, also before step 5: Safari cuts off a copied part of a canvas together with its shadow. The copied part now has room for it.
-6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `t="3s"` on a stage (ignored), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), text in an on / off attribute (`closed="no"`, `"flase"`; D7), `width` or `w` on a text ("Did you mean `wrap`?"; D9, together with step 4), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
+6. **Built (2026-12-25): the checker** reports what stayed silent (`src/check.js`; the rules: `reference/KILOPIXEL.md` §14), together with `visible` (D10). Beyond the list that stood here (shapes inside a shape, a stage's `ratio` and `t`, `random()` with `t`, milliseconds, curves, filters, text in on/off attributes, `width` on a text, variables outside a stage):
+   - **More rules:** handlers that are a function or only its name, `alpha` above 1, angles in radians, `random(a, b)`, a time driver with `t` as its duration, `paused="yes"`, `hidden` with `false` or an expression.
+   - **The hint on speed** speaks from 200 still shapes, or 20 with a filter or shadow. Without a graphics card, a second layer lifts 300 gradients from 19 to 60 fps, 20 shapes with a stroke and shadow from 22 to 60 and 1,000 plain ones from 27 to 60. The busiest layer on the pages has 42 still shapes, 3 of them with an effect.
+   - **Fixed:** a false alarm in a stage out of view whose expression reads an element that arrives later.
+   - **Checked:** all docs and example pages (one real mistake, `examples/test48.html`), about 80 correct scenes, a test for each rule.
+   - **Cost:** nothing in the engine. The checker takes 132 instead of 95 ms for 3,000 shapes, in slices of 8 ms.
 
 **Done when** all fuzzers run 2,500 scenes without a failure, every B and L has a test, the goals of §1 are measured
 in a visible browser, and all docs and example pages work with every control and show no console messages (except where a page shows a mistake on
 purpose: `docs/expressions.html`, "without quotes").
-
-**Before 0.1:** steps 1 to 5 are done. Step 6 can follow in 0.1.x if time is short.
 
 ## 8. Rules for the Build
 
@@ -244,7 +248,7 @@ What the public pages (`docs/`) don't say yet. Each step adds its lines; written
 | Layer (to be written) | which shapes get a layer of their own: still ones beside moving ones, because a layer redraws all its shapes; one filter on the layer instead of one on each shape (short on the Filter page) | step 5 |
 | Layer (to be written) | an invalid `alpha`, `blend` or `filter` gives the default | step 1 |
 | Layer (to be written) | `maxfps` limits the drawing, not the values that others read, and what that costs; a gradient or list with the same content redraws nothing | step 4 |
-| Group (to be written) | `hidden`: what rests and what goes on | step 4 |
+| Group (to be written) | `visible`: what rests and what goes on (short on the Visibility page) | step 4 |
 | Events (to be written) | hover is corrected within 0.2 s when a shape leaves a resting pointer | step 4 |
 | Events (to be written) | a handler that doesn't compile is logged with element, attribute and source; dragging inside transformed groups with `toLocal(ref.main, 'mouseX')` (done on the Mapping page); `ref.main.t` in handlers | steps 1, 2 |
 | Variables (to be written) | what a `<pxl-var>` outside every stage does | step 1 |

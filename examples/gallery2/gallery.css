@@ -48,7 +48,7 @@ pxl-stage, pxl-stage * {
   --id: ; --value: ; --ratio-text: ; --x: ; --y: ; --dx: ; --dy: ; --rotate: ; --zoom: ; --scalex: ; --scaley: ; --skewx: ; --skewy: ; --r: ; --ir: ; --rx: ; --ry: ;
   --start: ; --sweep: ; --anchor: ; --w-text: ; --h: ; --r1: ; --r2: ; --r3: ; --r4: ; --x1: ; --y1: ; --x2: ; --y2: ; --step: ; --points: ; --smooth: ; --closed: ;
   --text: ; --size: ; --font: ; --weight: ; --align: ; --baseline: ; --maxwidth: ; --lineheight: ; --fill: ; --stroke: ; --strokewidth: ; --linecap: ; --linejoin: ; --linedash: ; --dashoffset: ;
-  --alpha: ; --blend: ; --mask: ; --filter: ; --shadowcolor: ; --shadowblur: ; --shadowy: ; --hidden: ;
+  --alpha: ; --blend: ; --mask: ; --filter: ; --shadowcolor: ; --shadowblur: ; --shadowy: ; --visible: ; --hidden: ;
 }
 pxl-stage, pxl-stage * {
   &[id] { --id: ' id="' attr(id) '"'; } &[value] { --value: ' value="' attr(value) '"'; } &[ratio] { --ratio-text: ' ratio="' attr(ratio) '"'; }
@@ -69,14 +69,15 @@ pxl-stage, pxl-stage * {
   &[linedash] { --linedash: ' linedash="' attr(linedash) '"'; } &[dashoffset] { --dashoffset: ' dashoffset="' attr(dashoffset) '"'; }
   &[alpha] { --alpha: ' alpha="' attr(alpha) '"'; } &[blend] { --blend: ' blend="' attr(blend) '"'; } &[mask] { --mask: ' mask="' attr(mask) '"'; } &[filter] { --filter: ' filter="' attr(filter) '"'; }
   &[shadowcolor] { --shadowcolor: ' shadowcolor="' attr(shadowcolor) '"'; } &[shadowblur] { --shadowblur: ' shadowblur="' attr(shadowblur) '"'; } &[shadowy] { --shadowy: ' shadowy="' attr(shadowy) '"'; }
-  &[hidden] { --hidden: ' hidden="' attr(hidden) '"'; }
+  &[visible] { --visible: ' visible="' attr(visible) '"'; }
+  &[hidden] { --hidden: ' hidden'; }
 }
 
 pxl-stage::before, pxl-stage *::before {
   content: '<' var(--tag) var(--id) var(--value) var(--ratio-text) var(--anchor) var(--x) var(--y) var(--dx) var(--dy) var(--rotate) var(--zoom) var(--scalex) var(--scaley) var(--skewx) var(--skewy)
     var(--r) var(--ir) var(--rx) var(--ry) var(--start) var(--sweep) var(--w-text) var(--h) var(--r1) var(--r2) var(--r3) var(--r4) var(--x1) var(--y1) var(--x2) var(--y2) var(--step) var(--points) var(--smooth) var(--closed)
     var(--text) var(--size) var(--font) var(--weight) var(--align) var(--baseline) var(--maxwidth) var(--lineheight) var(--fill) var(--stroke) var(--strokewidth) var(--linecap) var(--linejoin) var(--linedash) var(--dashoffset)
-    var(--alpha) var(--blend) var(--mask) var(--filter) var(--shadowcolor) var(--shadowblur) var(--shadowy) var(--hidden) '>';
+    var(--alpha) var(--blend) var(--mask) var(--filter) var(--shadowcolor) var(--shadowblur) var(--shadowy) var(--visible) var(--hidden) '>';
   display: block; box-sizing: border-box; position: relative; left: calc(var(--w) + var(--gap)); width: var(--code);
   padding-left: calc(var(--depth) * 1.1ch + 2ch + 12px); text-indent: -2ch;
   font: 400 var(--print)/1.4 var(--type); font-variation-settings: 'MONO' 1, 'CASL' 1; overflow-wrap: anywhere; text-align: left;

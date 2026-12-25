@@ -250,6 +250,19 @@
         }
       }));
 
+    // Frameworks set properties. The browser's hidden knows only on and off, so an expression there always hides.
+    test('the property visible takes true, false and expressions; null and undefined show', () =>
+      withStage(oneLayer('<pxl-circle id="fwVisible" x="500" y="300" r="60" fill="#000"></pxl-circle><pxl-var id="fwOpen" value="0"></pxl-var>'), (stage) => {
+        const layer = stage.querySelector('pxl-layer'), circle = el('fwVisible'), wrong = [];
+        for (const [value, expected] of [[false, 0], [true, 255], ['false', 0], ['true', 255], ['ref.fwOpen.value', 0], [null, 255], ['!ref.fwOpen.value', 255], [0, 0], [undefined, 255]]) {
+          circle.visible = value;
+          stage.render(1);
+          if (alphaAt(layer, 500, 300) !== expected) wrong.push(`${JSON.stringify(value)}: ${alphaAt(layer, 500, 300)}`);
+        }
+        if (circle.hasAttribute('visible')) wrong.push('the property writes the attribute');
+        if (wrong.length > 0) throw new Error(wrong.join(', '));
+      }));
+
     test('attributes written before the element class is defined are applied when it upgrades (code splitting)', () =>
       withStage(oneLayer('<pxl-fw-late-attrs x="500" y="300" r="40" fill="#000"></pxl-fw-late-attrs>'), (stage) => {
         const layer = stage.querySelector('pxl-layer'), late = layer.firstElementChild;

@@ -105,6 +105,7 @@ const radius: number = circle.r;</code></pre>
         <li><strong>Strings:</strong> read like attribute text, so <code>x="300 + sin(t) * 100"</code> animates and <code>fill="hsl(200, 50%, 40%)"</code> is a color.</li>
         <li><strong>Text:</strong> shown as written, also with <code>${</code> and backslashes (section 3).</li>
         <li><strong>Removing a Value:</strong> <code>undefined</code> or <code>null</code> sets the default, like a removed attribute.</li>
+        <li><strong>Show and Hide:</strong> <code>visible={isOpen}</code> takes <code>true</code>, <code>false</code> or an expression (<code>visible="ref.button.isHovered"</code>). A missing value is the default, which shows: write <code>visible={!!user}</code> for data that arrives later. <code>hidden</code> is the browser's own property and knows only <code>true</code> and <code>false</code>: an expression there always hides (<a href="visible.html">Visibility</a>).</li>
         <li><strong>Last Change Wins:</strong> setting a property doesn't change the attribute in the markup. Set each value one way, not both.</li>
         <li><strong>Stage Time:</strong> the property <code>t</code> of a stage sets its time (<a href="stage.html">Stage</a>, section 5): <code>stage.t = 0</code> plays the scene again. It takes a number; <code>undefined</code>, <code>null</code> and <code>false</code> change nothing.</li>
         <li><strong>Reading Back:</strong> <code>el.x</code> returns the current value, also of an animated expression.</li>
@@ -191,7 +192,7 @@ label.setAttribute('text', 'C:\\notes');                   // C: / otes: the tem
       <h2>7. Tailwind and CSS</h2>
       <ul>
         <li><strong>Utilities Win:</strong> Kilopixel's default styles have the lowest priority, so a class like <code>w-1/2</code> sizes a stage; the stage keeps its aspect ratio.</li>
-        <li><strong>Pointer and Cursor Classes:</strong> <code>cursor-pointer</code>, <code>cursor-default</code>, <code>pointer-events-none</code> and <code>pointer-events-auto</code> work on stages, layers, groups and shapes. <code>hidden</code> and <code>invisible</code> on a layer hide it and take it out of hit testing.</li>
+        <li><strong>Pointer and Cursor Classes:</strong> <code>cursor-pointer</code>, <code>cursor-default</code>, <code>pointer-events-none</code> and <code>pointer-events-auto</code> work on stages, layers, groups and shapes. The classes <code>hidden</code> and <code>invisible</code> work on stages and layers. Shapes and groups have no box that CSS could hide: use the attribute <code>visible</code>.</li>
         <li><strong>No Hover Variants:</strong> <code>hover:</code> variants never match a shape; use <code>isHovered</code>.</li>
         <li><strong>The Stage's Style:</strong> the stage keeps its aspect ratio in its inline style. Setting single style properties is fine (React <code>style</code>, Vue <code>:style</code>); replacing the whole <code>style</code> attribute removes the ratio, so use classes for the stage instead.</li>
       </ul>

@@ -131,7 +131,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
     // Whether a source has values with t: wherever it is (a hidden group, a layer between two windows of its maxfps), it
     // needs every frame, because someone reads it
     this.hasAnimatedSource = false;
-    // Filled only during replay(): the elements with motion, and the containers above them whose hidden may change
+    // Filled only during replay(): the elements with motion, and the containers above them whose visible may change
     this._movers = [];
     this._hiders = [];
   }
@@ -276,13 +276,13 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this._hiders.length = 0;
   }
 
-  // A motion with t rests in a hidden container, so a hidden that follows t or a ref counts in every step. Containers in
+  // A motion with t rests in a hidden container, so a visible that follows t or a ref counts in every step. Containers in
   // the order are evaluated with it.
   collectHiders() {
     const hiders = this._hiders;
     for (const mover of this._movers) {
       for (let p = mover.parentContainer; p !== null; p = p.parentContainer) {
-        if (p.orderStage !== this.stage && p.hasLiveHidden() && !hiders.includes(p)) hiders.push(p);
+        if (p.orderStage !== this.stage && p.hasLiveVisible() && !hiders.includes(p)) hiders.push(p);
       }
     }
   }

@@ -1,6 +1,6 @@
 # Frame Loop Hardening: Animation, Reactivity, Visibility and DOM Changes
 
-- **Status**: ⚪ **Superseded by** `design/2026-12-22_engine_hardening_plan.md` (all open parts are there)
+- **Status**: ⚪ **Superseded by** `design/done/2026-12-22_engine_hardening_plan.md` (all open parts are there)
 - **Size**: architecture (the frame and reactivity; D1, D3 and D5 change what pages may rely on)
 - **Related**: `design/done/2026-11-20_evaluation_model_plan.md` (§10.3, D6, D13), `design/done/2026-12-04_stage_clock_plan.md`, `design/done/2026-11-12_layer_throttling_plan.md` (§3), `design/done/2026-11-17_pointer_frame_order_plan.md`, `design/done/2026-10-01_tween_animation_plan.md`
 - **Prototype**: `design/prototypes/2026-12-07_frame_loop_hardening/` (probes, two fuzzers, hot loop; `make_prototype.js` builds the trial engine)
