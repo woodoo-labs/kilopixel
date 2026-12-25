@@ -28,7 +28,7 @@
     // phone by hand), in real time. Options in the URL: ?pages=tests/unit.html,tests/index.html for some of them,
     // ?grep=text for some tests, ?report=http://localhost:1234/ to send each page's result there.
     const PAGES = ['unit', 'frameworks', 'check', 'render', 'index', 'fuzz', 'scaling'].map((name) => `tests/${name}.html`);
-    const LIMIT = 150000; // ms before a page counts as hanging
+    const LIMIT = 240000; // ms before a page counts as hanging
 
     const query = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
     const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -4,6 +4,21 @@
 // ("Tests: N/N passed"), window.kilopixelTests, and a JSON copy in <script id="test-results"> for tools/run_tests.js.
 // Options in the URL: ?grep=text runs only the tests whose name or section contains the text.
 (function() {
+  // GitHub's Macs can't read a canvas that the graphics card has drawn, and a failed try empties it. A copy can be read.
+  function readThroughCopies() {
+    const probe = document.createElement('canvas').getContext('2d'), read = CanvasRenderingContext2D.prototype.getImageData;
+    probe.fillRect(0, 0, 1, 1);
+    try { probe.getImageData(0, 0, 1, 1); return; } catch (e) { console.info('Pixels are read through copies: ' + e.message); }
+    const copy = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    CanvasRenderingContext2D.prototype.getImageData = function(x, y, w, h) {
+      copy.canvas.width = Math.ceil(w);
+      copy.canvas.height = Math.ceil(h);
+      copy.drawImage(this.canvas, -x, -y);
+      return read.call(copy, 0, 0, w, h);
+    };
+  }
+  readThroughCopies();
+
   const DEFAULT_TIMEOUT = 5000;
   const registered = [];
   let currentSection = '';

@@ -247,7 +247,8 @@
 
     // --- The Test ---
 
-    // The fresh copies need a document of their own, because ids are unique in a page
+    // The fresh copies need a document of their own, because ids are unique in a page. It has the language of this one:
+    // Safari chooses the font for font="monospace" by it.
     const host = document.getElementById('host'), frame = document.getElementById('fresh');
     const freshHost = new Promise((resolve) => {
       frame.onload = () => {
@@ -255,7 +256,7 @@
         setWidth(element, 200);
         resolve(element);
       };
-      frame.srcdoc = `<style>${document.getElementById('page-style').textContent}</style><body style="margin: 0"><script>console.warn = () => {};<\/script><script src="/dist/pxl.min.js"><\/script>`;
+      frame.srcdoc = `<!DOCTYPE html><html lang="en"><style>${document.getElementById('page-style').textContent}</style><body style="margin: 0"><script>console.warn = () => {};<\/script><script src="/dist/pxl.min.js"><\/script>`;
     });
 
     async function compareScenes(firstSeed, count, isFixed) {

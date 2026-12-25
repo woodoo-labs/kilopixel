@@ -42,7 +42,7 @@ const TEST_BUDGET = 120000;  // virtual ms for a test page
 const SWEEP_BUDGET = 4000;   // virtual ms for a docs or example page (fallback): load, fonts, some animation
 const SWEEP_SETTLE = 1500;   // real ms a sweep tab keeps running after its load event
 const REAL_TIMEOUT = 120000; // real ms before a browser process counts as hanging
-const OTHER_TIMEOUT = 170000; // the same with --browser: more than tests/all.html gives a page
+const OTHER_TIMEOUT = 260000; // the same with --browser: more than tests/all.html gives a page
 const PAGE_TIMEOUT = 30000;  // real ms before a sweep tab counts as hanging
 const TABS = 6;
 
