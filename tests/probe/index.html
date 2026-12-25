@@ -290,6 +290,8 @@
 
       let t = 0;
       for (let step = 0; step < 10; step++) {
+        PLACE = `${scene}.${step}`;
+        if (scene === 17 && step === 7) return;
         for (let n = 1 + integer(3); n > 0; n--) changes.push(change(stage, hosts, properties, isFixed));
         if (random() < 0.4) t += random() * 2;
         for (let n = pick([1, 1, 2, 5]); n > 0; n--) stage.render(t);
@@ -302,8 +304,7 @@
         fresh.firstChild.render(t);
 
         const found = errors[0] ?? difference(stage, fresh.firstChild);
-        if (found || (query.has('force') && scene === 17 && step === 6)) diagnose(stage, fresh.firstChild, t, found, `scene ${scene}, step ${step}`, copy.outerHTML, changes), DIAGNOSED = true;
-        if (DIAGNOSED) { DIAGNOSED = false; return; }
+        if (found) LOG.push('DIFFERENT ' + PLACE + ': ' + found);
         if (false) throw new Error(`scene ${scene}, step ${step}, t ${t.toFixed(2)}: ${found}. Last changes: ${changes.slice(-4).join('; ')}. ${copy.outerHTML}`);
       }
     }
@@ -577,22 +578,20 @@
       }
     }
 
-    const FOUND = []; let DIAGNOSED = false;
-    function where(a, b) { const p = pixels(a, 0), q = pixels(b, 1), w = a.width, out = []; for (let i = 0; i < p.length; i += 4) { const d = Math.max(Math.abs(p[i + 3] - q[i + 3]), ...[0, 1, 2].map((c) => Math.abs(p[i + c] * p[i + 3] - q[i + c] * q[i + 3]) / 255)); if (d > 24) out.push([(i / 4) % w, Math.floor(i / 4 / w), [...p.slice(i, i + 4)].join(), [...q.slice(i, i + 4)].join()]); } return out.slice(0, 30); }
-    function again(s, t) { for (const l of s.layers) l.isDirty = true; s.render(t); }
-    function diagnose(changed, fresh, t, found, place, html, changes) {
-      const out = { place, found, t, html, changes: changes.slice(-25), pictures: [changed, fresh].map((s) => [...s.querySelectorAll('pxl-layer')].map((l) => l._canvas.toDataURL())) };
-      const L = (s) => [...s.querySelectorAll('pxl-layer')]; out.where = L(changed).map((l, i) => where(l._canvas, L(fresh)[i]._canvas)); out.sizes = L(changed).map((l) => [l._canvas.width, l._canvas.height, l.dpr]);
-      again(changed, t); out.changedAgain = difference(changed, fresh); again(fresh, t); out.bothAgain = difference(changed, fresh); again(changed, t); again(fresh, t); out.third = difference(changed, fresh);
-      const list = (s) => [...s.querySelectorAll('pxl-layer *')].filter((e) => e.localName !== 'pxl-var'), A = list(changed), B = list(fresh); out.values = A.map((e, i) => { const d = []; for (const k in e.values) if (JSON.stringify(e.values[k]) !== JSON.stringify(B[i].values[k])) d.push([k, e.values[k], B[i].values[k]]); return [e.id, e.localName, d, e.isDrawn, { ...e.getBoundingBox?.() }, { ...B[i].getBoundingBox?.() }]; });
-      // Is a fresh copy always the same? The canvases of the first one, kept, against a second one
-      const keep = L(fresh).map((l) => { const c = document.createElement('canvas'); c.width = l._canvas.width; c.height = l._canvas.height; c.getContext('2d').drawImage(l._canvas, 0, 0); return c; });
-      const parent = fresh.parentNode; parent.innerHTML = html; const second = parent.firstChild; second.resize(); second.render(t);
-      out.freshTwice = L(second).map((l, i) => where(l._canvas, keep[i]).length); out.changedToSecond = L(changed).map((l, i) => where(l._canvas, L(second)[i]._canvas).length); out.changedToKept = L(changed).map((l, i) => where(l._canvas, keep[i]).length);
-      const VARIANTS = { nothing: [], 'e5 hidden': [['e5', 'visible', 'false']], 'no blend': [['e6', 'blend', null]], 'no shadowblur': [['e6', 'shadowblur', null]], 'plain stroke': [['e6', 'stroke', 'red']], 'no fill': [['e6', 'fill', 'none']], 'no rotation': [['e1', 'rotate', '0']], 'still stroke': [['e6', 'stroke', "linear(157, ['red', 'yellow', 'blue'])"]], 'e5 without shadowy': [['e5', 'shadowy', null]], 'nothing, at the end': [] };
-      out.variants = {}; for (const [name, list] of Object.entries(VARIANTS)) { const back = [], both = [changed, second]; const own = list.map(([id, key]) => second.querySelector('#' + id)?.getAttribute(key) ?? null); for (const root of both) for (const [n, [id, key, value]] of list.entries()) { const e = root.querySelector('#' + id); if (!e) continue; back.push([e, key, own[n]]); value === null ? e.removeAttribute(key) : e.setAttribute(key, value); }
-        both.forEach((r) => again(r, t)); out.variants[name] = L(changed).map((l, i) => where(l._canvas, L(second)[i]._canvas).length); for (const [e, key, value] of back) value === null ? e.removeAttribute(key) : e.setAttribute(key, value); }
-      FOUND.push(out); }
+    const LOG = []; let PLACE = '';
+    const iso = pxl.isolation, ownStart = iso.startBatch;
+    // What lies outside the part that the batch says it used: [pixels, left, top, right, bottom, a color]
+    function outside() { const c = iso._ctx.canvas, p = pixels(c, 0), w = iso._width, h = iso._y + iso._rowHeight; let n = 0, l = 1e9, t = 1e9, r = -1, b = -1, color = ''; for (let i = 3; i < p.length; i += 4) if (p[i] > 0) { const x = ((i - 3) / 4) % c.width, y = Math.floor((i - 3) / 4 / c.width); if (x < w && y < h) continue; n++; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); color = [...p.slice(i - 3, i + 1)].join(); } return n ? [n, l, t, r, b, color] : null; }
+    iso.startBatch = function(shape, canvas, u) {
+      const before = iso._ctx && [iso._ctx.canvas.width, iso._ctx.canvas.height], left = iso._ctx && [iso._width, iso._y + iso._rowHeight], stale = iso._ctx && (MODE === 'read' || PLACE === '17.6') ? outside() : null, shot = PLACE === '17.6' ? iso._ctx?.canvas.toDataURL() : null;
+      if (MODE === 'clear' && iso._ctx) iso._ctx.clearRect(0, 0, iso._ctx.canvas.width, iso._ctx.canvas.height);
+      ownStart.call(this, shape, canvas, u);
+      const c = iso._ctx.canvas, now = [iso._width, iso._y + iso._rowHeight], out = MODE === 'read' ? outside() : null;
+      LAST.push({ at: PLACE, shape: shape.outerHTML.slice(0, 420), size: [c.width, c.height], now, place: { ...shape.scratchPlace }, box: [...pxl._deviceBox], copy: [...pxl._copyBox] }); if (LAST.length > 4) LAST.shift();
+      if (PLACE === '17.6') LOG.push({ last: [...LAST] });
+      if (stale || out || PLACE === '17.6') LOG.push({ shot, at: PLACE, shape: shape.outerHTML.slice(0, 420), layer: [canvas.width, canvas.height], before, left, stale, size: [c.width, c.height], now, out, place: { ...shape.scratchPlace }, pic: LOG.length < 14 || PLACE === '17.6' ? c.toDataURL() : null });
+      COUNT++;
+    }; let COUNT = 0, MODE = 'light'; const LAST = [];
     // --- Tests ---
 
     const query = new URLSearchParams(location.search), TIMEOUT = { timeout: 100000 };
@@ -604,7 +603,7 @@
         return compareScenes(first, count, query.has('fixed'));
       }, { timeout: 3600000 });
     } else {
-      for (const first of [6]) test('probe ' + first, async () => { await compareScenes(first, 30, true); FOUND.push({ place: 'SECOND TIME', changes: [], values: [] }); await compareScenes(first, 30, true); throw new Error('PROBE ' + JSON.stringify(FOUND)); }, { timeout: 200000 });
+      for (const mode of ['light', 'read', 'clear']) test(mode, async () => { MODE = mode; LOG.length = LAST.length = COUNT = 0; try { await compareScenes(6, 18, true); } catch (e) { LOG.push('stopped: ' + e.message.slice(0, 200)); } LOG.push(COUNT + ' batches, dpr ' + devicePixelRatio); throw new Error('LOG ' + JSON.stringify(LOG.slice(0, 40).concat(LOG.slice(-3)))); }, { timeout: 200000 });
     }
     runTests();
     if (query.has('report')) { const timer = setInterval(() => { const result = document.getElementById('test-results'); if (!result) return; clearInterval(timer); fetch(query.get('report'), { method: 'POST', mode: 'no-cors', body: result.textContent }); }, 500); }
