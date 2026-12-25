@@ -46,5 +46,7 @@ pxl.Variable = class Variable extends pxl.PxlNode {
 
   // Draw phase: a variable draws nothing (it is in its layer's or group's childList like a shape)
   render() {}
+
+  collectIsolated() {}
 };
 customElements.define('pxl-var', pxl.Variable);

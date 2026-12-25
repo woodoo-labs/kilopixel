@@ -75,7 +75,9 @@ pxl.Text = class Text extends pxl.Shape {
     ctx.letterSpacing = this._cachedLetterSpacingString;
     ctx.textAlign = align;
     ctx.textBaseline = baseline;
-    ctx.direction = direction || 'inherit';
+    // The scratch canvas of isolated shapes isn't on the page and has nothing to inherit: it gets the layer's direction
+    const inherits = !direction || direction === 'inherit';
+    ctx.direction = !inherits ? direction : ctx.canvas.isConnected ? 'inherit' : this.parentLayer.cssStyle().direction;
 
     // --- 2. Line layout (word wrap when wrap > 0) ---
     let tier2Dirty = false;
@@ -160,7 +162,7 @@ pxl.Text = class Text extends pxl.Shape {
     return true;
   }
 
-  // The box of an isolated text comes from its layout, done on the scratch canvas before the box is needed
+  // The box of an isolated text comes from its layout, done before the box is needed (Layer.prepareShape())
   prepare(ctx) {
     return this.layout(ctx);
   }

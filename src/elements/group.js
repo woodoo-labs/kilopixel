@@ -74,10 +74,16 @@ pxl.Group = class Group extends pxl.PxlNode {
     }
   }
 
+  // Adds the isolated shapes in here to the list, in drawing order (pxl.Isolation)
+  collectIsolated(list) {
+    if (!this.isDrawn()) return;
+    for (let i = 0; i < this.childList.length; i++) this.childList[i].collectIsolated(list);
+  }
+
   // Draw phase, into the parent layer's canvas. Without a valid position nothing inside is drawn, but it is updated: others
   // may read it.
   render(ctx, u) {
-    if (this._failedFrame === pxl._frame || this.values.hidden || !pxl.isPlaced(this.values)) return;
+    if (!this.isDrawn()) return;
 
     const hasTransform = pxl.hasTransform(this.values);
     if (hasTransform) {

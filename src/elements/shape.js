@@ -49,6 +49,13 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     this.values.isHovered = false;
     this.values.isPressed = false;
 
+    // Where an isolated shape is on the scratch canvas and on its layer (isolation.js, created on first use)
+    this.scratchPlace = null;
+
+    // The reach of the filter in device pixels, cached per scaled filter string (reachOfFilter())
+    this._reachFilter = 'none';
+    this._reach = 0;
+
     // Reused by getBoundingBox() every frame
     this.boundingBox = { left: 0, right: 0, top: 0, bottom: 0 };
 
@@ -76,12 +83,12 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   // Draw phase. Every shape draws in its own canvas state: whatever it changes or throws, the next shape starts clean.
   // draw() works in logical units (design/done/2026-11-20_custom_shapes_plan.md §5.3): the layer has scaled the
   // context by u, so every length is written as the attribute gives it. u is only passed on for what ignores the
-  // transform: shadows and canvas filters (applyCompositingState()). draw() gets no time: time-dependent values are
+  // transform: shadows and canvas filters (applyEffectState()). draw() gets no time: time-dependent values are
   // evaluated in update(), so the hit test sees what is drawn.
   render(ctx, u) {
-    if (this._failedFrame === pxl._frame || this.values.hidden || !pxl.isPlaced(this.values)) return;
+    if (!this.isDrawn()) return;
     if (this.needsIsolation()) {
-      this.renderIsolated(ctx, u);
+      pxl.isolation.render(this, ctx, u);
       return;
     }
     ctx.save();
@@ -96,26 +103,32 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   }
 
   // --- Isolated Compositing ---
-  // (design/done/2026-11-01_isolated_shape_compositing_plan.md)
-  // The canvas composites every draw call on its own, so a shape that draws more than once (fill and stroke,
-  // arrowheads, text lines) would mask, blend, filter or shadow its own earlier parts. Such a shape draws into the
-  // scratch canvas instead, which then goes onto the layer once, with the shape's compositing state.
+  // Which shapes are drawn on the scratch canvas first, and what isolation.js needs to know about them.
+  // "Plan" in these comments: design/done/2026-11-01_isolated_shape_compositing_plan.md
 
   // State that acts on the whole shape. alpha is left out: fades are common and isolating them costs a frame time
   // the per-call result hardly shows (plan §6.1).
   hasCompositingState() {
-    const { mask, blend, filter, shadowcolor } = this.values;
-    return mask !== 'none' || blend !== 'source-over' || filter !== 'none' ||
-           (!!shadowcolor && shadowcolor !== 'none' && shadowcolor !== 'transparent');
+    const { mask, blend, filter } = this.values;
+    return mask !== 'none' || blend !== 'source-over' || filter !== 'none' || this.hasShadow();
+  }
+
+  hasShadow() {
+    const shadowcolor = this.values.shadowcolor;
+    return !!shadowcolor && shadowcolor !== 'none' && shadowcolor !== 'transparent';
   }
 
   // alpha is the exception for arrows: a head is filled over the end of its shaft (so no seam shows between them),
   // and a translucent arrow would show that overlap darker (design/done/2026-11-16_negative_sweep_arrowheads_plan.md
   // §2.2). alpha is read first, so an opaque shape pays one comparison.
+  // A filter is the other one: also a shape that draws once goes over the scratch canvas, where it can share the filter
+  // with others. Not with a mask that erases around the shape, which leaves nothing to clip or share.
   needsIsolation() {
     const alpha = this.values.alpha;
     if (alpha < 1 && alpha > 0 && this.hasArrowheads()) return true;
-    return this.hasCompositingState() && this.drawsMoreThanOnce();
+    if (!this.hasCompositingState()) return false;
+    const { filter, mask } = this.values;
+    return this.drawsMoreThanOnce() || (filter !== 'none' && this.hasBoxBeforeDraw() && !pxl.ERASING_MASKS.has(mask));
   }
 
   // The built-in shapes answer from the values they draw with. A custom shape's draw() is unknown, so it counts as
@@ -138,60 +151,94 @@ pxl.Shape = class Shape extends pxl.PxlNode {
            (pxl.arrowSize(arrowstart, strokewidth) > 0 || pxl.arrowSize(arrowend, strokewidth) > 0);
   }
 
-  // Draws with the shape's global matrix (the same pixels as the layer's transform chain, plan §3.4) into the scratch
-  // canvas, only within the shape's device box, then composites that box with an identity transform: canvas shadows
-  // and filters ignore the transform, so offsets and blur sizes stay as on the direct path, and they may reach beyond
-  // the box. Masks that erase outside the drawn image (destination-in, copy, …) still do: the canvas treats the area
-  // outside it as transparent. The GPU work then depends on the shape's size, not the layer's: a shadow is a blur over
-  // what is composited (design/done/2026-11-26_isolation_box_plan.md). The scratch canvas is never cleared as a whole:
-  // a shape composites only its own box, which it cleared first.
-  renderIsolated(ctx, u) {
-    const canvas = ctx.canvas, w = canvas.width, h = canvas.height, k = u * this.parentLayer.dpr;
-    const scratch = pxl.getIsolationContext(w, h);
-    const m = this.getGlobalMatrix(); // in logical units: scaled by u like the layer
-    let left = 0, top = 0, right = w, bottom = h;
-    scratch.save();
-    try {
-      // Inside save() / restore(), so state set here (a text's font) doesn't reach the next isolated shape
-      if (!this.prepare(scratch)) return;
-      if (this.hasBoxBeforeDraw()) {
-        // The hit box, padded like for hit testing, through the global matrix: the four corners unrolled (no
-        // allocation), rounded outwards with one more device pixel for antialiasing, clamped to the canvas
-        const box = this.getHitBox(), pad = this.hitPadding();
-        const l = box.left - pad, r = box.right + pad, t = box.top - pad, b = box.bottom + pad;
-        const xl = m[0] * l, xr = m[0] * r, xt = m[2] * t + m[4], xb = m[2] * b + m[4];
-        const yl = m[1] * l, yr = m[1] * r, yt = m[3] * t + m[5], yb = m[3] * b + m[5];
-        left = Math.max(0, Math.floor(Math.min(xl + xt, xr + xt, xl + xb, xr + xb) * k) - 1);
-        right = Math.min(w, Math.ceil(Math.max(xl + xt, xr + xt, xl + xb, xr + xb) * k) + 1);
-        top = Math.max(0, Math.floor(Math.min(yl + yt, yr + yt, yl + yb, yr + yb) * k) - 1);
-        bottom = Math.min(h, Math.ceil(Math.max(yl + yt, yr + yt, yl + yb, yr + yb) * k) + 1);
-        // Empty, NaN or off the canvas: nothing to composite
-        if (!(right > left && bottom > top)) return;
-      }
-      scratch.clearRect(0, 0, right - left, bottom - top);
-      scratch.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k - left, m[5] * k - top);
-      this.draw(scratch);
-    } catch (error) {
-      this.reportError(error);
-      return;
-    } finally {
-      scratch.restore();
-    }
-    const bw = right - left, bh = bottom - top;
-    ctx.save();
-    try {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      pxl.applyCompositingState(ctx, u, this.values, this);
-      ctx.drawImage(scratch.canvas, 0, 0, bw, bh, left, top, bw, bh);
-    } catch (error) {
-      this.reportError(error);
-    } finally {
-      ctx.restore();
-    }
+  // Adds itself to the layer's isolated shapes, in drawing order (pxl.Isolation)
+  collectIsolated(list) {
+    if (this.isDrawn() && this.needsIsolation()) list.push(this);
   }
 
-  // Runs on the scratch canvas before an isolated shape's box is computed; false means there is nothing to draw.
-  // Text lays out here, so its box (measured in draw() otherwise) is current.
+  // Writes the shape's box in device pixels into pxl._deviceBox: the hit box, padded like for hit testing, through the
+  // global matrix: the four corners unrolled (no allocation), rounded outwards with one more device pixel for
+  // antialiasing. Clamped to the canvas and as much around it as the shadow and the filter reach: what is outside
+  // the canvas can still paint into it. False: empty, NaN or too far off the canvas.
+  measureDeviceBox(k, canvas) {
+    const d = pxl._deviceBox, w = canvas.width, h = canvas.height;
+    if (!this.hasBoxBeforeDraw()) {
+      d[0] = d[1] = 0;
+      d[2] = w;
+      d[3] = h;
+      return true;
+    }
+    const m = this.getGlobalMatrix(), box = this.getHitBox(), pad = this.hitPadding();
+    const l = box.left - pad, r = box.right + pad, t = box.top - pad, b = box.bottom + pad;
+    const xl = m[0] * l, xr = m[0] * r, xt = m[2] * t + m[4], xb = m[2] * b + m[4];
+    const yl = m[1] * l, yr = m[1] * r, yt = m[3] * t + m[5], yb = m[3] * b + m[5];
+    const left = Math.floor(Math.min(xl + xt, xr + xt, xl + xb, xr + xb) * k) - 1;
+    const right = Math.ceil(Math.max(xl + xt, xr + xt, xl + xb, xr + xb) * k) + 1;
+    const top = Math.floor(Math.min(yl + yt, yr + yt, yl + yb, yr + yb) * k) - 1;
+    const bottom = Math.ceil(Math.max(yl + yt, yr + yt, yl + yb, yr + yb) * k) + 1;
+
+    // Half a canvas when the filter's reach isn't known. A box larger than two canvases gets at most half a canvas on
+    // each side, or the scratch canvas would grow with the reach.
+    const filterReach = this.reachOfFilter(k);
+    const reach = (filterReach < 0 ? Math.max(w, h) >> 1 : filterReach) + this.reachOfShadow(k);
+    const rx = right - left > 2 * w ? Math.min(reach, w >> 1) : reach;
+    const ry = bottom - top > 2 * h ? Math.min(reach, h >> 1) : reach;
+    d[0] = Math.max(-rx, left);
+    d[1] = Math.max(-ry, top);
+    d[2] = Math.min(w + rx, right);
+    d[3] = Math.min(h + ry, bottom);
+    return d[2] > d[0] && d[3] > d[1];
+  }
+
+  // Device pixels the filter paints beyond the shape; -1: not known
+  reachOfFilter(k) {
+    const filter = this.resolveFilter(this.values.filter, k);
+    if (this._reachFilter !== filter) {
+      this._reachFilter = filter;
+      const reach = pxl.filterReach(filter);
+      this._reach = reach < 0 ? -1 : Math.ceil(reach) + 2;
+    }
+    return this._reach;
+  }
+
+  // The same for the shadow, whose blur reaches one and a half times its value. With a value the canvas ignores (NaN,
+  // infinite) no limit that matters.
+  reachOfShadow(k) {
+    if (!this.hasShadow()) return 0;
+    const { shadowblur, shadowx, shadowy } = this.values;
+    const reach = (Math.max(Math.abs(shadowx), Math.abs(shadowy)) + Math.max(shadowblur, 0) * 1.5) * k;
+    return reach < 1e5 ? Math.ceil(reach) + 2 : 1e5;
+  }
+
+  // How far around the box a clip leaves the filter room; -1: no clip, because its reach isn't known or a mask changes
+  // pixels outside the shape. A shadow alone needs none: the browser limits it to the shape by itself.
+  clipReach(k) {
+    const { filter, mask } = this.values;
+    if (filter === 'none' || pxl.ERASING_MASKS.has(mask)) return -1;
+    const reach = this.reachOfFilter(k);
+    return reach < 0 ? -1 : reach + this.reachOfShadow(k);
+  }
+
+  // The room a shared effect needs around this shape; -1: it can't be shared. alpha comes before the filter, and a
+  // shadow is laid down before its shape: with blend or a mask, that isn't the same as laying down both as one picture.
+  sharedReach(k) {
+    const { filter, alpha, blend, mask } = this.values, hasShadow = this.hasShadow();
+    if ((filter === 'none' && !hasShadow) || !this.hasBoxBeforeDraw()) return -1;
+    if (alpha !== 1 || (hasShadow && (blend !== 'source-over' || mask !== 'none'))) return -1;
+    const reach = this.reachOfFilter(k);
+    return reach < 0 ? -1 : reach + this.reachOfShadow(k);
+  }
+
+  sharesEffect(other, k) {
+    const a = this.values, b = other.values;
+    return a.shadowcolor === b.shadowcolor && a.shadowblur === b.shadowblur &&
+           a.shadowx === b.shadowx && a.shadowy === b.shadowy &&
+           this.resolveFilter(a.filter, k) === other.resolveFilter(b.filter, k) &&
+           this.sharedReach(k) >= 0 && other.sharedReach(k) >= 0;
+  }
+
+  // Runs before an isolated shape's box is computed (Layer.prepareShape()); false means there is nothing to draw. Text
+  // lays out here, so its box (measured in draw() otherwise) is current.
   prepare(ctx) {
     return true;
   }

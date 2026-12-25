@@ -46,7 +46,8 @@ pxl.scaleResponsiveFilter = function(filterStr, u) {
 
 pxl.applyContextState = function(ctx, u, values, node) {
   pxl.applyTransformState(ctx, values);
-  pxl.applyCompositingState(ctx, u, values, node);
+  pxl.applyBlendState(ctx, values);
+  pxl.applyEffectState(ctx, u, values, node);
 };
 
 // Safari's canvas has ctx.filter only behind its "Canvas Filters" feature flag, off by default: a shape's filter is
@@ -62,13 +63,10 @@ pxl.checkCanvasFilter = function(ctx, node) {
     'ignores filters on shapes (Safari: only with its "Canvas Filters" feature flag). A filter on a layer works everywhere.');
 };
 
-// How a shape's pixels combine with the layer: alpha, mask / blend, filter, shadow. An isolated shape
-// (Shape.renderIsolated()) applies it once, when its finished bitmap is drawn onto the layer.
-// Canvas shadows and filters ignore the canvas transform, which holds the layer's device pixel ratio: their lengths
-// are bitmap pixels, so they are scaled by u and the DPR.
-pxl.applyCompositingState = function(ctx, u, values, node) {
-  const { alpha, blend, mask, filter, shadowcolor, shadowblur, shadowx, shadowy } = values;
-  const k = u * node.parentLayer.dpr;
+// How a shape's pixels combine with the layer: alpha, mask / blend, filter, shadow. An isolated shape (isolation.js)
+// applies it once, when its finished bitmap is drawn onto the layer.
+pxl.applyBlendState = function(ctx, values) {
+  const { alpha, blend, mask } = values;
 
   // The canvas ignores a globalAlpha below 0: a value that overshoots 0 (a spring, sin(t)) would show the shape opaque
   if (alpha !== 1) ctx.globalAlpha *= Math.max(0, alpha);
@@ -78,6 +76,16 @@ pxl.applyCompositingState = function(ctx, u, values, node) {
   } else if (blend !== 'source-over') {
     ctx.globalCompositeOperation = blend;
   }
+};
+
+// Masks that change pixels outside the shape
+pxl.ERASING_MASKS = new Set(['source-in', 'source-out', 'destination-in', 'destination-atop', 'copy']);
+
+// Canvas shadows and filters ignore the canvas transform, which holds the layer's device pixel ratio: their lengths
+// are bitmap pixels, so they are scaled by u and the DPR.
+pxl.applyEffectState = function(ctx, u, values, node) {
+  const { filter, shadowcolor, shadowblur, shadowx, shadowy } = values;
+  const k = u * node.parentLayer.dpr;
 
   if (filter !== 'none') {
     pxl.checkCanvasFilter(ctx, node);
@@ -97,22 +105,6 @@ pxl.applyCompositingState = function(ctx, u, values, node) {
       ctx.shadowOffsetY = shadowy * k;
     }
   }
-};
-
-// The scratch canvas of isolated shapes (design/done/2026-11-01_isolated_shape_compositing_plan.md §3.2): one for the
-// page, created on first use. It only grows, to the largest layer canvas it served, so it never resizes back and
-// forth between layers of different sizes. Isolation never nests: groups have no compositing state.
-pxl._isolationContext = null;
-
-pxl.getIsolationContext = function(width, height) {
-  let ctx = pxl._isolationContext;
-  if (ctx === null) {
-    ctx = pxl._isolationContext = document.createElement('canvas').getContext('2d');
-  }
-  const canvas = ctx.canvas;
-  if (canvas.width < width) canvas.width = width;
-  if (canvas.height < height) canvas.height = height;
-  return ctx;
 };
 
 // =========================================================================

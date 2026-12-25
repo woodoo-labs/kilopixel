@@ -13,6 +13,7 @@ const files = [
   'src/motion.js',
   'src/gradient.js',
   'src/compositing.js',
+  'src/isolation.js',
   'src/handlers.js',
   'src/interaction.js',
   'src/monitor.js',

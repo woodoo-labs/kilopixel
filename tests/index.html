@@ -1445,7 +1445,7 @@
         if (top < 100 || bottom < 100) throw new Error(`opaque pixels: first line ${top}, second line ${bottom}`);
       }));
 
-    test('isolated compositing: only shapes with compositing state that draw more than once are isolated', () => isoStage(
+    test('isolated compositing: only shapes with compositing state that draw more than once, or with a filter, are isolated', () => isoStage(
       `<pxl-ellipse id="isoE1" rx="10" ry="10" fill="#000" mask="xor"></pxl-ellipse>
        <pxl-ellipse id="isoE2" rx="10" ry="10" fill="#000" stroke="#fff" mask="xor"></pxl-ellipse>
        <pxl-ellipse id="isoE3" rx="10" ry="10" fill="#000" stroke="#fff" alpha="0.5"></pxl-ellipse>
@@ -1462,11 +1462,14 @@
        <pxl-grid id="isoG1" stroke="#000" major="4" shadowcolor="#000"></pxl-grid>
        <pxl-grid id="isoG2" stroke="#000" shadowcolor="#000"></pxl-grid>
        <test-iso-badge id="isoC1" fill="#000" mask="xor"></test-iso-badge>
-       <test-iso-badge id="isoC2" fill="#000"></test-iso-badge>`,
+       <test-iso-badge id="isoC2" fill="#000"></test-iso-badge>
+       <pxl-ellipse id="isoF1" rx="10" ry="10" fill="#000" filter="blur(1)"></pxl-ellipse>
+       <pxl-ellipse id="isoF2" rx="10" ry="10" fill="#000" filter="blur(1)" mask="destination-in"></pxl-ellipse>
+       <pxl-grid id="isoF3" stroke="#000" filter="blur(1)"></pxl-grid>`,
       () => {
         const expected = { isoE1: false, isoE2: true, isoE3: false, isoE4: false, isoR1: false, isoR2: true,
           isoL1: true, isoL2: false, isoL3: false, isoT1: false, isoT2: true, isoT3: true, isoT4: true,
-          isoG1: true, isoG2: false, isoC1: true, isoC2: false };
+          isoG1: true, isoG2: false, isoC1: true, isoC2: false, isoF1: true, isoF2: false, isoF3: false };
         const wrong = Object.keys(expected).filter((id) => el(id).needsIsolation() !== expected[id]);
         if (wrong.length) throw new Error(`needsIsolation() wrong for ${wrong.map((id) => `${id} (${!expected[id]})`).join(', ')}`);
       }));
@@ -1529,11 +1532,10 @@
       (layer, badge) => {
         const p = isoPixel(layer, 500, 250);
         if (p[3] !== 255 || !isBlueish(p)) throw new Error(`the custom shape's fill inside the rect is ${rgba(p)}`);
-        let isolated = 0;
-        badge.renderIsolated = function(...args) { isolated++; return pxl.Shape.prototype.renderIsolated.apply(this, args); };
+        const isolated = isoComposites(layer, () => isoRender(layer)).length;
         badge.needsIsolation = () => false; // a custom shape that knows it draws once
-        isoRender(layer);
-        if (isolated !== 0) throw new Error('isolated although needsIsolation() returns false');
+        const direct = isoComposites(layer, () => isoRender(layer)).length;
+        if (isolated !== 1 || direct !== 0) throw new Error(`${isolated} composites, ${direct} although needsIsolation() returns false`);
       }));
 
     test('isolated compositing: an arrowhead\'s shadow doesn\'t fall onto its own shaft', () => isoStage(
@@ -1665,6 +1667,151 @@
       }));
 
     // ===================================================================
+    // Batches, shared effects and effects at the stage's edge (design/2026-12-22_engine_hardening_plan.md §5, S1, S2, B13)
+    // ===================================================================
+    section('Batches and shared effects');
+
+    // How many pixels differ by more than 12 of 255 levels, colors as painted (with their alpha), and the largest
+    // difference. The browser itself draws a curve's edge a little differently at another place of a canvas: a few pixels.
+    function isoDiff(a, b) {
+      let count = 0, largest = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        let d = Math.abs(a[i + 3] - b[i + 3]);
+        for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(a[i + c] * a[i + 3] - b[i + c] * b[i + 3]) / 255);
+        if (d > 12) count++;
+        largest = Math.max(largest, d);
+      }
+      return { count, largest: Math.round(largest) };
+    }
+    // Draws the layer while pxl.MIN_SHARED_EFFECTS is `min`: its pixels and drawImage() calls
+    function isoRenderSharing(layer, min) {
+      const usual = pxl.MIN_SHARED_EFFECTS;
+      pxl.MIN_SHARED_EFFECTS = min;
+      try {
+        const calls = isoComposites(layer, () => isoRender(layer));
+        return { calls, pixels: isoPixels(layer) };
+      } finally {
+        pxl.MIN_SHARED_EFFECTS = usual;
+      }
+    }
+    // `n` shapes side by side, overlapping, each with a fill and a stroke
+    const isoRow = (n, attributes, y = 250) => Array.from({ length: n }, (_, i) =>
+      `<pxl-rect x="${200 + i * 70}" y="${y}" w="90" h="${60 + i * 9}" rotate="${i * 11}" fill="${['#fb923c', '#38bdf8', '#4ade80'][i % 3]}"
+         stroke="#0f172a" strokewidth="8" ${attributes}></pxl-rect>`).join('');
+
+    test('batches: isolated shapes lie side by side on the scratch canvas, each at its own place', () => isoStage(
+      isoRow(6, 'blend="multiply"'),
+      (layer) => {
+        const calls = isoComposites(layer, () => isoRender(layer));
+        const overlap = calls.some(([image, x, y, w, h], i) => calls.some(([image2, x2, y2, w2, h2], j) =>
+          i !== j && (image !== image2 || (x < x2 + w2 && x2 < x + w && y < y2 + h2 && y2 < y + h))));
+        if (calls.length !== 6 || overlap) throw new Error(`${calls.length} composites: ${calls.map((c) => c.slice(1, 5)).join(' | ')}`);
+      }));
+
+    test('batches: more shapes than fit on the scratch canvas look as if drawn directly, in the same order', () => isoStage(
+      [0, 1, 2, 3].map((row) => isoRow(11, 'shadowcolor="#00000000"', 60 + row * 120)).join(''),
+      (layer) => {
+        const calls = isoComposites(layer, () => isoRender(layer)), isolated = isoPixels(layer);
+        for (const shape of layer.children) shape.removeAttribute('shadowcolor');
+        const direct = isoComposites(layer, () => isoRender(layer)).length;
+        // Soft edges over each other come out up to 17 levels apart on the two ways, in about 20 pixels
+        const { count, largest } = isoDiff(isolated, isoPixels(layer));
+        if (calls.length !== 44 || direct !== 0 || count > 50 || largest > 24) throw new Error(`${calls.length} and ${direct} composites, ${count} pixels differ (largest ${largest})`);
+      }));
+
+    test('batches: every frame shows the current values, not the last frame\'s picture', () => isoStage(
+      '<pxl-rect id="ibNow" x="500" y="250" w="200" h="200" fill="#ff0000" stroke="#000" strokewidth="4" blend="multiply"></pxl-rect>',
+      (layer, shape) => {
+        for (const [color, expected] of [['#00ff00', '0,255,0,255'], ['#0000ff', '0,0,255,255']]) {
+          shape.setAttribute('fill', color);
+          isoRender(layer);
+          const p = isoPixel(layer, 500, 250).join();
+          if (p !== expected) throw new Error(`after fill="${color}": ${p}`);
+        }
+      }));
+
+    // [name, whether the effect is shared, content]
+    for (const [name, isShared, html] of [
+      ['a blur', true, isoRow(6, 'filter="blur(6)"')],
+      ['a small blur with a color filter', true, isoRow(6, 'filter="blur(1.5) brightness(140)"')],
+      ['a drop shadow', true, isoRow(6, 'filter="dropShadow(6, 9, 5, \'#000\')"')],
+      ['a shadow', true, isoRow(6, 'shadowcolor="#1d4ed8" shadowblur="20" shadowx="-25" shadowy="30"')],
+      ['a blur and a shadow', true, isoRow(6, 'filter="blur(3)" shadowcolor="#1d4ed8" shadowblur="10" shadowx="30"')],
+      ['a blur and blend', true, isoRow(6, 'filter="blur(4)" blend="multiply"')],
+      ['a blur and a mask', true, '<pxl-rect x="400" y="250" w="500" h="90" fill="#cbd5e1"></pxl-rect>' + isoRow(6, 'filter="blur(4)" mask="source-atop"')],
+      ['a blur in a turned and zoomed group', true, `<pxl-group x="80" y="-60" rotate="12" zoom="1.2">${isoRow(5, 'filter="blur(5)"')}</pxl-group>`],
+      ['a blur at the corner', true, `<pxl-group x="-200" y="-240">${isoRow(5, 'filter="blur(8)"')}</pxl-group>`],
+      ['a blur on different shapes', true, `<pxl-text x="300" y="200" text="Kilo" size="90" fill="#0f172a" filter="blur(3)"></pxl-text>
+        <pxl-line x1="100" y1="300" x2="500" y2="380" stroke="#ef4444" strokewidth="12" arrowend="auto" filter="blur(3)"></pxl-line>
+        <pxl-circle x="600" y="200" r="70" fill="#22c55e" filter="blur(3)"></pxl-circle>`],
+      ['a small blur after a batch with other shapes', true, isoRow(9, 'blend="multiply"', 150) + isoRow(3, 'filter="blur(1.5) opacity(70)"', 380)],
+      ['alpha below 1', false, isoRow(6, 'filter="blur(4) contrast(150)" alpha="0.6"')],
+      ['a shadow with blend', false, isoRow(6, 'shadowcolor="#1d4ed8" shadowblur="10" shadowx="30" blend="multiply"')],
+      ['different blurs', false, isoRow(1, 'filter="blur(3)"', 100) + isoRow(1, 'filter="blur(5)"', 200) + isoRow(1, 'filter="blur(3)"', 300)],
+      ['a unit without a known size', false, isoRow(4, 'filter="`blur(0.4em)`"')]
+    ]) {
+      test(`shared effects: shapes with ${name} look like filtered one by one${isShared ? '' : ' (and are)'}`, () => isoStage(html, (layer) => {
+        const alone = isoRenderSharing(layer, Infinity), together = isoRenderSharing(layer, 3);
+        const wasShared = together.calls.some((call, i) => call[0] !== alone.calls[i][0]);
+        const { count, largest } = isoDiff(alone.pixels, together.pixels);
+        if (wasShared !== isShared) throw new Error(wasShared ? 'the effect is shared' : 'the effect isn\'t shared');
+        if (count > 10) throw new Error(`${count} pixels differ (largest ${largest})`);
+      }));
+    }
+
+    // The same shape at the stage's top left corner and in its middle: what is right of and below its position must look
+    // the same. Before, the part outside the stage was cut off before the effect was applied (B13). In Firefox dropShadow()
+    // and blur() with a shadow fail: it cuts them off itself, on any canvas.
+    for (const [name, effect, dx = 0] of [
+      ['blur()', 'filter="blur(12)"'],
+      ['dropShadow()', 'filter="dropShadow(30, 24, 10, \'#1d4ed8\')"'],
+      ['a shadow', 'shadowcolor="#1d4ed8" shadowblur="20" shadowx="40" shadowy="30"'],
+      ['blur() and a shadow', 'filter="blur(5)" shadowcolor="#1d4ed8" shadowblur="20" shadowx="40" shadowy="30"'],
+      ['blur() in em', 'filter="`blur(0.8em)`"'],
+      ['a shadow of a shape that is all outside', 'shadowcolor="#1d4ed8" shadowx="160"', -130]
+    ]) {
+      test(`stage's edge: ${name} on a shape with fill and stroke looks as in the middle`, () => isoStage(
+        `<pxl-rect id="ibEdge" w="160" h="120" fill="#fb923c" stroke="#0f172a" strokewidth="16" ${effect}></pxl-rect>`,
+        (layer, shape) => {
+          const k = layer.stage.unit * layer.dpr, [atEdge, inMiddle] = [[0, 0], [500, 250]].map(([x, y]) => {
+            shape.x = x + dx;
+            shape.y = y;
+            isoRender(layer);
+            return layer._ctx.getImageData(x * k, y * k, 240 * k, 240 * k).data;
+          });
+          const { count, largest } = isoDiff(atEdge, inMiddle), ink = inMiddle.filter((v, i) => i % 4 === 3 && v > 0).length;
+          if (count > 10 || ink === 0) throw new Error(`${count} pixels differ (largest ${largest}), ${ink} painted`);
+        }));
+    }
+
+    test('filter clip: shadow values the canvas ignores (infinite, NaN, a negative blur) cut nothing off', () => isoStage(
+      '<pxl-rect id="ibOdd" x="500" y="250" w="100" h="100" fill="#fb923c" filter="blur(1)" shadowcolor="#000"></pxl-rect>',
+      (layer, shape) => {
+        for (const [x, blur] of [[Infinity, 0], [NaN, 5], [80, Infinity], [80, NaN], [80, -40]]) {
+          shape.shadowx = x;
+          shape.shadowblur = blur;
+          isoRender(layer);
+          const body = isoPixel(layer, 500, 250)[3], shadow = isoPixel(layer, 620, 250)[3];
+          if (body !== 255 || (x === 80 && shadow !== 255)) throw new Error(`shadowx ${x}, shadowblur ${blur}: alpha ${body}, its shadow ${shadow}`);
+        }
+      }));
+
+    test('isolated text: without a direction it is drawn in the page\'s, also from right to left', () => withStage(
+      `<div dir="rtl" style="width: 500px"><pxl-stage ratio="2 / 1" alwaysrender><pxl-layer>
+         <pxl-text x="500" y="250" text="Hello (world)!" size="60" align="start" fill="#0f172a"></pxl-text></pxl-layer></pxl-stage></div>`,
+      (stage) => {
+        const layer = stage.querySelector('pxl-layer'), text = layer.firstElementChild;
+        isoRender(layer);
+        const direct = isoPixels(layer);
+        for (const direction of [null, 'inherit']) {
+          text.setAttribute('filter', 'brightness(100)');
+          if (direction) text.setAttribute('direction', direction);
+          const calls = isoComposites(layer, () => isoRender(layer)).length, { count, largest } = isoDiff(direct, isoPixels(layer));
+          if (calls !== 1 || count > 10) throw new Error(`direction ${direction}: ${calls} composites, ${count} pixels differ (largest ${largest})`);
+        }
+      }));
+
+    // ===================================================================
     // Custom shapes (design/done/2026-11-20_custom_shapes_plan.md §5.5, §5.7): pxl.defineShape(), setBoundingBox(), paint().
     // The Star and the Gauge are loaded as a second script from the docs (docs/js/shapes/), like a page loads a custom shape.
     // ===================================================================
@@ -1685,8 +1832,8 @@
       const a = el('cfA'), b = el('cfB');
       const warnings = withFilterCheck(() => captureWarnings(() => {
         for (let frame = 0; frame < 3; frame++) {
-          pxl.applyCompositingState(filterlessContext(), 1, a.values, a);
-          pxl.applyCompositingState(filterlessContext(), 1, b.values, b);
+          pxl.applyEffectState(filterlessContext(), 1, a.values, a);
+          pxl.applyEffectState(filterlessContext(), 1, b.values, b);
         }
       }));
       srClear();
@@ -1700,7 +1847,7 @@
       srAdd('srLayerA', '<pxl-circle id="cfPlain" r="10" fill="#000"></pxl-circle>');
       const plain = el('cfPlain');
       const plainResult = withFilterCheck(() => {
-        const warnings = captureWarnings(() => pxl.applyCompositingState(filterlessContext(), 1, plain.values, plain));
+        const warnings = captureWarnings(() => pxl.applyEffectState(filterlessContext(), 1, plain.values, plain));
         return { warnings, checked: pxl._canvasFilterChecked };
       });
       srAdd('srLayerA', '<pxl-circle id="cfReal" x="100" y="100" r="10" fill="#000" filter="blur(2)"></pxl-circle>');

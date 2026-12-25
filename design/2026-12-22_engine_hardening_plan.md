@@ -1,15 +1,15 @@
 # Engine Hardening: Correct, Consistent, Fast
 
-- **Status**: 🟢 **Decided** (2026-12-25, prototyped and measured; D1–D9 decided; steps 1 to 4 of §7 built, next the speed of effects)
+- **Status**: 🟢 **Decided** (2026-12-25, prototyped and measured; D1–D9 decided; steps 1 to 5 of §7 built, next the checker)
 - **Size**: architecture (the frame, reactivity and drawing; D1–D7 and D9 change what pages may rely on)
 - **Replaces**: `design/archive/2026-12-07_frame_loop_hardening_plan.md` (all its open parts are in here)
 - **Related**: `design/done/2026-12-20_settable_t_plan.md` (step 2 of §7), `design/2026-11-27_release_0_1_plan.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/archive/2026-11-30_shape_effects_plan.md`, `design/ideas/2026-12-22_engine_from_scratch_note.md` (what a rebuild would change)
-- **Prototype**: `design/prototypes/2026-12-22_engine_hardening/` (`make_engine.js` with `NO_S3=1` builds the trial engine, without it also the postponed S3; `make_both.js` adds the settable `t`; `make_mouse.js` (B16, §3.1), `make_on_off.js` (D7) and `make_text_size.js` (TODO "Text: Readable Size") build what was tried later; `compare_pages.js` runs all pages and their controls with two engines; `fuzz_wide.html`, `fuzz_fresh.html`, `fuzz_edges.html`, `effects_matrix.js`, `ratio_grid.html`, `effects.html`, `still.html`, `gpu_reset.js`, `drag_sliders.js`, probes; pages run with `run.js` and `run_firefox.js`), and the folder of the replaced plan, `design/prototypes/2026-12-07_frame_loop_hardening/`
+- **Prototype**: `design/prototypes/2026-12-22_engine_hardening/` (`make_engine.js` with `NO_S3=1` builds the trial engine, without it also the postponed S3; `make_both.js` adds the settable `t`; `make_mouse.js` (B16, §3.1), `make_on_off.js` (D7) and `make_text_size.js` (TODO "Text: Readable Size") build what was tried later; `compare_pages.js` runs all pages and their controls with two engines; `fuzz_wide.html`, `fuzz_fresh.html`, `fuzz_edges.html`, `fuzz_batch.html` (many shapes with few effects, two engines), `effects_matrix.js`, `ratio_grid.html`, `effects.html` (`effects_bench.js` measures its scenes), `firefox_edge.html`, `canvas_corners.html`, `still.html`, `gpu_reset.js`, `drag_sliders.js`, probes; pages run with `run.js` and `run_firefox.js`), and the folder of the replaced plan, `design/prototypes/2026-12-07_frame_loop_hardening/`
 
 One plan to make the engine solid before 0.1: bugs, the frame loop, consistency and the speed of effects. The model
 stays as it is. Nearly everything runs together in one trial engine: 514 of 516 tests pass (the other two test the rule
 that D2 changes), and randomly changed scenes match a fresh page in 14,300 comparisons. Drawing still
-shapes only once (S3) is postponed. Built in six steps (§7), steps 1 to 4 are done. **Next**: step 5.
+shapes only once (S3) is postponed. Built in six steps (§7), steps 1 to 5 are done. **Next**: step 6, the checker.
 
 ---
 
@@ -55,7 +55,7 @@ of the 38 docs pages. One harmless change: a stage that leaves the view stops at
 so an unfinished intro pauses 1/60 s earlier. D9 will change the pages that use a text's `width`.
 
 All rows are from the same last version of the trial engine, without S3. Twice, a single run of a page with the graphics card showed a small wrong spot
-(`examples/test50.html`, `test56.html`), never again in 12 and 6 repeats: watch for it in step 5.
+(`examples/test50.html`, `test56.html`), never again in 12 and 6 repeats. Chrome does that by itself with the graphics card: in step 5, 2 of 33 runs of an engine against itself had such a spot.
 
 **Not checked:** Safari, phones, a visible browser window, and hovering with a real mouse.
 
@@ -63,7 +63,7 @@ All rows are from the same last version of the trial engine, without S3. Twice, 
 
 ## 3. Bugs
 
-All built (step 1, B5 in step 4) except B10 and B13. "Tried": in the trial engine, its probe passes. B1, B11 and B13 also show on our own pages (§2).
+All built (step 1, B5 in step 4, B13 in step 5) except B10. "Tried": in the trial engine, its probe passes. B1, B11 and B13 also show on our own pages (§2).
 
 | # | What happens | Fix | Tried |
 |---|---|---|---|
@@ -132,22 +132,25 @@ From the replaced plan, checked again on today's code. Its rule "in view means a
 
 Chrome, headless with the laptop's GPU, stage 1000 px, pixel ratio 2, moving circles, the middle one of three runs (56 fps is full speed here):
 
-| Every shape has | Shapes | Today | Trial engine |
-|---|---|---|---|
-| no effect | 200 | 56 fps | 56 fps |
-| `blur(6)` | 30 / 200 | 15 / 3 | 56 / 10 |
-| fill, stroke, `blend` | 200 | 22 | 56 |
-| fill, stroke, shadow | 30 / 200 | 46 / 8 | 56 / 10 |
-| gradient, stroke, `dropShadow()` | 50 | 8 | 27 |
-| the same, but 49 of the 50 stand still, in one layer | 50 | 8 | 24 (with S3: 36) |
-| the same, with the 49 in their own layer | 50 | 57 | 57 |
+| Every shape has | Shapes | Before | Trial engine (S1, S2) | Built (with shared effects) |
+|---|---|---|---|---|
+| no effect | 200 | 56 fps | 56 fps | 56 fps |
+| `blur(6)` | 30 / 200 | 15 / 3 | 56 / 10 | 56 / 56 |
+| fill, stroke, `blend` | 200 | 22 | 56 | 56 |
+| fill, stroke, shadow | 30 / 200 | 46 / 8 | 56 / 10 | 56 / 28 |
+| gradient, stroke, `dropShadow()` | 50 | 8 | 27 | 55 |
+| `blur(6)`, after one with fill, stroke, `blend` | 150 | 6 | – | 55 |
+| three with `blur(6)`, one with fill, stroke, `blend`, and so on | 100 / 200 | 4 / 1 | – | 33 / 20 |
+| gradient, stroke, `dropShadow()`, but 49 of the 50 stand still, in one layer | 50 | 8 | 24 (with S3: 36) | 56 |
+| the same, with the 49 in their own layer | 50 | 57 | 57 | 57 |
 
-Gradients, simple shadows and any filter on the **layer** run at full speed today.
+Gradients, simple shadows and any filter on the **layer** ran at full speed before.
 
 - **S1 Clip a filter to its reach.** Without a clip, the browser filters the whole layer for each shape. The clip is the shape's box plus three times every length in the filter, plus the offset and twice the blur of the shape's shadow. No clip for `url()`, `calc()` and lengths in other units than `px` (`em`, `pt`: their size isn't known here), for masks that erase outside the shape (`source-in`, `source-out`, `destination-in`, `destination-atop`, `copy`), and for shapes without a box.
-- **S2 Draw isolated shapes in batches.** Today each one is drawn onto the scratch canvas and copied at once, and every switch costs the GPU a copy. Instead, as many of the next ones as fit are drawn side by side, each clipped to its place, then copied in drawing order. A layer without isolated shapes does no extra work.
+- **S2 Draw isolated shapes in batches.** Before, each one was drawn onto the scratch canvas and copied at once, and every switch cost the GPU a copy. Instead, as many of the next ones as fit are drawn side by side, each clipped to its place, then copied in drawing order. A layer without isolated shapes does no extra work.
+- **Shared effects** (new in step 5). The GPU needs several passes for each filter or shadow, however small the shape, so S1 and S2 alone leave 200 blurred shapes at 7 to 10 fps. Three or more shapes in a row with the same effect are filtered together, as one batch on a second canvas. Not with `alpha` below 1, or a shadow together with `blend` or a mask: there the picture would differ.
 - **Same picture:** apart from the browser's own differences at edges (§2), nothing differs, in the 682 combinations and in the wide fuzzer. With the graphics card and a limit of 3 of 255 levels, large blurs differ by at most 5 (`docs/filter.html`).
-- **Docs, now:** "put a filter on the layer, not on each shape", and "put shapes that stand still into their own layer" (the last two rows of the table). `blend` and masks only reach shapes of the same layer, so such scenes can't always be split. `reference/KILOPIXEL.md` §4 and §13 say that effects cost little with a GPU; that is true for about five shapes.
+- **Docs:** "filter the layer, not each shape" and "still shapes in a layer of their own" (`docs/filter.html`, language §4). `blend` and masks only reach shapes of the same layer, so such scenes can't always be split.
 
 ## 6. Decisions
 
@@ -185,15 +188,20 @@ Each step is one or more commits with build, tests and references in the same ch
    - **D9** also changed a gallery picture, `examples/gallery/pictures/network.js`.
    - **Measured:** +0.002 to +0.01 ms per frame on heavy pages (test48: 0.120 and 0.130 ms, without drawing); +2.9 KB minified, +0.7 KB gzipped. `compare_builds.js --visible` measures a stage that doesn't draw when another window covers its window (it then prints 0 fps).
    - **On the iPhone** the accordion, the carousel and scrolling work (tried by hand).
-5. **S1, S2 with B13.** Pixel tests for every mask, `blend` and filter, with and without a shadow and in every unit (`effects_matrix.js`), on layers with a transform and shapes at the edge (`fuzz_edges.html`). The speed pages on a visible Chrome, Firefox and the iPhone. The docs advice can go out before.
+5. **Built (2026-12-25): S1, S2 with B13, and shared effects** (`src/isolation.js`). Beyond §5:
+   - **Every filter goes over the scratch canvas,** also of a shape that draws once, so that it can share it. For a custom shape, paint outside its box is now cut off with a filter too, as with a stroke and a shadow.
+   - **Found on the way:** an isolated text without `direction` was drawn from left to right on a right-to-left page; it now takes its layer's direction.
+   - **Checked:** `effects_matrix.js`: only the edge differs (B13); `fuzz_edges.html`: 54 to 69 of 150 scenes wrong before, now only faint differences between two scales; `fuzz_batch.html`: 0 of 270 scenes with sharing against without; all pages, those with effects with every control and with the graphics card (Chrome draws the rounded corners of a turned square up to 55 levels differently at another place of a canvas, `canvas_corners.html`). Five faults put back on purpose are each caught by a new test.
+   - **Firefox:** faster with graphics acceleration forced on (50 shapes with `dropShadow()`: 4 → 8 fps, 200 blurred ones 47 → 59), slower without it (29 → 16 and 26 → 18): there the second canvas costs more than it saves.
+   - **Measured:** `examples/test48.html` by hand 5.1 → 0.9 ms per frame; a page without effects unchanged. +4.7 KB minified, +1.5 KB gzipped.
+   - **Not checked:** Safari and the iPhone (shadows and `blend`; it has no shape filters).
 6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `t="3s"` on a stage (ignored), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), text in an on / off attribute (`closed="no"`, `"flase"`; D7), `width` or `w` on a text ("Did you mean `wrap`?"; D9, together with step 4), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
 
 **Done when** all fuzzers run 2,500 scenes without a failure, every B and L has a test, the goals of §1 are measured
 in a visible browser, and all docs and example pages work with every control and show no console messages (except where a page shows a mistake on
 purpose: `docs/expressions.html`, "without quotes").
 
-**Before 0.1:** steps 1 to 4. The settable `t` belongs to 0.1 (release plan, B5), and D1–D7 and D9 change what pages may rely on. Steps 5 and 6
-can follow in 0.1.x if time is short, except B13: it is a wrong picture, so without step 5 it is fixed alone before 0.1 (the same change without batches).
+**Before 0.1:** steps 1 to 5 are done. Step 6 can follow in 0.1.x if time is short.
 
 ## 8. Rules for the Build
 
@@ -206,12 +214,13 @@ can follow in 0.1.x if time is short, except B13: it is a wrong picture, so with
 ## 9. Known Limits, Not Fixed
 
 - A finished `clamp(t * 100, 0, 300)` and a `floor(time('s'))` clock keep running 60 almost empty frames per second. `tween()` comes to rest; the docs recommend it for intros.
-- 200 moving shapes with their own filter stay below 60 fps (10). The layer's filter is the answer.
+- Many moving shapes, each with another filter or shadow, stay below 60 fps (they can't share it), and so do 200 with a stroke and a shadow (28). The layer's filter is the answer.
 - Still shapes in a layer with a moving one are drawn in every frame (D8): use two layers.
 - A layer hidden with CSS is still drawn: use `hidden`.
 - A closed panel with its own animated variable, read only inside it, still runs frames, but without redraws.
 - Two visible stages that read each other can be one frame apart (D1 c).
 - `pxl._readIds` never shrinks: pages that generate ids without end grow it slowly.
+- Firefox cuts off a `drop-shadow()`, or a shadow together with a filter, of what lies outside a canvas, also on a plain canvas (`firefox_edge.html`): two tests of the stage's edge fail there.
 - Shapes with filters in Safari: TODO "Shape Filters in Safari".
 
 ## 10. Later: Draw Still Shapes Once (S3)
@@ -219,7 +228,7 @@ can follow in 0.1.x if time is short, except B13: it is a wrong picture, so with
 Postponed until after 0.1 (D8). To pick up when scenes stay slow although their still shapes have their own layer, or can't have one.
 
 - **Idea:** the shapes of a layer before the first one that changed, in drawing order, are kept as one picture and copied instead of drawn. Authors need not know about layers.
-- **Gain:** 49 still shapes with effects and a moving one in one layer: 36 fps instead of 24 with S1 and S2 alone; two layers reach 57 without it (§5). JavaScript for 300 plain still shapes: 1.7 → 0.3 ms per frame. Shapes in front of a moving one gain nothing.
+- **Gain:** 49 still shapes with effects and a moving one in one layer: 36 fps instead of 24 with S1 and S2 alone; two layers reach 57 without it (§5). With the shared effects of step 5 this scene runs at 56 fps in one layer, so only still shapes with different effects would gain. JavaScript for 300 plain still shapes: 1.7 → 0.3 ms per frame. Shapes in front of a moving one gain nothing.
 - **Cost:** +1.7 KB minified, +0.5 KB gzipped, and one more canvas for each layer that uses it (2000 × 1125 pixels: about 9 MB).
 - **When:** taken after a few draws without a change there, and only when drawing those shapes costs more than a copy (in the trial: from about 15 plain shapes, or one with a filter).
 - **Risk:** a forgotten reason to drop the picture leaves an old one on screen, and every new feature has to think of it. Every change must name its element; one that doesn't (a new shape, another order, a resize, a font, a new `ratio`) drops the picture. What a built-in `draw()` reads besides its own values needs care: the stage's height (grid; the trial first forgot it), the pixel ratio, fonts. A custom shape whose `draw()` reads more than `this.values`, against the rule in §12 of the language reference, keeps its old picture, as in a still layer today.
@@ -231,6 +240,7 @@ What the public pages (`docs/`) don't say yet. Each step adds its lines; written
 
 | Page | What | From |
 |---|---|---|
+| Layer (to be written) | which shapes get a layer of their own: still ones beside moving ones, because a layer redraws all its shapes; one filter on the layer instead of one on each shape (short on the Filter page) | step 5 |
 | Layer (to be written) | an invalid `alpha`, `blend` or `filter` gives the default | step 1 |
 | Layer (to be written) | `maxfps` limits the drawing, not the values that others read, and what that costs; a gradient or list with the same content redraws nothing | step 4 |
 | Group (to be written) | `hidden`: what rests and what goes on | step 4 |

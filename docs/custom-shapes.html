@@ -348,7 +348,7 @@ pxl.defineShape('pxl-gauge', pxl.Gauge);</code></pre>
         <!-- SECTION 4: COMPOSITING -->
         <!-- ================================================================= -->
         <h2>4. Compositing</h2>
-        <p>The canvas applies a shadow, <code>blend</code>, <code>mask</code> or <code>filter</code> to every paint call on its own. A shape that paints more than once would cast its stroke's shadow onto its own fill, or mask its fill away with its stroke. Such a shape is drawn into a scratch canvas first and goes onto the layer in one step, like an SVG group, which costs a little time.</p>
+        <p>The canvas applies a shadow, <code>blend</code>, <code>mask</code> or <code>filter</code> to every paint call on its own. A shape that paints more than once would cast its stroke's shadow onto its own fill, or mask its fill away with its stroke. Such a shape is drawn into a scratch canvas first and goes onto the layer in one step, like an SVG group, which costs a little time. A shape with a <code>filter</code> always takes this way, so that shapes with the same filter can share it.</p>
         <p><code>drawsMoreThanOnce()</code> tells the engine whether that is needed. The default is <code>true</code>, which is always correct. A shape that paints once can say so and is then drawn directly:</p>
 
         <pre><code class="language-javascript">// One fill() or one stroke(): never more than once
@@ -372,7 +372,7 @@ drawsMoreThanOnce() {
         <ul>
           <li><strong>Lengths as in the HTML:</strong> write radii, line widths, dash lengths and font sizes as the attributes give them. The engine scales the canvas to the stage. Only pixel access (<code>getImageData()</code>) works in canvas pixels; <code>this.stage.unit</code> is the number of CSS pixels per unit.</li>
           <li><strong>Only Values in Draw:</strong> <code>draw()</code> reads <code>this.values</code> and nothing else: no time, no DOM, no network. It runs in every frame the shape changes and in hit tests, so it should create as few objects as it can.</li>
-          <li><strong>The Box Without the Stroke:</strong> <code>getBoundingBox()</code> covers the outline, like the box of the built-in shapes; hit testing adds half the stroke itself. Without the method, gradients collapse to a point, and <code>pxl.defineShape()</code> warns.</li>
+          <li><strong>The Box Without the Stroke:</strong> <code>getBoundingBox()</code> covers the outline, like the box of the built-in shapes; hit testing adds half the stroke itself. With a shadow, <code>blend</code>, <code>mask</code> or <code>filter</code>, paint beyond that area can be cut off: a shape that paints further overrides <code>hitPadding()</code>. Without <code>getBoundingBox()</code>, gradients collapse to a point, and <code>pxl.defineShape()</code> warns.</li>
           <li><strong>A Clean Canvas:</strong> the engine sets the transform, <code>alpha</code>, compositing and shadow before <code>draw()</code> and restores the canvas afterwards. A shape may change any canvas state; an error in <code>draw()</code> skips the shape for that frame with a warning.</li>
           <li><strong>Content Inside the Tag:</strong> text written inside <code>&lt;pxl-star&gt;</code> stays hidden once the shape's script has run.</li>
         </ul>
@@ -507,7 +507,7 @@ declare module 'react' {
                   <div class="api-meta"><span class="api-pill values-pill">method</span><span class="api-pill default-pill">default: true</span></div>
                 </div>
                 <div class="api-item-desc">
-                  Whether <code>draw()</code> paints more than once, which decides whether a shadow, <code>blend</code>, <code>mask</code> or <code>filter</code> needs the scratch canvas (section 4).
+                  Whether <code>draw()</code> paints more than once, which decides whether a shadow, <code>blend</code> or <code>mask</code> needs the scratch canvas (section 4).
                 </div>
               </div>
 

@@ -4,7 +4,8 @@ const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 21
 const at = (i, move) => `x="${Math.round(rnd() * 900 + 50)}${move ? ` + sin(t + ${i % 10}) * 40` : ''}" y="${Math.round(rnd() * 460 + 50)}"`;
 const sh = (attrs, n = N, move = true, tag = 'circle', size = 'r="25"') => Array.from({ length: n }, (_, i) => `<pxl-${tag} ${at(i, move)} ${size} ${attrs}></pxl-${tag}>`).join('');
 const L = (x, a = '') => `<pxl-layer ${a}>${x}</pxl-layer>`, g = `fill="radial('right', ['#fff', '#f00', '#200'])"`, st = 'stroke="white" strokewidth="4"', ds = `filter="dropShadow(0, 5, 10, '#000')"`;
-const S = { plain: L(sh('fill="red"')), gradStatic: L(sh(g)), gradAnim: L(sh(`fill="linear(t * 90, ['#fff', '#f00', '#200'])"`)), shadow: L(sh('fill="red" shadowcolor="black" shadowblur="15"')),
+const B = `fill="red" ${st} blend="screen"`, F = 'fill="red" filter="blur(6)"';
+const S = { mixed: L(sh(B, 1) + sh(F, N - 1)), runs: L(Array.from({ length: N / 4 }, () => sh(B, 1) + sh(F, 3)).join('')), plain: L(sh('fill="red"')), gradStatic: L(sh(g)), gradAnim: L(sh(`fill="linear(t * 90, ['#fff', '#f00', '#200'])"`)), shadow: L(sh('fill="red" shadowcolor="black" shadowblur="15"')),
   blur: L(sh('fill="red" filter="blur(6)"')), blurAnim: L(sh('fill="red" filter="blur(2 + wave(2) * 8)"')), dropShadow: L(sh(`fill="red" ${ds}`)), isoBlend: L(sh(`fill="red" ${st} blend="screen"`)),
   isoShadow: L(sh(`fill="red" ${st} shadowcolor="black" shadowblur="15"`)), all: L(sh(`${g} ${st} ${ds}`)), layerBlur: L(sh('fill="red"'), 'filter="blur(6)"'), layerShadow: L(sh(`${g} ${st}`), ds),
   oneLayer: L(sh(`${g} ${st} ${ds}`, N - 1, false) + sh('fill="blue"', 1)), twoLayers: L(sh(`${g} ${st} ${ds}`, N - 1, false)) + L(sh('fill="blue"', 1)),

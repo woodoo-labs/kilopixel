@@ -408,6 +408,13 @@
       ['brightness(50%) hue-rotate(90deg)', 2, 'brightness(50%) hue-rotate(90deg)']
     ], ([filter, u, expected]) => [pxl.scaleResponsiveFilter(filter, u), expected]);
 
+    table('filterReach: three times every px length; -1 for what it can\'t know', [
+      ['none', 0], ['blur(5px)', 15], ['blur(.5px)', 1.5], ['blur(1.2e-15px)', 3.6e-15], ['drop-shadow(-4px 2px 6px #00ff11)', 36],
+      ['blur(2px) brightness(140%) hue-rotate(90deg)', 6], ['hue-rotate(0.5turn) opacity(0.4)', 0],
+      ['drop-shadow(1px 1px 0px rgba(0, 0, 0, 0.5))', 6],
+      ['blur(0.4em)', -1], ['blur(2px) blur(1rem)', -1], ['blur(calc(1px + 2px))', -1], ['url(#glow)', -1]
+    ], ([filter, expected]) => [pxl.filterReach(filter), expected]);
+
     table('hasLineDash: solid for null, none and 0', [
       [null, false], ['none', false], [0, false], ['0', false], [[20, 10], true], [20, true]
     ], ([value, expected]) => [pxl.hasLineDash(value), expected]);

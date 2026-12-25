@@ -553,6 +553,11 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     }
   }
 
+  // Whether the draw phase draws this shape, or what is in this group
+  isDrawn() {
+    return this._failedFrame !== pxl._frame && !this.values.hidden && pxl.isPlaced(this.values);
+  }
+
   // Filter string with the helpers' px values scaled: by u for a layer's CSS filter (CSS pixels), by u × DPR for a
   // shape's ctx.filter (bitmap pixels)
   resolveFilter(filter, u) {
