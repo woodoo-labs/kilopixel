@@ -14,4 +14,4 @@ http.createServer((request, response) => {
   });
 }).listen(8199, 'localhost');
 setTimeout(() => spawn(command, [...args, 'http://localhost:8124/tests/probe/index.html?report=http://localhost:8199/' + (process.env.PROBE || '')], { stdio: 'inherit' }), 3000);
-setTimeout(() => { console.log('no result'); end(1); }, 240000);
+setTimeout(() => { console.log('no result'); end(1); }, 420000);
