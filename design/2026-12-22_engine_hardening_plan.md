@@ -1,6 +1,6 @@
 # Engine Hardening: Correct, Consistent, Fast
 
-- **Status**: 🟢 **Decided** (2026-12-23, prototyped and measured; D1–D9 decided; steps 1 to 3 of §7 built, next the decisions D1–D7 and D9)
+- **Status**: 🟢 **Decided** (2026-12-25, prototyped and measured; D1–D9 decided; steps 1 to 4 of §7 built, next the speed of effects)
 - **Size**: architecture (the frame, reactivity and drawing; D1–D7 and D9 change what pages may rely on)
 - **Replaces**: `design/archive/2026-12-07_frame_loop_hardening_plan.md` (all its open parts are in here)
 - **Related**: `design/done/2026-12-20_settable_t_plan.md` (step 2 of §7), `design/2026-11-27_release_0_1_plan.md`, `design/done/2026-11-20_evaluation_model_plan.md`, `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/archive/2026-11-30_shape_effects_plan.md`, `design/ideas/2026-12-22_engine_from_scratch_note.md` (what a rebuild would change)
@@ -9,7 +9,7 @@
 One plan to make the engine solid before 0.1: bugs, the frame loop, consistency and the speed of effects. The model
 stays as it is. Nearly everything runs together in one trial engine: 514 of 516 tests pass (the other two test the rule
 that D2 changes), and randomly changed scenes match a fresh page in 14,300 comparisons. Drawing still
-shapes only once (S3) is postponed. Built in six steps (§7), steps 1 to 3 are done. **Next**: step 4.
+shapes only once (S3) is postponed. Built in six steps (§7), steps 1 to 4 are done. **Next**: step 5.
 
 ---
 
@@ -63,7 +63,7 @@ All rows are from the same last version of the trial engine, without S3. Twice, 
 
 ## 3. Bugs
 
-Fixes without a decision; all built (step 1) except B5 (D6), B10 and B13. "Tried": in the trial engine, its probe passes. B1, B11 and B13 also show on our own pages (§2).
+All built (step 1, B5 in step 4) except B10 and B13. "Tried": in the trial engine, its probe passes. B1, B11 and B13 also show on our own pages (§2).
 
 | # | What happens | Fix | Tried |
 |---|---|---|---|
@@ -178,7 +178,13 @@ Each step is one or more commits with build, tests and references in the same ch
    - **L5:** an element with a new expression, or a new `toLocal()` reader, asks for one frame also in a hidden container: it changes the order of evaluation, and nothing else would apply it.
    - **Found on the way:** shapes that read something and are added and removed again stayed in the stage's list of readers while nothing they read changed.
    - **Measured:** loading 3,000 still shapes 149 → 73 ms, adding and removing one of them 42 → 5 ms per frame, the order of 5,000 sources 208 → 7 ms. A frame costs at most about 0.03 ms more for 2,000 changing shapes, which is near the noise. +1.0 KB minified, +0.4 KB gzipped.
-4. **D1–D7, D9.** With D3, `tests/fuzz.html` ("At Rest") can also check that a stage at rest stays at rest when it is drawn by force: today a moving group in a hidden layer starts it again (`?seed=14&scenes=350&rest`, scene 136). Language §3.5, §3.6, §6.3, §11.6 and §11.8, the Animation page. `docs/expressions.html` explains today's rule for `closed="1"` and `closed="yes"` (D7). `wrap` (D9) changes `docs/text.html`, `examples/test15.html`, `test23.html` and `test37.html`, and `tests/index.html` and `render.html`. By hand in Firefox and on the iPhone: accordion, carousel, scrolling; hover with the real mouse.
+4. **Built (2026-12-25): D1–D7, D9.** One rule came out of D1 and D2: what nobody sees rests, but whoever reads it gets the right value (language §3.6). `tests/fuzz.html` ("At Rest") now also changes `hidden` with `t`, checks that a stage at rest stays at rest when it is drawn by force, and passes with a stage out of view, which was a known failure. Beyond §6:
+   - **Reading from a script or handler:** the values that rest are calculated when they are read (`PxlNode.refresh()`). Without it, D2 would give a click handler old values of a hidden shape; in a hidden group, that was already so.
+   - **Paused stage:** `ref.slider.value + t` ignored the slider while the stage was paused.
+   - **`toLocal()` without a target** gives `undefined` instead of 0, so by D6 the shape isn't drawn until the target is there.
+   - **D9** also changed a gallery picture, `examples/gallery/pictures/network.js`.
+   - **Measured:** +0.002 to +0.01 ms per frame on heavy pages (test48: 0.120 and 0.130 ms, without drawing); +2.9 KB minified, +0.7 KB gzipped. `compare_builds.js --visible` measures a stage that doesn't draw when another window covers its window (it then prints 0 fps).
+   - **Still to do by hand** on the iPhone: accordion, carousel, scrolling.
 5. **S1, S2 with B13.** Pixel tests for every mask, `blend` and filter, with and without a shadow and in every unit (`effects_matrix.js`), on layers with a transform and shapes at the edge (`fuzz_edges.html`). The speed pages on a visible Chrome, Firefox and the iPhone. The docs advice can go out before.
 6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `t="3s"` on a stage (ignored), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), text in an on / off attribute (`closed="no"`, `"flase"`; D7), `width` or `w` on a text ("Did you mean `wrap`?"; D9, together with step 4), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
 
@@ -237,5 +243,14 @@ What the public pages (`docs/`) don't say yet. Each step adds its lines; written
 | Frameworks | removing an element keeps the drawing order of the others | step 1 |
 | Frameworks | data may arrive after the elements: a value that fails keeps its last one, nothing throws into the component, and the console stays empty if the next frame has the data | step 3 |
 | Layer (to be written) | an invalid `alpha`, `blend` or `filter` gives the default | step 1 |
+| **Frameworks** | **wrong now:** "9. Known Limits", "Stages Out of View" (values read in JavaScript are current); remove the point | step 4 |
+| Expressions | "6. When Expressions Run": what nobody sees rests, but whoever reads it gets the right value (§3.6); "a stage out of view runs no frames at all" needs "unless another stage reads from it" | step 4 |
+| Expressions | near the start: a shape whose position isn't a number isn't drawn (a typo in a `ref`, `500px`); the checker names the cause (§2) | step 4 |
+| Stage | "Several Stages on a Page": stages may read each other, also out of view; a hidden stage can hold values for others | step 4 |
+| Mapping | a shape placed with `toLocal()` appears when its target is there | step 4 |
+| Custom Shapes | test presence attributes as on or off, not against `true` (§12) | step 4 |
+| Layer (to be written) | `maxfps` limits the drawing, not the values that others read, and what that costs; a gradient or list with the same content redraws nothing | step 4 |
+| Group (to be written) | `hidden`: what rests and what goes on | step 4 |
+| Events (to be written) | hover is corrected within 0.2 s when a shape leaves a resting pointer | step 4 |
 | Events (to be written) | a handler that doesn't compile is logged with element, attribute and source; dragging inside transformed groups with `toLocal(ref.main, 'mouseX')` (done on the Mapping page); `ref.main.t` in handlers | steps 1, 2 |
 | Variables (to be written) | what a `<pxl-var>` outside every stage does | step 1 |

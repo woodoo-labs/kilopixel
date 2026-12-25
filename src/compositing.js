@@ -10,6 +10,13 @@ pxl.hasTransform = function(values) {
   return !!(x || y || dx || dy || rotate || zoom !== 1 || scalex !== 1 || scaley !== 1 || skewx || skewy);
 };
 
+// Whether every transform value is a number, or text that reads as one: the canvas ignores a transform with any other
+// value, which would draw the element at the top left. Subtracting converts text; adding would join it.
+pxl.isPlaced = function(values) {
+  return Number.isFinite(0 - values.x - values.y - values.dx - values.dy - values.rotate - values.zoom -
+    values.scalex - values.scaley - values.skewx - values.skewy);
+};
+
 // Same order as pxl.Matrix.updateLocal: translate(x, y) → rotate → scale → skew → translate(dx, dy). In logical
 // units: the layer has scaled the context by u.
 pxl.applyTransformState = function(ctx, values) {

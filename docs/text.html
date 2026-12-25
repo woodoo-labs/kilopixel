@@ -300,15 +300,15 @@
         <!-- SECTION 4: WORD WRAP -->
         <!-- ================================================================= -->
         <h2>4. Word Wrap</h2>
-        <p>Setting the <code>width</code> attribute wraps the text into a paragraph: words that don't fit on a line move to the next one. Lines break only at spaces, so a word longer than the width stays on its line, and text without spaces (such as Chinese or Japanese) doesn't wrap.</p>
+        <p>The <code>wrap</code> attribute is the width at which the text wraps into a paragraph: words that don't fit on a line move to the next one. Lines break only at spaces, so a word longer than <code>wrap</code> stays on its line, and text without spaces (such as Chinese or Japanese) doesn't wrap.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Text, wraps at the width --&gt;
+    &lt;!-- Text, wraps at 500 --&gt;
     &lt;pxl-text x="500" y="300" font="Inter" weight="500" fill="#3b82f6"
       text="Kilopixel brings declarative canvas graphics to life with automatic word wrapping, reactive attributes, and smooth typography."
-      width="<mark id="sec4WidthCode">500</mark>" size="<mark id="sec4SizeCode">32</mark>" lineheight="<mark id="sec4LineheightCode">1.3</mark>" letterspacing="<mark id="sec4LetterspacingCode">0</mark>"
+      wrap="<mark id="sec4WrapCode">500</mark>" size="<mark id="sec4SizeCode">32</mark>" lineheight="<mark id="sec4LineheightCode">1.3</mark>" letterspacing="<mark id="sec4LetterspacingCode">0</mark>"
       align="<mark id="sec4AlignCode">center</mark>" baseline="<mark id="sec4BaselineCode">middle</mark>"&gt;
     &lt;/pxl-text&gt;
   &lt;/pxl-layer&gt;
@@ -326,11 +326,11 @@
             <!-- Typesetting Tab -->
             <div class="tab-content active" id="sec4TextTab">
               <div class="playground-sliders">
-                <!-- Row 1: Width & Font Size -->
+                <!-- Row 1: Wrap Width & Font Size -->
                 <div class="control-group">
-                  <label><span>Column Width <span class="indicator-dot"></span></span> <span id="sec4WidthVal">500</span></label>
+                  <label><span>Wrap Width <span class="indicator-dot"></span></span> <span id="sec4WrapVal">500</span></label>
                   <input type="range" min="220" max="760" step="10" value="500" autocomplete="off"
-                    oninput="document.getElementById('sec4Text').setAttribute('width', this.value); document.getElementById('sec4WidthVal').innerText = this.value; document.getElementById('sec4WidthCode').innerText = this.value;">
+                    oninput="document.getElementById('sec4Text').setAttribute('wrap', this.value); document.getElementById('sec4WrapVal').innerText = this.value; document.getElementById('sec4WrapCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
                   <label><span>Font Size</span> <span id="sec4SizeVal">32</span></label>
@@ -378,7 +378,7 @@
           <pxl-stage id="sec4Stage" ratio="5 / 3" class="demo-stage">
             <pxl-layer>
               <!-- Column Left Edge (Align-Reactive) -->
-              <pxl-var id="sec4VarLeft" value="500 - (ref.sec4Text.align === 'start' ? 0 : ref.sec4Text.align === 'end' ? ref.sec4Text.width : ref.sec4Text.width / 2)"></pxl-var>
+              <pxl-var id="sec4VarLeft" value="500 - (ref.sec4Text.align === 'start' ? 0 : ref.sec4Text.align === 'end' ? ref.sec4Text.wrap : ref.sec4Text.wrap / 2)"></pxl-var>
 
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
@@ -389,17 +389,17 @@
 
               <!-- Dynamic Boundary Guides (Blue Scheme Full-Span) -->
               <pxl-line x1="ref.sec4VarLeft.value" y1="0" x2="ref.sec4VarLeft.value" y2="600" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
-              <pxl-line x1="ref.sec4VarLeft.value + ref.sec4Text.width" y1="0" x2="ref.sec4VarLeft.value + ref.sec4Text.width" y2="600" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="ref.sec4VarLeft.value + ref.sec4Text.wrap" y1="0" x2="ref.sec4VarLeft.value + ref.sec4Text.wrap" y2="600" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
 
               <!-- Top Dimension Guide Line & Arrowheads -->
-              <pxl-line x1="ref.sec4VarLeft.value" y1="50" x2="ref.sec4VarLeft.value + ref.sec4Text.width" y2="50" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]" arrowstart="15" arrowend="15"></pxl-line>
-              <pxl-text x="ref.sec4VarLeft.value + ref.sec4Text.width / 2" y="40" text="width = ${ref.sec4Text.width}" size="27" fill="#93c5fd" font="monospace" baseline="bottom"></pxl-text>
+              <pxl-line x1="ref.sec4VarLeft.value" y1="50" x2="ref.sec4VarLeft.value + ref.sec4Text.wrap" y2="50" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]" arrowstart="15" arrowend="15"></pxl-line>
+              <pxl-text x="ref.sec4VarLeft.value + ref.sec4Text.wrap / 2" y="40" text="wrap = ${ref.sec4Text.wrap}" size="27" fill="#93c5fd" font="monospace" baseline="bottom"></pxl-text>
 
               <!-- Target Text Shape -->
               <pxl-text id="sec4Text" x="500" y="300"
                 text="Kilopixel brings declarative canvas graphics to life with automatic word wrapping, reactive attributes, and smooth typography."
                 font="Inter" weight="500" fill="#3b82f6"
-                width="500" size="32"
+                wrap="500" size="32"
                 lineheight="1.3" letterspacing="0"></pxl-text>
             </pxl-layer>
           </pxl-stage>
@@ -510,7 +510,7 @@
     &lt;pxl-text x="550" y="150" font="Inter" fill="#3b82f6" align="start" baseline="top"
       text="Reveal shows a text one character at a time, in reading order across all lines. Here the text wraps at a width of 400, so the reveal runs from line to line."
       size="<mark id="sec6Text2SizeCode">30</mark>" lineheight="<mark id="sec6Text2LineheightCode">1.4</mark>"
-      reveal="<mark id="sec6Text2RevealCode">0.55</mark>" width="<mark id="sec6Text2WidthCode">400</mark>"&gt;
+      reveal="<mark id="sec6Text2RevealCode">0.55</mark>" wrap="<mark id="sec6Text2WrapCode">400</mark>"&gt;
     &lt;/pxl-text&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -569,16 +569,16 @@
                     oninput="document.getElementById('sec6Text2').setAttribute('lineheight', this.value); document.getElementById('sec6Text2LineheightVal').innerText = this.value; document.getElementById('sec6Text2LineheightCode').innerText = this.value;">
                 </div>
 
-                <!-- Row 2: Reveal & Column Width -->
+                <!-- Row 2: Reveal & Wrap Width -->
                 <div class="control-group">
                   <label><span>Reveal <span class="indicator-dot"></span></span> <span id="sec6Text2RevealVal">0.55</span></label>
                   <input type="range" min="0" max="1" step="0.01" value="0.55" autocomplete="off"
                     oninput="document.getElementById('sec6Text2').setAttribute('reveal', this.value); document.getElementById('sec6Text2RevealVal').innerText = this.value; document.getElementById('sec6Text2RevealCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Column Width</span> <span id="sec6Text2WidthVal">400</span></label>
+                  <label><span>Wrap Width</span> <span id="sec6Text2WrapVal">400</span></label>
                   <input type="range" min="260" max="440" step="10" value="400" autocomplete="off"
-                    oninput="document.getElementById('sec6Text2').setAttribute('width', this.value); document.getElementById('sec6Text2WidthVal').innerText = this.value; document.getElementById('sec6Text2WidthCode').innerText = this.value;">
+                    oninput="document.getElementById('sec6Text2').setAttribute('wrap', this.value); document.getElementById('sec6Text2WrapVal').innerText = this.value; document.getElementById('sec6Text2WrapCode').innerText = this.value;">
                 </div>
               </div>
             </div>
@@ -605,7 +605,7 @@
               <!-- Right: Multi-Line Wrapped Paragraph -->
               <pxl-text id="sec6Text2" x="550" y="150"
                 font="Inter" fill="#3b82f6"
-                reveal="0.55" width="400"
+                reveal="0.55" wrap="400"
                 size="30" lineheight="1.4"
                 align="start" baseline="top"
                 text="Reveal shows a text one character at a time, in reading order across all lines. Here the text wraps at a width of 400, so the reveal runs from line to line."></pxl-text>
@@ -1223,7 +1223,7 @@
               <div class="api-subheading">Layout &amp; Word Wrapping</div>
               <div class="api-item">
                 <div class="api-item-header">
-                  <code class="api-name">width</code>
+                  <code class="api-name">wrap</code>
                   <div class="api-meta">
                     <span class="api-pill values-pill">number &gt;= 0 | expr</span>
                     <span class="api-pill default-pill">default: 0</span>
@@ -1243,7 +1243,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Maximum line width. A wider line is condensed horizontally to fit; it doesn't wrap (for wrapping, use <code>width</code>). Set to <code>0</code> for no limit.
+                  Maximum line width. A wider line is condensed horizontally to fit; it doesn't wrap (for wrapping, use <code>wrap</code>). Set to <code>0</code> for no limit.
                 </div>
               </div>
 

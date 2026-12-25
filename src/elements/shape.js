@@ -62,8 +62,9 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     this.handlers = pxl.createHandlers();
   }
 
-  // Update phase. A hidden shape still evaluates, so ref.* to it stays current.
+  // Update phase
   update(t) {
+    if (this.isResting()) return;
     try {
       this.evaluateAnimations(t);
     } catch (error) {
@@ -78,7 +79,7 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   // transform: shadows and canvas filters (applyCompositingState()). draw() gets no time: time-dependent values are
   // evaluated in update(), so the hit test sees what is drawn.
   render(ctx, u) {
-    if (this._failedFrame === pxl._frame || this.values.hidden) return;
+    if (this._failedFrame === pxl._frame || this.values.hidden || !pxl.isPlaced(this.values)) return;
     if (this.needsIsolation()) {
       this.renderIsolated(ctx, u);
       return;

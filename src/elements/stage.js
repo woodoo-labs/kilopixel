@@ -138,6 +138,10 @@ pxl.Stage = class Stage extends HTMLElement {
     this._hasDrawn = false; // since the page is loaded; until then elements may follow, and a jump starts from 0
     this._frameCallback = (now) => {
       this._isUpdatePending = false;
+      if (this.isUnseen()) {
+        if (this.scheduler.isReadOutside()) this.updateUnseen();
+        return;
+      }
       // Never negative: a frame's timestamp is when the frame began, which can be earlier than a time read before it
       const gap = this._lastFrameTime < 0 ? 0 : Math.max(0, now - this._lastFrameTime) / 1000;
       if (now > this._lastFrameTime) this._lastFrameTime = now;
@@ -426,9 +430,27 @@ pxl.Stage = class Stage extends HTMLElement {
   // A change during a frame (the pointer and handlers at its start, the update phase) is drawn in that
   // frame: render() asks for the next one only when something is still animated or dirty at its end
   requestRender() {
-    if (!this._isVisible || this._isSizePending || this._isUpdatePending || this._isRendering) return;
+    if (this._isUpdatePending || this._isRendering) return;
     this._isUpdatePending = true;
     this._frameRequest = requestAnimationFrame(this._frameCallback);
+  }
+
+  // Out of view, or without a size yet, a stage draws nothing and its clock stands still, but what other stages read from it
+  // stays current: a change brings a frame for the sources. A script that reads calculates them itself (PxlNode.refresh()).
+  // Design: design/2026-12-22_engine_hardening_plan.md, D1
+  updateUnseen() {
+    this._isRendering = true;
+    this.frameTime = this._clock;
+    try {
+      this.scheduler.updateUnseen(this._clock);
+    } finally {
+      this.frameTime = NaN;
+      this._isRendering = false;
+    }
+  }
+
+  isUnseen() {
+    return !this._isVisible || this._isSizePending;
   }
 
   // Two phases: everything is evaluated first (update), then the layers draw. A reader drawn before its target then
@@ -464,7 +486,7 @@ pxl.Stage = class Stage extends HTMLElement {
     // frames (maxfps="1" would run 59 of them per second), waking about one frame before the window.
     clearTimeout(this._sleepTimer);
     this._sleepTimer = 0;
-    const wait = this.nextFrameTime(t) - t;
+    const wait = Math.min(this.nextFrameTime(t) - t, this.interaction.timeToHitTest());
     if (wait <= 2 * pxl.SLEEP_MARGIN) this.requestRender();
     else if (wait < Infinity) this._sleepTimer = setTimeout(this._wakeCallback, (wait - pxl.SLEEP_MARGIN) * 1000);
     this._plannedWait = this._sleepTimer !== 0 ? wait : 0;
@@ -522,8 +544,8 @@ pxl.Stage = class Stage extends HTMLElement {
 
     // Part 2, the walk: every other expression with t. Stage-level variables, then the layers that changed or have
     // animated content (the clock must notice the next second) and whose maxfps window is open. Paused, t stands
-    // still: a layer that is only animated would compute the same values again.
-    const isAnimating = !this.values.paused;
+    // still: a layer that is only animated would compute the same values again, unless something that is read changed.
+    const isAnimating = !this.values.paused || this.scheduler.hasNews();
     for (let i = 0; i < this._variables.length; i++) {
       this._variables[i].update(t);
     }
@@ -540,7 +562,9 @@ pxl.Stage = class Stage extends HTMLElement {
     let drew = false;
     for (let i = 0; i < this.layers.length; i++) {
       const layer = this.layers[i];
-      if (layer.needsRender(t) && layer.render(this.unit, t)) drew = true;
+      if (!layer.needsRender(t)) continue;
+      if (layer.isDirty) this.interaction.isPictureNewer = true;
+      if (layer.render(this.unit, t)) drew = true;
     }
     return drew;
   }
@@ -550,7 +574,7 @@ pxl.Stage = class Stage extends HTMLElement {
   // when only throttled layers wait for their window; Infinity when nothing does. Paused, only a change needs a frame.
   nextFrameTime(t) {
     if (!this.values.paused) {
-      if (this.scheduler.hasMotion) return t;
+      if (this.scheduler.hasMotion || this.scheduler.hasAnimatedSource) return t;
       for (let i = 0; i < this._variables.length; i++) {
         if (this._variables[i].isAnimated) return t;
       }

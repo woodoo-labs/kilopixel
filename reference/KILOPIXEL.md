@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~95KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~97KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -47,6 +47,7 @@ Kilopixel is a declarative, reactive animation engine for HTML5 Canvas built on 
 ```
 
 - **Transform order** (each step skipped at its default): translate `x`, `y` → `rotate` (degrees) → scale `zoom * scalex`, `zoom * scaley` → skew (`skewx`, `skewy`, degrees, as `transform(1, tan(skewy), tan(skewx), 1)`) → translate `dx`, `dy`. Then a shape draws around `(0, 0)`.
+- **A transform value that isn't a number** (a `ref` not connected yet, `'500px'`, a division by zero) draws nothing: the shape, or the group or layer with everything inside, is neither drawn nor hit until all ten are numbers, without a warning. What is inside is still updated. A number as text (`'500'`) counts.
 - **`zoom` multiplies** `scalex` / `scaley` (the two arguments of the canvas `scale()`; two attributes, because splitting one `scale="x, y"` expression at commas isn't safe): `zoom="2" scalex="1.5"` draws at 3 / 2, so an animated `zoom` (pulse, hover) combines with a stretched shape. `zoom="-1"` turns by 180°.
 - **Transform attributes** (layers, groups, shapes), "the ten" below: `x`, `y`, `dx`, `dy` (`0`), `rotate` (`0`), `zoom`, `scalex`, `scaley` (`1`), `skewx`, `skewy` (`0`).
 - `ref.<id>.tx` / `ty`: the element's drawn origin in its parent space, `x` / `y` plus the offset turned by its own rotate, scale and skew (equal to `x + dx` only without those). For readers in another space: `toLocal()`, §9.
@@ -116,7 +117,7 @@ Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale
 | bare (`''`: `<pxl-polyline closed>`, `el.hidden = true`, `toggleAttribute`) | `true` | `''` | the class default |
 | removed (`removeAttribute`, `el.hidden = false`, a framework dropping `null`) | the default (`false`) | `0` | the class default |
 
-- Boolean attributes are those with a `false` / `true` default: `hidden`, `closed`, `smooth`, `pie`, `anticlockwise`, `labels`. Only bare, `"true"` and `"false"` are booleans: `closed="1"` is not `true`. Examples write `="true"` for readability, except `smooth`, which also takes a number and is written as one (`smooth="1"`).
+- Boolean attributes are those with a `false` / `true` default: `hidden`, `closed`, `smooth`, `pie`, `anticlockwise`, `labels`. Off are `false`, `0`, `''` from an expression, `null`, `undefined` and `NaN`; every other value is on, so `closed="ref.on.value"` works with 1 and 0, and `closed="strobe(2)"` switches. Text is on, too, whatever it says (`closed="no"`). Examples write `="true"` for readability, except `smooth`, which also takes a number and is written as one (`smooth="1"`).
 - The resolved value is static: removing an animated or reactive attribute also stops its animation or its updates.
 - Defaults that are `null` on purpose mean "not set" (rect `r1`–`r4` fall back to `r`; circle `end` / `sweep`: a full circle).
 - Not handled: whitespace-only values (`" "` parses to `0`) and invalid values (`miterlimit="abc"`).
@@ -128,7 +129,8 @@ Each driver takes a duration `d` in seconds and returns 0–1; multiply to scale
 - **Ids are global for the page,** across all stages. An id that another element already uses warns once per id, and `ref.<id>` reads the element that got the id last; when that one is removed, its readers read `undefined`, also while the other element is still there.
 - **Ids in camelCase:** `id="orbitSpeed"`. A hyphen is a minus sign: `ref.orbit-speed.x` reads as `ref.orbit - speed.x`.
 - Readers see this frame's values of their targets, whatever the DOM order, also readers that use `t`. A reader that reaches a source on several paths (diamonds) is evaluated once, with all its inputs new.
-- **Derived values update in the next frame,** before it is drawn: what is drawn is always current. A handler or script that sets a value and reads one derived from it in its next statement sees the old one (`ref.price.value = 5`, then `ref.total.value`) until the stage has run a frame. A stage out of view (or in a background tab) runs no frames: values derived inside it update when it runs again; values set from outside are current at once.
+- **Derived values update in the next frame,** before it is drawn: what is drawn is always current. A handler or script that sets a value and reads one derived from it in its next statement sees the old one (`ref.price.value = 5`, then `ref.total.value`) until the stage has run a frame (a background tab runs none).
+- **What nobody sees rests, but whoever reads it gets the right value.** In a hidden shape, group or layer, values that follow `t` stay as they are until it is shown, and need no frames; those that follow other refs keep updating. In a stage out of view or with `hidden`, everything rests, also its time (§3.4). But a value that another element reads is kept current wherever it is, also from another stage: a hidden shape or stage can hold values for others. A script or handler that reads a resting value gets it calculated at that moment. Two things go on in what is hidden: `hidden` itself when it follows `t` (`hidden="t < 3"` shows the shape), and motion functions until they arrive (§3.8).
 - A self-reference with `t` reads the previous frame's value, so it changes once per frame, not per second: `x="ref.me.x + 1 + t * 0"` moves 60 units per second on a 60 Hz screen and 120 on a 120 Hz screen. To approach a target, use `follow()` (§3.8).
 - **A value that fails** (`text="${ref.list.value.join(', ')}"` before the list is there) keeps its last one, and the other values of the element go on. It is tried again when something it reads changes. A warning names the element and the attribute, but only if the value still fails in the next frame, so data may arrive after the elements. With `t` in the expression, the whole element is skipped for the frame (§7).
 - A `ref` cycle whose values keep changing (`a = b + 1`, `b = a + 1`) stops after 100 rounds per frame with a warning; a cycle that settles (`a = b`, `b = a`) keeps its values.
@@ -252,18 +254,18 @@ Readable as `ref.<stage>.*`: `mouseX`, `mouseY` (pointer in stage units; the mid
 
 ### 6.2 `<pxl-layer>`
 
-The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `filter` (`'none'`), `hidden` (`false`), `maxfps` (`0`, below). Its canvas fills the stage (`position: absolute; inset: 0`). Compositing values are CSS (§4). A layer redraws only in frames where something in it changed (a `floor(t)` clock: once per second; a finished `clamp(t * 100, 0, 300)`: never again), and a static layer costs nothing per frame. One change redraws the whole layer, so put shapes that change into their own layer. Layers don't nest: a layer inside another warns once, because its canvas covers the outer one; place layers side by side (they stack in DOM order). Readable as `ref.<layer>.*`: its attributes and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13).
+The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `filter` (`'none'`), `hidden` (`false`), `maxfps` (`0`, below). Its canvas fills the stage (`position: absolute; inset: 0`). Compositing values are CSS (§4). A layer redraws only in frames where something in it changed (a `floor(t)` clock: once per second; a finished `clamp(t * 100, 0, 300)`: never again; a gradient or list with the same content as before is no change, except a list that holds objects), and a static layer costs nothing per frame. One change redraws the whole layer, so put shapes that change into their own layer. Layers don't nest: a layer inside another warns once, because its canvas covers the outer one; place layers side by side (they stack in DOM order). Readable as `ref.<layer>.*`: its attributes and the monitor's `fps`, `renderAvg`, `renderMax`, `load` (§13).
 
 **`maxfps`:** at most this many updates and redraws per second (`maxfps="12"`); `0`, bare, removed, negative, `NaN`, `Infinity`: no limit. A ceiling, not a rate: a machine that manages 20 shows 20. The sleep between windows counts in full in `t` (§3.4), so motion keeps its speed at any rate.
 
 - **For layers that change in every frame with `t`** (a slowly shifting background, drifting particles) next to a layer that needs every frame. A layer that only reacts (refs, properties, `setAttribute()`) already redraws only on a change, so there `maxfps` only adds delay: a change after an idle period longer than one interval draws in the next frame, one that follows another within one interval waits for the window, up to `1 / maxfps`. One reactive use: a heavy layer redrawn on every slider move, where `maxfps="10"` combines the moves. Rule of thumb: 10 or more on a layer that reacts to the user; no `maxfps` on a layer with clickable shapes that move.
-- **Outside its window** the layer is neither evaluated nor drawn, also its CSS (`alpha`, `blend`, `filter`) and changes from JavaScript (`el.x = 200` stores the value at once; the layer draws it at its next window, a full-rate reader of it in the next frame). Values in it that others read (`ref.*`, `toLocal()`) and values that follow other refs stay current in every frame; values that follow `t` and nobody reads step at the layer's rate. Hit testing uses the current values, so a shape may be hit up to one interval before it is drawn there.
-- Not throttled: the first draw and the draw after a resize; interaction (handlers fire at once); other layers. Setting `maxfps` redraws nothing and takes effect at once (the next window is one new interval after the last); it may be an expression. A stage whose only work is throttled layers waiting for their window sleeps until shortly before it (no empty frames).
+- **Outside its window** the layer is neither evaluated nor drawn, also its CSS (`alpha`, `blend`, `filter`) and changes from JavaScript (`el.x = 200` stores the value at once; the layer draws it at its next window, a full-rate reader of it in the next frame). `maxfps` limits how often the layer draws, not how correct its values are: those that others read (`ref.*`, `toLocal()`) and those that follow other refs stay current in every frame; values that follow `t` and nobody reads step at the layer's rate. Hit testing uses the current values, so a shape may be hit up to one interval before it is drawn there.
+- Not throttled: the first draw and the draw after a resize; interaction (handlers fire at once); other layers. Setting `maxfps` redraws nothing and takes effect at once (the next window is one new interval after the last); it may be an expression. A stage whose only work is throttled layers waiting for their window sleeps until shortly before it (no empty frames), unless someone reads a value with `t` in one of them.
 - **The average, not the peak:** all layers of a page draw in the same frame, so one draw longer than a frame still makes the others stutter, once per draw (`renderMax`, §13).
 
 ### 6.3 `<pxl-group>`
 
-The ten transform attributes, `hidden`, the handlers (§8.2); states `isHovered`, `isPressed` (§8.1). Transforms only (§4). A hidden group or layer skips its children: their values that follow `t` stay frozen until it is shown (values that follow other refs keep updating, and motion functions go on until they arrive, §3.8). A hidden shape is still evaluated, so `ref.*` to it stays current.
+The ten transform attributes, `hidden`, the handlers (§8.2); states `isHovered`, `isPressed` (§8.1). Transforms only (§4). `hidden` hides everything inside; what that means for the values: §3.6.
 
 ## 7. Shapes: Common Attributes
 
@@ -339,7 +341,7 @@ Shapes and groups get real DOM events, so `addEventListener()`, React `onClick` 
 - Every visible shape, like elements in the DOM: no registration needed. The hit area is the shape's own path with its stroke width (text: its bounding box, padded by half the stroke; nothing when it shows nothing). Alpha, blend, mask, filter and shadows don't change it. The topmost shape wins; a group's shapes are part of it.
 - Out of hit testing: CSS `pointer-events: none` on a shape, group or layer (inherited; `auto` on a shape inside brings it back, as in the DOM); `hidden` shapes, groups, layers; layers hidden by CSS. `<pxl-grid>` has `pointer-events: none` by default (it covers the stage).
 - A decoration on top of a clickable shape catches the pointer too: give it `pointer-events: none`, or put both into a group with the handler on the group (`examples/test37.html`).
-- A shape that moves under a resting pointer is hovered within 100 ms.
+- A shape that moves under a resting pointer is hovered within 0.2 s, and one that leaves it no longer is, also when nothing else on the stage moves.
 
 ### 8.5 Cursor
 
@@ -366,7 +368,7 @@ Only CSS: the hovered shape's computed `cursor` (inherited from its groups, laye
 - **Variant:** `'tx'` / `'ty'` with the same four frame values and no `dx` / `dy` draws the same shape around the drawn position: the copy's own `zoom` or `rotate` then acts around the shape (outlines), with `'x'` / `'y'` + `dx` / `dy` around the target's pivot (orbits).
 - Use `'tx'` / `'ty'` to connect drawn positions (lines between shapes), `'x'` / `'y'` for the pivot (orbit rings). `ref.el.tx` is the same as `toLocal(ref.el, 'tx')` only for a reader in the same space.
 - **The pointer in a transformed group or layer:** `ref.<stage>.mouseX` counts in stage units, a shape's `x` in its group's. `x="toLocal(ref.main, 'mouseX')" y="toLocal(ref.main, 'mouseY')"` puts the shape under the pointer, also inside `follow()`. Write it on the shape itself: a `<pxl-var>` outside the group converts into its own space.
-- Targets: shapes, groups, layers, and the reader's stage for the pointer (its other names, and another stage, give `0`). A target not connected yet gives `0`, a `<pxl-var>` `NaN`.
+- Targets: shapes, groups, layers, and the reader's stage for the pointer (its other names, and another stage, give `0`). A target not connected yet gives `undefined`, a `<pxl-var>` `NaN`: a shape placed by it isn't drawn (§2).
 
 ```html
 <pxl-line x1="toLocal(ref.planet, 'tx')" y1="toLocal(ref.planet, 'ty')" x2="0" y2="0" stroke="white"></pxl-line>
@@ -459,7 +461,7 @@ Bounding box `{ left: -w·ax, right: w·(1 − ax), top: -h·ay, bottom: h·(1 �
 | `baseline` | `'middle'` | `middle` (the middle of the em box, so a label doesn't move when its characters change), `alphabetic`, `top`, `bottom`, `hanging`, `ideographic`. A block of several lines is centered as a whole |
 | `direction` | `null` | `ltr`, `rtl`; unset: inherited |
 | `maxwidth` | `0` | squeeze lines wider than this (canvas `maxWidth`) |
-| `width` | `0` | wrap words at this width |
+| `wrap` | `0` | wrap words at this width; `0`: no wrapping |
 | `lineheight` | `1.2` | line height factor |
 | `letterspacing` | `0` | logical units |
 | `reveal` | `null` | typewriter, 0 (nothing) → 1 (all): shows `floor(reveal × (characters + 1))` characters |
@@ -489,7 +491,7 @@ An infinite grid: it draws exactly the visible part, at any zoom, rotation or ne
 ```
 
 - From JavaScript or a framework: `document.getElementById('speed').value = 20`, React `<pxl-var value={speed}>` (numbers aren't compiled).
-- **Inside a layer** it is evaluated by that layer, like a shape: frozen while the layer or a group around it is hidden. **Stage-level** (in a stage, outside every layer): evaluated before the layers, every reader sees this frame's value; a static one keeps the page at 0 FPS. **Outside every stage:** static values work and can be set; an expression is calculated when it is set or the variable is inserted, and doesn't follow its refs; one with `t` stays `0`.
+- **Inside a layer** it is evaluated by that layer, like a shape: it rests while the layer or a group around it is hidden (§3.6). **Stage-level** (in a stage, outside every layer): evaluated before the layers, every reader sees this frame's value; a static one keeps the page at 0 FPS. **Outside every stage:** static values work and can be set; an expression is calculated when it is set or the variable is inserted, and doesn't follow its refs; one with `t` stays `0`.
 - **Several inputs, one attribute:** give each input its own variable and read them all, `fill="linear([ref.x0.value, ref.y0.value, ref.x1.value, ref.y1.value], ['red', 'blue'])"`; a slider then sets one value (the docs pages call this Tier 2, `docs/DOCS_STANDARDS.md` §4).
 
 ## 12. Custom Shapes
@@ -508,7 +510,7 @@ pxl.defineShape('pxl-star', pxl.Star);
 | | Name | Meaning |
 |---|---|---|
 | **write** | `class … extends pxl.Shape` | on `pxl` like the built-ins, or a plain class |
-| | `static defaults` | every attribute with its default, after `...pxl.Shape.defaults`. Each key is an observed attribute (Rule A, §3.5) and a property (§3.7). Keys lowercase (HTML lowercases attribute names). A `false` / `true` default makes a presence attribute (bare = `true`). A built-in name (`x`, `fill`, `filter`, …) keeps its meaning: only its default changes. Reserved (the engine's own names on every shape): `values`, `expressions`, `stage`, `handlers`, `constructor`, `update`, `render`, `prepare`, `paint` |
+| | `static defaults` | every attribute with its default, after `...pxl.Shape.defaults`. Each key is an observed attribute (Rule A, §3.5) and a property (§3.7). Keys lowercase (HTML lowercases attribute names). A `false` / `true` default makes a presence attribute (bare = `true`); test it as on or off (`if (this.values.open)`), not against `true` (§3.5). A built-in name (`x`, `fill`, `filter`, …) keeps its meaning: only its default changes. Reserved (the engine's own names on every shape): `values`, `expressions`, `stage`, `handlers`, `constructor`, `update`, `render`, `prepare`, `paint` |
 | | `static templateAttributes` | optional: attributes read as templates like `text` (§3.1), e.g. `['label']`; their properties are literal |
 | | `draw(ctx)` | the drawing around the shape's origin. The canvas is scaled by `u`, so lengths are written as in the HTML. Reads only `this.values`: no time (animate through attributes, `rotate="t * 30"` or an own `spin="t * 90"`), no DOM, as little allocation as possible |
 | | `getBoundingBox()` | the box around the outline, without the stroke, through `setBoundingBox()`. Gradients span it; hit testing checks it (padded by `hitPadding()`) before the exact test; `getBoundingClientRect()` (§8.3) is computed from it; an isolated shape (§4) is drawn only within it (padded the same way), so paint beyond is cut then. Without it, gradients collapse to a point, `getBoundingClientRect()` is empty, every hit test is exact, and an isolated shape covers the whole layer |

@@ -40,6 +40,20 @@ pxl.collectInto = function(container, node, count) {
   return count;
 };
 
+// Whether an expression's new value is the one it had: also NaN after NaN, and a new gradient or list with the same
+// content, which draws the same picture. A list that holds objects always counts as new: a script may have changed one
+// of them, and the old list holds the same object.
+pxl.isSameValue = function(a, b) {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return Object.is(a, b);
+  if (a.isGradient && b.isGradient) return pxl.isSameGradient(a, b);
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < b.length; i++) {
+    if (a[i] !== b[i] || typeof b[i] === 'object') return false;
+  }
+  return true;
+};
+
 // The ten transform attributes of layers, groups and shapes with their defaults, spread into each class's defaults
 pxl.TRANSFORM_DEFAULTS = { x: 0, y: 0, dx: 0, dy: 0, rotate: 0, zoom: 1, scalex: 1, scaley: 1, skewx: 0, skewy: 0 };
 
@@ -173,7 +187,10 @@ pxl.defineAccessors = function(Class) {
     if (name.includes('-') || name in proto) continue;
     const isTemplate = Class.templateAttributes.includes(name);
     Object.defineProperty(proto, name, {
-      get() { return this.values[name]; },
+      get() {
+        this.refresh();
+        return this.values[name];
+      },
       set(value) {
         if (isTemplate && typeof value === 'string') pxl.setLiteral(this, name, value);
         else this.setValue(name, value === undefined ? null : value);

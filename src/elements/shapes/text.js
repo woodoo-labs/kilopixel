@@ -6,7 +6,7 @@ pxl.Text = class Text extends pxl.Shape {
     ...pxl.Shape.defaults,
     text: '', size: 16, font: 'sans-serif', align: 'center',
     baseline: 'middle', weight: 'normal', fontstyle: 'normal',
-    maxwidth: 0, direction: null, width: 0, lineheight: 1.2,
+    maxwidth: 0, direction: null, wrap: 0, lineheight: 1.2,
     letterspacing: 0, reveal: null
   };
 
@@ -23,7 +23,7 @@ pxl.Text = class Text extends pxl.Shape {
     this._lastText = '';
     this._lastAlign = '';
     this._lastBaseline = '';
-    this._lastWidth = 0;
+    this._lastWrap = 0;
     this._lastLineheight = 0;
     this._lastLetterspacing = 0;
     this._lastDirection = null;
@@ -42,7 +42,7 @@ pxl.Text = class Text extends pxl.Shape {
   layout(ctx) {
     const {
       text, size, font, align, baseline, weight, fontstyle, maxwidth,
-      direction, width, lineheight, letterspacing
+      direction, wrap, lineheight, letterspacing
     } = this.values;
 
     // null / undefined: a ref that isn't connected yet
@@ -77,16 +77,16 @@ pxl.Text = class Text extends pxl.Shape {
     ctx.textBaseline = baseline;
     ctx.direction = direction || 'inherit';
 
-    // --- 2. Line layout (word wrap when width > 0) ---
+    // --- 2. Line layout (word wrap when wrap > 0) ---
     let tier2Dirty = false;
-    if (tier1Dirty || this._lastText !== text || this._lastWidth !== width) {
+    if (tier1Dirty || this._lastText !== text || this._lastWrap !== wrap) {
       tier2Dirty = true;
 
       // Only real newline characters break lines: the template turned a written \n into one, and a property is literal
       const textStr = String(text);
       this._lines = [];
 
-      if (width > 0) {
+      if (wrap > 0) {
         const paragraphs = textStr.split('\n');
         for (let p = 0; p < paragraphs.length; p++) {
           const words = paragraphs[p].split(' ');
@@ -94,7 +94,7 @@ pxl.Text = class Text extends pxl.Shape {
 
           for (let i = 1; i < words.length; i++) {
             const testLine = currentLine + ' ' + words[i];
-            if (ctx.measureText(testLine).width > width) {
+            if (ctx.measureText(testLine).width > wrap) {
               this._lines.push(currentLine);
               currentLine = words[i];
             } else {
@@ -111,7 +111,7 @@ pxl.Text = class Text extends pxl.Shape {
       this._totalChars = textStr.length;
 
       this._lastText = text;
-      this._lastWidth = width;
+      this._lastWrap = wrap;
     }
 
     // --- 3. Bounding box and first baseline ---
@@ -214,8 +214,8 @@ pxl.Text = class Text extends pxl.Shape {
   // Fill and stroke, or more than one line (one call per line). Decided from the attributes: the line count is only
   // known after the layout in draw(). A wrap width counts even if the text fits on one line.
   drawsMoreThanOnce() {
-    const { text, width } = this.values;
-    return (this.hasFill() && this.isStroked()) || width > 0 ||
+    const { text, wrap } = this.values;
+    return (this.hasFill() && this.isStroked()) || wrap > 0 ||
            (typeof text === 'string' && text.includes('\n'));
   }
 

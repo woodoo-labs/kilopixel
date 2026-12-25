@@ -65,6 +65,7 @@ pxl.InteractionEngine = class InteractionEngine {
     this._isOverCanvas = true; // false while the pointer is over HTML content inside a layer
     this._captured = null; // a shape or group that holds pointer capture: the browser sends it its events itself
     this._lastHitTime = -1e9; // performance.now() of the last hit test in process()
+    this.isPictureNewer = false; // a layer drew since then (Stage.runFrame())
     this._moveX = 0; // movementX / Y of the browser's moves since the last Kilopixel move
     this._moveY = 0;
     this._queuedMoveX = 0;
@@ -515,6 +516,7 @@ pxl.InteractionEngine = class InteractionEngine {
     try {
       // In logical units, like the layer: the global matrix scaled by u
       const m = shape.getGlobalMatrix(), u = this.stage.unit;
+      if (!Number.isFinite(m[0] + m[1] + m[2] + m[3] + m[4] + m[5])) return false; // not drawn (pxl.isPlaced())
       ctx.setTransform(m[0] * u, m[1] * u, m[2] * u, m[3] * u, m[4] * u, m[5] * u);
       ctx.beginPath();
       // Shapes that can't express their hit area as a path (e.g. text) provide hitTest()
@@ -530,6 +532,14 @@ pxl.InteractionEngine = class InteractionEngine {
   }
 
   // --- Frame ---
+
+  // Seconds until the next hit test under a resting pointer, Infinity when none is needed. The last change of a picture
+  // needs one more, also when no other frame follows: a button that moved away from the pointer is no longer hovered.
+  // With the sleep margin, so that the frame isn't too early for the test.
+  timeToHitTest() {
+    if (!this.isPictureNewer || !this.stage.values.isHovered || !this._isOverCanvas) return Infinity;
+    return Math.max(0, this._lastHitTime + pxl.RESTING_HIT_INTERVAL - performance.now()) / 1000 + pxl.SLEEP_MARGIN;
+  }
 
   // Start of every frame (Stage.render()): the stage's pointer values, the hit test, hover states with their
   // boundary events, and one move event on the shape under a moving pointer. Presses, releases and clicks are
@@ -552,6 +562,7 @@ pxl.InteractionEngine = class InteractionEngine {
       const now = performance.now();
       if (isPointerChanged || now - this._lastHitTime >= pxl.RESTING_HIT_INTERVAL) {
         this._lastHitTime = now;
+        this.isPictureNewer = false;
         this.hover(this.findShapeAt(values.mouseX, values.mouseY));
         this.updateCursor();
       }

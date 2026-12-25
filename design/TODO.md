@@ -13,8 +13,8 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Engine Hardening (Bugs, Frame Loop, Consistency, Speed of Effects)
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-22_engine_hardening_plan.md`
-- One plan for a solid engine. Built: step 1 (13 bugs, the mouse in `toLocal()`, a test page with random scenes), step 2 (the settable `t`) and step 3 (nine faults of the frame loop). Open: values calculated in a stage out of view, one rule for what is hidden, hover under a resting pointer, one rule for on/off attributes and invalid values, shadows cut at the stage's edge, and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
-- **Decided**: D1–D9 (plan §6). **Next**: step 4 of plan §7, before 0.1, because D1–D7 and D9 change what pages may rely on.
+- One plan for a solid engine. Built: step 1 (13 bugs, the mouse in `toLocal()`, a test page with random scenes), step 2 (the settable `t`), step 3 (nine faults of the frame loop) and step 4 (one rule for what is hidden or out of view, hover under a resting pointer, invalid positions, on/off attributes, `wrap`). Open: shadows cut at the stage's edge, and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
+- **Decided**: D1–D9 (plan §6). **Next**: try step 4 on the iPhone (accordion, carousel, scrolling), then step 5 of plan §7; it may follow after 0.1, except for the cut shadows (B13).
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)
@@ -44,10 +44,10 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Next**: with the Stage and Layer pages (release plan C3): `maxfps` with "when to use it" (plan §2) and the layer's metrics on the Layer page; the stage's metrics, frame counting and what isn't measured on the Stage page (plan §4, D5).
 
 ## Docs: What the Engine Hardening Changed
-- **Status**: 🟢 **Decided** (the engine is built; the pages wait until step 4 of the hardening)
+- **Status**: 🟢 **Decided** (the engine is built, the pages can be written)
 - **Plan**: `design/2026-12-22_engine_hardening_plan.md` (§11: the list, page by page)
-- The biggest part is a new section on the Stage page: setting the time (a still picture, start again, stepping, a time slider). The rest are sentences on the Stage, Animation, Expressions, Text and Frameworks pages, and points for the Layer and Events pages.
-- **Next**: steps 3 and 4 add their lines; then write all pages together, before 0.1.
+- The biggest part is a new section on the Stage page: setting the time (a still picture, start again, stepping, a time slider). The rest are sentences on the Stage, Animation, Expressions, Text, Mapping, Custom Shapes and Frameworks pages (one there is wrong now), and points for the Layer, Group and Events pages.
+- **Next**: write all pages together, before 0.1.
 
 ## Playback Rate and Reduced Motion
 - **Status**: 💬 **Discussion** (no plan yet)
@@ -84,7 +84,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - A text's real size in its own units, for a box, a line or an icon next to it: `w="ref.title.w + 60"`. **Read-only**, like `tx`: assigning it in a handler warns.
 - `w`: the widest line, as canvas `measureText().width`; `h`: lines × `size` × `lineheight`. Not the bounding box: it is tight around the letters (at size 40, "ace" 21 high, "Ågy" 43).
 - Tried (+0.15 KB gzipped): two getters that lay out through `Layer.prepareShape()`; `pxl.fontsArrived()` marks such texts as changed.
-- **Next**: build it after the rename to `wrap` (engine hardening, D9), with its docs: a section with an example in `docs/text.html`, and the reference (§3.6, §11.6); both say "read-only".
+- **Next**: build it (the rename to `wrap` is done), with its docs: a section with an example in `docs/text.html`, and the reference (§3.6, §11.6); both say "read-only".
 
 ## Grid Density and Labels
 - **Status**: 💬 **Discussion** (redesign of the grid: a short plan before 0.1, because attributes may change)

@@ -95,7 +95,7 @@
 
     // Temporary entries in the ref registry, removed again after fn
     function withRefs(refs, fn) {
-      Object.assign(pxl.nodes, refs);
+      for (const id in refs) pxl.nodes[id] = { $node: {}, ...refs[id] };
       try {
         return fn();
       } finally {
@@ -459,6 +459,33 @@
       ["conic([30], ['r', 'b'])", { isGradient: true, stopCount: 2, type: 'conic', startAngle: 30, cx: 0.5, cy: 0.5 }]
     ], ([source, expected]) => [grad(source), expected]);
 
+    const item = { x: 1 };
+    table('isSameValue: NaN, gradients and lists by content; a list with objects is always new', [
+      ['equal numbers', 5, 5, true], ['other numbers', 5, 6, false], ['number and text', 5, '5', false], ['NaN', NaN, NaN, true],
+      ['null and undefined', null, undefined, false], ['null and a list', null, [], false],
+      ['the same object', item, item, true], ['two objects', { x: 1 }, { x: 1 }, false],
+      ['lists', [1, 'a'], [1, 'a'], true], ['empty lists', [], [], true], ['another entry', [1, 2], [1, 3], false],
+      ['a shorter list', [1, 2], [1], false], ['a longer list', [1], [1, 2], false],
+      ['lists with the same object', [item], [item], false], ['lists in lists', [[1]], [[1]], false]
+    ], ([, a, b, expected]) => [pxl.isSameValue(a, b), expected]);
+
+    table('isSameValue: two gradients that paint the same', [
+      ["linear(90, ['red', 'blue'])", "linear(90, ['red', 'blue'])", true],
+      ["linear(90, ['red', 'blue'])", "linear(90, [0, 'red', 1, 'blue'])", true],
+      ["linear(90, ['red', 'blue'])", "linear(91, ['red', 'blue'])", false],
+      ["linear(90, ['red', 'blue'])", "linear(90, ['red', 'green'])", false],
+      ["linear(90, [0, 'red', 0.5, 'blue'])", "linear(90, [0, 'red', 0.6, 'blue'])", false],
+      ["linear(90, ['red', 'blue'])", "linear(90, ['red', 'blue', 'red'])", false],
+      ["linear(0, ['red', 'blue'])", "linear([0, 0, 1, 0], ['red', 'blue'])", false],
+      ["linear([0, 0, 1, 0], ['red', 'blue'])", "linear(0, ['red', 'blue'])", false],
+      ["radial(0.5, ['red', 'blue'])", "radial(0.5, ['red', 'blue'])", true],
+      ["radial(0.5, ['red', 'blue'])", "radial(0.6, ['red', 'blue'])", false],
+      ["conic(90, ['red', 'blue'])", "conic(90, ['red', 'blue'])", true],
+      ["conic([90, 0.3, 0.5], ['red', 'blue'])", "conic(90, ['red', 'blue'])", false],
+      ["radial(0.5, ['red', 'blue'])", "conic(0, ['red', 'blue'])", false],
+      ["linear(0, ['red', 'blue'])", "['red', 'blue']", false]
+    ], ([a, b, expected]) => [pxl.isSameValue(at(a, 0), at(b, 0)), expected], ([a, b]) => `${a} and ${b}`);
+
     // Box 200 × 100, center at (0.25, 0.5) of the box, u = 1: distances to left / right / top / bottom are 50 / 150 / 50 / 50
     table('resolveRadius: numbers, sides, points on the box, CSS keywords', [
       [200, 200], [-100, 100, 'negative'],
@@ -550,8 +577,12 @@
       return [actual, expected];
     }, ([name]) => name);
 
+    test('toLocal: undefined for a target that isn\'t connected, like ref.<id>.x', () => {
+      if (pxl.toLocal(readerIn(IDENTITY), undefined, 'x') !== undefined) throw new Error('not undefined');
+    });
+
     table('toLocal: 0 for a target that has no frame', [
-      ['not connected (undefined ref)', undefined], ['a stage (no matrix)', { $node: {} }],
+      ['a stage (no matrix)', { $node: {} }],
       ['an unknown property', targetAt(IDENTITY), 'skewy']
     ], ([, target, prop = 'x']) => [pxl.toLocal(readerIn(IDENTITY), target, prop), 0], ([name]) => name);
 
@@ -669,7 +700,7 @@
       ['pxl-rect', `${SHAPE} w h r r1 r2 r3 r4 anchor`],
       ['pxl-line', `${SHAPE} x1 y1 x2 y2 ${ARROWS}`],
       ['pxl-polyline', `${SHAPE} points closed smooth smoothstyle mode ${ARROWS}`],
-      ['pxl-text', `${SHAPE} text size font align baseline weight fontstyle maxwidth direction width lineheight letterspacing reveal`],
+      ['pxl-text', `${SHAPE} text size font align baseline weight fontstyle maxwidth direction wrap lineheight letterspacing reveal`],
       ['pxl-grid', `${SHAPE} step major labels labelsize`],
       ['pxl-group', `${COMMON} hidden pxl-on-click pxl-on-enter pxl-on-leave pxl-on-down pxl-on-up pxl-on-move id`],
       ['pxl-layer', `${COMMON} alpha blend filter hidden maxfps id`],

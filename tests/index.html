@@ -195,7 +195,7 @@
             <pxl-text id="tbChain" x="500" y="300" size="48" font="Arial" fill="#0f172a" text="KILOPIXEL DECLARATIVE CANVAS" align="start" baseline="alphabetic"></pxl-text>
             <pxl-text id="tbGradient" x="500" y="450" size="48" font="Arial" fill="linear(0, ['#3b82f6', '#ec4899'])"
               text="KILOPIXEL DECLARATIVE CANVAS" baseline="alphabetic"></pxl-text>
-            <pxl-text id="tbWrap" x="500" y="520" size="30" font="Arial" fill="#0f172a" width="800"
+            <pxl-text id="tbWrap" x="500" y="520" size="30" font="Arial" fill="#0f172a" wrap="800"
               text="Kilopixel draws declarative canvas shapes" baseline="alphabetic"></pxl-text>
           </pxl-layer>
         </pxl-stage>
@@ -713,9 +713,9 @@
       const chain = [
         ['maxwidth', '200'], ['maxwidth', '100'], ['align', 'right'], ['maxwidth', '0'], ['maxwidth', '150'], ['baseline', 'top'],
         ['lineheight', '2'], ['maxwidth', '80'], ['text', 'A much longer text for a second round of checks'], ['maxwidth', '300'],
-        ['text', 'Line one is long enough\\nTwo\\nLine three is longer than line one'], ['maxwidth', '120'], ['width', '300'], ['size', '30'],
+        ['text', 'Line one is long enough\\nTwo\\nLine three is longer than line one'], ['maxwidth', '120'], ['wrap', '300'], ['size', '30'],
         ['maxwidth', '90'], ['font', 'Georgia'], ['weight', '700'], ['letterspacing', '4'], ['maxwidth', '0'], ['maxwidth', '500'], ['direction', 'rtl'],
-        ['maxwidth', '60'], ['direction', 'ltr'], ['align', 'center'], ['baseline', 'middle'], ['width', '0'], ['lineheight', '1'], ['maxwidth', '1000']
+        ['maxwidth', '60'], ['direction', 'ltr'], ['align', 'center'], ['baseline', 'middle'], ['wrap', '0'], ['lineheight', '1'], ['maxwidth', '1000']
       ];
       const live = el('tbChain');
       const boxOf = (text) => ['left', 'right', 'top', 'bottom'].map((k) => text.boundingBox[k].toFixed(4)).join(', ');
@@ -1092,7 +1092,7 @@
       srClear();
     });
 
-    test('safe render: a hidden shape is not saved but still evaluated, so ref.* to it stays current', () => {
+    test('safe render: a hidden shape is not saved, and ref.* to it stays current', () => {
       srClear();
       srAdd('srLayerA', `<pxl-circle id="srHidden" hidden="true" x="t * 100" r="5"></pxl-circle>`);
       srAdd('srLayerB', `<pxl-text id="srHiddenReader" text="\${ref.srHidden.x}" align="start" baseline="alphabetic"></pxl-text>`);
@@ -1458,7 +1458,7 @@
        <pxl-text id="isoT1" text="one" fill="#000" shadowcolor="#000" align="start" baseline="alphabetic"></pxl-text>
        <pxl-text id="isoT2" text="one\\ntwo" fill="#000" shadowcolor="#000" align="start" baseline="alphabetic"></pxl-text>
        <pxl-text id="isoT3" text="one" fill="#000" stroke="#fff" filter="blur(1)" align="start" baseline="alphabetic"></pxl-text>
-       <pxl-text id="isoT4" text="one" width="200" fill="#000" shadowcolor="#000" align="start" baseline="alphabetic"></pxl-text>
+       <pxl-text id="isoT4" text="one" wrap="200" fill="#000" shadowcolor="#000" align="start" baseline="alphabetic"></pxl-text>
        <pxl-grid id="isoG1" stroke="#000" major="4" shadowcolor="#000"></pxl-grid>
        <pxl-grid id="isoG2" stroke="#000" shadowcolor="#000"></pxl-grid>
        <test-iso-badge id="isoC1" fill="#000" mask="xor"></test-iso-badge>
@@ -1611,7 +1611,7 @@
       (layer, text) => {
         const cases = [
           ['text', 'one\\ntwo much longer\\nthree'],
-          ['width', '150'],
+          ['wrap', '150'],
           ['text', 'a single line that is wrapped at the width'],
           ['maxwidth', '120'],
           ['stroke', '#000']
@@ -1624,7 +1624,7 @@
           }
         }
         // The grown three-line text: with the alphabetic baseline the block grows upwards, so its last line sits on y = 100
-        text.setAttribute('width', '0');
+        text.setAttribute('wrap', '0');
         text.setAttribute('maxwidth', '0');
         text.setAttribute('text', 'one\\ntwo\\nthree');
         isoRender(layer);
@@ -1649,7 +1649,7 @@
 
     test('isolated box: an empty box (NaN, empty text) composites nothing and warns nothing', () => isoStage(
       `<pxl-rect x="500" y="250" w="NaN" h="60" fill="#1d4ed8" stroke="#0f172a" strokewidth="4" shadowcolor="#000"></pxl-rect>
-       <pxl-text x="100" y="100" text="" width="200" fill="#1d4ed8" shadowcolor="#000" align="start" baseline="alphabetic"></pxl-text>`,
+       <pxl-text x="100" y="100" text="" wrap="200" fill="#1d4ed8" shadowcolor="#000" align="start" baseline="alphabetic"></pxl-text>`,
       (layer) => {
         let calls;
         const warnings = captureWarnings(() => { calls = isoComposites(layer, () => isoRender(layer)); });
@@ -2689,21 +2689,21 @@
       srClear();
     });
 
-    test('redraws: a hidden animated shape is evaluated but redraws nothing; showing it redraws once', () => {
+    test('redraws: a hidden animated shape rests; showing it evaluates and redraws it once', () => {
       srClear();
       srAdd('srLayerA', '<pxl-circle id="rdHidden" hidden x="t * 100" y="100" r="10" fill="#000"></pxl-circle>');
       framesFrom(1, 1, 'srLayerA');
       const hidden = framesFrom(2, 10, 'srLayerA');
       const x = el('rdHidden').values.x;
       el('rdHidden').hidden = false;
-      const shown = framesFrom(3, 1, 'srLayerA');
-      if (hidden !== 0 || x !== 200 + 900 / 60 || shown !== 1) throw new Error(`hidden ${hidden} redraws, x ${x}, shown ${shown}`);
+      const shown = framesFrom(3, 1, 'srLayerA'), shownX = el('rdHidden').values.x;
+      if (hidden !== 0 || x !== 0 || shown !== 1 || shownX !== 300) throw new Error(`hidden ${hidden} redraws, x ${x}, shown ${shown}, x ${shownX}`);
       srClear();
     });
 
-    test('redraws: a hidden shape or a variable made animated with setAttribute() is evaluated in the next frames', () => {
+    test('redraws: a hidden shape that is read, or a variable, made animated with setAttribute() is evaluated in the next frames', () => {
       srClear();
-      srAdd('srLayerA', '<pxl-circle id="rdWakeShape" hidden x="0" r="10"></pxl-circle><pxl-var id="rdWakeVar" value="0"></pxl-var>');
+      srAdd('srLayerA', '<pxl-circle id="rdWakeShape" hidden x="0" r="10"></pxl-circle><pxl-var id="rdWakeVar" value="0"></pxl-var><pxl-var value="ref.rdWakeShape.x"></pxl-var>');
       framesFrom(1, 2, 'srLayerA');
       el('rdWakeShape').setAttribute('x', 't * 100');
       el('rdWakeVar').setAttribute('value', 't * 10');
@@ -5121,6 +5121,238 @@
           const values = `${pxl.nodes.flFirst.value} ${pxl.nodes.flSecond.value}`;
           if (values !== '3 3') throw new Error(`${how}: ${values}, expected 3 3`);
         }
+      }));
+
+    // ===================================================================
+    // What rests, and what its readers get (design/2026-12-22_engine_hardening_plan.md, D1 to D5)
+    // ===================================================================
+    section('At rest');
+
+    // Every test has ids of its own for what is hidden: an id that was read once stays read for the whole page.
+    // The screen's next frame, 1/60 s later: a stage gets one only when it asked for it. Returns whether it did.
+    let arNow = 1000;
+    function screenFrame(stage) {
+      arNow += 1000 / 60;
+      if (!stage._isUpdatePending) return false;
+      stage._frameCallback(arNow);
+      return true;
+    }
+    // The frames that a stage asks for in the next `count` ones of the screen
+    function framesOf(stage, count) {
+      let n = 0;
+      for (let i = 0; i < count; i++) if (screenFrame(stage)) n++;
+      return n;
+    }
+    // flStage and a second stage that is out of view, after their first frames
+    const withUnseen = (content, unseenContent, fn) => withStage(`${flStage(content)}
+      <div style="width: 500px"><pxl-stage id="arUnseen" alwaysrender>${unseenContent}</pxl-stage></div>`, (stage) => {
+      const unseen = el('arUnseen');
+      unseen.resize();
+      for (let i = 0; i < 3; i++) for (const each of [stage, unseen]) screenFrame(each);
+      unseen._isVisible = false;
+      screenFrame(unseen);
+      return fn(stage, unseen);
+    });
+
+    test('at rest: what a stage out of view derives is right for its readers in another stage, also for one added later; it draws nothing', () =>
+      withUnseen(`<pxl-var id="flSource" value="1"></pxl-var><pxl-layer id="flLayer">${flCircle('arReads', 'x="ref.arSum.value"')}</pxl-layer>`,
+        `<pxl-var id="arSum" value="ref.flSource.value * 100"></pxl-var><pxl-var id="arUnread" value="ref.flSource.value + 1"></pxl-var>
+          <pxl-layer id="arLayer">${flCircle('arMoves', 'x="ref.flSource.value + t"')}</pxl-layer>`, (stage, unseen) => {
+        const clock = unseen._clock, clears = countClears('arLayer', () => {
+          el('flSource').value = 5;
+          framesOf(unseen, 1);
+          framesOf(stage, 1);
+          if (pxl.nodes.arReads.x !== 500) throw new Error(`the reader has ${pxl.nodes.arReads.x} instead of 500`);
+          el('flLayer').insertAdjacentHTML('beforeend', flCircle('arLate', 'x="ref.arUnread.value * 10"'));
+          framesOf(unseen, 1);
+          framesOf(stage, 1);
+          if (pxl.nodes.arLate.x !== 60) throw new Error(`the reader added later has ${pxl.nodes.arLate.x} instead of 60`);
+        });
+        const later = framesOf(unseen, 10);
+        if (clears !== 0 || later !== 0 || unseen._clock !== clock) throw new Error(`${clears} draws, ${later} frames at rest, clock ${clock} → ${unseen._clock}`);
+      }));
+
+    test('at rest: a stage out of view also wakes for what its expressions with t read', () =>
+      withUnseen(`<pxl-var id="flSource" value="1"></pxl-var><pxl-layer>${flCircle('arReads', 'x="ref.arTimed.value"')}</pxl-layer>`,
+        '<pxl-var id="arTimed" value="ref.flSource.value * 100 + t * 0"></pxl-var>', (stage, unseen) => {
+        el('flSource').value = 5;
+        framesOf(unseen, 1);
+        framesOf(stage, 1);
+        if (pxl.nodes.arReads.x !== 500) throw new Error(`the reader has ${pxl.nodes.arReads.x} instead of 500`);
+      }));
+
+    test('at rest: a move in a stage out of view stands still, without frames, and goes on in view, also when a script read it', () =>
+      withUnseen(`<pxl-var id="flSource" value="1"></pxl-var><pxl-layer>${flCircle('arReads', 'x="ref.arEase.value"')}</pxl-layer>`,
+        `<pxl-var id="arEase" value="ease(ref.flSource.value * 100, 0.5)"></pxl-var><pxl-layer>${flCircle('arAlone', 'x="ease(ref.flSource.value * 100, 1)"')}</pxl-layer>`, (stage, unseen) => {
+        const show = () => { unseen._isVisible = true; unseen.requestRender(); }, both = () => [pxl.nodes.arEase.value, pxl.nodes.arAlone.x];
+        el('flSource').value = 5;
+        const frames = framesOf(unseen, 30), still = both();
+        show();
+        framesOf(unseen, 15);
+        const halfway = both();
+        framesOf(unseen, 25);
+        const later = both(); // only the one that nobody reads still moves
+        unseen._isVisible = false;
+        framesOf(unseen, 5);
+        const read = el('arEase').value;
+        show();
+        framesOf(unseen, 40);
+        const isMoving = halfway.every((value) => value > 100 && value < 500) && later[0] === 500 && later[1] < 500 && read === 500;
+        if (frames > 1 || still.join() !== '100,100' || !isMoving || both().join() !== '500,500') {
+          throw new Error(`${frames} frames out of view; values: ${still} there, in view ${halfway}, then ${later}, read out of view as ${read}, at the end ${both()}`);
+        }
+      }));
+
+    test('at rest: a hidden shape, group or layer with t needs no frames; as soon as someone reads the shape, it moves', () =>
+      withStage(flStage(`<pxl-layer id="flLayer">${flCircle('arHidden', 'x="t * 100 + 1" hidden')}<pxl-group hidden rotate="t * 10">${flCircle('arDot')}</pxl-group></pxl-layer>
+        <pxl-layer hidden rotate="t * 10">${flCircle('arDot2')}</pxl-layer>`), (stage) => {
+        framesOf(stage, 3);
+        const resting = framesOf(stage, 10);
+        el('flLayer').insertAdjacentHTML('beforeend', flCircle('arReads', 'x="ref.arHidden.x"'));
+        const read = framesOf(stage, 10), x = pxl.nodes.arReads.x;
+        if (resting !== 0 || read !== 10 || !(x > 10) || x !== stage._clock * 100 + 1) {
+          throw new Error(`frames of 10: ${resting} unread, ${read} read; the reader has ${x} at ${stage._clock} s`);
+        }
+      }));
+
+    test('at rest: hidden with t shows itself; a shape that a ref shows is current in its first picture', () =>
+      withStage(flStage(`<pxl-var id="flOn" value="0"></pxl-var><pxl-layer>${flCircle('arBlinks', 'x="500" hidden="t < 0.3"')}</pxl-layer>
+        <pxl-layer id="flLayer">${flCircle('arRuns', 'x="t"')}${flCircle('arShown', 'x="t * 100 + 1" hidden="!ref.flOn.value"')}</pxl-layer>`), (stage) => {
+        framesOf(stage, 30);
+        if (pxl.nodes.arBlinks.hidden) throw new Error('hidden="t < 0.3" still hides at 0.5 s');
+        el('flOn').value = 1;
+        const clears = countClears('flLayer', () => framesOf(stage, 1)), first = pxl.nodes.arShown.x;
+        const later = framesOf(stage, 5);
+        if (clears !== 1 || later !== 5 || Math.abs(first - (stage._clock - 5 / 60) * 100 - 1) > 1e-6) {
+          throw new Error(`${clears} draws, x ${first} in the first picture, then ${later} of 5 frames`);
+        }
+      }));
+
+    test('at rest: a move with t inside goes on in a hidden shape until it arrives, then the stage rests', () =>
+      withStage(flStage(`<pxl-var id="flSource" value="0"></pxl-var><pxl-layer>${flCircle('arEnding', 'x="ease(ref.flSource.value, 0.2) + t * 0" hidden')}</pxl-layer>`), (stage) => {
+        framesOf(stage, 3);
+        el('flSource').value = 200;
+        const frames = framesOf(stage, 60), x = pxl.nodes.arEnding.x;
+        if (x !== 200 || frames < 10 || frames > 20) throw new Error(`x ${x} after ${frames} frames`);
+      }));
+
+    test('at rest: a script and a handler read what is hidden as it is now; reading moves no motion on', () => {
+      window.arGot = null;
+      return withStage(flStage(`<pxl-var id="flSource" value="0"></pxl-var><pxl-layer>${flCircle('arRuns', 'x="t"')}${flCircle('arUnseenX', 'x="t * 100 + 1" hidden')}
+        <pxl-group hidden>${flCircle('arInner', 'x="t * 200 + 1"')}<pxl-polyline id="arLine" points="t * 100 + 1,t * 200 + 1; 5,5"></pxl-polyline></pxl-group>${flCircle('arFollows', 'x="follow(ref.flSource.value, 1) + t * 0" rotate="ref.flSource.value + t * 0" hidden')}
+        ${flCircle('arButton', 'pxl-on-click="window.arGot = [ref.arUnseenX.x, ref.arInner.tx, ref.flStage.t]"')}</pxl-layer>`), (stage) => {
+        framesOf(stage, 30);
+        el('arButton').click();
+        const t = stage._clock, script = [el('arUnseenX').x, el('arInner').x], points = el('arLine').points;
+        const near = (values) => Math.abs(values[0] - t * 100 - 1) < 1e-6 && Math.abs(values[1] - t * 200 - 1) < 1e-6;
+        if (!(t > 0.4) || !near(script) || !near(points) || !near(window.arGot) || window.arGot[2] !== t) throw new Error(`at ${t} s: script ${script}, points ${points}, handler ${window.arGot}`);
+        const turned = [50, 100].map((value) => { el('flSource').value = value; return el('arFollows').rotate; });
+        if (turned.join() !== '50,100') throw new Error(`read right after two changes: ${turned}`);
+        framesOf(stage, 5);
+        const read = Array.from({ length: 5 }, () => el('arFollows').x);
+        if (!(read[0] > 0 && read[0] < 100) || read.some((x) => x !== read[0])) throw new Error(`a move read 5 times in one frame: ${read}`);
+      }).finally(() => { delete window.arGot; });
+    });
+
+    test('at rest: a script reads a stage out of view as it is now, right after a change', () =>
+      withUnseen('<pxl-layer></pxl-layer>', `<pxl-var id="arN" value="1"></pxl-var><pxl-var id="arSum" value="ref.arN.value * 100"></pxl-var>
+        <pxl-layer>${flCircle('arLone', 'x="ref.arSum.value + 1" rotate="ref.arN.value + t * 0"')}</pxl-layer>`, () => {
+        for (const n of [5, 6]) {
+          el('arN').value = n;
+          const read = [el('arLone').x, el('arLone').rotate, el('arSum').value].join();
+          if (read !== `${n * 100 + 1},${n},${n * 100}`) throw new Error(`n = ${n}: ${read}`);
+        }
+      }));
+
+    test('at rest: maxfps limits how often a layer draws, not the values that others read from it', () =>
+      withStage(flStage(`<pxl-layer id="arSlow" maxfps="2"><pxl-group id="arArm" rotate="t * 90">${flCircle('arDot')}</pxl-group></pxl-layer>
+        <pxl-layer><pxl-rect id="arBar" w="ref.arArm.rotate" h="10" fill="#000"></pxl-rect></pxl-layer>`), (stage) => {
+        framesOf(stage, 3);
+        const widths = new Set();
+        const draws = countClears('arSlow', () => { for (let i = 0; i < 60; i++) { screenFrame(stage); widths.add(pxl.nodes.arBar.w); } });
+        if (widths.size !== 60 || draws < 2 || draws > 3) throw new Error(`${widths.size} widths in 60 frames, ${draws} draws of the throttled layer`);
+      }));
+
+    test('at rest: an animated value in a hidden layer runs as soon as another stage reads it, whichever of the two comes first', () =>
+      withStage(`${flStage(`<pxl-layer id="flLayer" hidden>${flCircle('arElsewhere', 'x="t * 100 + 1"')}</pxl-layer>`)}
+        <div style="width: 500px"><pxl-stage id="arOther" alwaysrender><pxl-layer id="arLayer"></pxl-layer></pxl-stage></div>`, (stage) => {
+        framesOf(stage, 3);
+        const resting = framesOf(stage, 10), other = el('arOther');
+        other.resize();
+        el('arLayer').innerHTML = flCircle('arReads', 'x="ref.arElsewhere.x"');
+        const read = framesOf(stage, 10);
+        framesOf(other, 1);
+        if (resting !== 0 || read !== 10 || pxl.nodes.arReads.x !== stage._clock * 100 + 1) {
+          throw new Error(`frames of 10: ${resting} unread, ${read} read; the reader has ${pxl.nodes.arReads.x} at ${stage._clock} s`);
+        }
+        el('arElsewhere').remove();
+        framesOf(stage, 3);
+        const without = framesOf(stage, 10);
+        el('flLayer').insertAdjacentHTML('beforeend', flCircle('arElsewhere', 'x="t * 100 + 1"'));
+        const again = framesOf(stage, 10);
+        if (without !== 0 || again !== 10) throw new Error(`frames of 10: ${without} without the element, ${again} when it is back`);
+      }));
+
+    test('at rest: a gradient or list with the same content redraws nothing, one with new content redraws', () =>
+      withStage(flStage(`<pxl-layer id="flLayer"><pxl-rect x="500" y="300" w="400" h="200" fill="linear(0, [ref.flStage.mouseX > 800 ? 'red' : 'blue', 'white'])"
+          stroke="#000" strokewidth="4" linedash="[ref.flStage.mouseY > 400 ? 20 : 10, 5]"></pxl-rect></pxl-layer>
+        <pxl-layer id="arIntro">${flCircle('arGlow', '').replace('fill="#000"', "fill=\"radial(0.5, ['white', rgb(clamp(t * 1000, 0, 100), 0, 0)])\"")}</pxl-layer>`), (stage) => {
+        const redraws = (points) => countClears('flLayer', () => {
+          for (const [x, y] of points) {
+            pointerAt(stage, 'pointermove', x, y);
+            framesOf(stage, 1);
+          }
+        });
+        framesOf(stage, 30);
+        const same = redraws(Array.from({ length: 10 }, (_, i) => [100 + i * 10, 50 + i]));
+        const color = redraws([[900, 50]]), dash = redraws([[900, 500]]), intro = countClears('arIntro', () => framesOf(stage, 10));
+        if (same !== 0 || color !== 1 || dash !== 1 || intro !== 0) {
+          throw new Error(`redraws: ${same} for 10 equal ones, ${color} for a color, ${dash} for a dash, ${intro} after the end of an intro`);
+        }
+      }));
+
+    // A new list with the same objects would look equal, although a script changed one of them
+    test('at rest: a list with objects counts as new, so that a changed object reaches its readers', () =>
+      withStage(flStage(`<pxl-var id="flData" value="0"></pxl-var><pxl-var id="arList" value="ref.flData.value ? ref.flData.value.filter((item) => item.on) : []"></pxl-var>
+        <pxl-layer>${flCircle('arReads', 'x="ref.arList.value.length ? ref.arList.value[0].x : 0"')}</pxl-layer>`), (stage) => {
+        const item = { x: 10, on: true }, seen = [];
+        for (const x of [10, 20]) {
+          item.x = x;
+          el('flData').value = [item];
+          framesOf(stage, 1);
+          seen.push(pxl.nodes.arReads.x);
+        }
+        if (seen.join() !== '10,20') throw new Error(`the reader had ${seen}`);
+      }));
+
+    // Driven by hand, also the time between two hit tests: the headless runner's frames don't follow its timers
+    test('at rest: a shape that leaves a resting pointer is no longer hovered; then the stage rests', () =>
+      withStage(ixStage('<pxl-rect id="arJumps" x="300" y="300" w="200" h="200" fill="#000"></pxl-rect>'), (stage) => {
+        const isAwake = () => stage._isUpdatePending || stage._sleepTimer !== 0, wake = () => { stage._isUpdatePending = true; screenFrame(stage); };
+        hover(stage, 300, 300);
+        wake();
+        stage.interaction._lastHitTime = performance.now() - 1000;
+        wake();
+        const before = pxl.nodes.arJumps.isHovered, awakeWithoutChange = isAwake();
+        stage.interaction._lastHitTime = performance.now(); // a hit test a moment ago: the next one has to wait
+        el('arJumps').x = 800;
+        wake();
+        const rightAfter = pxl.nodes.arJumps.isHovered, awakeAfterChange = isAwake();
+        stage.interaction._lastHitTime = performance.now() - 1000;
+        wake();
+        const later = pxl.nodes.arJumps.isHovered, awakeLater = isAwake();
+        const got = [before, awakeWithoutChange, rightAfter, awakeAfterChange, later, awakeLater].join();
+        if (got !== 'true,false,true,true,false,false') throw new Error(`hovered and awake, before the jump, right after it and later: ${got}`);
+      }));
+
+    test('at rest: a paused stage follows a change also where t is in the expression, then rests again', () =>
+      withStage(flStage(`<pxl-var id="flSource" value="100"></pxl-var><pxl-layer>${flCircle('arPaused', 'x="ref.flSource.value + t * 0"')}</pxl-layer>`), (stage) => {
+        framesOf(stage, 3);
+        stage.paused = true;
+        framesOf(stage, 3);
+        el('flSource').value = 300;
+        const frames = framesOf(stage, 10);
+        if (pxl.nodes.arPaused.x !== 300 || frames !== 1) throw new Error(`x ${pxl.nodes.arPaused.x}, ${frames} frames`);
       }));
 
     // ===================================================================

@@ -100,7 +100,7 @@ gallery.add((() => {
   </pxl-layer>
   <pxl-layer style="pointer-events: none">
     <pxl-text x="590" y="546" text="\${ref.words.value[ref.here.value]}" align="left" size="30" weight="800" ${FONT} fill="#23262e"></pxl-text>
-    <pxl-text x="590" y="570" text="\${ref.notes.value[ref.here.value]}" align="left" baseline="top" width="375" size="15.5" ${FONT} fill="#4b505c"></pxl-text>
+    <pxl-text x="590" y="570" text="\${ref.notes.value[ref.here.value]}" align="left" baseline="top" wrap="375" size="15.5" ${FONT} fill="#4b505c"></pxl-text>
   </pxl-layer>`
   };
 })());

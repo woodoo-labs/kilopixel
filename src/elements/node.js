@@ -48,8 +48,8 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     this._motions = null;
     this._isMoving = false;
     this._motionStage = null; // the stage whose clock the slots follow
-    // Whether an expression has motion and t, and whether such a value is on its way. The walk evaluates it; inside a
-    // hidden container, which the walk skips, updateHidden() does.
+    // Whether an expression has motion and t, and whether such a value is on its way. The walk evaluates it; what is
+    // hidden, which the walk skips, updateHidden() does.
     this.hasTimedMotion = false;
     this._isTimedMoving = false;
     // Frame in which evaluateAnimations() last ran: a source in the stage's order is evaluated before the walk,
@@ -165,8 +165,8 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
   }
 
   // Whether a changed value changes the pixels of the layer. A hidden element draws nothing, so only its hidden
-  // counts; it is still evaluated, so ref.* to it stays current. A layer (its alpha, blend and filter are CSS on its
-  // canvas) and a variable (its readers redraw their own layers) override it.
+  // counts. A layer (its alpha, blend and filter are CSS on its canvas) and a variable (its readers redraw their own
+  // layers) override it.
   affectsPixels(key) {
     return key === 'hidden' || !this.values.hidden;
   }
@@ -232,10 +232,13 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     ids.length = 0;
     const keys = this.reactiveAttributeKeys;
     for (let i = 0; i < keys.length; i++) this.addSourceIds(this.expressions[keys[i]]);
+    this.stage?.scheduler.addIds(ids);
     this.hasTimedMotion = false;
     const animatedKeys = this.animatedAttributeKeys;
     for (let i = 0; i < animatedKeys.length; i++) {
       const fn = this.expressions[animatedKeys[i]];
+      // A playing stage evaluates values with t in every frame; a paused one, or one out of view, waits for a change
+      this.stage?.scheduler.addIds(fn.sourceIds);
       if (!fn.isMotion) continue;
       this.hasTimedMotion = true;
       this.addSourceIds(fn);
@@ -294,10 +297,10 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
         continue;
       }
       const oldVal = this.values[key];
-      if (oldVal === newVal || Object.is(oldVal, newVal)) continue; // Object.is(): NaN after NaN
+      if (oldVal === newVal || pxl.isSameValue(oldVal, newVal)) continue;
       this.values[key] = newVal;
       changed = true;
-      if (key === 'hidden' && !newVal && this.childList !== null) this.parentLayer?.containerShown();
+      if (key === 'hidden' && !newVal && (this.childList !== null || this.isAnimated)) this.parentLayer?.contentShown();
       if (this.affectsPixels(key)) pixelsChanged = true;
       if (pxl.isSpatialKey(key)) matrixDirtied = true;
     }
@@ -373,7 +376,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       const key = keys[i];
       const newVal = this.evaluateExpression(key, t);
       const oldVal = this.values[key];
-      if (oldVal === newVal || Object.is(oldVal, newVal)) continue; // Object.is(): NaN after NaN
+      if (oldVal === newVal || pxl.isSameValue(oldVal, newVal)) continue;
       this.values[key] = newVal;
       animatedValuesChanged = true;
       if (this.affectsPixels(key)) pixelsChanged = true;
@@ -390,6 +393,25 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     if (!pixelsChanged) this.compositingChanged();
     else if (!this.parentLayer?.isDirty) this.invalidateLayer(); // a dirty layer is drawn in this frame anyway
     return true;
+  }
+
+  // A script or a handler is about to read a value. Nobody keeps the values with t of a hidden element current, nor
+  // anything in a stage out of view: they are calculated now. Outside a frame, so reading doesn't move a motion on.
+  refresh() {
+    const stage = this.stage;
+    if (stage === null || this.animatedAttributeKeys.length + this.reactiveAttributeKeys.length === 0) return;
+    const isUnseen = stage.isUnseen() && Number.isNaN(stage.frameTime); // not while it is drawn by hand
+    if (isUnseen) stage.scheduler.updateUnseen(stage.t);
+    if (this.orderStage !== null) return; // a source is current now
+    if (this.isAnimated && (isUnseen || this.isSkipped())) {
+      try {
+        this.evaluateAnimations(Number.isNaN(stage.frameTime) ? stage.t : stage.frameTime);
+      } catch (error) {
+        this.reportError(error);
+      }
+      this._evaluatedFrame = -1; // a frame that is running still evaluates it
+    }
+    if (isUnseen && this.isOutOfDate()) this.updateReactive();
   }
 
   // --- Motion ---
@@ -423,7 +445,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     return value;
   }
 
-  // Part 3 of the update phase, for an element with motion and t inside a hidden container: its motion goes on until it
+  // Part 3 of the update phase, for a hidden element with motion and t (isSkipped()): its motion goes on until it
   // arrives, and starts again when a source changes, as without t (spring(ref.open.value ? 200 : 0) + wave(2) * 20)
   updateHidden(t) {
     if (this._evaluatedFrame === pxl._frame || !(this._isTimedMoving || this.isOutOfDate())) return;
@@ -435,6 +457,17 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       this.reportError(error);
     }
     if (this._isTimedMoving) this.stage.scheduler.keepMoving();
+  }
+
+  // The walk passes a hidden element by: its values with t stay as they are until it is shown, unless hidden itself
+  // follows t. A source is evaluated before the walk, hidden or not.
+  isResting() {
+    return !!this.values.hidden && !this.animatedAttributeKeys.includes('hidden');
+  }
+
+  // Whether the walk doesn't reach the element, so that its motions with t go on in updateHidden()
+  isSkipped() {
+    return this.isResting() || this.isInHiddenContainer();
   }
 
   isInHiddenContainer() {

@@ -37,7 +37,14 @@ pxl.addReadIds = function(ids) {
     if (pxl._readIds.has(ids[i])) continue;
     pxl._readIds.add(ids[i]);
     pxl._orderVersion++;
+    pxl.wakeSource(ids[i]);
   }
+};
+
+// Someone new reads this element: its stage may have left its values as they were (a hidden shape, a stage out of view)
+pxl.wakeSource = function(id) {
+  const values = pxl.nodes[id];
+  if (values !== undefined) values.$node.stage?.requestRender();
 };
 
 pxl.isRead = function(element) {
@@ -75,7 +82,9 @@ pxl.registerNode = function(element, id) {
   pxl.nodes[id] = element.values;
   element.registeredId = id;
   pxl.markChanged(element);
-  if (pxl.isRead(element)) pxl._orderVersion++;
+  if (!pxl.isRead(element)) return;
+  pxl._orderVersion++;
+  element.stage?.requestRender(); // builds the order; in a hidden layer nothing else asks for it
 };
 
 // An element left the registry (removed, or its id changed): its readers now read undefined
@@ -119,6 +128,9 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this.hasMotion = false;
     this.needsReaderPass = false;
     this._hadMotion = false;
+    // Whether a source has values with t: wherever it is (a hidden group, a layer between two windows of its maxfps), it
+    // needs every frame, because someone reads it
+    this.hasAnimatedSource = false;
     // Filled only during replay(): the elements with motion, and the containers above them whose hidden may change
     this._movers = [];
     this._hiders = [];
@@ -141,6 +153,27 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this.evaluateOrder(t);
   }
 
+  // For a stage that draws nothing now (Stage.updateUnseen()): the sources only. What is on its way goes on in the next
+  // frame that draws.
+  updateUnseen(t) {
+    pxl._frame++;
+    this.evaluateSources(t);
+    this.hasMotion ||= this._hadMotion;
+  }
+
+  // Whether another stage reads one of the sources
+  isReadOutside() {
+    if (this._builtOrderVersion !== pxl._orderVersion) this.buildOrder();
+    for (let i = 0; i < this._order.length; i++) {
+      const id = this._order[i].registeredId;
+      if (id === null) continue;
+      for (let j = 0; j < pxl.stages.length; j++) {
+        if (pxl.stages[j] !== this.stage && pxl.stages[j].scheduler.readsId(id)) return true;
+      }
+    }
+    return false;
+  }
+
   // The stage left the page, and its elements with it: a stage inserted again builds its order anew
   reset() {
     this.leaveOrder();
@@ -154,16 +187,28 @@ pxl.UpdateScheduler = class UpdateScheduler {
     return this._idsRead.has(id);
   }
 
+  // The ids an expression of this stage reads, when its element connects or gets it (PxlNode.collectSources()). Never
+  // removed: a stale one only asks for a frame that finds nothing to do.
+  addIds(ids) {
+    for (let i = 0; i < ids.length; i++) {
+      if (this._idsRead.has(ids[i])) continue;
+      this._idsRead.add(ids[i]);
+      pxl.wakeSource(ids[i]);
+    }
+  }
+
   // Called for an element of this stage with reactive values, toLocal(), or motion and t, when it connects or its
-  // expressions change (PxlNode.collectSources()). The ids are never removed: a stale one only asks for a
-  // frame that finds nothing to do.
+  // expressions change (PxlNode.collectSources())
   addReader(reader) {
-    const ids = reader.sourceIds;
-    for (let i = 0; i < ids.length; i++) this._idsRead.add(ids[i]);
     if (reader.listedIn !== this.stage) {
       reader.listedIn = this.stage;
       this._readers.push(reader);
     }
+  }
+
+  // Whether something that is read changed since the last pass over the readers
+  hasNews() {
+    return this._checkedCounter !== pxl._changeCounter;
   }
 
   // Part 3 of the update phase: the readers that aren't sources in the order, each evaluated when a source changed.
@@ -172,7 +217,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // expression touches no list.
   updateReaders(t) {
     // Nothing that anyone reads has changed since, and nothing moves
-    if (this._checkedCounter === pxl._changeCounter && !this._hadMotion) return;
+    if (!this.hasNews() && !this._hadMotion) return;
     const readers = this._readers;
     let n = 0;
     for (let i = 0; i < readers.length; i++) {
@@ -184,7 +229,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
       }
       readers[n++] = reader;
       if (reader.orderStage === this.stage) continue;
-      if (reader.hasTimedMotion && reader.isInHiddenContainer()) reader.updateHidden(t);
+      if (reader.hasTimedMotion && reader.isSkipped()) reader.updateHidden(t);
       if (reader.isOutOfDate()) reader.updateReactive();
     }
     readers.length = n;
@@ -250,7 +295,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
     for (const hider of this._hiders) hider.updateAsSource(t);
     for (const mover of this._movers) {
       if (mover.orderStage === this.stage) continue;
-      if (!mover.isInHiddenContainer()) {
+      if (!mover.isSkipped()) {
         mover.updateAsSource(t);
         continue;
       }
@@ -363,7 +408,11 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // no frame: the stage is rendering.
   evaluateOrder(t) {
     const order = this._order;
-    for (let i = 0; i < order.length; i++) order[i].updateAsSource(t);
+    this.hasAnimatedSource = false;
+    for (let i = 0; i < order.length; i++) {
+      if (order[i].isAnimated) this.hasAnimatedSource = true;
+      order[i].updateAsSource(t);
+    }
     if (this._cycleStart === order.length) return;
     for (let round = 1; round < pxl.MAX_CYCLE_ROUNDS; round++) {
       let changed = false;

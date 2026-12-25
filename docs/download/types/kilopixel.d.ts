@@ -401,7 +401,7 @@ declare global {
     fontstyle?: 'normal' | 'italic' | 'oblique' | PxlExpression | null;
     maxwidth?: PxlNumber | null;
     direction?: 'ltr' | 'rtl' | 'inherit' | PxlExpression | null;
-    width?: PxlNumber | null;
+    wrap?: PxlNumber | null;
     lineheight?: PxlNumber | null;
     letterspacing?: PxlNumber | null;
     reveal?: PxlNumber | null;
@@ -426,8 +426,8 @@ declare global {
     set maxwidth(value: PxlNumber | null | undefined);
     get direction(): 'ltr' | 'rtl' | 'inherit' | null;
     set direction(value: 'ltr' | 'rtl' | 'inherit' | PxlExpression | null | undefined);
-    get width(): number;
-    set width(value: PxlNumber | null | undefined);
+    get wrap(): number;
+    set wrap(value: PxlNumber | null | undefined);
     get lineheight(): number;
     set lineheight(value: PxlNumber | null | undefined);
     get letterspacing(): number;

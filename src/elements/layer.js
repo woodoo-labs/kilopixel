@@ -135,9 +135,9 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._animatedFrame = pxl._frame;
   }
 
-  // A reactive hidden showed the layer or a group inside. After the walk (part 3) its children were skipped in this
-  // frame, so the layer counts as not updated and render() updates it first; what was evaluated already is skipped.
-  containerShown() {
+  // A reactive hidden showed the layer or something inside. After the walk (part 3) it was skipped in this frame, so the
+  // layer counts as not updated and render() updates it first; what was evaluated already is skipped.
+  contentShown() {
     this._updatedFrame = -1;
   }
 
@@ -293,7 +293,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     // A failing expression skips the layer with its children for this frame; it keeps its previous pixels and
     // stays dirty, so the stage tries again in the next frame
     try {
-      this.evaluateAnimations(t);
+      if (!this.isResting()) this.evaluateAnimations(t);
     } catch (error) {
       this._failedFrame = pxl._frame;
       this.reportError(error);
@@ -318,7 +318,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   // Draw phase. Returns whether the draw counts for the monitor's fps.
   render(u, t) {
     // Dirty without an update in this frame: a reader evaluated after the walk (part 3) changed the layer, which the
-    // walk didn't visit because nothing in it was animated, or showed a group in it or the layer (containerShown()).
+    // walk didn't visit because nothing in it was animated, or showed something in it or the layer (contentShown()).
     // The values with t inside were skipped: the update runs now, so they draw current and keep the frames coming.
     // Values others read are current already (part 1), so evaluating late changes nothing another element sees.
     if (this.isDirty && this._updatedFrame !== pxl._frame && this._failedFrame !== pxl._frame) this.update(t);
@@ -364,7 +364,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     const ctx = this._ctx;
     ctx.clearRect(0, 0, this._canvas.width / this.dpr, this._canvas.height / this.dpr);
 
-    if (hidden) {
+    if (hidden || !pxl.isPlaced(this.values)) {
       this._isCanvasEmpty = true;
       return;
     }

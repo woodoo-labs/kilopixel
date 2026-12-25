@@ -47,6 +47,20 @@ pxl.collectInto = function(container, node, count) {
   return count;
 };
 
+// Whether an expression's new value is the one it had: also NaN after NaN, and a new gradient or list with the same
+// content, which draws the same picture. A list that holds objects always counts as new: a script may have changed one
+// of them, and the old list holds the same object.
+pxl.isSameValue = function(a, b) {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return Object.is(a, b);
+  if (a.isGradient && b.isGradient) return pxl.isSameGradient(a, b);
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < b.length; i++) {
+    if (a[i] !== b[i] || typeof b[i] === 'object') return false;
+  }
+  return true;
+};
+
 // The ten transform attributes of layers, groups and shapes with their defaults, spread into each class's defaults
 pxl.TRANSFORM_DEFAULTS = { x: 0, y: 0, dx: 0, dy: 0, rotate: 0, zoom: 1, scalex: 1, scaley: 1, skewx: 0, skewy: 0 };
 
@@ -180,7 +194,10 @@ pxl.defineAccessors = function(Class) {
     if (name.includes('-') || name in proto) continue;
     const isTemplate = Class.templateAttributes.includes(name);
     Object.defineProperty(proto, name, {
-      get() { return this.values[name]; },
+      get() {
+        this.refresh();
+        return this.values[name];
+      },
       set(value) {
         if (isTemplate && typeof value === 'string') pxl.setLiteral(this, name, value);
         else this.setValue(name, value === undefined ? null : value);
@@ -266,7 +283,14 @@ pxl.addReadIds = function(ids) {
     if (pxl._readIds.has(ids[i])) continue;
     pxl._readIds.add(ids[i]);
     pxl._orderVersion++;
+    pxl.wakeSource(ids[i]);
   }
+};
+
+// Someone new reads this element: its stage may have left its values as they were (a hidden shape, a stage out of view)
+pxl.wakeSource = function(id) {
+  const values = pxl.nodes[id];
+  if (values !== undefined) values.$node.stage?.requestRender();
 };
 
 pxl.isRead = function(element) {
@@ -304,7 +328,9 @@ pxl.registerNode = function(element, id) {
   pxl.nodes[id] = element.values;
   element.registeredId = id;
   pxl.markChanged(element);
-  if (pxl.isRead(element)) pxl._orderVersion++;
+  if (!pxl.isRead(element)) return;
+  pxl._orderVersion++;
+  element.stage?.requestRender(); // builds the order; in a hidden layer nothing else asks for it
 };
 
 // An element left the registry (removed, or its id changed): its readers now read undefined
@@ -348,6 +374,9 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this.hasMotion = false;
     this.needsReaderPass = false;
     this._hadMotion = false;
+    // Whether a source has values with t: wherever it is (a hidden group, a layer between two windows of its maxfps), it
+    // needs every frame, because someone reads it
+    this.hasAnimatedSource = false;
     // Filled only during replay(): the elements with motion, and the containers above them whose hidden may change
     this._movers = [];
     this._hiders = [];
@@ -370,6 +399,27 @@ pxl.UpdateScheduler = class UpdateScheduler {
     this.evaluateOrder(t);
   }
 
+  // For a stage that draws nothing now (Stage.updateUnseen()): the sources only. What is on its way goes on in the next
+  // frame that draws.
+  updateUnseen(t) {
+    pxl._frame++;
+    this.evaluateSources(t);
+    this.hasMotion ||= this._hadMotion;
+  }
+
+  // Whether another stage reads one of the sources
+  isReadOutside() {
+    if (this._builtOrderVersion !== pxl._orderVersion) this.buildOrder();
+    for (let i = 0; i < this._order.length; i++) {
+      const id = this._order[i].registeredId;
+      if (id === null) continue;
+      for (let j = 0; j < pxl.stages.length; j++) {
+        if (pxl.stages[j] !== this.stage && pxl.stages[j].scheduler.readsId(id)) return true;
+      }
+    }
+    return false;
+  }
+
   // The stage left the page, and its elements with it: a stage inserted again builds its order anew
   reset() {
     this.leaveOrder();
@@ -383,16 +433,28 @@ pxl.UpdateScheduler = class UpdateScheduler {
     return this._idsRead.has(id);
   }
 
+  // The ids an expression of this stage reads, when its element connects or gets it (PxlNode.collectSources()). Never
+  // removed: a stale one only asks for a frame that finds nothing to do.
+  addIds(ids) {
+    for (let i = 0; i < ids.length; i++) {
+      if (this._idsRead.has(ids[i])) continue;
+      this._idsRead.add(ids[i]);
+      pxl.wakeSource(ids[i]);
+    }
+  }
+
   // Called for an element of this stage with reactive values, toLocal(), or motion and t, when it connects or its
-  // expressions change (PxlNode.collectSources()). The ids are never removed: a stale one only asks for a
-  // frame that finds nothing to do.
+  // expressions change (PxlNode.collectSources())
   addReader(reader) {
-    const ids = reader.sourceIds;
-    for (let i = 0; i < ids.length; i++) this._idsRead.add(ids[i]);
     if (reader.listedIn !== this.stage) {
       reader.listedIn = this.stage;
       this._readers.push(reader);
     }
+  }
+
+  // Whether something that is read changed since the last pass over the readers
+  hasNews() {
+    return this._checkedCounter !== pxl._changeCounter;
   }
 
   // Part 3 of the update phase: the readers that aren't sources in the order, each evaluated when a source changed.
@@ -401,7 +463,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // expression touches no list.
   updateReaders(t) {
     // Nothing that anyone reads has changed since, and nothing moves
-    if (this._checkedCounter === pxl._changeCounter && !this._hadMotion) return;
+    if (!this.hasNews() && !this._hadMotion) return;
     const readers = this._readers;
     let n = 0;
     for (let i = 0; i < readers.length; i++) {
@@ -413,7 +475,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
       }
       readers[n++] = reader;
       if (reader.orderStage === this.stage) continue;
-      if (reader.hasTimedMotion && reader.isInHiddenContainer()) reader.updateHidden(t);
+      if (reader.hasTimedMotion && reader.isSkipped()) reader.updateHidden(t);
       if (reader.isOutOfDate()) reader.updateReactive();
     }
     readers.length = n;
@@ -479,7 +541,7 @@ pxl.UpdateScheduler = class UpdateScheduler {
     for (const hider of this._hiders) hider.updateAsSource(t);
     for (const mover of this._movers) {
       if (mover.orderStage === this.stage) continue;
-      if (!mover.isInHiddenContainer()) {
+      if (!mover.isSkipped()) {
         mover.updateAsSource(t);
         continue;
       }
@@ -592,7 +654,11 @@ pxl.UpdateScheduler = class UpdateScheduler {
   // no frame: the stage is rendering.
   evaluateOrder(t) {
     const order = this._order;
-    for (let i = 0; i < order.length; i++) order[i].updateAsSource(t);
+    this.hasAnimatedSource = false;
+    for (let i = 0; i < order.length; i++) {
+      if (order[i].isAnimated) this.hasAnimatedSource = true;
+      order[i].updateAsSource(t);
+    }
     if (this._cycleStart === order.length) return;
     for (let round = 1; round < pxl.MAX_CYCLE_ROUNDS; round++) {
       let changed = false;
@@ -690,7 +756,7 @@ pxl._identityMatrix = pxl.Matrix.create();
 // toLocal(ref.target, prop) in expressions (the compiler adds the caller): the target's frame
 // in the caller's parent space, the space of the caller's own x / y. Of the caller's stage: only the pointer.
 pxl.toLocal = function(caller, targetObj, prop) {
-  if (!targetObj) return 0; // ref.<id> of an element that isn't connected yet
+  if (!targetObj) return undefined; // like ref.<id>.x of an element that isn't connected yet: the caller has no position
 
   const targetNode = targetObj.$node;
   const callerParentGlobal = caller.parentContainer ? caller.parentContainer.getGlobalMatrix() : pxl._identityMatrix;
@@ -1463,6 +1529,18 @@ pxl.scope.conic = (angleOrConfig, colorsArray) => {
   return { isGradient: true, type: 'conic', startAngle, cx, cy, stops };
 };
 
+// Two descriptors of linear(), radial() or conic() that paint the same (pxl.isSameValue())
+pxl.isSameGradient = function(a, b) {
+  for (const key in a) {
+    if (key !== 'stops' && a[key] !== b[key]) return false; // a linear gradient has an angle or two points
+  }
+  if (a.stops.length !== b.stops.length) return false;
+  for (let i = 0; i < a.stops.length; i++) {
+    if (a.stops[i].offset !== b.stops[i].offset || a.stops[i].color !== b.stops[i].color) return false;
+  }
+  return true;
+};
+
 // Radial gradient radius: a number is a logical length; a string is the distance from the center (x, y)
 // to a side, a perimeter point or a CSS keyword of the bounding box (w × h)
 pxl.resolveRadius = function(r, x, y, w, h) {
@@ -1617,6 +1695,13 @@ pxl.hasTransform = function(values) {
   return !!(x || y || dx || dy || rotate || zoom !== 1 || scalex !== 1 || scaley !== 1 || skewx || skewy);
 };
 
+// Whether every transform value is a number, or text that reads as one: the canvas ignores a transform with any other
+// value, which would draw the element at the top left. Subtracting converts text; adding would join it.
+pxl.isPlaced = function(values) {
+  return Number.isFinite(0 - values.x - values.y - values.dx - values.dy - values.rotate - values.zoom -
+    values.scalex - values.scaley - values.skewx - values.skewy);
+};
+
 // Same order as pxl.Matrix.updateLocal: translate(x, y) → rotate → scale → skew → translate(dx, dy). In logical
 // units: the layer has scaled the context by u.
 pxl.applyTransformState = function(ctx, values) {
@@ -1768,7 +1853,10 @@ pxl.ASSIGNING_REF = {
   // A stage's time, for ref.main.t += 1. It isn't in the values, because expressions have t itself: a ref to it would
   // wake the stage's readers in every frame.
   get(values, name) {
-    return name === 't' && values.$node instanceof pxl.Stage ? values.$node.t : values[name];
+    const element = values.$node;
+    if (element instanceof pxl.Stage) return name === 't' ? element.t : values[name];
+    element.refresh();
+    return values[name];
   },
 
   set(values, name, value) {
@@ -1880,6 +1968,7 @@ pxl.InteractionEngine = class InteractionEngine {
     this._isOverCanvas = true; // false while the pointer is over HTML content inside a layer
     this._captured = null; // a shape or group that holds pointer capture: the browser sends it its events itself
     this._lastHitTime = -1e9; // performance.now() of the last hit test in process()
+    this.isPictureNewer = false; // a layer drew since then (Stage.runFrame())
     this._moveX = 0; // movementX / Y of the browser's moves since the last Kilopixel move
     this._moveY = 0;
     this._queuedMoveX = 0;
@@ -2330,6 +2419,7 @@ pxl.InteractionEngine = class InteractionEngine {
     try {
       // In logical units, like the layer: the global matrix scaled by u
       const m = shape.getGlobalMatrix(), u = this.stage.unit;
+      if (!Number.isFinite(m[0] + m[1] + m[2] + m[3] + m[4] + m[5])) return false; // not drawn (pxl.isPlaced())
       ctx.setTransform(m[0] * u, m[1] * u, m[2] * u, m[3] * u, m[4] * u, m[5] * u);
       ctx.beginPath();
       // Shapes that can't express their hit area as a path (e.g. text) provide hitTest()
@@ -2345,6 +2435,14 @@ pxl.InteractionEngine = class InteractionEngine {
   }
 
   // --- Frame ---
+
+  // Seconds until the next hit test under a resting pointer, Infinity when none is needed. The last change of a picture
+  // needs one more, also when no other frame follows: a button that moved away from the pointer is no longer hovered.
+  // With the sleep margin, so that the frame isn't too early for the test.
+  timeToHitTest() {
+    if (!this.isPictureNewer || !this.stage.values.isHovered || !this._isOverCanvas) return Infinity;
+    return Math.max(0, this._lastHitTime + pxl.RESTING_HIT_INTERVAL - performance.now()) / 1000 + pxl.SLEEP_MARGIN;
+  }
 
   // Start of every frame (Stage.render()): the stage's pointer values, the hit test, hover states with their
   // boundary events, and one move event on the shape under a moving pointer. Presses, releases and clicks are
@@ -2367,6 +2465,7 @@ pxl.InteractionEngine = class InteractionEngine {
       const now = performance.now();
       if (isPointerChanged || now - this._lastHitTime >= pxl.RESTING_HIT_INTERVAL) {
         this._lastHitTime = now;
+        this.isPictureNewer = false;
         this.hover(this.findShapeAt(values.mouseX, values.mouseY));
         this.updateCursor();
       }
@@ -2570,6 +2669,10 @@ pxl.Stage = class Stage extends HTMLElement {
     this._hasDrawn = false; // since the page is loaded; until then elements may follow, and a jump starts from 0
     this._frameCallback = (now) => {
       this._isUpdatePending = false;
+      if (this.isUnseen()) {
+        if (this.scheduler.isReadOutside()) this.updateUnseen();
+        return;
+      }
       // Never negative: a frame's timestamp is when the frame began, which can be earlier than a time read before it
       const gap = this._lastFrameTime < 0 ? 0 : Math.max(0, now - this._lastFrameTime) / 1000;
       if (now > this._lastFrameTime) this._lastFrameTime = now;
@@ -2858,9 +2961,27 @@ pxl.Stage = class Stage extends HTMLElement {
   // A change during a frame (the pointer and handlers at its start, the update phase) is drawn in that
   // frame: render() asks for the next one only when something is still animated or dirty at its end
   requestRender() {
-    if (!this._isVisible || this._isSizePending || this._isUpdatePending || this._isRendering) return;
+    if (this._isUpdatePending || this._isRendering) return;
     this._isUpdatePending = true;
     this._frameRequest = requestAnimationFrame(this._frameCallback);
+  }
+
+  // Out of view, or without a size yet, a stage draws nothing and its clock stands still, but what other stages read from it
+  // stays current: a change brings a frame for the sources. A script that reads calculates them itself (PxlNode.refresh()).
+  // Design: design/2026-12-22_engine_hardening_plan.md, D1
+  updateUnseen() {
+    this._isRendering = true;
+    this.frameTime = this._clock;
+    try {
+      this.scheduler.updateUnseen(this._clock);
+    } finally {
+      this.frameTime = NaN;
+      this._isRendering = false;
+    }
+  }
+
+  isUnseen() {
+    return !this._isVisible || this._isSizePending;
   }
 
   // Two phases: everything is evaluated first (update), then the layers draw. A reader drawn before its target then
@@ -2896,7 +3017,7 @@ pxl.Stage = class Stage extends HTMLElement {
     // frames (maxfps="1" would run 59 of them per second), waking about one frame before the window.
     clearTimeout(this._sleepTimer);
     this._sleepTimer = 0;
-    const wait = this.nextFrameTime(t) - t;
+    const wait = Math.min(this.nextFrameTime(t) - t, this.interaction.timeToHitTest());
     if (wait <= 2 * pxl.SLEEP_MARGIN) this.requestRender();
     else if (wait < Infinity) this._sleepTimer = setTimeout(this._wakeCallback, (wait - pxl.SLEEP_MARGIN) * 1000);
     this._plannedWait = this._sleepTimer !== 0 ? wait : 0;
@@ -2954,8 +3075,8 @@ pxl.Stage = class Stage extends HTMLElement {
 
     // Part 2, the walk: every other expression with t. Stage-level variables, then the layers that changed or have
     // animated content (the clock must notice the next second) and whose maxfps window is open. Paused, t stands
-    // still: a layer that is only animated would compute the same values again.
-    const isAnimating = !this.values.paused;
+    // still: a layer that is only animated would compute the same values again, unless something that is read changed.
+    const isAnimating = !this.values.paused || this.scheduler.hasNews();
     for (let i = 0; i < this._variables.length; i++) {
       this._variables[i].update(t);
     }
@@ -2972,7 +3093,9 @@ pxl.Stage = class Stage extends HTMLElement {
     let drew = false;
     for (let i = 0; i < this.layers.length; i++) {
       const layer = this.layers[i];
-      if (layer.needsRender(t) && layer.render(this.unit, t)) drew = true;
+      if (!layer.needsRender(t)) continue;
+      if (layer.isDirty) this.interaction.isPictureNewer = true;
+      if (layer.render(this.unit, t)) drew = true;
     }
     return drew;
   }
@@ -2982,7 +3105,7 @@ pxl.Stage = class Stage extends HTMLElement {
   // when only throttled layers wait for their window; Infinity when nothing does. Paused, only a change needs a frame.
   nextFrameTime(t) {
     if (!this.values.paused) {
-      if (this.scheduler.hasMotion) return t;
+      if (this.scheduler.hasMotion || this.scheduler.hasAnimatedSource) return t;
       for (let i = 0; i < this._variables.length; i++) {
         if (this._variables[i].isAnimated) return t;
       }
@@ -3048,8 +3171,8 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     this._motions = null;
     this._isMoving = false;
     this._motionStage = null; // the stage whose clock the slots follow
-    // Whether an expression has motion and t, and whether such a value is on its way. The walk evaluates it; inside a
-    // hidden container, which the walk skips, updateHidden() does.
+    // Whether an expression has motion and t, and whether such a value is on its way. The walk evaluates it; what is
+    // hidden, which the walk skips, updateHidden() does.
     this.hasTimedMotion = false;
     this._isTimedMoving = false;
     // Frame in which evaluateAnimations() last ran: a source in the stage's order is evaluated before the walk,
@@ -3165,8 +3288,8 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
   }
 
   // Whether a changed value changes the pixels of the layer. A hidden element draws nothing, so only its hidden
-  // counts; it is still evaluated, so ref.* to it stays current. A layer (its alpha, blend and filter are CSS on its
-  // canvas) and a variable (its readers redraw their own layers) override it.
+  // counts. A layer (its alpha, blend and filter are CSS on its canvas) and a variable (its readers redraw their own
+  // layers) override it.
   affectsPixels(key) {
     return key === 'hidden' || !this.values.hidden;
   }
@@ -3232,10 +3355,13 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     ids.length = 0;
     const keys = this.reactiveAttributeKeys;
     for (let i = 0; i < keys.length; i++) this.addSourceIds(this.expressions[keys[i]]);
+    this.stage?.scheduler.addIds(ids);
     this.hasTimedMotion = false;
     const animatedKeys = this.animatedAttributeKeys;
     for (let i = 0; i < animatedKeys.length; i++) {
       const fn = this.expressions[animatedKeys[i]];
+      // A playing stage evaluates values with t in every frame; a paused one, or one out of view, waits for a change
+      this.stage?.scheduler.addIds(fn.sourceIds);
       if (!fn.isMotion) continue;
       this.hasTimedMotion = true;
       this.addSourceIds(fn);
@@ -3294,10 +3420,10 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
         continue;
       }
       const oldVal = this.values[key];
-      if (oldVal === newVal || Object.is(oldVal, newVal)) continue; // Object.is(): NaN after NaN
+      if (oldVal === newVal || pxl.isSameValue(oldVal, newVal)) continue;
       this.values[key] = newVal;
       changed = true;
-      if (key === 'hidden' && !newVal && this.childList !== null) this.parentLayer?.containerShown();
+      if (key === 'hidden' && !newVal && (this.childList !== null || this.isAnimated)) this.parentLayer?.contentShown();
       if (this.affectsPixels(key)) pixelsChanged = true;
       if (pxl.isSpatialKey(key)) matrixDirtied = true;
     }
@@ -3373,7 +3499,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       const key = keys[i];
       const newVal = this.evaluateExpression(key, t);
       const oldVal = this.values[key];
-      if (oldVal === newVal || Object.is(oldVal, newVal)) continue; // Object.is(): NaN after NaN
+      if (oldVal === newVal || pxl.isSameValue(oldVal, newVal)) continue;
       this.values[key] = newVal;
       animatedValuesChanged = true;
       if (this.affectsPixels(key)) pixelsChanged = true;
@@ -3390,6 +3516,25 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     if (!pixelsChanged) this.compositingChanged();
     else if (!this.parentLayer?.isDirty) this.invalidateLayer(); // a dirty layer is drawn in this frame anyway
     return true;
+  }
+
+  // A script or a handler is about to read a value. Nobody keeps the values with t of a hidden element current, nor
+  // anything in a stage out of view: they are calculated now. Outside a frame, so reading doesn't move a motion on.
+  refresh() {
+    const stage = this.stage;
+    if (stage === null || this.animatedAttributeKeys.length + this.reactiveAttributeKeys.length === 0) return;
+    const isUnseen = stage.isUnseen() && Number.isNaN(stage.frameTime); // not while it is drawn by hand
+    if (isUnseen) stage.scheduler.updateUnseen(stage.t);
+    if (this.orderStage !== null) return; // a source is current now
+    if (this.isAnimated && (isUnseen || this.isSkipped())) {
+      try {
+        this.evaluateAnimations(Number.isNaN(stage.frameTime) ? stage.t : stage.frameTime);
+      } catch (error) {
+        this.reportError(error);
+      }
+      this._evaluatedFrame = -1; // a frame that is running still evaluates it
+    }
+    if (isUnseen && this.isOutOfDate()) this.updateReactive();
   }
 
   // --- Motion ---
@@ -3423,7 +3568,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     return value;
   }
 
-  // Part 3 of the update phase, for an element with motion and t inside a hidden container: its motion goes on until it
+  // Part 3 of the update phase, for a hidden element with motion and t (isSkipped()): its motion goes on until it
   // arrives, and starts again when a source changes, as without t (spring(ref.open.value ? 200 : 0) + wave(2) * 20)
   updateHidden(t) {
     if (this._evaluatedFrame === pxl._frame || !(this._isTimedMoving || this.isOutOfDate())) return;
@@ -3435,6 +3580,17 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
       this.reportError(error);
     }
     if (this._isTimedMoving) this.stage.scheduler.keepMoving();
+  }
+
+  // The walk passes a hidden element by: its values with t stay as they are until it is shown, unless hidden itself
+  // follows t. A source is evaluated before the walk, hidden or not.
+  isResting() {
+    return !!this.values.hidden && !this.animatedAttributeKeys.includes('hidden');
+  }
+
+  // Whether the walk doesn't reach the element, so that its motions with t go on in updateHidden()
+  isSkipped() {
+    return this.isResting() || this.isInHiddenContainer();
   }
 
   isInHiddenContainer() {
@@ -3752,9 +3908,9 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this._animatedFrame = pxl._frame;
   }
 
-  // A reactive hidden showed the layer or a group inside. After the walk (part 3) its children were skipped in this
-  // frame, so the layer counts as not updated and render() updates it first; what was evaluated already is skipped.
-  containerShown() {
+  // A reactive hidden showed the layer or something inside. After the walk (part 3) it was skipped in this frame, so the
+  // layer counts as not updated and render() updates it first; what was evaluated already is skipped.
+  contentShown() {
     this._updatedFrame = -1;
   }
 
@@ -3910,7 +4066,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     // A failing expression skips the layer with its children for this frame; it keeps its previous pixels and
     // stays dirty, so the stage tries again in the next frame
     try {
-      this.evaluateAnimations(t);
+      if (!this.isResting()) this.evaluateAnimations(t);
     } catch (error) {
       this._failedFrame = pxl._frame;
       this.reportError(error);
@@ -3935,7 +4091,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   // Draw phase. Returns whether the draw counts for the monitor's fps.
   render(u, t) {
     // Dirty without an update in this frame: a reader evaluated after the walk (part 3) changed the layer, which the
-    // walk didn't visit because nothing in it was animated, or showed a group in it or the layer (containerShown()).
+    // walk didn't visit because nothing in it was animated, or showed something in it or the layer (contentShown()).
     // The values with t inside were skipped: the update runs now, so they draw current and keep the frames coming.
     // Values others read are current already (part 1), so evaluating late changes nothing another element sees.
     if (this.isDirty && this._updatedFrame !== pxl._frame && this._failedFrame !== pxl._frame) this.update(t);
@@ -3981,7 +4137,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     const ctx = this._ctx;
     ctx.clearRect(0, 0, this._canvas.width / this.dpr, this._canvas.height / this.dpr);
 
-    if (hidden) {
+    if (hidden || !pxl.isPlaced(this.values)) {
       this._isCanvasEmpty = true;
       return;
     }
@@ -4046,6 +4202,7 @@ pxl.Group = class Group extends pxl.PxlNode {
   // Update phase. A failing expression skips the group with its children for this frame (also in the draw phase).
   // A hidden group doesn't evaluate its children: their values that follow t stay as they are until it is shown.
   update(t) {
+    if (this.isResting()) return;
     if (this._isOrderDirty) {
       pxl.collectChildren(this);
       this._isOrderDirty = false;
@@ -4066,9 +4223,10 @@ pxl.Group = class Group extends pxl.PxlNode {
     }
   }
 
-  // Draw phase, into the parent layer's canvas
+  // Draw phase, into the parent layer's canvas. Without a valid position nothing inside is drawn, but it is updated: others
+  // may read it.
   render(ctx, u) {
-    if (this._failedFrame === pxl._frame || this.values.hidden) return;
+    if (this._failedFrame === pxl._frame || this.values.hidden || !pxl.isPlaced(this.values)) return;
 
     const hasTransform = pxl.hasTransform(this.values);
     if (hasTransform) {
@@ -4147,8 +4305,9 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     this.handlers = pxl.createHandlers();
   }
 
-  // Update phase. A hidden shape still evaluates, so ref.* to it stays current.
+  // Update phase
   update(t) {
+    if (this.isResting()) return;
     try {
       this.evaluateAnimations(t);
     } catch (error) {
@@ -4163,7 +4322,7 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   // transform: shadows and canvas filters (applyCompositingState()). draw() gets no time: time-dependent values are
   // evaluated in update(), so the hit test sees what is drawn.
   render(ctx, u) {
-    if (this._failedFrame === pxl._frame || this.values.hidden) return;
+    if (this._failedFrame === pxl._frame || this.values.hidden || !pxl.isPlaced(this.values)) return;
     if (this.needsIsolation()) {
       this.renderIsolated(ctx, u);
       return;
@@ -4634,9 +4793,9 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
 
     if (safeRX === 0 && safeRY === 0 && safeIRX === 0 && safeIRY === 0) return;
 
-    const isPie = pie === true;
-    const isClosed = closed === true;
-    const isMirrored = anticlockwise === true;
+    const isPie = !!pie;
+    const isClosed = !!closed;
+    const isMirrored = !!anticlockwise;
     const hasInner = safeIRX > 0 || safeIRY > 0;
 
     const startRadians = start * Math.PI / 180;
@@ -4708,7 +4867,7 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
   // hasArrowheads() both ask this, so isolation and drawing agree.
   isOpenArc(rx, ry, irx, iry) {
     const { pie, closed } = this.values;
-    return rx > 0 && ry > 0 && !(irx > 0 || iry > 0) && pie !== true && closed !== true && this.isStroked();
+    return rx > 0 && ry > 0 && !(irx > 0 || iry > 0) && !pie && !closed && this.isStroked();
   }
 
   // Equal radii draw with arc(): a circle keeps the exact path it always had. A very short arc draws as its chord,
@@ -4987,6 +5146,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
   // [[x0, y0], …], each coordinate a number or an expression string. Reading returns the evaluated coordinates,
   // flat, in a new array.
   get points() {
+    this.refresh();
     const out = new Array(this._pointCount);
     for (let i = 0; i < this._pointCount; i++) out[i] = this.values[this._pointKeys[i]];
     return out;
@@ -5063,7 +5223,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     if (!this.loadPoints()) return;
 
     const { smooth, arrowstart, arrowend } = this.values;
-    const closed = this.values.closed === true;
+    const closed = !!this.values.closed;
     const len = this._pointCount / 2;
 
     // Arrowheads only apply to open strokes
@@ -5416,7 +5576,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
       if (pts[i + 1] < minY) minY = pts[i + 1];
       if (pts[i + 1] > maxY) maxY = pts[i + 1];
     }
-    const len = this._pointCount / 2, closed = this.values.closed === true;
+    const len = this._pointCount / 2, closed = !!this.values.closed;
     const k3 = (typeof smooth === 'number' ? smooth : 1) / 3;
     const count = closed ? len : len - 1;
     this._natural = this.values.smoothstyle === 'natural';
@@ -5473,7 +5633,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
 
   // A closed polyline draws no heads (the rule of draw(): open and stroked)
   hasArrowheads() {
-    return this.values.closed !== true && super.hasArrowheads();
+    return !this.values.closed && super.hasArrowheads();
   }
 
   getBoundingBox() {
@@ -5512,7 +5672,7 @@ pxl.Text = class Text extends pxl.Shape {
     ...pxl.Shape.defaults,
     text: '', size: 16, font: 'sans-serif', align: 'center',
     baseline: 'middle', weight: 'normal', fontstyle: 'normal',
-    maxwidth: 0, direction: null, width: 0, lineheight: 1.2,
+    maxwidth: 0, direction: null, wrap: 0, lineheight: 1.2,
     letterspacing: 0, reveal: null
   };
 
@@ -5529,7 +5689,7 @@ pxl.Text = class Text extends pxl.Shape {
     this._lastText = '';
     this._lastAlign = '';
     this._lastBaseline = '';
-    this._lastWidth = 0;
+    this._lastWrap = 0;
     this._lastLineheight = 0;
     this._lastLetterspacing = 0;
     this._lastDirection = null;
@@ -5548,7 +5708,7 @@ pxl.Text = class Text extends pxl.Shape {
   layout(ctx) {
     const {
       text, size, font, align, baseline, weight, fontstyle, maxwidth,
-      direction, width, lineheight, letterspacing
+      direction, wrap, lineheight, letterspacing
     } = this.values;
 
     // null / undefined: a ref that isn't connected yet
@@ -5583,16 +5743,16 @@ pxl.Text = class Text extends pxl.Shape {
     ctx.textBaseline = baseline;
     ctx.direction = direction || 'inherit';
 
-    // --- 2. Line layout (word wrap when width > 0) ---
+    // --- 2. Line layout (word wrap when wrap > 0) ---
     let tier2Dirty = false;
-    if (tier1Dirty || this._lastText !== text || this._lastWidth !== width) {
+    if (tier1Dirty || this._lastText !== text || this._lastWrap !== wrap) {
       tier2Dirty = true;
 
       // Only real newline characters break lines: the template turned a written \n into one, and a property is literal
       const textStr = String(text);
       this._lines = [];
 
-      if (width > 0) {
+      if (wrap > 0) {
         const paragraphs = textStr.split('\n');
         for (let p = 0; p < paragraphs.length; p++) {
           const words = paragraphs[p].split(' ');
@@ -5600,7 +5760,7 @@ pxl.Text = class Text extends pxl.Shape {
 
           for (let i = 1; i < words.length; i++) {
             const testLine = currentLine + ' ' + words[i];
-            if (ctx.measureText(testLine).width > width) {
+            if (ctx.measureText(testLine).width > wrap) {
               this._lines.push(currentLine);
               currentLine = words[i];
             } else {
@@ -5617,7 +5777,7 @@ pxl.Text = class Text extends pxl.Shape {
       this._totalChars = textStr.length;
 
       this._lastText = text;
-      this._lastWidth = width;
+      this._lastWrap = wrap;
     }
 
     // --- 3. Bounding box and first baseline ---
@@ -5720,8 +5880,8 @@ pxl.Text = class Text extends pxl.Shape {
   // Fill and stroke, or more than one line (one call per line). Decided from the attributes: the line count is only
   // known after the layout in draw(). A wrap width counts even if the text fits on one line.
   drawsMoreThanOnce() {
-    const { text, width } = this.values;
-    return (this.hasFill() && this.isStroked()) || width > 0 ||
+    const { text, wrap } = this.values;
+    return (this.hasFill() && this.isStroked()) || wrap > 0 ||
            (typeof text === 'string' && text.includes('\n'));
   }
 

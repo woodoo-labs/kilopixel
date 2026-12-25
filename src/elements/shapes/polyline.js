@@ -75,6 +75,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
   // [[x0, y0], …], each coordinate a number or an expression string. Reading returns the evaluated coordinates,
   // flat, in a new array.
   get points() {
+    this.refresh();
     const out = new Array(this._pointCount);
     for (let i = 0; i < this._pointCount; i++) out[i] = this.values[this._pointKeys[i]];
     return out;
@@ -151,7 +152,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
     if (!this.loadPoints()) return;
 
     const { smooth, arrowstart, arrowend } = this.values;
-    const closed = this.values.closed === true;
+    const closed = !!this.values.closed;
     const len = this._pointCount / 2;
 
     // Arrowheads only apply to open strokes
@@ -504,7 +505,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
       if (pts[i + 1] < minY) minY = pts[i + 1];
       if (pts[i + 1] > maxY) maxY = pts[i + 1];
     }
-    const len = this._pointCount / 2, closed = this.values.closed === true;
+    const len = this._pointCount / 2, closed = !!this.values.closed;
     const k3 = (typeof smooth === 'number' ? smooth : 1) / 3;
     const count = closed ? len : len - 1;
     this._natural = this.values.smoothstyle === 'natural';
@@ -561,7 +562,7 @@ pxl.Polyline = class Polyline extends pxl.Shape {
 
   // A closed polyline draws no heads (the rule of draw(): open and stroked)
   hasArrowheads() {
-    return this.values.closed !== true && super.hasArrowheads();
+    return !this.values.closed && super.hasArrowheads();
   }
 
   getBoundingBox() {

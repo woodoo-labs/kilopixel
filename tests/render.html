@@ -522,8 +522,8 @@
       }));
 
     // With the alphabetic baseline a text block grows upward: its last line sits on y (text.js, startY)
-    test('text: width wraps onto a second line; with the alphabetic baseline the last line sits on y', () =>
-      draw(`<pxl-text x="100" y="300" size="60" width="300" text="HHH HHH HHH" ${BLACK} align="start" baseline="alphabetic"></pxl-text>`, (layer) => {
+    test('text: wrap breaks onto a second line; with the alphabetic baseline the last line sits on y', () =>
+      draw(`<pxl-text x="100" y="300" size="60" wrap="300" text="HHH HHH HHH" ${BLACK} align="start" baseline="alphabetic"></pxl-text>`, (layer) => {
         const last = inkIn(layer, 100, 260, 400, 297), first = inkIn(layer, 100, 185, 400, 225);
         const below = inkIn(layer, 100, 305, 400, 380), wide = inkIn(layer, 450, 150, 900, 300);
         if (!last || !first || below || wide) {
@@ -618,7 +618,7 @@
         }, 5));
 
     test('text in logical units: the same box and line breaks at stage widths 500 and 1000', async () => {
-      const content = '<pxl-text x="100" y="100" size="24" width="300" fill="#000" ' +
+      const content = '<pxl-text x="100" y="100" size="24" wrap="300" fill="#000" ' +
         'text="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor"></pxl-text>';
       const seen = [];
       for (const width of [500, 1000]) {
@@ -735,6 +735,93 @@
         stage.t = 3;
         expectInk(layer, [[500, 220, true], [500, 300, true], [400, 300, false]]);
       }, 0));
+
+    // ===================================================================
+    // Values that aren't what an attribute expects
+    // ===================================================================
+    section('Invalid and unusual values');
+
+    test('position: a transform value that isn\'t a number draws nothing, on a shape, a group and a layer; numbers as text count', async () => {
+      const shape = (attributes) => `<pxl-rect w="200" h="200" ${BLACK} ${attributes}></pxl-rect>`, wrong = [];
+      const check = (name, content, change, points) => draw(content, (layer, stage) => {
+        if (change) {
+          for (const [key, value] of Object.entries(change)) layer.setAttribute(key, value);
+          stage.render(2);
+        }
+        try { expectInk(layer, points); } catch (e) { wrong.push(`${name}: ${e.message}`); }
+      });
+      const NOTHING = [[50, 50, false], [500, 300, false]];
+      for (const value of ['ref.nobody.x', '\'abc\'', '500px', '1 / 0', '0 / 0', 'toLocal(ref.nobody, \'x\')']) {
+        await check(`a shape at x="${value}"`, shape(`x="${value}"`), null, NOTHING);
+        await check(`a group at x="${value}"`, `<pxl-group x="${value}">${shape('')}</pxl-group>`, null, NOTHING);
+        await check(`a layer at x="${value}"`, shape(''), { x: value }, NOTHING);
+      }
+      for (const key of ['y', 'dx', 'dy', 'rotate', 'zoom', 'scalex', 'scaley', 'skewx', 'skewy']) {
+        await check(`a shape with ${key}="ref.nobody.x"`, shape(`${key}="ref.nobody.x"`), null, NOTHING);
+      }
+      await check('numbers as text', shape('x="\'500\'" y="\'300\'"'), null, [[500, 300, true], [50, 50, false]]);
+      if (wrong.length) throw new Error(wrong.join('; '));
+    });
+
+    test('position: what is inside a group without a valid position is still updated, and appears with it', () =>
+      draw(`<pxl-group id="ivGroup" x="ref.ivLate.value"><pxl-rect id="ivInner" x="t * 100" y="300" w="100" h="100" ${BLACK}></pxl-rect></pxl-group>`, (layer, stage) => {
+        stage.render(3);
+        const x = pxl.nodes.ivInner.x;
+        expectInk(layer, [[300, 300, false]]);
+        layer.insertAdjacentHTML('beforeend', '<pxl-var id="ivLate" value="200"></pxl-var>');
+        stage.render(4);
+        expectInk(layer, [[600, 300, true]]);
+        if (x !== 300) throw new Error(`the inner x is ${x} instead of 300`);
+      }));
+
+    test('position: a shape without a valid position is not hit, also one without a box', () => {
+      if (!customElements.get('test-boxless')) {
+        pxl.defineShape('test-boxless', class extends pxl.Shape {
+          static defaults = { ...pxl.Shape.defaults };
+          draw(ctx) { ctx.beginPath(); ctx.rect(0, 0, 200, 200); this.applyStyle(ctx); }
+        });
+      }
+      return draw(`<test-boxless id="ivHit" ${BLACK}></test-boxless>`, (layer, stage) => {
+        const before = stage.interaction.findShapeAt(50, 50)?.id;
+        pxl.nodes.ivHit.$node.setAttribute('x', 'ref.nobody.x');
+        stage.render(2);
+        const after = stage.interaction.findShapeAt(50, 50)?.id;
+        if (before !== 'ivHit' || after !== undefined) throw new Error(`hit with a position: ${before}, without: ${after}`);
+      });
+    });
+
+    test('on / off: closed, pie and anticlockwise take every value that counts as on: 1, a ref to 1, text; 0, false and empty text are off', async () => {
+      const ON = ['true', '1', 'ref.ivOn.value', 'yes'], OFF = ['false', '0', 'ref.ivOff.value', '\'\''], wrong = [];
+      const arc = 'x="500" y="300" r="200" start="0" sweep="90"', open = 'stroke="#000" strokewidth="20"';
+      const SHAPES = [ // a point that is painted when the attribute is on, and only then
+        ['closed', `<pxl-polyline points="100,100; 500,100; 500,500" ${open}`, [300, 300]],
+        ['closed', `<pxl-circle ${arc} ${open}`, [600, 400]],
+        ['pie', `<pxl-circle ${arc} ${BLACK}`, [530, 330]],
+        ['anticlockwise', `<pxl-circle ${arc} ${open}`, [641, 159]]
+      ];
+      for (const [key, shape, [x, y]] of SHAPES) {
+        for (const value of [...ON, ...OFF]) {
+          const variables = '<pxl-var id="ivOn" value="1"></pxl-var><pxl-var id="ivOff" value="0"></pxl-var>';
+          await draw(`${variables}${shape} ${key}="${value}"></${shape.match(/pxl-\w+/)[0]}>`, (layer) => {
+            try { expectInk(layer, [[x, y, ON.includes(value)]]); } catch (e) { wrong.push(`${key}="${value}": ${e.message}`); }
+          });
+        }
+      }
+      if (wrong.length) throw new Error(wrong.join('; '));
+    });
+
+    test('on / off: closed="1" and pie="1" look like "true": no arrowheads, a closed smooth line and its box for the pointer', async () => {
+      const heads = 'stroke="#000" strokewidth="10" arrowend="auto"';
+      for (const shape of [`<pxl-polyline points="100,100; 500,100; 500,500" ${heads} closed="VALUE"></pxl-polyline>`,
+        '<pxl-polyline points="100,100; 500,100; 500,500" smooth="1" stroke="#000" strokewidth="10" closed="VALUE"></pxl-polyline>', `<pxl-circle x="500" y="300" r="200" sweep="90" ${heads} pie="VALUE"></pxl-circle>`]) {
+        const ink = [];
+        for (const value of ['true', '1', 'false']) await draw(shape.replace('VALUE', value), (layer) => {
+          const shape = layer.childList[0], { left, right, top, bottom } = shape.getHitBox();
+          ink.push(`${inkIn(layer, 0, 0, 990, 590)}, heads ${shape.hasArrowheads()}, box ${[left, right, top, bottom].map(Math.round)}`);
+        });
+        if (ink[0] !== ink[1] || ink[0] === ink[2]) throw new Error(`painted points with true, 1, false: ${ink.join('; ')}`);
+      }
+    });
 
     // ===================================================================
     // Layers: compositing as CSS on the canvas, transforms

@@ -44,9 +44,9 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
 
     if (safeRX === 0 && safeRY === 0 && safeIRX === 0 && safeIRY === 0) return;
 
-    const isPie = pie === true;
-    const isClosed = closed === true;
-    const isMirrored = anticlockwise === true;
+    const isPie = !!pie;
+    const isClosed = !!closed;
+    const isMirrored = !!anticlockwise;
     const hasInner = safeIRX > 0 || safeIRY > 0;
 
     const startRadians = start * Math.PI / 180;
@@ -118,7 +118,7 @@ pxl.ArcShape = class ArcShape extends pxl.Shape {
   // hasArrowheads() both ask this, so isolation and drawing agree.
   isOpenArc(rx, ry, irx, iry) {
     const { pie, closed } = this.values;
-    return rx > 0 && ry > 0 && !(irx > 0 || iry > 0) && pie !== true && closed !== true && this.isStroked();
+    return rx > 0 && ry > 0 && !(irx > 0 || iry > 0) && !pie && !closed && this.isStroked();
   }
 
   // Equal radii draw with arc(): a circle keeps the exact path it always had. A very short arc draws as its chord,

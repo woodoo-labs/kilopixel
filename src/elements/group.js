@@ -44,6 +44,7 @@ pxl.Group = class Group extends pxl.PxlNode {
   // Update phase. A failing expression skips the group with its children for this frame (also in the draw phase).
   // A hidden group doesn't evaluate its children: their values that follow t stay as they are until it is shown.
   update(t) {
+    if (this.isResting()) return;
     if (this._isOrderDirty) {
       pxl.collectChildren(this);
       this._isOrderDirty = false;
@@ -64,9 +65,10 @@ pxl.Group = class Group extends pxl.PxlNode {
     }
   }
 
-  // Draw phase, into the parent layer's canvas
+  // Draw phase, into the parent layer's canvas. Without a valid position nothing inside is drawn, but it is updated: others
+  // may read it.
   render(ctx, u) {
-    if (this._failedFrame === pxl._frame || this.values.hidden) return;
+    if (this._failedFrame === pxl._frame || this.values.hidden || !pxl.isPlaced(this.values)) return;
 
     const hasTransform = pxl.hasTransform(this.values);
     if (hasTransform) {

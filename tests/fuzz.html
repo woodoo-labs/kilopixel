@@ -100,7 +100,7 @@
       text: oneOf('Hello', 'v ${round(ref.v0.value)}', 'W\nMy long line', 'one two three four five six', 'fÅjg', '${(t + 0.005).toFixed(1)} s', ''),
       size: number(10, 90), font: oneOf('sans-serif', 'serif', 'monospace'), align: oneOf('left', 'center', 'right'),
       baseline: oneOf('middle', 'top', 'bottom', 'alphabetic'), weight: oneOf('normal', 'bold', '700'), fontstyle: oneOf('normal', 'italic'),
-      maxwidth: number(0, 200), direction: oneOf('ltr', 'rtl'), width: number(0, 300), lineheight: number(0.8, 2),
+      maxwidth: number(0, 200), direction: oneOf('ltr', 'rtl'), wrap: number(0, 300), lineheight: number(0.8, 2),
       letterspacing: number(-3, 15), reveal: number(0, 1),
       step: oneOf('50', '100', '20 + ref.v0.value'), major: oneOf('0', '2', '5'), labels: onOff, labelsize: number(8, 30),
       value: () => String(integer(100))
@@ -400,21 +400,28 @@
       ? pick(['t * 7 % 90', `ease(${anyVariable()} % 80, 0.1) + t % 5`, i > 0 ? `ref.c${integer(i)}.x + t` : 't'])
       : pick([below(90), `${anyVariable()} % 100`, `ease(${anyVariable()} % 80, 0.1)`, ...(i > 0 ? [`ref.c${integer(i)}.x + 3`, `toLocal(ref.c${integer(i)}, 'x')`] : [])]));
     const containerX = () => (random() < timedShare ? 't % 30' : pick([below(40), `${anyVariable()} % 50`, `follow(${anyVariable()} % 60, 0.1)`]));
-    const hiddenValue = () => pick(['true', 'false', 'false', `${anyVariable()} % 20 < 10`, `${anyVariable()} > 50`]);
+    const hiddenValue = () => (random() < timedShare / 2 ? 't % 3 < 1.5' : anyHidden());
+    const anyHidden = () => pick(['true', 'false', 'false', `${anyVariable()} % 20 < 10`, `${anyVariable()} > 50`]);
+
+    // Every scene has ids of its own (c0_7): the engine keeps the ids that were read once, so that a hidden c0 would never
+    // rest again
+    let scene = 0;
+    const withOwnIds = (text) => text.replace(/(\bref\.|\bid=")([a-z]\d)\b/g, `$1$2_${scene}`);
 
     function restScene(hasReaderStage) {
       const variable = (i) => `<pxl-var id="v${i}" value="${variableValue(i)}"></pxl-var>`;
       const circle = (i) => `<pxl-circle id="c${i}" r="4" y="${10 + i * 10}" x="${shapeX(i)}" fill="rgb(${i * 30 + 20}, 0, 0)"></pxl-circle>`;
       const group = (i) => `<pxl-group id="g${i}" ${random() < 0.4 ? `hidden="${hiddenValue()}"` : ''} x="${containerX()}">${circle(i)}${i === 1 ? variable(3) : ''}${i === 2 ? variable(4) : ''}</pxl-group>`;
       const reader = (i) => `<pxl-circle id="d${i}" r="4" y="${i * 10}" fill="red" x="ref.${pick([`v${i}.value`, `c${i}.x`])} % 90"></pxl-circle>`;
-      return `<pxl-stage ratio="1">${variable(0)}${variable(1)}${variable(2)}<pxl-layer id="l0" zoom="10">${group(0)}${group(1)}${circle(4)}</pxl-layer>
+      return withOwnIds(`<pxl-stage ratio="1">${variable(0)}${variable(1)}${variable(2)}<pxl-layer id="l0" zoom="10">${group(0)}${group(1)}${circle(4)}</pxl-layer>
         <pxl-layer id="l1" zoom="10">${group(2)}${group(3)}${circle(5)}</pxl-layer>${variable(5)}</pxl-stage>
-        ${hasReaderStage ? `<pxl-stage ratio="1"><pxl-layer zoom="10">${[0, 1, 2, 3, 4, 5].map(reader).join('')}</pxl-layer></pxl-stage>` : ''}`;
+        ${hasReaderStage ? `<pxl-stage ratio="1"><pxl-layer zoom="10">${[0, 1, 2, 3, 4, 5].map(reader).join('')}</pxl-layer></pxl-stage>` : ''}`);
     }
 
     // One random change; returns its description. removed: the elements to insert again, each with its parent.
     function changeAtRest(byId, removed) {
-      const set = (element, name, value) => {
+      const set = (element, name, code) => {
+        const value = withOwnIds(code);
         element.setAttribute(name, value);
         return `${element.id} ${name}="${value}"`;
       };
@@ -467,20 +474,23 @@
     // What is wrong with a stage, or null
     function restFault(view, stage) {
       const elements = [...stage.querySelectorAll('*')].filter((element) => element instanceof view.pxl.PxlNode);
-      const isVisible = (element) => !element.isInHiddenContainer();
+      // What is hidden rests: its values with t have no right value until it is shown, unless someone reads them
+      const rests = (element, key) => element.isSkipped() && element.animatedAttributeKeys.includes(key);
       if (!stage._isUpdatePending) {
         for (const element of elements) {
           const isRead = elements.some((other) => other !== element && [...other.animatedAttributeKeys, ...other.reactiveAttributeKeys]
             .some((key) => other.expressions[key].sourceIds.includes(element.registeredId)));
-          if (element.isAnimated && (isRead || (isVisible(element) && !element.values.hidden))) return `the stage sleeps, but ${element.id} is animated`;
+          if (element.isAnimated && (isRead || !element.isSkipped())) return `the stage sleeps, but ${element.id} is animated`;
         }
       }
-      const shown = elements.filter(isVisible), before = shown.map((element) => ({ ...element.values })), pictures = stage.layers.map(hash);
+      const isAtRest = !stage._isUpdatePending, before = elements.map((element) => ({ ...element.values })), pictures = stage.layers.map(hash);
       markOutOfDate(view.pxl, stage);
       stage.render();
-      for (let i = 0; i < shown.length; i++) {
+      if (isAtRest && stage._isUpdatePending) return 'the stage sleeps, but drawn by force it goes on';
+      for (let i = 0; i < elements.length; i++) {
+        const element = elements[i];
         for (const [key, value] of Object.entries(before[i])) {
-          if (!METRICS.has(key) && !Object.is(value, shown[i].values[key])) return `${shown[i].id}.${key} was ${value}, should be ${shown[i].values[key]}`;
+          if (!METRICS.has(key) && !rests(element, key) && !Object.is(value, element.values[key])) return `${element.id}.${key} was ${value}, should be ${element.values[key]}`;
         }
       }
       const i = stage.layers.findIndex((layer, index) => hash(layer) !== pictures[index]);
@@ -488,7 +498,7 @@
     }
 
     // What is wrong with a stage that reads another one, or null. While the other one moves, its reader may be a frame behind.
-    function readerStageFault(view, stage, readerStage) {
+    function readerStageFault(view, stage, readerStage, byId) {
       if (stage._isVisible && stage._isUpdatePending) return null;
       const readers = [...readerStage.querySelectorAll('pxl-circle')], before = readers.map((reader) => reader.values.x);
       markOutOfDate(view.pxl, stage);
@@ -497,26 +507,39 @@
       stage.scheduler.evaluateSources(stage._clock);
       readerStage.render();
       const i = readers.findIndex((reader, index) => !Object.is(reader.values.x, before[index]));
-      return i < 0 ? null : `${readers[i].id}.x was ${before[i]}, should be ${readers[i].values.x}`;
+      if (i >= 0) return `${readers[i].id}.x was ${before[i]}, should be ${readers[i].values.x}`;
+      return stage._isVisible ? null : scriptFault(view, stage, byId);
+    }
+
+    // A script sets a variable of a stage out of view and reads the values: they are what a drawing at that time gives
+    function scriptFault(view, stage, byId) {
+      stage.render();
+      byId['v' + integer(6)].value = integer(100);
+      const elements = [...stage.querySelectorAll('pxl-var, pxl-circle')], key = (element) => (element.localName === 'pxl-var' ? 'value' : 'x');
+      const read = elements.map((element) => element[key(element)]);
+      markOutOfDate(view.pxl, stage);
+      stage.render();
+      const i = elements.findIndex((element, index) => !element.isSkipped() && !Object.is(element.values[key(element)], read[index]));
+      return i < 0 ? null : `a script reads ${elements[i].id} as ${read[i]}, should be ${elements[i].values[key(elements[i])]}`;
     }
 
     // stages: 'one', 'two' (a second one reads the first) or 'out of view' (the first one leaves the view and comes back)
     async function compareAtRest(firstSeed, count, stages) {
       const view = await manualWindow;
       seed = firstSeed;
-      for (let scene = 0; scene < count; scene++) {
+      for (scene = 0; scene < count; scene++) {
         timedShare = pick([0.01, 0.01, 0.3]);
         const box = view.document.createElement('div'), html = restScene(stages !== 'one'), changes = [], removed = [];
         box.style.width = '100px';
         view.document.body.append(box);
         box.innerHTML = html;
         const [stage, readerStage] = box.querySelectorAll('pxl-stage'), byId = {};
-        for (const element of box.querySelectorAll('[id]')) byId[element.id] = element;
+        for (const element of box.querySelectorAll('[id]')) byId[element.id.slice(0, 2)] = element;
         for (const s of box.querySelectorAll('pxl-stage')) s.resize();
         try {
           for (let step = 0; step < 25; step++) {
             view.runFrames(30);
-            const fault = view.messages[0] ?? (stages === 'one' ? restFault(view, stage) : readerStageFault(view, stage, readerStage));
+            const fault = view.messages[0] ?? (stages === 'one' ? restFault(view, stage) : readerStageFault(view, stage, readerStage, byId));
             if (fault) throw new Error(`scene ${scene}, step ${step}: ${fault}. Changes: ${changes.filter(Boolean).join('; ')}. ${html}`);
             for (let n = 1 + integer(3); n > 0; n--) {
               if (stages === 'out of view' && random() < 0.18) {
@@ -578,8 +601,7 @@
         test(`one stage, seed ${first} (100 scenes)`, () => compareAtRest(first, 100, 'one'), TIMEOUT);
       }
       test('a stage that reads another one, seed 3 (100 scenes)', () => compareAtRest(3, 100, 'two'), TIMEOUT);
-      // Until a stage out of view updates what other stages read (design/2026-12-22_engine_hardening_plan.md, D1)
-      test.known('a stage that reads one out of view, seed 4 (100 scenes)', () => compareAtRest(4, 100, 'out of view'), TIMEOUT);
+      test('a stage that reads one out of view, seed 4 (100 scenes)', () => compareAtRest(4, 100, 'out of view'), TIMEOUT);
     }
 
     runTests();

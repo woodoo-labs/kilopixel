@@ -69,6 +69,18 @@ pxl.scope.conic = (angleOrConfig, colorsArray) => {
   return { isGradient: true, type: 'conic', startAngle, cx, cy, stops };
 };
 
+// Two descriptors of linear(), radial() or conic() that paint the same (pxl.isSameValue())
+pxl.isSameGradient = function(a, b) {
+  for (const key in a) {
+    if (key !== 'stops' && a[key] !== b[key]) return false; // a linear gradient has an angle or two points
+  }
+  if (a.stops.length !== b.stops.length) return false;
+  for (let i = 0; i < a.stops.length; i++) {
+    if (a.stops[i].offset !== b.stops[i].offset || a.stops[i].color !== b.stops[i].color) return false;
+  }
+  return true;
+};
+
 // Radial gradient radius: a number is a logical length; a string is the distance from the center (x, y)
 // to a side, a perimeter point or a CSS keyword of the bounding box (w × h)
 pxl.resolveRadius = function(r, x, y, w, h) {

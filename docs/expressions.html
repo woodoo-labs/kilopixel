@@ -796,8 +796,8 @@
         <p>Removing an animated or reactive attribute also stops it: the element keeps the default and doesn't move any more. Frameworks follow the same rules: <code>null</code> and <code>undefined</code> work like a removed attribute (<a href="frameworks.html">Frameworks</a>).</p>
 
         <div class="callout-info">
-          <p class="callout-title">Only true Is True</p>
-          <p class="callout-body">A presence attribute is <code>true</code> only when it is bare or <code>"true"</code>. <code>closed="1"</code> or <code>closed="yes"</code> leaves the shape open.</p>
+          <p class="callout-title">On or Off</p>
+          <p class="callout-body">A presence attribute is off with <code>false</code> or <code>0</code> and on with any other value, so <code>closed="ref.on.value"</code> works with 1 and 0. Text counts as on, whatever it says: <code>closed="no"</code> closes the shape.</p>
         </div>
 
         <!-- Declarative HTML markup above stage -->

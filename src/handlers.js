@@ -36,7 +36,10 @@ pxl.ASSIGNING_REF = {
   // A stage's time, for ref.main.t += 1. It isn't in the values, because expressions have t itself: a ref to it would
   // wake the stage's readers in every frame.
   get(values, name) {
-    return name === 't' && values.$node instanceof pxl.Stage ? values.$node.t : values[name];
+    const element = values.$node;
+    if (element instanceof pxl.Stage) return name === 't' ? element.t : values[name];
+    element.refresh();
+    return values[name];
   },
 
   set(values, name, value) {

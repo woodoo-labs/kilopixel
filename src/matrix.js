@@ -83,7 +83,7 @@ pxl._identityMatrix = pxl.Matrix.create();
 // toLocal(ref.target, prop) in expressions (the compiler adds the caller): the target's frame
 // in the caller's parent space, the space of the caller's own x / y. Of the caller's stage: only the pointer.
 pxl.toLocal = function(caller, targetObj, prop) {
-  if (!targetObj) return 0; // ref.<id> of an element that isn't connected yet
+  if (!targetObj) return undefined; // like ref.<id>.x of an element that isn't connected yet: the caller has no position
 
   const targetNode = targetObj.$node;
   const callerParentGlobal = caller.parentContainer ? caller.parentContainer.getGlobalMatrix() : pxl._identityMatrix;
