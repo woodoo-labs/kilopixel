@@ -1,58 +1,25 @@
-# Runs the engine tests and the page sweep on every push and pull request (design/done/2026-11-15_testing_plan.md D4).
-# The same commands as on the laptops; no packages: Chrome and Firefox are preinstalled on GitHub's Ubuntu machines, and
-# the built bundle (dist/) is committed.
-name: Tests
-
+name: Probe
 on:
   push:
-  pull_request:
-
+    branches: [trial/safari-tests]
 jobs:
-  tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - run: node tools/run_tests.js
-
-  firefox:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - run: node tools/run_tests.js --browser firefox
-
   safari:
-    strategy:
-      fail-fast: false
-      matrix:
-        machine: [macos-15, macos-latest]
-    runs-on: ${{ matrix.machine }}
-    timeout-minutes: 20
+    runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: |
-          mkdir shots
-          (for i in 1 2 3 4 5 6; do sleep 40; screencapture -x shots/safari$i.png; done) &
-          node tools/run_tests.js --browser safari
+      - run: node tests/probe/run.js probe.json /usr/bin/open -a Safari
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: safari-shots-${{ matrix.machine }}
-          path: shots
-
+          name: probe-safari
+          path: probe.json
   iphone:
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -62,12 +29,9 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone 17')][-1])")
           xcrun simctl boot $ID
           xcrun simctl bootstatus $ID
-          xcrun simctl list devices booted
-          mkdir shots
-          (for i in 1 2 3 4 5 6; do sleep 40; xcrun simctl io booted screenshot shots/iphone$i.png; done) &
-          node tools/run_tests.js --browser iphone
+          node tests/probe/run.js probe.json /usr/bin/xcrun simctl openurl booted
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-shots
-          path: shots
+          name: probe-iphone
+          path: probe.json
