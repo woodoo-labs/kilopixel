@@ -39,6 +39,11 @@ pxl.collectChildren = function(container) {
   container.childList.length = pxl.collectInto(container, container, 0);
 };
 
+// Whether an entry of childList is still a child: one that left stays in the list until it is collected anew
+pxl.isChildOf = function(child, container) {
+  return child.stage !== null && child.parentContainer === container;
+};
+
 pxl.collectInto = function(container, node, count) {
   for (let child = node.firstElementChild; child !== null; child = child.nextElementSibling) {
     if (child.parentContainer === container) container.childList[count++] = child;
@@ -2390,7 +2395,7 @@ pxl.InteractionEngine = class InteractionEngine {
     const children = container.childList;
     for (let i = children.length - 1; i >= 0; i--) {
       const child = children[i];
-      if (child.values.hidden) continue;
+      if (child.values.hidden || !pxl.isChildOf(child, container)) continue;
       if (child.childList !== null) {
         // A group (also a layer nested in a layer, which the engine doesn't really support)
         const hit = this.findShapeIn(child, x, y);
@@ -3336,7 +3341,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     this.registeredId = null;
     if (this.orderStage !== null) pxl._orderVersion++;
     if (this.listedIn !== null) pxl._changeCounter++; // the next pass over the readers drops it from their list
-    this.parentContainer?.unregisterChild(this);
+    this.parentContainer?.unregisterChild();
     // Hover and press inside the element pass to its nearest group still in the page, without events (the DOM sends
     // none to removed elements); nothing for a variable, and a layer's shapes find nothing left to release
     this.stage?.interaction.releaseElement(this);
@@ -3796,7 +3801,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   constructor() {
     super();
     this.childList = []; // groups and shapes
-    this._isOrderDirty = false; // children were added: childList is no longer in DOM order
+    this._isOrderDirty = false; // children were added or left: childList is collected anew in the next update
+    this._leftCount = 0; // children that left and are still in childList
 
     // Pixels out of date: something in the layer changed since its last draw
     this.isDirty = true;
@@ -3877,8 +3883,17 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this.invalidate();
   }
 
-  unregisterChild(child) {
-    pxl.removeFromSortedArray(this.childList, child);
+  collectChildren() {
+    pxl.collectChildren(this);
+    this._isOrderDirty = false;
+    this._leftCount = 0;
+  }
+
+  // Taking each child out of the list at once would move all behind it: a time that grows with the square of their number.
+  // Collected already here when half of it has left, because a stage out of view has no update
+  unregisterChild() {
+    this._isOrderDirty = true;
+    if (++this._leftCount * 2 > this.childList.length) this.collectChildren();
     this.invalidate();
   }
 
@@ -4058,10 +4073,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   update(t) {
     const start = pxl.isRead(this) ? performance.now() : -1; // the monitor times a layer only while it is read
     this._updatedFrame = pxl._frame;
-    if (this._isOrderDirty) {
-      pxl.collectChildren(this);
-      this._isOrderDirty = false;
-    }
+    if (this._isOrderDirty) this.collectChildren();
 
     // A failing expression skips the layer with its children for this frame; it keeps its previous pixels and
     // stays dirty, so the stage tries again in the next frame
@@ -4172,7 +4184,8 @@ pxl.Group = class Group extends pxl.PxlNode {
     this.values.isPressed = false;
 
     this.childList = []; // groups and shapes
-    this._isOrderDirty = false; // children were added: childList is no longer in DOM order
+    this._isOrderDirty = false; // children were added or left: childList is collected anew in the next update
+    this._leftCount = 0; // children that left and are still in childList
     // pxl-on-* listeners by DOM event type (PxlNode.setHandler()): events from the shapes inside bubble up to them
     this.handlers = pxl.createHandlers();
   }
@@ -4184,8 +4197,17 @@ pxl.Group = class Group extends pxl.PxlNode {
     this.parentLayer?.invalidate();
   }
 
-  unregisterChild(child) {
-    pxl.removeFromSortedArray(this.childList, child);
+  collectChildren() {
+    pxl.collectChildren(this);
+    this._isOrderDirty = false;
+    this._leftCount = 0;
+  }
+
+  // Taking each child out of the list at once would move all behind it: a time that grows with the square of their number.
+  // Collected already here when half of it has left, because a stage out of view has no update
+  unregisterChild() {
+    this._isOrderDirty = true;
+    if (++this._leftCount * 2 > this.childList.length) this.collectChildren();
     this.parentLayer?.invalidate();
   }
 
@@ -4196,17 +4218,16 @@ pxl.Group = class Group extends pxl.PxlNode {
 
   extendBounds(bounds) {
     if (this.values.hidden) return;
-    for (let i = 0; i < this.childList.length; i++) this.childList[i].extendBounds(bounds);
+    for (let i = 0; i < this.childList.length; i++) {
+      if (pxl.isChildOf(this.childList[i], this)) this.childList[i].extendBounds(bounds);
+    }
   }
 
   // Update phase. A failing expression skips the group with its children for this frame (also in the draw phase).
   // A hidden group doesn't evaluate its children: their values that follow t stay as they are until it is shown.
   update(t) {
     if (this.isResting()) return;
-    if (this._isOrderDirty) {
-      pxl.collectChildren(this);
-      this._isOrderDirty = false;
-    }
+    if (this._isOrderDirty) this.collectChildren();
 
     try {
       this.evaluateAnimations(t);

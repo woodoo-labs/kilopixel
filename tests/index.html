@@ -3725,12 +3725,44 @@
         for (const id of ['lcA1', 'lcB2', 'lcOrder1']) {
           const removed = el(id), container = removed.parentElement;
           removed.remove();
+          stage.render(2); // a layer or group collects its children in its update
           const list = container.childList ?? container.layers, order = list.map((c) => c.id).join(' ');
           const dom = [...container.children].map((c) => c.id).join(' ');
           if (order !== dom) throw new Error(`without ${id}: ${order} instead of ${dom}`);
         }
       });
     });
+
+    // A removed child stays in its container's list until the next update, so what reads the list before that skips it
+    test('lifecycle: a shape that left its group is neither hit nor part of its box before the next frame, removed or moved elsewhere', () =>
+      withStage(ixStage(`<pxl-group id="lcLeft">${[200, 500, 800, 350, 650].map((x, i) => `<pxl-rect id="lcLeft${i}" x="${x}" y="200" w="100" h="100" fill="#000"></pxl-rect>`).join('')}</pxl-group>
+        <pxl-group id="lcOther" y="300"></pxl-group>`), (stage) => {
+        stage.render(1);
+        const hit = (x, y) => stage.interaction.findShapeAt(x, y)?.id ?? 'nothing', width = () => Math.round(el('lcLeft').getBoundingClientRect().width * 2);
+        const before = [hit(200, 200), hit(800, 200), width()].join();
+        if (before !== 'lcLeft0,lcLeft2,700') throw new Error(`before: ${before}`);
+        const gone = el('lcLeft0'), moved = el('lcLeft2');
+        gone.remove();
+        el('lcOther').append(moved);
+        if (!el('lcLeft').childList.includes(gone)) throw new Error('the list was collected already, so this test shows nothing');
+        const after = [hit(200, 200), hit(800, 200), hit(800, 500), width()].join();
+        if (after !== 'nothing,nothing,lcLeft2,400') throw new Error(`after: ${after}`);
+      }));
+
+    test('lifecycle: a stage that runs no frames keeps neither removed shapes nor several entries of one that is moved around', () =>
+      withStage(ixStage('<pxl-circle id="lcStays" r="9"></pxl-circle><pxl-circle id="lcWanders" r="9"></pxl-circle>'), (stage) => {
+        stage.render(1);
+        const layer = el('lcStays').parentLayer;
+        for (let i = 0; i < 200; i++) {
+          layer.insertAdjacentHTML('beforeend', '<pxl-circle r="5"></pxl-circle>');
+          layer.lastElementChild.remove();
+          layer.append(el('lcWanders'));
+        }
+        if (layer.childList.length > 6) throw new Error(`${layer.childList.length} entries for 2 shapes`);
+        stage.render(2);
+        const ids = layer.childList.map((c) => c.id).join();
+        if (ids !== 'lcStays,lcWanders') throw new Error(`after a frame: ${ids}`);
+      }));
 
     test('lifecycle: a change to a removed shape redraws nothing; inserted again, it is drawn with the change', () =>
       withStage(ixStage('<pxl-circle id="lcGone" x="500" y="200" r="50" fill="#000"></pxl-circle>'), (stage) => {

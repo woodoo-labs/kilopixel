@@ -147,7 +147,9 @@
     }, 2000), { timeout: 20000 });
 
     // design/done/2026-10-30_framework_compatibility_plan.md §19.1: removing elements with readers was quadratic once
-    // (ratio 5–9). Readers now leave their stage's list in its next pass over them (UpdateScheduler.updateReaders()).
+    // (ratio 5–9). Readers leave their stage's list in its next pass over them (UpdateScheduler.updateReaders()), and all
+    // shapes their layer's list in its next update (Layer.unregisterChild()). From 8,000 on: taking them out of the list one
+    // by one looks linear while the browser can move the start of the list instead of its content.
     test('removing shapes with readers is linear', () => expectLinear((n) => {
       const { layer, clear } = freshStage();
       layer.insertAdjacentHTML('beforeend', shapesMarkup(n, true, 'rrm'));
@@ -156,7 +158,7 @@
       const ms = performance.now() - t0;
       clear();
       return ms;
-    }, 1000), { timeout: 30000 });
+    }, 8000), { timeout: 60000 });
 
     // A frame after the change brings the layer's list into the order of the page
     // (design/2026-12-22_engine_hardening_plan.md, L6). From 4,000 elements on, because sorting them, which takes a time

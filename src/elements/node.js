@@ -213,7 +213,7 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
     this.registeredId = null;
     if (this.orderStage !== null) pxl._orderVersion++;
     if (this.listedIn !== null) pxl._changeCounter++; // the next pass over the readers drops it from their list
-    this.parentContainer?.unregisterChild(this);
+    this.parentContainer?.unregisterChild();
     // Hover and press inside the element pass to its nearest group still in the page, without events (the DOM sends
     // none to removed elements); nothing for a variable, and a layer's shapes find nothing left to release
     this.stage?.interaction.releaseElement(this);

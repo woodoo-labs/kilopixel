@@ -32,6 +32,11 @@ pxl.collectChildren = function(container) {
   container.childList.length = pxl.collectInto(container, container, 0);
 };
 
+// Whether an entry of childList is still a child: one that left stays in the list until it is collected anew
+pxl.isChildOf = function(child, container) {
+  return child.stage !== null && child.parentContainer === container;
+};
+
 pxl.collectInto = function(container, node, count) {
   for (let child = node.firstElementChild; child !== null; child = child.nextElementSibling) {
     if (child.parentContainer === container) container.childList[count++] = child;

@@ -14,7 +14,8 @@ pxl.Group = class Group extends pxl.PxlNode {
     this.values.isPressed = false;
 
     this.childList = []; // groups and shapes
-    this._isOrderDirty = false; // children were added: childList is no longer in DOM order
+    this._isOrderDirty = false; // children were added or left: childList is collected anew in the next update
+    this._leftCount = 0; // children that left and are still in childList
     // pxl-on-* listeners by DOM event type (PxlNode.setHandler()): events from the shapes inside bubble up to them
     this.handlers = pxl.createHandlers();
   }
@@ -26,8 +27,17 @@ pxl.Group = class Group extends pxl.PxlNode {
     this.parentLayer?.invalidate();
   }
 
-  unregisterChild(child) {
-    pxl.removeFromSortedArray(this.childList, child);
+  collectChildren() {
+    pxl.collectChildren(this);
+    this._isOrderDirty = false;
+    this._leftCount = 0;
+  }
+
+  // Taking each child out of the list at once would move all behind it: a time that grows with the square of their number.
+  // Collected already here when half of it has left, because a stage out of view has no update
+  unregisterChild() {
+    this._isOrderDirty = true;
+    if (++this._leftCount * 2 > this.childList.length) this.collectChildren();
     this.parentLayer?.invalidate();
   }
 
@@ -38,17 +48,16 @@ pxl.Group = class Group extends pxl.PxlNode {
 
   extendBounds(bounds) {
     if (this.values.hidden) return;
-    for (let i = 0; i < this.childList.length; i++) this.childList[i].extendBounds(bounds);
+    for (let i = 0; i < this.childList.length; i++) {
+      if (pxl.isChildOf(this.childList[i], this)) this.childList[i].extendBounds(bounds);
+    }
   }
 
   // Update phase. A failing expression skips the group with its children for this frame (also in the draw phase).
   // A hidden group doesn't evaluate its children: their values that follow t stay as they are until it is shown.
   update(t) {
     if (this.isResting()) return;
-    if (this._isOrderDirty) {
-      pxl.collectChildren(this);
-      this._isOrderDirty = false;
-    }
+    if (this._isOrderDirty) this.collectChildren();
 
     try {
       this.evaluateAnimations(t);

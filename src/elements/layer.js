@@ -23,7 +23,8 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   constructor() {
     super();
     this.childList = []; // groups and shapes
-    this._isOrderDirty = false; // children were added: childList is no longer in DOM order
+    this._isOrderDirty = false; // children were added or left: childList is collected anew in the next update
+    this._leftCount = 0; // children that left and are still in childList
 
     // Pixels out of date: something in the layer changed since its last draw
     this.isDirty = true;
@@ -104,8 +105,17 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     this.invalidate();
   }
 
-  unregisterChild(child) {
-    pxl.removeFromSortedArray(this.childList, child);
+  collectChildren() {
+    pxl.collectChildren(this);
+    this._isOrderDirty = false;
+    this._leftCount = 0;
+  }
+
+  // Taking each child out of the list at once would move all behind it: a time that grows with the square of their number.
+  // Collected already here when half of it has left, because a stage out of view has no update
+  unregisterChild() {
+    this._isOrderDirty = true;
+    if (++this._leftCount * 2 > this.childList.length) this.collectChildren();
     this.invalidate();
   }
 
@@ -285,10 +295,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   update(t) {
     const start = pxl.isRead(this) ? performance.now() : -1; // the monitor times a layer only while it is read
     this._updatedFrame = pxl._frame;
-    if (this._isOrderDirty) {
-      pxl.collectChildren(this);
-      this._isOrderDirty = false;
-    }
+    if (this._isOrderDirty) this.collectChildren();
 
     // A failing expression skips the layer with its children for this frame; it keeps its previous pixels and
     // stays dirty, so the stage tries again in the next frame

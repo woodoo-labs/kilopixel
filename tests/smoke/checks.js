@@ -187,6 +187,7 @@ window.registerSceneChecks = function() {
   });
   test('the shapes after it keep their drawing order', () => {
     const layer = el(`${a().id}sun`).parentLayer, ids = (list) => [...list].map((shape) => shape.id).join(' ');
+    layer.stage.render(); // the layer collects its shapes in the next frame
     expect(ids(layer.childList) === ids(layer.children), `${ids(layer.childList)} instead of ${ids(layer.children)}`);
   });
   test('mounting it again registers it, and it animates', async () => {
