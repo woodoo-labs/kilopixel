@@ -212,10 +212,11 @@
       const frame = page(scene(SOURCES + rows.map((row) => row[1]).join('')));
       section(group);
       const expected = rows.flatMap((row) => row[2]);
+      let ready = null; // these tests change nothing in the page, so they wait for it once
       for (const [name, , messages] of rows) {
         if (messages.length === 0) continue;
         test(name, async () => {
-          const said = await settled(frame);
+          const said = await (ready ??= settled(frame));
           const missing = messages.filter((line) => !said.includes(PREFIX + line));
           if (missing.length > 0) throw new Error(`missing: ${JSON.stringify(missing)}`);
         });

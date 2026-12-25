@@ -1,6 +1,6 @@
 // Shared test runner for the pages in tests/ (design/done/2026-11-15_testing_plan.md §4). No dependencies.
-// A page loads this file after the engine, registers tests with test() / test.known() / section(), and calls
-// runTests() at the end. Results: a table (#results), a summary (#summary) and the tab title
+// A page loads this file after the engine, registers tests with test() / test.known() / test.knownIn() / section(), and
+// calls runTests() at the end. Results: a table (#results), a summary (#summary) and the tab title
 // ("Tests: N/N passed"), window.kilopixelTests, and a JSON copy in <script id="test-results"> for tools/run_tests.js.
 // Options in the URL: ?grep=text runs only the tests whose name or section contains the text.
 (function() {
@@ -22,6 +22,12 @@
   // A documented open bug: shown as "known" while it fails, so it doesn't fail the run. When it starts passing,
   // it fails the run with a note to change it to test(), so a fix can't go unnoticed.
   window.test.known = (name, fn, options) => register(name, fn, options, true);
+
+  // A limit of one browser ('firefox' or 'safari') that the engine can't change: known there, a normal test elsewhere.
+  // Every browser on an iPhone or iPad is Safari inside.
+  const agent = navigator.userAgent;
+  const browser = agent.includes('Firefox/') ? 'firefox' : agent.includes('Safari/') && !/Chrome|Android/.test(agent) ? 'safari' : 'chrome';
+  window.test.knownIn = (name, ...test) => (name === browser ? window.test.known : window.test)(...test);
 
   // A test that never settles fails after its timeout. It can't be cancelled, so it may still run in the
   // background, but the run goes on.
@@ -75,7 +81,7 @@
       const ms = Math.round(performance.now() - start);
       const status = t.known ? (error ? 'known' : 'fixed') : (error ? 'failed' : 'passed');
       const message = status === 'fixed'
-        ? 'passes now: change test.known() to test()'
+        ? 'passes now: change test.known() or test.knownIn() to test()'
         : (error ? String(error.message || error) : null);
       results.push({ name: t.name, section: t.section, status, passed: status === 'passed', error: message, ms });
 

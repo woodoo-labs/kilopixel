@@ -1759,8 +1759,8 @@
     }
 
     // The same shape at the stage's top left corner and in its middle: what is right of and below its position must look
-    // the same. Before, the part outside the stage was cut off before the effect was applied (B13). In Firefox dropShadow()
-    // and blur() with a shadow fail: it cuts them off itself, on any canvas.
+    // the same. Before, the part outside the stage was cut off before the effect was applied (B13). Firefox cuts
+    // dropShadow() and blur() with a shadow off itself, on any canvas.
     for (const [name, effect, dx = 0] of [
       ['blur()', 'filter="blur(12)"'],
       ['dropShadow()', 'filter="dropShadow(30, 24, 10, \'#1d4ed8\')"'],
@@ -1769,7 +1769,8 @@
       ['blur() in em', 'filter="`blur(0.8em)`"'],
       ['a shadow of a shape that is all outside', 'shadowcolor="#1d4ed8" shadowx="160"', -130]
     ]) {
-      test(`stage's edge: ${name} on a shape with fill and stroke looks as in the middle`, () => isoStage(
+      const isCutByFirefox = ['dropShadow()', 'blur() and a shadow'].includes(name);
+      test.knownIn(isCutByFirefox ? 'firefox' : null, `stage's edge: ${name} on a shape with fill and stroke looks as in the middle`, () => isoStage(
         `<pxl-rect id="ibEdge" w="160" h="120" fill="#fb923c" stroke="#0f172a" strokewidth="16" ${effect}></pxl-rect>`,
         (layer, shape) => {
           const k = layer.stage.unit * layer.dpr, [atEdge, inMiddle] = [[0, 0], [500, 250]].map(([x, y]) => {
