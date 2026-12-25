@@ -197,9 +197,15 @@
       }
       if (r < 0.97) return setRatio();
       const width = pick([150, 200, 260]);
-      for (const host of hosts) host.style.width = `${width}px`;
+      for (const host of hosts) setWidth(host, width);
       stage.resize();
       return `width ${width}`;
+    }
+
+    // In device pixels, so that a phone with 3 per CSS pixel doesn't compare 9 times as many. An even number of CSS
+    // pixels: half of it, the height at ratio 2, isn't rounded.
+    function setWidth(element, width) {
+      element.style.width = `${2 * Math.round(width / devicePixelRatio / 2)}px`;
     }
 
     // --- Comparing ---
@@ -220,7 +226,7 @@
       const layers = changed.querySelectorAll('pxl-layer'), freshLayers = fresh.querySelectorAll('pxl-layer');
       for (let i = 0; i < layers.length; i++) {
         const canvas = layers[i]._canvas, freshCanvas = freshLayers[i]._canvas, name = layers[i].id;
-        if (canvas.width !== freshCanvas.width || canvas.height !== freshCanvas.height) return `${name}: other canvas size`;
+        if (canvas.width !== freshCanvas.width || canvas.height !== freshCanvas.height) return `${name}: canvas ${canvas.width} × ${canvas.height}, fresh ${freshCanvas.width} × ${freshCanvas.height}`;
         // Of a hidden layer only the pixels count: its canvas is empty, and an alpha or filter with t rests
         const isCompared = !layers[i].isHidden() || !freshLayers[i].isHidden();
         for (const [key, usual] of isCompared ? Object.entries(CSS_DEFAULTS) : []) {
@@ -246,7 +252,7 @@
     const freshHost = new Promise((resolve) => {
       frame.onload = () => {
         const element = frame.contentDocument.body.appendChild(frame.contentDocument.createElement('div'));
-        element.style.width = '200px';
+        setWidth(element, 200);
         resolve(element);
       };
       frame.srcdoc = `<style>${document.getElementById('page-style').textContent}</style><body style="margin: 0"><script>console.warn = () => {};<\/script><script src="/dist/pxl.min.js"><\/script>`;
@@ -274,7 +280,7 @@
     function runScene(scene, hosts, isFixed, errors) {
       const fresh = hosts[1], properties = new Map(), changes = [];
       nextId = 0;
-      for (const h of hosts) h.style.width = '200px';
+      for (const h of hosts) setWidth(h, 200);
       host.innerHTML = '<pxl-stage id="S" ratio="2" alwaysrender><pxl-var id="v0" value="30"></pxl-var><pxl-layer id="L0"></pxl-layer><pxl-layer id="L1"></pxl-layer></pxl-stage>';
       const stage = host.firstChild;
       for (let i = 0; i < 7; i++) pick([...stage.querySelectorAll('pxl-layer, pxl-group')]).append(createElement(pick(TAGS)));
@@ -330,8 +336,10 @@
 
     function runJumps(scene, fresh, errors) {
       nextId = 0;
-      host.className = '';
-      for (const h of [host, fresh]) h.style.width = '200px';
+      for (const h of [host, fresh]) {
+        h.className = '';
+        setWidth(h, 200);
+      }
       const visible = pick(['true', 'true', '(t + 0.005) % 2 <= 1', 't >= 0.695', 'ref.v0.value <= 50']), value = pick(['30', 'floor(t + 0.005) % 2 * 90', 'spring(floor(t + 0.005) % 2 * 90)', '50 + sin(t) * 40']);
       host.innerHTML = `<pxl-stage id="S" ratio="2" alwaysrender><pxl-var id="v0" value="${value}"></pxl-var><pxl-layer id="L0"></pxl-layer><pxl-layer id="L1" visible="${visible}"></pxl-layer></pxl-stage>`;
       for (let i = 0; i < 9; i++) pick([...host.querySelectorAll('pxl-layer, pxl-group')]).append(createElement(pick(TAGS)));
@@ -536,7 +544,7 @@
       for (scene = 0; scene < count; scene++) {
         timedShare = pick([0.01, 0.01, 0.3]);
         const box = view.document.createElement('div'), html = restScene(stages !== 'one'), changes = [], removed = [];
-        box.style.width = '100px';
+        setWidth(box, 100);
         view.document.body.append(box);
         box.innerHTML = html;
         const [stage, readerStage] = box.querySelectorAll('pxl-stage'), byId = {};

@@ -212,13 +212,19 @@
       const frame = page(scene(SOURCES + rows.map((row) => row[1]).join('')));
       section(group);
       const expected = rows.flatMap((row) => row[2]);
-      let ready = null; // these tests change nothing in the page, so they wait for it once
       for (const [name, , messages] of rows) {
         if (messages.length === 0) continue;
         test(name, async () => {
-          const said = await (ready ??= settled(frame));
-          const missing = messages.filter((line) => !said.includes(PREFIX + line));
-          if (missing.length > 0) throw new Error(`missing: ${JSON.stringify(missing)}`);
+          await frame.loaded;
+          draw(frame);
+          // Only until they are there: without virtual time (tests/all.html) a fixed wait per test takes two minutes
+          let missing;
+          for (let ms = 0; ms <= 4000; ms += 100) {
+            missing = messages.filter((line) => !frame.said.includes(PREFIX + line));
+            if (missing.length === 0) return;
+            await wait(100);
+          }
+          throw new Error(`missing: ${JSON.stringify(missing)}`);
         });
       }
       test(`nothing else is said: ${rows.filter((row) => row[2].length === 0).map((row) => row[0]).join('; ')}`, async () => expectSaid(await settled(frame), expected));

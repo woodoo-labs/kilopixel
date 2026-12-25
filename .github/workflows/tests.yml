@@ -29,7 +29,11 @@ jobs:
       - run: node tools/run_tests.js --browser firefox
 
   safari:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-15, macos-latest]
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -43,7 +47,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: safari-shots
+          name: safari-shots-${{ matrix.machine }}
           path: shots
 
   iphone:

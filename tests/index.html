@@ -1514,13 +1514,9 @@
         for (const shape of shapes) shape.needsIsolation = () => true;
         isoRender(layer);
         const isolated = isoPixels(layer);
-        let off = 0, maxDiff = 0;
-        for (let i = 0; i < direct.length; i++) {
-          const d = Math.abs(direct[i] - isolated[i]);
-          if (d > maxDiff) maxDiff = d;
-          if (d > 2) off++;
-        }
-        if (off !== 0) throw new Error(`${off} channel values differ by more than 2 (largest ${maxDiff})`);
+        // With several device pixels per CSS pixel, soft edges can come out a few levels apart
+        const tolerance = layer.dpr > 1 ? 6 : 2, { count, largest } = isoDiff(direct, isolated, tolerance);
+        if (count !== 0) throw new Error(`${count} pixels differ by more than ${tolerance} (largest ${largest})`);
       }));
 
     test('isolated compositing: a custom shape with compositing state is isolated unless it overrides needsIsolation()', () => isoStage(
@@ -1597,13 +1593,21 @@
         if (far[3] !== 0 || inside[3] === 0) throw new Error(`far outside alpha ${far[3]}, inside alpha ${inside[3]}`);
       }));
 
-    test('isolated box: a shadow and a filter reach beyond the shape\'s box', () => isoStage(
-      `<pxl-circle x="200" y="150" r="40" fill="#1d4ed8" stroke="#0f172a" strokewidth="4" shadowcolor="#000" shadowx="400"></pxl-circle>
-       <pxl-rect x="500" y="400" w="200" h="60" fill="#1d4ed8" stroke="#0f172a" strokewidth="4" filter="blur(12)"></pxl-rect>`,
+    test('isolated box: a shadow reaches beyond the shape\'s box', () => isoStage(
+      '<pxl-circle x="200" y="150" r="40" fill="#1d4ed8" stroke="#0f172a" strokewidth="4" shadowcolor="#000" shadowx="400"></pxl-circle>',
       (layer) => {
-        // The shadow 400 units to the right; the blur just right of the rect's padded box (600 + 20 + a pixel)
-        const shadow = isoPixel(layer, 600, 150), blurred = isoPixel(layer, 628, 400);
-        if (shadow[3] < 200 || blurred[3] === 0 || blurred[3] === 255) throw new Error(`shadow alpha ${shadow[3]}, blur alpha ${blurred[3]}`);
+        // 400 units to the right
+        const shadow = isoPixel(layer, 600, 150);
+        if (shadow[3] < 200) throw new Error(`shadow alpha ${shadow[3]}`);
+      }));
+
+    // Safari ignores filters on shapes
+    test.knownIn('safari', 'isolated box: a filter reaches beyond the shape\'s box', () => isoStage(
+      '<pxl-rect x="500" y="400" w="200" h="60" fill="#1d4ed8" stroke="#0f172a" strokewidth="4" filter="blur(12)"></pxl-rect>',
+      (layer) => {
+        // Just right of the rect's padded box (600 + 20 + a pixel)
+        const blurred = isoPixel(layer, 628, 400);
+        if (blurred[3] === 0 || blurred[3] === 255) throw new Error(`blur alpha ${blurred[3]}`);
       }));
 
     test('isolated box: a text\'s box is laid out before drawing, also when it grows, wraps, squeezes or has a stroke', () => isoStage(
@@ -1671,12 +1675,12 @@
 
     // How many pixels differ by more than 12 of 255 levels, colors as painted (with their alpha), and the largest
     // difference. The browser itself draws a curve's edge a little differently at another place of a canvas: a few pixels.
-    function isoDiff(a, b) {
+    function isoDiff(a, b, tolerance = 12) {
       let count = 0, largest = 0;
       for (let i = 0; i < a.length; i += 4) {
         let d = Math.abs(a[i + 3] - b[i + 3]);
         for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(a[i + c] * a[i + 3] - b[i + c] * b[i + 3]) / 255);
-        if (d > 12) count++;
+        if (d > tolerance) count++;
         largest = Math.max(largest, d);
       }
       return { count, largest: Math.round(largest) };
@@ -1701,9 +1705,10 @@
         const calls = isoComposites(layer, () => isoRender(layer)), isolated = isoPixels(layer);
         for (const shape of layer.children) shape.removeAttribute('shadowcolor');
         const direct = isoComposites(layer, () => isoRender(layer)).length;
-        // Soft edges over each other come out up to 17 levels apart on the two ways, in about 20 pixels
-        const { count, largest } = isoDiff(isolated, isoPixels(layer));
-        if (calls.length !== 44 || direct !== 0 || count > 50 || largest > 24) throw new Error(`${calls.length} and ${direct} composites, ${count} pixels differ (largest ${largest})`);
+        // Soft edges over each other come out up to 17 levels apart on the two ways, in about 20 pixels (25 levels in
+        // about 80 pixels with 3 device pixels per CSS pixel, where edges are longer)
+        const { count, largest } = isoDiff(isolated, isoPixels(layer)), isFine = layer.dpr > 1;
+        if (calls.length !== 44 || direct !== 0 || count > (isFine ? 150 : 50) || largest > (isFine ? 32 : 24)) throw new Error(`${calls.length} and ${direct} composites, ${count} pixels differ (largest ${largest})`);
       }));
 
     test('batches: every frame shows the current values, not the last frame\'s picture', () => isoStage(
@@ -1814,7 +1819,8 @@
       }));
     }
 
-    test('shadow: a shape far outside that shows only its shadow doesn\'t make the scratch canvas grow with the distance', () => isoStage(
+    // Safari shows no such shadow: it cuts the copy off, and the room for the shadow would have to reach as far as the shape is away
+    test.knownIn('safari', 'shadow: a shape far outside that shows only its shadow doesn\'t make the scratch canvas grow with the distance', () => isoStage(
       isoRow(1, 'dx="-9000" shadowcolor="#1d4ed8" shadowx="9000"').replace('rotate="0"', ''),
       (layer) => {
         const [[, , , width]] = isoComposites(layer, () => isoRender(layer)), shadow = isoPixel(layer, 200, 250)[3];
@@ -1879,7 +1885,7 @@
       }
     });
 
-    test('canvas filter: no check and no warning for shapes without a filter, none where the canvas supports filters', () => {
+    test('canvas filter: no check and no warning for shapes without a filter; for one with a filter only where the canvas ignores it (Safari)', () => {
       srClear();
       srAdd('srLayerA', '<pxl-circle id="cfPlain" r="10" fill="#000"></pxl-circle>');
       const plain = el('cfPlain');
@@ -1890,7 +1896,8 @@
       srAdd('srLayerA', '<pxl-circle id="cfReal" x="100" y="100" r="10" fill="#000" filter="blur(2)"></pxl-circle>');
       const realWarnings = withFilterCheck(() => captureWarnings(() => srRender(1)));
       srClear();
-      if (plainResult.warnings.length || plainResult.checked || realWarnings.length) {
+      const expected = 'filter' in CanvasRenderingContext2D.prototype ? 0 : 1;
+      if (plainResult.warnings.length || plainResult.checked || realWarnings.length !== expected) {
         throw new Error(`no filter: ${plainResult.warnings.length} warnings, checked ${plainResult.checked}; real canvas: ${JSON.stringify(realWarnings)}`);
       }
     });
@@ -3164,7 +3171,7 @@
       withStage(`<div style="width: 500px"><pxl-stage alwaysrender style="padding: 10px">${SZ_LAYER}</pxl-stage></div>`, (stage) => {
         // The observer reports the content box, 20 pixels narrower than the box the layer canvases cover
         const css = getComputedStyle(stage);
-        stage.resize(szEntry(parseFloat(css.width), parseFloat(css.height), [500, 280]));
+        stage.resize(szEntry(parseFloat(css.width), parseFloat(css.height), [500 * devicePixelRatio, 280 * devicePixelRatio]));
         const canvas = stage.querySelector('pxl-layer')._canvas;
         const expected = Math.round(stage.clientWidth * devicePixelRatio);
         if (stage.unit !== stage.clientWidth / 1000 || canvas.width !== expected) {

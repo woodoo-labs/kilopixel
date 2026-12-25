@@ -38,14 +38,14 @@
 
     // Draws `content` in one layer of a 1000 × 600 px stage (unit 1), runs fn(layer, stage), removes the stage.
     // resize() renders once; render(t) draws again at time t, as the tests need. Another width gives another unit.
-    async function draw(content, fn, t = 1, width = 1000) {
+    async function draw(content, fn, t = 1, width = 1000, size = undefined) {
       const box = document.createElement('div');
       box.style.width = width + 'px';
       box.innerHTML = `<pxl-stage ratio="5 / 3" alwaysrender><pxl-layer>${content}</pxl-layer></pxl-stage>`;
       document.querySelector('.docs-inner').append(box);
       try {
         const stage = box.querySelector('pxl-stage');
-        stage.resize();
+        stage.resize(size);
         stage.querySelectorAll('pxl-layer').forEach((layer) => { layer.isDirty = true; });
         stage.render(t);
         await fn(stage.querySelector('pxl-layer'), stage);
@@ -54,17 +54,11 @@
       }
     }
 
-    // draw() on a screen with another device pixel ratio: window.devicePixelRatio is replaced while the stage sizes
-    // its layers (headless tests run at 1, where a missing DPR factor doesn't show)
-    async function drawAtDPR(dpr, content, fn) {
-      const own = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
-      Object.defineProperty(window, 'devicePixelRatio', { value: dpr, configurable: true });
-      try {
-        await draw(content, fn);
-      } finally {
-        if (own) Object.defineProperty(window, 'devicePixelRatio', own);
-        else delete window.devicePixelRatio;
-      }
+    // draw() on a screen with another device pixel ratio: the stage gets its size as the browser reports it there
+    // (headless tests run at 1, where a missing DPR factor doesn't show)
+    function drawAtDPR(dpr, content, fn) {
+      return draw(content, fn, 1, 1000, { contentRect: { width: 1000, height: 600 },
+        devicePixelContentBoxSize: [{ inlineSize: 1000 * dpr, blockSize: 600 * dpr }] });
     }
 
     // [r, g, b, a] of the layer canvas at stage position (x, y)
@@ -347,7 +341,7 @@
         <pxl-circle x="150" y="300" r="100" sweep="270" stroke="#000" strokewidth="10" arrowend="60" alpha="0.5"></pxl-circle>
         <pxl-line x1="300" y1="480" x2="900" y2="480" stroke="rgba(0, 0, 0, 0.5)" strokewidth="10" arrowend="60"></pxl-line>`, (layer) => {
         const maxAlpha = (x0, y0, x1, y1) => {
-          const data = layer._ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+          const k = layer.stage.unit * layer.dpr, data = layer._ctx.getImageData(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k).data;
           let max = 0;
           for (let i = 3; i < data.length; i += 4) if (data[i] > max) max = data[i];
           return max;
@@ -716,7 +710,8 @@
         expectInk(layer, [[300, 300, true], [500, 300, true], [400, 300, false]]);
       }));
 
-    test('paint: a shape filter blurs as far on a screen with device pixel ratio 2', async () => {
+    // Safari ignores filters on shapes
+    test.knownIn('safari', 'paint: a shape filter blurs as far on a screen with device pixel ratio 2', async () => {
       const shape = `<pxl-rect x="500" y="300" w="100" h="100" ${BLACK} filter="blur(20)"></pxl-rect>`;
       let atOne = 0, atTwo = 0;
       await draw(shape, (layer) => { atOne = pixel(layer, 570, 300)[3]; });
