@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~103KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~102KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -193,12 +193,11 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 - **`blend`** (layers and shapes) mixes colors (`screen`, `multiply`, `overlay`, `lighter`, …). **`mask`** (shapes only) is alpha compositing and clipping (`destination-in`, `destination-out`, `source-atop`, …): CSS `mix-blend-mode` has no such modes.
 - **Shadows** only on shapes. One shadow of a layer's whole silhouette: `filter="dropShadow(…)"` on the layer.
 - **Isolated shapes:** a shape that draws more than once (fill and stroke, arrowheads, several text lines, a grid's major lines and labels) and has `mask`, `blend`, `filter` or a visible shadow is drawn as one unit, like an SVG group: its own fill isn't masked away by its stroke, its stroke casts no shadow onto its fill. `alpha` stays per draw call, except on an arrow (§10). Its shadow and filter are right at the stage's edge too, also when part of the shape is outside (except in Firefox, which cuts off a `dropShadow()`, or a shadow together with a `filter`, of what is outside a canvas). An isolated grid, or a custom shape without `getBoundingBox()`, covers the whole layer.
-- **Cost of effects:** on a **layer**, `filter`, `blend` and `alpha` cost little. On a **shape**, a `filter`, or a shadow when the shape is isolated, costs the GPU several passes, however small the shape is. Shapes that follow each other in the HTML with the same `filter` and the same shadow (the values of the frame; three or more shapes) share these passes; not with `alpha` below 1, nor a shadow together with `blend` or `mask`. So:
+- **Cost of effects:** on a **layer**, `filter`, `blend` and `alpha` cost little. On a **shape**, a `filter`, or a shadow when the shape is isolated, costs the GPU several passes, however small the shape is. So:
   - The same filter for a whole layer goes on the layer, not on each shape.
-  - Shapes with the same effect stand next to each other in the HTML.
   - Shapes that stand still get their own layer: a layer redraws all its shapes when one changes.
 
-  On a laptop's built-in GPU at pixel ratio 2, 200 small shapes with the same blur, or 50 with a gradient, a stroke and the same `dropShadow()`, move at 60 fps; 200 with a stroke and the same shadow at about 30. Without a GPU, effects cost far more (§13).
+  On a laptop's built-in GPU at pixel ratio 2, about 30 small moving shapes with a blur, or with a stroke and a shadow, stay near 60 fps; 100 blurred ones drop to about 25. Without a GPU, effects cost far more (§13).
 
 ## 5. Colors, Gradients, Filters
 
@@ -519,10 +518,10 @@ pxl.defineShape('pxl-star', pxl.Star);
 | | `static defaults` | every attribute with its default, after `...pxl.Shape.defaults`. Each key is an observed attribute (Rule A, §3.5) and a property (§3.7). Keys lowercase (HTML lowercases attribute names). A `false` / `true` default makes a presence attribute (bare = `true`); test it as on or off (`if (this.values.open)`), not against `true` (§3.5). A built-in name (`x`, `fill`, `filter`, …) keeps its meaning: only its default changes. Reserved (the engine's own names on every shape): `values`, `expressions`, `stage`, `handlers`, `constructor`, `update`, `render`, `prepare`, `paint` |
 | | `static templateAttributes` | optional: attributes read as templates like `text` (§3.1), e.g. `['label']`; their properties are literal |
 | | `draw(ctx)` | the drawing around the shape's origin. The canvas is scaled by `u`, so lengths are written as in the HTML. Reads only `this.values`: no time (animate through attributes, `rotate="t * 30"` or an own `spin="t * 90"`), no DOM, as little allocation as possible |
-| | `getBoundingBox()` | the box around the outline, without the stroke, through `setBoundingBox()`. Gradients span it; hit testing checks it (padded by `hitPadding()`) before the exact test; `getBoundingClientRect()` (§8.3) is computed from it; an isolated shape (§4), so also one with a `filter`, is drawn only within it (padded the same way), so paint beyond is cut then. Without it, gradients collapse to a point, `getBoundingClientRect()` is empty, every hit test is exact, and an isolated shape covers the whole layer |
+| | `getBoundingBox()` | the box around the outline, without the stroke, through `setBoundingBox()`. Gradients span it; hit testing checks it (padded by `hitPadding()`) before the exact test; `getBoundingClientRect()` (§8.3) is computed from it; an isolated shape (§4) is drawn only within it (padded the same way), so paint beyond is cut then; with a `filter`, paint beyond it and the filter's reach. Without it, gradients collapse to a point, `getBoundingClientRect()` is empty, every hit test is exact, and an isolated shape covers the whole layer |
 | | `pxl.defineShape(tag, Class)` | defines the tag (`pxl-` by convention) and hides content inside it (`display: none`; before the script runs, the content shows). Warns once per class: a key with capitals, a key of `pxl.Shape.defaults` missing (no spread: the shape has no position and draws nothing), no `draw()`, no `getBoundingBox()`; a tag already defined (a script loaded twice) warns and keeps the first class. A reserved key is an error, and the tag isn't defined |
 | **may override** | `hitTest(ctx)` | the hit area: a path and `ctx.fill()` / `ctx.stroke()` (they test the pointer instead of painting). Default: what `draw()` fills and strokes |
-| | `drawsMoreThanOnce()` | whether `draw()` makes more than one paint call (`fill()`, `stroke()`, `fillText()`, `drawImage()`), which decides isolation with `mask`, `blend` or a shadow (§4; with a `filter`, a shape with a box is always isolated). Default `true`; one path through `applyStyle()`: `this.hasFill() && this.isStroked()` |
+| | `drawsMoreThanOnce()` | whether `draw()` makes more than one paint call (`fill()`, `stroke()`, `fillText()`, `drawImage()`), which decides isolation with `mask`, `blend`, `filter` or a shadow (§4). Default `true`; one path through `applyStyle()`: `this.hasFill() && this.isStroked()` |
 | | `hitPadding()` | how far the paint reaches beyond the box (default: from the stroke) |
 | | `prepare(ctx)` | runs before an isolated shape's box is read, on the layer's canvas and only for measuring, for a shape that measures in `draw()` (as text does); returns `false` when there is nothing to draw. Default: `true` |
 | **may read** | `this.values` | the current values (the object `ref.<id>` reads), also `isHovered`, `isPressed` |

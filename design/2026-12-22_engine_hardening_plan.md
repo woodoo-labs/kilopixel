@@ -130,25 +130,25 @@ From the replaced plan, checked again on today's code. Its rule "in view means a
 
 ## 5. Speed of Effects
 
-Chrome, headless with the laptop's GPU, stage 1000 px, pixel ratio 2, moving circles, the middle one of three runs (56 fps is full speed here):
+Chrome, headless with the laptop's GPU, stage 1000 px, pixel ratio 2, moving circles, the middle one of three runs (56 to 60 fps is full speed here; runs on another day differ by up to a third):
 
-| Every shape has | Shapes | Before | Trial engine (S1, S2) | Built (with shared effects) |
+| Every shape has | Shapes | Before | With shared effects (removed) | Built (S1, S2) |
 |---|---|---|---|---|
 | no effect | 200 | 56 fps | 56 fps | 56 fps |
-| `blur(6)` | 30 / 200 | 15 / 3 | 56 / 10 | 56 / 56 |
-| fill, stroke, `blend` | 200 | 22 | 56 | 56 |
-| fill, stroke, shadow | 30 / 200 | 46 / 8 | 56 / 10 | 56 / 28 |
-| gradient, stroke, `dropShadow()` | 50 | 8 | 27 | 55 |
-| `blur(6)`, after one with fill, stroke, `blend` | 150 | 6 | – | 55 |
-| three with `blur(6)`, one with fill, stroke, `blend`, and so on | 100 / 200 | 4 / 1 | – | 33 / 20 |
-| gradient, stroke, `dropShadow()`, but 49 of the 50 stand still, in one layer | 50 | 8 | 24 (with S3: 36) | 56 |
-| the same, with the 49 in their own layer | 50 | 57 | 57 | 57 |
+| `blur(6)` | 30 / 200 | 15 / 3 | 56 / 56 | 60 / 11 |
+| fill, stroke, `blend` | 200 | 22 | 56 | 60 |
+| fill, stroke, shadow | 30 / 200 | 46 / 8 | 56 / 28 | 50 / 7 |
+| gradient, stroke, `dropShadow()` | 50 | 8 | 55 | 27 |
+| `blur(6)`, after one with fill, stroke, `blend` | 150 | 6 | 55 | 13 |
+| three with `blur(6)`, one with fill, stroke, `blend`, and so on | 100 | 4 | 33 | 18 |
+| gradient, stroke, `dropShadow()`, but 49 of the 50 stand still, in one layer | 50 | 8 | 56 | 24 (with S3: 36) |
+| the same, with the 49 in their own layer | 50 | 57 | 57 | 60 |
 
 Gradients, simple shadows and any filter on the **layer** ran at full speed before.
 
 - **S1 Clip a filter to its reach.** Without a clip, the browser filters the whole layer for each shape. The clip is the shape's box plus three times every length in the filter, plus the offset and twice the blur of the shape's shadow. No clip for `url()`, `calc()` and lengths in other units than `px` (`em`, `pt`: their size isn't known here), for masks that erase outside the shape (`source-in`, `source-out`, `destination-in`, `destination-atop`, `copy`), and for shapes without a box.
 - **S2 Draw isolated shapes in batches.** Before, each one was drawn onto the scratch canvas and copied at once, and every switch cost the GPU a copy. Instead, as many of the next ones as fit are drawn side by side, each clipped to its place, then copied in drawing order. A layer without isolated shapes does no extra work.
-- **Shared effects** (new in step 5). The GPU needs several passes for each filter or shadow, however small the shape, so S1 and S2 alone leave 200 blurred shapes at 7 to 10 fps. Three or more shapes in a row with the same effect are filtered together, as one batch on a second canvas. Not with `alpha` below 1, or a shadow together with `blend` or a mask: there the picture would differ.
+- **Shared effects: built and removed.** The GPU needs several passes for each filter or shadow, however small the shape. So three or more shapes in a row with the same effect were filtered together, as one batch on a second canvas. In Chrome with a graphics card that is much faster with many shapes (100 blurred ones: 60 fps instead of 25). But in Firefox it halves the speed of 20 shapes with a gradient, a stroke and `dropShadow()` (20 instead of 36 fps, with graphics acceleration 17 instead of 28), and Chrome without a graphics card is slower too (30 blurred ones: 38 instead of 53). The iPhone needs it only from more than 100 shapes on (200: 52 instead of 32). Authors would have had to know a rule (same effect: next to each other in the HTML), and it cost 1.2 KB. Many shapes with the same filter belong in a layer with that filter.
 - **Same picture:** apart from the browser's own differences at edges (§2), nothing differs, in the 682 combinations and in the wide fuzzer. With the graphics card and a limit of 3 of 255 levels, large blurs differ by at most 5 (`docs/filter.html`).
 - **Docs:** "filter the layer, not each shape" and "still shapes in a layer of their own" (`docs/filter.html`, language §4). `blend` and masks only reach shapes of the same layer, so such scenes can't always be split.
 
@@ -188,13 +188,14 @@ Each step is one or more commits with build, tests and references in the same ch
    - **D9** also changed a gallery picture, `examples/gallery/pictures/network.js`.
    - **Measured:** +0.002 to +0.01 ms per frame on heavy pages (test48: 0.120 and 0.130 ms, without drawing); +2.9 KB minified, +0.7 KB gzipped. `compare_builds.js --visible` measures a stage that doesn't draw when another window covers its window (it then prints 0 fps).
    - **On the iPhone** the accordion, the carousel and scrolling work (tried by hand).
-5. **Built (2026-12-25): S1, S2 with B13, and shared effects** (`src/isolation.js`). Beyond §5:
-   - **Every filter goes over the scratch canvas,** also of a shape that draws once, so that it can share it. For a custom shape, paint outside its box is now cut off with a filter too, as with a stroke and a shadow.
+5. **Built (2026-12-25): S1, S2 with B13** (`src/isolation.js`). Shared effects were built with it and removed on the same day (§5). Beyond §5:
+   - **A shape that draws once and has a filter** is drawn directly, within the clip. Over the scratch canvas it is as fast in Chrome and slower in Firefox (30 with `dropShadow()`: 37 instead of 47 fps).
    - **Found on the way:** an isolated text without `direction` was drawn from left to right on a right-to-left page; it now takes its layer's direction.
-   - **Checked:** `effects_matrix.js`: only the edge differs (B13); `fuzz_edges.html`: 54 to 69 of 150 scenes wrong before, now only faint differences between two scales; `fuzz_batch.html`: 0 of 270 scenes with sharing against without; all pages, those with effects with every control and with the graphics card (Chrome draws the rounded corners of a turned square up to 55 levels differently at another place of a canvas, `canvas_corners.html`). Five faults put back on purpose are each caught by a new test.
-   - **Firefox:** faster with graphics acceleration forced on (50 shapes with `dropShadow()`: 4 → 8 fps, 200 blurred ones 47 → 59), slower without it (29 → 16 and 26 → 18): there the second canvas costs more than it saves.
-   - **Measured:** `examples/test48.html` by hand 5.1 → 0.9 ms per frame; a page without effects unchanged. +4.7 KB minified, +1.5 KB gzipped.
-   - **On the iPhone** (Safari 27.2; it has no shape filters): 30 moving shapes with a stroke and a shadow 17 → 60 fps. A shadow was cut off at the edge of the shape's box, also before step 5: Safari cuts off a copied part of a canvas together with its shadow. The copied part now has room for it (+0.6 KB minified).
+   - **Checked:** `effects_matrix.js`: only the edge differs (B13); `fuzz_edges.html`: 54 to 69 of 150 scenes wrong before, now only faint differences between two scales; all pages, those with effects with every control and with the graphics card (Chrome draws the rounded corners of a turned square up to 55 levels differently at another place of a canvas, `canvas_corners.html`). Five faults put back on purpose are each caught by a new test.
+   - **Firefox** (20 shapes with gradient, stroke and `dropShadow()`): 9 → 34 fps with graphics acceleration forced on, 49 → 46 without it.
+   - **Without a graphics card** Chrome gains most: 30 blurred shapes 1 → 37 fps.
+   - **Measured:** `examples/test48.html` by hand 5.1 → 0.9 ms per frame; a page without effects unchanged. +4.2 KB minified, +1.4 KB gzipped, with the room for shadows below.
+   - **On the iPhone** (Safari 27.2; it has no shape filters): moving shapes with a stroke and a shadow: 10: 49 → 60 fps, 30: 14 → 60, 100: 5 → 60, 200: 2 → 32. A shadow was cut off at the edge of the shape's box, also before step 5: Safari cuts off a copied part of a canvas together with its shadow. The copied part now has room for it.
 6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `t="3s"` on a stage (ignored), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), text in an on / off attribute (`closed="no"`, `"flase"`; D7), `width` or `w` on a text ("Did you mean `wrap`?"; D9, together with step 4), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
 
 **Done when** all fuzzers run 2,500 scenes without a failure, every B and L has a test, the goals of §1 are measured
@@ -214,7 +215,7 @@ purpose: `docs/expressions.html`, "without quotes").
 ## 9. Known Limits, Not Fixed
 
 - A finished `clamp(t * 100, 0, 300)` and a `floor(time('s'))` clock keep running 60 almost empty frames per second. `tween()` comes to rest; the docs recommend it for intros.
-- Many moving shapes, each with another filter or shadow, stay below 60 fps (they can't share it), and so do 200 with a stroke and a shadow (28). The layer's filter is the answer.
+- Many moving shapes with a filter, or with a stroke and a shadow, stay below 60 fps (in Chrome 100 blurred ones 25). The layer's filter is the answer.
 - Still shapes in a layer with a moving one are drawn in every frame (D8): use two layers.
 - A layer hidden with CSS is still drawn: use `hidden`.
 - A closed panel with its own animated variable, read only inside it, still runs frames, but without redraws.
@@ -228,7 +229,7 @@ purpose: `docs/expressions.html`, "without quotes").
 Postponed until after 0.1 (D8). To pick up when scenes stay slow although their still shapes have their own layer, or can't have one.
 
 - **Idea:** the shapes of a layer before the first one that changed, in drawing order, are kept as one picture and copied instead of drawn. Authors need not know about layers.
-- **Gain:** 49 still shapes with effects and a moving one in one layer: 36 fps instead of 24 with S1 and S2 alone; two layers reach 57 without it (§5). With the shared effects of step 5 this scene runs at 56 fps in one layer, so only still shapes with different effects would gain. JavaScript for 300 plain still shapes: 1.7 → 0.3 ms per frame. Shapes in front of a moving one gain nothing.
+- **Gain:** 49 still shapes with effects and a moving one in one layer: 36 fps instead of 24 with S1 and S2 alone; two layers reach 57 without it (§5). JavaScript for 300 plain still shapes: 1.7 → 0.3 ms per frame. Shapes in front of a moving one gain nothing.
 - **Cost:** +1.7 KB minified, +0.5 KB gzipped, and one more canvas for each layer that uses it (2000 × 1125 pixels: about 9 MB).
 - **When:** taken after a few draws without a change there, and only when drawing those shapes costs more than a copy (in the trial: from about 15 plain shapes, or one with a filter).
 - **Risk:** a forgotten reason to drop the picture leaves an old one on screen, and every new feature has to think of it. Every change must name its element; one that doesn't (a new shape, another order, a resize, a font, a new `ratio`) drops the picture. What a built-in `draw()` reads besides its own values needs care: the stage's height (grid; the trial first forgot it), the pixel ratio, fonts. A custom shape whose `draw()` reads more than `this.values`, against the rule in §12 of the language reference, keeps its old picture, as in a still layer today.

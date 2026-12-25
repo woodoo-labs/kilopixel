@@ -44,10 +44,10 @@ pxl.scaleResponsiveFilter = function(filterStr, u) {
   return filterStr.replace(/(-?\d*\.?\d+(?:e[-+]?\d+)?)px/g, (match, val) => (parseFloat(val) * u) + 'px');
 };
 
-pxl.applyContextState = function(ctx, u, values, node) {
-  pxl.applyTransformState(ctx, values);
-  pxl.applyBlendState(ctx, values);
-  pxl.applyEffectState(ctx, u, values, node);
+pxl.clipRect = function(ctx, x, y, width, height) {
+  ctx.beginPath();
+  ctx.rect(x, y, width, height);
+  ctx.clip();
 };
 
 // Safari's canvas has ctx.filter only behind its "Canvas Filters" feature flag, off by default: a shape's filter is

@@ -223,7 +223,7 @@
 
         <div class="callout-info">
           <p class="callout-title">Filter the Layer, Not Each Shape</p>
-          <p class="callout-body">A filter on a layer is applied once, a filter on shapes for each of them. When all shapes of a layer get the same filter, put it on the <code>&lt;pxl-layer&gt;</code>. When each shape needs its own, place shapes with the same filter next to each other in the HTML: Kilopixel then filters them together, which is much faster.</p>
+          <p class="callout-body">A filter on a layer is applied once, a filter on shapes for each of them. When all shapes of a layer get the same filter, put it on the <code>&lt;pxl-layer&gt;</code>. Keep filters on shapes for the few that need their own.</p>
           <p class="callout-body">A layer redraws all its shapes when one of them changes. Shapes with filters that stand still belong in a layer of their own, next to the layer with the moving ones.</p>
         </div>
 

@@ -1734,10 +1734,10 @@ pxl.scaleResponsiveFilter = function(filterStr, u) {
   return filterStr.replace(/(-?\d*\.?\d+(?:e[-+]?\d+)?)px/g, (match, val) => (parseFloat(val) * u) + 'px');
 };
 
-pxl.applyContextState = function(ctx, u, values, node) {
-  pxl.applyTransformState(ctx, values);
-  pxl.applyBlendState(ctx, values);
-  pxl.applyEffectState(ctx, u, values, node);
+pxl.clipRect = function(ctx, x, y, width, height) {
+  ctx.beginPath();
+  ctx.rect(x, y, width, height);
+  ctx.clip();
 };
 
 // Safari's canvas has ctx.filter only behind its "Canvas Filters" feature flag, off by default: a shape's filter is
@@ -1836,23 +1836,15 @@ pxl.filterReach = function(filterStr) {
   return isUnknown ? -1 : sum * 3;
 };
 
-// From this many shapes on, one pass for all of them is worth the second canvas
-pxl.MIN_SHARED_EFFECTS = 3;
-
-// One for the page. Its canvases are created on first use and only grow, so they never resize back and forth between
+// One for the page. Its canvas is created on first use and only grows, so it never resizes back and forth between
 // layers of different sizes.
 //
 // Batches: every change between drawing onto the scratch canvas and copying from it costs the GPU a copy of the whole
 // canvas. So as many of a layer's next isolated shapes as fit are drawn side by side, in rows, and then each is copied
 // to the layer when its turn comes.
-//
-// Shared effects: a filter or shadow costs the GPU several passes, however small the shape. Shapes that follow each
-// other with the same effect share them: the whole batch is drawn once with the effect onto a second canvas, and the
-// shapes are copied from there.
 pxl.Isolation = class Isolation {
   constructor() {
     this._ctx = null;
-    this._effectCtx = null;
 
     // The isolated shapes of the layer that is drawn, in drawing order, and the first one not yet on the canvas
     this._shapes = [];
@@ -1861,8 +1853,6 @@ pxl.Isolation = class Isolation {
 
     // The current batch. A shape knows by its number whether it is in it (shape.scratchPlace.batch)
     this._batch = 0;
-    this._margin = 0;         // room around each shape for a shared effect
-    this._hasEffect = false;  // drawn with its effect: the shapes are copied from the second canvas
     this._x = 0;
     this._y = 0;
     this._rowHeight = 0;
@@ -1889,18 +1879,10 @@ pxl.Isolation = class Isolation {
     try {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       pxl.applyBlendState(ctx, shape.values);
-      if (!this._hasEffect) {
-        // The browser filters the whole layer for each shape, unless a clip limits it
-        const reach = shape.clipReach(u * shape.parentLayer.dpr);
-        if (reach >= 0) {
-          ctx.beginPath();
-          ctx.rect(left - reach, top - reach, width + 2 * reach, height + 2 * reach);
-          ctx.clip();
-        }
-        pxl.applyEffectState(ctx, u, shape.values, shape);
-      }
-      const source = this._hasEffect ? this._effectCtx : this._ctx;
-      ctx.drawImage(source.canvas, x, y, width, height, left, top, width, height);
+      const reach = shape.clipReach(u * shape.parentLayer.dpr);
+      if (reach >= 0) pxl.clipRect(ctx, left - reach, top - reach, width + 2 * reach, height + 2 * reach);
+      pxl.applyEffectState(ctx, u, shape.values, shape);
+      ctx.drawImage(this._ctx.canvas, x, y, width, height, left, top, width, height);
     } catch (error) {
       shape.reportError(error);
     } finally {
@@ -1916,11 +1898,10 @@ pxl.Isolation = class Isolation {
       this._isCollected = true;
     }
     this._ctx = this.fit(this._ctx, canvas.width, canvas.height);
-    // All that the last batch used, also between its shapes: a shared effect would blur it into the shapes next to it
+    // All that the last batch used
     this._ctx.clearRect(0, 0, this._width, this._y + this._rowHeight);
     this._batch++;
-    this._x = this._y = this._rowHeight = this._width = this._margin = 0;
-    this._hasEffect = false;
+    this._x = this._y = this._rowHeight = this._width = 0;
 
     // The shape is the next one of the list. If not (a custom shape's draw() changed others meanwhile), it is drawn
     // alone.
@@ -1929,29 +1910,9 @@ pxl.Isolation = class Isolation {
       this.drawShape(shape, canvas, k);
       return;
     }
-    const isShared = this.startsSharedRun(first, canvas.width, k);
-    if (isShared) this._margin = shape.sharedReach(k);
-
-    // With a shared effect up to the first shape that has another one, otherwise up to where a shared effect starts
     let next = first;
-    do {
-      if (!this.drawShape(shapes[next], canvas, k)) break;
-      next++;
-    } while (next < shapes.length &&
-             (isShared ? shape.sharesEffect(shapes[next], k) : !this.startsSharedRun(next, canvas.width, k)));
+    while (next < shapes.length && this.drawShape(shapes[next], canvas, k)) next++;
     this._next = next;
-    if (isShared && next - first >= pxl.MIN_SHARED_EFFECTS) this.applyEffect(shape, u);
-  }
-
-  // Whether enough shapes from this one on have the same effect, with a reach that leaves room for several of them
-  startsSharedRun(index, canvasWidth, k) {
-    const shapes = this._shapes, shape = shapes[index], end = index + pxl.MIN_SHARED_EFFECTS;
-    const reach = shape.sharedReach(k);
-    if (end > shapes.length || reach < 0 || reach * 4 >= canvasWidth) return false;
-    for (let i = index + 1; i < end; i++) {
-      if (!shape.sharesEffect(shapes[i], k)) return false;
-    }
-    return true;
   }
 
   // Draws with the shape's global matrix (the same pixels as the layer's transform chain, isolation plan §3.4), only
@@ -1963,7 +1924,7 @@ pxl.Isolation = class Isolation {
     try {
       if (layer.prepareShape(shape) && shape.measureDeviceBox(k, layerCanvas)) {
         const box = pxl._deviceBox, copy = pxl._copyBox;
-        shape.measureCopyBox(k, layerCanvas, this._margin);
+        shape.measureCopyBox(k, layerCanvas);
         const left = copy[0], top = copy[1], width = copy[2] - left, height = copy[3] - top;
         if (!this.findPlace(width, height)) return false;
         const ctx = this._ctx, x = this._x, y = this._y;
@@ -1973,9 +1934,7 @@ pxl.Isolation = class Isolation {
         this._rowHeight = Math.max(this._rowHeight, height);
         ctx.save();
         try {
-          ctx.beginPath();
-          ctx.rect(x + box[0] - left, y + box[1] - top, box[2] - box[0], box[3] - box[1]);
-          ctx.clip();
+          pxl.clipRect(ctx, x + box[0] - left, y + box[1] - top, box[2] - box[0], box[3] - box[1]);
           ctx.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k - left + x, m[5] * k - top + y);
           shape.draw(ctx);
         } finally {
@@ -2008,21 +1967,6 @@ pxl.Isolation = class Isolation {
       this._rowHeight = 0;
     }
     return this._x + width <= canvas.width && this._y + height <= canvas.height;
-  }
-
-  // Draws the batch with the effect of its shapes onto the second canvas
-  applyEffect(shape, u) {
-    const canvas = this._ctx.canvas, width = this._width, height = this._y + this._rowHeight;
-    const ctx = this._effectCtx = this.fit(this._effectCtx, canvas.width, canvas.height);
-    ctx.save();
-    ctx.clearRect(0, 0, width, height);
-    ctx.beginPath();
-    ctx.rect(0, 0, width, height);
-    ctx.clip();
-    pxl.applyEffectState(ctx, u, shape.values, shape);
-    ctx.drawImage(canvas, 0, 0, width, height, 0, 0, width, height);
-    ctx.restore();
-    this._hasEffect = true;
   }
 
   // The context, created if it is null, with at least this size
@@ -4589,13 +4533,28 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     }
     ctx.save();
     try {
-      pxl.applyContextState(ctx, u, this.values, this);
+      if (this.values.filter === 'none') pxl.applyTransformState(ctx, this.values);
+      else if (!this.clipFilter(ctx, u)) return;
+      pxl.applyBlendState(ctx, this.values);
+      pxl.applyEffectState(ctx, u, this.values, this);
       this.draw(ctx);
     } catch (error) {
       this.reportError(error);
     } finally {
       ctx.restore();
     }
+  }
+
+  // Clips to what a filter reaches, in device pixels, then sets the shape's global matrix. False: nothing to draw.
+  clipFilter(ctx, u) {
+    const k = u * this.parentLayer.dpr, reach = this.clipReach(k), m = this.getGlobalMatrix(), d = pxl._deviceBox;
+    if (reach >= 0 && this.hasBoxBeforeDraw()) {
+      if (!this.parentLayer.prepareShape(this) || !this.measureDeviceBox(k, ctx.canvas)) return false;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      pxl.clipRect(ctx, d[0] - reach, d[1] - reach, d[2] - d[0] + 2 * reach, d[3] - d[1] + 2 * reach);
+    }
+    ctx.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k);
+    return true;
   }
 
   // --- Isolated Compositing ---
@@ -4617,14 +4576,10 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   // alpha is the exception for arrows: a head is filled over the end of its shaft (so no seam shows between them),
   // and a translucent arrow would show that overlap darker (design/done/2026-11-16_negative_sweep_arrowheads_plan.md
   // §2.2). alpha is read first, so an opaque shape pays one comparison.
-  // A filter is the other one: also a shape that draws once goes over the scratch canvas, where it can share the filter
-  // with others. Not with a mask that erases around the shape, which leaves nothing to clip or share.
   needsIsolation() {
     const alpha = this.values.alpha;
     if (alpha < 1 && alpha > 0 && this.hasArrowheads()) return true;
-    if (!this.hasCompositingState()) return false;
-    const { filter, mask } = this.values;
-    return this.drawsMoreThanOnce() || (filter !== 'none' && this.hasBoxBeforeDraw() && !pxl.ERASING_MASKS.has(mask));
+    return this.hasCompositingState() && this.drawsMoreThanOnce();
   }
 
   // The built-in shapes answer from the values they draw with. A custom shape's draw() is unknown, so it counts as
@@ -4686,17 +4641,13 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return d[2] > d[0] && d[3] > d[1];
   }
 
-  // Writes the part that is copied onto the layer into pxl._copyBox: pxl._deviceBox with room around it, for a shared
-  // effect on all sides (margin), otherwise for what the shape's shadow paints inside the canvas. Safari cuts a shadow
-  // off where the copied part ends. A shape far outside that shows only its shadow gets no room if the part would be
-  // larger than two canvases, or the scratch canvas would grow with the distance.
-  measureCopyBox(k, canvas, margin) {
+  // Writes the part that is copied onto the layer into pxl._copyBox: pxl._deviceBox with room for what the shadow paints
+  // inside the canvas. Safari cuts a shadow off where the copied part ends. A shape far outside that shows only its
+  // shadow gets no room if the part would be larger than two canvases, or the scratch canvas would grow with the distance.
+  measureCopyBox(k, canvas) {
     const d = pxl._deviceBox, c = pxl._copyBox;
-    c[0] = d[0] - margin;
-    c[1] = d[1] - margin;
-    c[2] = d[2] + margin;
-    c[3] = d[3] + margin;
-    if (margin > 0 || !this.hasShadow()) return;
+    c.set(d);
+    if (!this.hasShadow()) return;
     const { shadowblur, shadowx, shadowy } = this.values, blur = Math.max(shadowblur, 0) * 1.5 * k + 2;
     const left = Math.min(d[0], Math.max(0, Math.floor(d[0] + shadowx * k - blur)));
     const top = Math.min(d[1], Math.max(0, Math.floor(d[1] + shadowy * k - blur)));
@@ -4730,31 +4681,14 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return reach < 1e5 ? Math.ceil(reach) + 2 : 1e5;
   }
 
-  // How far around the box a clip leaves the filter room; -1: no clip, because its reach isn't known or a mask changes
-  // pixels outside the shape. A shadow alone needs none: the browser limits it to the shape by itself.
+  // The browser filters the whole layer for each shape, unless a clip limits it: how far around the box the clip leaves
+  // the filter room. -1: no clip, because the reach isn't known or a mask changes pixels outside the shape. A shadow
+  // alone needs none: the browser limits it to the shape by itself.
   clipReach(k) {
     const { filter, mask } = this.values;
     if (filter === 'none' || pxl.ERASING_MASKS.has(mask)) return -1;
     const reach = this.reachOfFilter(k);
     return reach < 0 ? -1 : reach + this.reachOfShadow(k);
-  }
-
-  // The room a shared effect needs around this shape; -1: it can't be shared. alpha comes before the filter, and a
-  // shadow is laid down before its shape: with blend or a mask, that isn't the same as laying down both as one picture.
-  sharedReach(k) {
-    const { filter, alpha, blend, mask } = this.values, hasShadow = this.hasShadow();
-    if ((filter === 'none' && !hasShadow) || !this.hasBoxBeforeDraw()) return -1;
-    if (alpha !== 1 || (hasShadow && (blend !== 'source-over' || mask !== 'none'))) return -1;
-    const reach = this.reachOfFilter(k);
-    return reach < 0 ? -1 : reach + this.reachOfShadow(k);
-  }
-
-  sharesEffect(other, k) {
-    const a = this.values, b = other.values;
-    return a.shadowcolor === b.shadowcolor && a.shadowblur === b.shadowblur &&
-           a.shadowx === b.shadowx && a.shadowy === b.shadowy &&
-           this.resolveFilter(a.filter, k) === other.resolveFilter(b.filter, k) &&
-           this.sharedReach(k) >= 0 && other.sharedReach(k) >= 0;
   }
 
   // Runs before an isolated shape's box is computed (Layer.prepareShape()); false means there is nothing to draw. Text

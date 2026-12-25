@@ -93,13 +93,28 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     }
     ctx.save();
     try {
-      pxl.applyContextState(ctx, u, this.values, this);
+      if (this.values.filter === 'none') pxl.applyTransformState(ctx, this.values);
+      else if (!this.clipFilter(ctx, u)) return;
+      pxl.applyBlendState(ctx, this.values);
+      pxl.applyEffectState(ctx, u, this.values, this);
       this.draw(ctx);
     } catch (error) {
       this.reportError(error);
     } finally {
       ctx.restore();
     }
+  }
+
+  // Clips to what a filter reaches, in device pixels, then sets the shape's global matrix. False: nothing to draw.
+  clipFilter(ctx, u) {
+    const k = u * this.parentLayer.dpr, reach = this.clipReach(k), m = this.getGlobalMatrix(), d = pxl._deviceBox;
+    if (reach >= 0 && this.hasBoxBeforeDraw()) {
+      if (!this.parentLayer.prepareShape(this) || !this.measureDeviceBox(k, ctx.canvas)) return false;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      pxl.clipRect(ctx, d[0] - reach, d[1] - reach, d[2] - d[0] + 2 * reach, d[3] - d[1] + 2 * reach);
+    }
+    ctx.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k);
+    return true;
   }
 
   // --- Isolated Compositing ---
@@ -121,14 +136,10 @@ pxl.Shape = class Shape extends pxl.PxlNode {
   // alpha is the exception for arrows: a head is filled over the end of its shaft (so no seam shows between them),
   // and a translucent arrow would show that overlap darker (design/done/2026-11-16_negative_sweep_arrowheads_plan.md
   // §2.2). alpha is read first, so an opaque shape pays one comparison.
-  // A filter is the other one: also a shape that draws once goes over the scratch canvas, where it can share the filter
-  // with others. Not with a mask that erases around the shape, which leaves nothing to clip or share.
   needsIsolation() {
     const alpha = this.values.alpha;
     if (alpha < 1 && alpha > 0 && this.hasArrowheads()) return true;
-    if (!this.hasCompositingState()) return false;
-    const { filter, mask } = this.values;
-    return this.drawsMoreThanOnce() || (filter !== 'none' && this.hasBoxBeforeDraw() && !pxl.ERASING_MASKS.has(mask));
+    return this.hasCompositingState() && this.drawsMoreThanOnce();
   }
 
   // The built-in shapes answer from the values they draw with. A custom shape's draw() is unknown, so it counts as
@@ -190,17 +201,13 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return d[2] > d[0] && d[3] > d[1];
   }
 
-  // Writes the part that is copied onto the layer into pxl._copyBox: pxl._deviceBox with room around it, for a shared
-  // effect on all sides (margin), otherwise for what the shape's shadow paints inside the canvas. Safari cuts a shadow
-  // off where the copied part ends. A shape far outside that shows only its shadow gets no room if the part would be
-  // larger than two canvases, or the scratch canvas would grow with the distance.
-  measureCopyBox(k, canvas, margin) {
+  // Writes the part that is copied onto the layer into pxl._copyBox: pxl._deviceBox with room for what the shadow paints
+  // inside the canvas. Safari cuts a shadow off where the copied part ends. A shape far outside that shows only its
+  // shadow gets no room if the part would be larger than two canvases, or the scratch canvas would grow with the distance.
+  measureCopyBox(k, canvas) {
     const d = pxl._deviceBox, c = pxl._copyBox;
-    c[0] = d[0] - margin;
-    c[1] = d[1] - margin;
-    c[2] = d[2] + margin;
-    c[3] = d[3] + margin;
-    if (margin > 0 || !this.hasShadow()) return;
+    c.set(d);
+    if (!this.hasShadow()) return;
     const { shadowblur, shadowx, shadowy } = this.values, blur = Math.max(shadowblur, 0) * 1.5 * k + 2;
     const left = Math.min(d[0], Math.max(0, Math.floor(d[0] + shadowx * k - blur)));
     const top = Math.min(d[1], Math.max(0, Math.floor(d[1] + shadowy * k - blur)));
@@ -234,31 +241,14 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return reach < 1e5 ? Math.ceil(reach) + 2 : 1e5;
   }
 
-  // How far around the box a clip leaves the filter room; -1: no clip, because its reach isn't known or a mask changes
-  // pixels outside the shape. A shadow alone needs none: the browser limits it to the shape by itself.
+  // The browser filters the whole layer for each shape, unless a clip limits it: how far around the box the clip leaves
+  // the filter room. -1: no clip, because the reach isn't known or a mask changes pixels outside the shape. A shadow
+  // alone needs none: the browser limits it to the shape by itself.
   clipReach(k) {
     const { filter, mask } = this.values;
     if (filter === 'none' || pxl.ERASING_MASKS.has(mask)) return -1;
     const reach = this.reachOfFilter(k);
     return reach < 0 ? -1 : reach + this.reachOfShadow(k);
-  }
-
-  // The room a shared effect needs around this shape; -1: it can't be shared. alpha comes before the filter, and a
-  // shadow is laid down before its shape: with blend or a mask, that isn't the same as laying down both as one picture.
-  sharedReach(k) {
-    const { filter, alpha, blend, mask } = this.values, hasShadow = this.hasShadow();
-    if ((filter === 'none' && !hasShadow) || !this.hasBoxBeforeDraw()) return -1;
-    if (alpha !== 1 || (hasShadow && (blend !== 'source-over' || mask !== 'none'))) return -1;
-    const reach = this.reachOfFilter(k);
-    return reach < 0 ? -1 : reach + this.reachOfShadow(k);
-  }
-
-  sharesEffect(other, k) {
-    const a = this.values, b = other.values;
-    return a.shadowcolor === b.shadowcolor && a.shadowblur === b.shadowblur &&
-           a.shadowx === b.shadowx && a.shadowy === b.shadowy &&
-           this.resolveFilter(a.filter, k) === other.resolveFilter(b.filter, k) &&
-           this.sharedReach(k) >= 0 && other.sharedReach(k) >= 0;
   }
 
   // Runs before an isolated shape's box is computed (Layer.prepareShape()); false means there is nothing to draw. Text
