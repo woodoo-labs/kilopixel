@@ -147,7 +147,7 @@ pxl.defineShape('pxl-star', pxl.Star);</code></pre>
           <li><strong>Lowercase Keys:</strong> HTML lowercases attribute names, so a key like <code>pumpSpeed</code> would never receive its attribute. <code>pxl.defineShape()</code> warns about it.</li>
           <li><strong>Built-in Names:</strong> <code>...pxl.Shape.defaults</code> brings the position, transform and style attributes; without it the shape draws nothing, and <code>pxl.defineShape()</code> warns. A built-in name written again, such as <code>fill: '#f97316'</code>, gets a new default and keeps its meaning: <code>x</code> still moves the shape.</li>
           <li><strong>Reserved Names:</strong> <code>values</code>, <code>expressions</code>, <code>stage</code>, <code>handlers</code>, <code>constructor</code>, <code>update</code>, <code>render</code>, <code>prepare</code> and <code>paint</code> are the engine's own names on every shape. <code>pxl.defineShape()</code> refuses a key with one of them and doesn't define the tag.</li>
-          <li><strong>Presence Attributes:</strong> a key whose default is <code>false</code> or <code>true</code> becomes a presence attribute: written bare, as in <code>&lt;pxl-gauge ticks&gt;</code>, it is <code>true</code> (section 3).</li>
+          <li><strong>Presence Attributes:</strong> a key whose default is <code>false</code> or <code>true</code> becomes a presence attribute: written bare, as in <code>&lt;pxl-gauge ticks&gt;</code>, it is <code>true</code> (section 3). An expression can also give 1 or 0, so test it as on or off: <code>if (ticks)</code>, not <code>ticks === true</code>.</li>
         </ul>
 
         <div class="callout-info">

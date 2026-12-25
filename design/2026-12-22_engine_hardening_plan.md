@@ -184,7 +184,7 @@ Each step is one or more commits with build, tests and references in the same ch
    - **`toLocal()` without a target** gives `undefined` instead of 0, so by D6 the shape isn't drawn until the target is there.
    - **D9** also changed a gallery picture, `examples/gallery/pictures/network.js`.
    - **Measured:** +0.002 to +0.01 ms per frame on heavy pages (test48: 0.120 and 0.130 ms, without drawing); +2.9 KB minified, +0.7 KB gzipped. `compare_builds.js --visible` measures a stage that doesn't draw when another window covers its window (it then prints 0 fps).
-   - **Still to do by hand** on the iPhone: accordion, carousel, scrolling.
+   - **On the iPhone** the accordion, the carousel and scrolling work (tried by hand).
 5. **S1, S2 with B13.** Pixel tests for every mask, `blend` and filter, with and without a shadow and in every unit (`effects_matrix.js`), on layers with a transform and shapes at the edge (`fuzz_edges.html`). The speed pages on a visible Chrome, Firefox and the iPhone. The docs advice can go out before.
 6. **The checker** reports what stays silent today: shapes inside a shape (`<pxl-circle />` isn't closed in HTML, so a click on the next shape runs the first one's handler), `ratio="16:9"` (a stage without height), `t="3s"` on a stage (ignored), `random()` together with `t`, durations above 60 (milliseconds), `tween()` with a number as its curve, `blur(5px)`, a layer's `blend` that CSS doesn't know (`xor`), text in an on / off attribute (`closed="no"`, `"flase"`; D7), `width` or `w` on a text ("Did you mean `wrap`?"; D9, together with step 4), a `<pxl-var>` with `ref` or `t` outside every stage. New is a hint on speed: a layer that redraws many still shapes, or some with effects, because of a few moving ones: "put them into their own layer". The checker already tells still shapes from moving ones; from how many shapes on it speaks is to be tried on all pages, and it stays silent where a `blend` or mask needs the same layer.
 
@@ -227,28 +227,11 @@ Postponed until after 0.1 (D8). To pick up when scenes stay slow although their 
 
 ## 11. Docs to Write
 
-What the public pages (`docs/`) don't say yet. Each step adds its lines; written together after step 4, before 0.1. The facts are in `reference/KILOPIXEL.md` (the sections named here).
+What the public pages (`docs/`) don't say yet. Each step adds its lines; written page by page after step 4, before 0.1. The facts are in `reference/KILOPIXEL.md` (the sections named here).
 
 | Page | What | From |
 |---|---|---|
-| Stage | **A new section after "4. Pausing": setting the time** (§6.1): a still picture (`paused t="3"`), buttons to start again and to step, a time slider and its limit with many springs; back doesn't replay clicks | step 2 |
-| Stage | `<pxl-stage hidden>` hides the stage and pauses it | step 1 |
-| Stage | `mouseX` and `mouseY` are the middle of the stage until a pointer comes | step 1 |
-| Animation | one sentence in "5. Entrances": `ref.main.t = 0` plays an intro again | step 2 |
-| Animation | a motion goes on when its element is moved, also into another stage | step 3 |
-| Expressions | what happens when an expression fails (§3.6), and how to read the message: `<pxl-circle id="c"> x keeps its last value: TypeError…` | step 3 |
-| Expressions | spaces and line breaks around a value don't count: a long expression may start on its own line | step 1 |
-| Text | font names with digits work without quotes (`Press Start 2P`) | step 1 |
-| Frameworks | the `t` property: a number; `false`, `null` and `undefined` change nothing; it writes no attribute | step 2 |
-| Frameworks | removing an element keeps the drawing order of the others | step 1 |
-| Frameworks | data may arrive after the elements: a value that fails keeps its last one, nothing throws into the component, and the console stays empty if the next frame has the data | step 3 |
 | Layer (to be written) | an invalid `alpha`, `blend` or `filter` gives the default | step 1 |
-| **Frameworks** | **wrong now:** "9. Known Limits", "Stages Out of View" (values read in JavaScript are current); remove the point | step 4 |
-| Expressions | "6. When Expressions Run": what nobody sees rests, but whoever reads it gets the right value (§3.6); "a stage out of view runs no frames at all" needs "unless another stage reads from it" | step 4 |
-| Expressions | near the start: a shape whose position isn't a number isn't drawn (a typo in a `ref`, `500px`); the checker names the cause (§2) | step 4 |
-| Stage | "Several Stages on a Page": stages may read each other, also out of view; a hidden stage can hold values for others | step 4 |
-| Mapping | a shape placed with `toLocal()` appears when its target is there | step 4 |
-| Custom Shapes | test presence attributes as on or off, not against `true` (§12) | step 4 |
 | Layer (to be written) | `maxfps` limits the drawing, not the values that others read, and what that costs; a gradient or list with the same content redraws nothing | step 4 |
 | Group (to be written) | `hidden`: what rests and what goes on | step 4 |
 | Events (to be written) | hover is corrected within 0.2 s when a shape leaves a resting pointer | step 4 |

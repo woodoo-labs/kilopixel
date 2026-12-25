@@ -43,7 +43,7 @@
           <li><strong>Plain Reference:</strong> <code>ref.target.x</code> returns 150, counted from the center of layer 1. The crosshair uses this 150 from the center of layer 2. It moves along with the target, but misses it. When layer 1 rotates, the number stays the same, so the crosshair doesn't move at all.</li>
           <li><strong>Mapped Reference:</strong> <code>toLocal(ref.target, 'x')</code> returns the <code>x</code> of the same point, counted from the center of layer 2: &minus;235. The crosshair hits the target, however the two layers are moved or rotated.</li>
         </ul>
-        <p>The first argument is the shape to read, the second the name of the value, in quotes. The result fits the space of the shape that reads it, so it can be used directly as an attribute value.</p>
+        <p>The first argument is the shape to read, the second the name of the value, in quotes. The result fits the space of the shape that reads it, so it can be used directly as an attribute value. A shape placed this way appears when its target is there.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;

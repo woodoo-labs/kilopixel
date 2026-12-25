@@ -14,7 +14,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-22_engine_hardening_plan.md`
 - One plan for a solid engine. Built: step 1 (13 bugs, the mouse in `toLocal()`, a test page with random scenes), step 2 (the settable `t`), step 3 (nine faults of the frame loop) and step 4 (one rule for what is hidden or out of view, hover under a resting pointer, invalid positions, on/off attributes, `wrap`). Open: shadows cut at the stage's edge, and faster effects (filters, isolated shapes). Nearly all of it runs in one trial engine, with fuzzers.
-- **Decided**: D1–D9 (plan §6). **Next**: try step 4 on the iPhone (accordion, carousel, scrolling), then step 5 of plan §7; it may follow after 0.1, except for the cut shadows (B13).
+- **Decided**: D1–D9 (plan §6). **Next**: step 5 of plan §7; it may follow after 0.1, except for the cut shadows (B13).
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)
@@ -36,7 +36,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-11_canvas_containers_docs_plan.md`
 - Each page teaches what its element owns; shapes in snippets only where they read the element's values or show its effect. Stage page: coordinate system, then size on the page; the lead names stage, layers, shapes once.
-- **Decided**: D1–D3 (plan §7). Stage sections 1–4 built. **Next**: Stage sections 5–9 (plan §4), then Layer and Group.
+- **Decided**: D1–D3 (plan §7). Stage sections 1–5 built. **Next**: Stage sections 6–10 (plan §4), then Layer and Group.
 
 ## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
 - **Status**: 🟢 **Decided** (engine built; the docs are left, D5)
@@ -46,8 +46,8 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Docs: What the Engine Hardening Changed
 - **Status**: 🟢 **Decided** (the engine is built, the pages can be written)
 - **Plan**: `design/2026-12-22_engine_hardening_plan.md` (§11: the list, page by page)
-- The biggest part is a new section on the Stage page: setting the time (a still picture, start again, stepping, a time slider). The rest are sentences on the Stage, Animation, Expressions, Text, Mapping, Custom Shapes and Frameworks pages (one there is wrong now), and points for the Layer, Group and Events pages.
-- **Next**: write all pages together, before 0.1.
+- The existing pages are up to date. Left: points for the Layer, Group, Events and Variables pages.
+- **Next**: each point together with its page, before 0.1.
 
 ## Playback Rate and Reduced Motion
 - **Status**: 💬 **Discussion** (no plan yet)

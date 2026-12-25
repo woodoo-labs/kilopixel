@@ -1033,12 +1033,119 @@
 
         <div class="callout-info">
           <p class="callout-title">Several Stages on a Page</p>
-          <p class="callout-body">A stage scrolled out of view stops by itself and goes on when it comes back. A page that shows several busy stages at once, such as a gallery, can pause all but the one the reader looks at.</p>
+          <p class="callout-body">A stage scrolled out of view stops by itself and goes on when it comes back. The HTML attribute <code>hidden</code> takes a stage off the page and stops it as well. A page that shows several busy stages at once, such as a gallery, can pause all but the one the reader looks at.</p>
+          <p class="callout-body">Ids count for the whole page, so a shape can read a shape in another stage: <code>x="ref.slider.x"</code>. The value stays current, also when the other stage is out of view or hidden.</p>
         </div>
 
         <div class="callout-info">
           <p class="callout-title">A Stage Without Interaction</p>
           <p class="callout-body">A paused stage still reacts to the pointer. To stop that too, add the HTML <code>inert</code> attribute: <code>&lt;pxl-stage paused inert&gt;</code>.</p>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 5: SETTING THE TIME                                       -->
+        <!-- ================================================================= -->
+        <h2>5. Setting the Time</h2>
+        <p>The attribute <code>t</code> moves a stage to a time in seconds, like the slider of a video. The stage shows the picture that playing to this time shows, also for shapes that move with <code>tween()</code> or <code>spring()</code>. A playing stage goes on from there, and a paused one stays there. In the demo below, a square moves in during the first 3 seconds and turns all the time:</p>
+        <ul>
+          <li><strong>Still Picture:</strong> <code>&lt;pxl-stage paused t="3"&gt;</code> shows the scene as it is after 3 seconds.</li>
+          <li><strong>Start Again:</strong> in a handler, <code>ref.main.t = 0</code> plays the scene from the start, with its entrances.</li>
+          <li><strong>Step:</strong> <code>ref.main.t += 0.1</code> goes a tenth of a second forward, also on a paused stage.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" t="<mark id="sec5StageTCode">1.5</mark>" paused="<mark id="sec5StagePausedCode">true</mark>"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Square, moves in once and turns with t --&gt;
+    &lt;pxl-rect y="230" w="150" h="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      x="lerp(150, 850, tween(3, 'inOut'))" rotate="t * 45"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Bottom Left: Start Again, sets the time to 0 --&gt;
+    &lt;pxl-group id="start" pxl-on-click="ref.main.t = 0"&gt;
+      &lt;pxl-rect x="350" y="530" w="260" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+        fill="ref.start.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-text x="350" y="530" size="27" fill="#1d4ed8" text="Start Again"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Bottom Right: Step, a tenth of a second forward --&gt;
+    &lt;pxl-group id="step" pxl-on-click="ref.main.t += 0.1"&gt;
+      &lt;pxl-rect x="650" y="530" w="260" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+        fill="ref.step.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-text x="650" y="530" size="27" fill="#1d4ed8" text="Step"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5StageTab')">Stage</button>
+              </div>
+            </div>
+
+            <!-- Stage Tab -->
+            <div class="tab-content active" id="sec5StageTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Time (t) <span class="indicator-dot"></span></span> <span id="sec5StageTVal">1.5</span></label>
+                  <input type="range" min="0" max="4" step="0.1" value="1.5" autocomplete="off" id="sec5StageTInput"
+                    oninput="document.getElementById('sec5Stage').setAttribute('t', this.value); document.getElementById('sec5StageTVal').innerText = this.value; document.getElementById('sec5StageTCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Paused</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec5Stage').setAttribute('paused', 'false'); pxlDocs.updateToggle(this, null, 'sec5StagePausedCode', 'false');">false</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5Stage').setAttribute('paused', 'true'); pxlDocs.updateToggle(this, null, 'sec5StagePausedCode', 'true');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 5 Stage: the slider sets the attribute t; the buttons on the stage set the time in a handler -->
+          <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage" t="1.5" paused="true">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Path of the square, with its start and end -->
+              <pxl-line x1="150" y1="230" x2="850" y2="230" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+
+              <!-- Square (Orange): moves in with tween(), turns with t -->
+              <pxl-rect y="230" w="150" h="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+                x="lerp(150, 850, tween(3, 'inOut'))" rotate="t * 45"></pxl-rect>
+              <pxl-text x="500" y="420" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
+
+              <!-- Buttons (Blue): groups, so a click on a label counts too -->
+              <pxl-group id="sec5Button1" pxl-on-click="ref.sec5Stage.t = 0">
+                <pxl-rect x="350" y="530" w="260" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+                  fill="ref.sec5Button1.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
+                <pxl-text x="350" y="530" size="27" fill="#1d4ed8" text="Start Again"></pxl-text>
+              </pxl-group>
+              <pxl-group id="sec5Button2" pxl-on-click="ref.sec5Stage.t += 0.1">
+                <pxl-rect x="650" y="530" w="260" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+                  fill="ref.sec5Button2.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
+                <pxl-text x="650" y="530" size="27" fill="#1d4ed8" text="Step"></pxl-text>
+              </pxl-group>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <p>From JavaScript, <code>stage.t = 3</code> does the same, and reading <code>stage.t</code> returns the current time. The attribute sets the time only when its value changes: a button that starts the scene again sets the property, or is a handler as above.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Clicks Aren't Undone</p>
+          <p class="callout-body">Going back shows the scene as it is now, started at 0. What a click or JavaScript has changed stays changed: a panel opened by a click is still open.</p>
+        </div>
+
+        <div class="callout-info">
+          <p class="callout-title">Many Moving Shapes</p>
+          <p class="callout-body">To go back, the stage replays every <code>tween()</code>, <code>ease()</code>, <code>follow()</code> and <code>spring()</code> from the start. A time slider stays smooth with a few dozen of them. Shapes that only use <code>t</code> don't count.</p>
         </div>
 
       </div>

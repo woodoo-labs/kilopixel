@@ -521,11 +521,11 @@
           <li><strong>Pop Up:</strong> <code>zoom="tween(0.5, 'back')"</code> gets a little too big and settles at 1.</li>
           <li><strong>Slide In:</strong> <code>lerp()</code> sets both ends. <code>x="lerp(-100, 500, tween(1))"</code> moves a shape from outside the stage to 500.</li>
         </ul>
-        <p>With a longer delay for each shape, they appear one after the other.</p>
+        <p>With a longer delay for each shape, they appear one after the other. To play all entrances of a stage again, set its time back to 0: <code>pxl-on-click="ref.main.t = 0"</code> on a button does this for the stage with the id <code>main</code> (see <a href="stage.html">Stage</a>, section 5).</p>
 
         <div class="callout-info">
           <p class="callout-title">Once per Shape</p>
-          <p class="callout-body">A finished <code>tween()</code> stays at 1. It doesn't play again when the shape is hidden and shown, or when another value changes. A new shape plays its own entrance. For something that opens and closes, use <code>ease()</code> or <code>spring()</code>.</p>
+          <p class="callout-body">A finished <code>tween()</code> stays at 1. It doesn't play again when the shape is hidden and shown, when JavaScript moves it to another layer or stage, or when another value changes. A new shape plays its own entrance. For something that opens and closes, use <code>ease()</code> or <code>spring()</code>.</p>
         </div>
 
         <!-- Declarative HTML markup above stage -->
@@ -607,7 +607,7 @@
               <pxl-text id="sec5Text3" x="750" y="480" text="Delay 0.4" size="27" fill="#4ade80" font="monospace"></pxl-text>
 
               <!-- Button, plays the entrance again -->
-              <pxl-group id="sec5Button" x="500" y="545" zoom="spring(ref.sec5Button.isHovered ? 1.1 : 1)" pxl-on-click="sec5Play()">
+              <pxl-group id="sec5Button" x="500" y="545" zoom="spring(ref.sec5Button.isHovered ? 1.1 : 1)" pxl-on-click="ref.sec5Stage.t = 0">
                 <pxl-rect w="220" h="60" r="15" fill="#475569"></pxl-rect>
                 <pxl-text size="27" fill="#ffffff" text="Play Again"></pxl-text>
               </pxl-group>
@@ -1274,8 +1274,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
   <script>
-    // Section 5: writes the settings into the three bars and plays their entrance again.
-    // A tween() runs once per shape; a fixed height in between lets it start anew
+    // Section 5: writes the settings into the three bars and plays their entrance again
     function sec5Play() {
       const seconds = document.getElementById('sec5RectSecondsInput').value;
       const delay = document.getElementById('sec5RectDelayInput').value;
@@ -1285,13 +1284,13 @@
       [200, 300, 250].forEach((height, i) => {
         const barDelay = Number((delay * i).toFixed(1));
         const bar = document.getElementById('sec5Rect' + (i + 1));
-        bar.setAttribute('h', '0');
         bar.setAttribute('h', `tween(${seconds}, '${curve}', ${barDelay}) * ${height}`);
         document.getElementById('sec5Text' + (i + 1)).setAttribute('text', 'Delay ' + barDelay);
         document.getElementById('sec5Rect' + (i + 1) + 'SecondsCode').innerText = seconds;
         document.getElementById('sec5Rect' + (i + 1) + 'CurveCode').innerText = curve;
         if (i > 0) document.getElementById('sec5Rect' + (i + 1) + 'DelayCode').innerText = barDelay;
       });
+      document.getElementById('sec5Stage').t = 0;
     }
   </script>
 </body>

@@ -43,7 +43,7 @@
           <li><strong>Colors:</strong> hex colors (<code>#f97316</code>), named colors (<code>orange</code>) and color functions with plain numbers (<code>rgb(249, 115, 22)</code>).</li>
           <li><strong>Keywords:</strong> words such as <code>round</code>, <code>none</code> or <code>top-left</code>.</li>
         </ul>
-        <p>Everything else is an expression: a value with an operator (<code>60 * 2</code>), a function call (<code>max(80, 120)</code>), the time <code>t</code> or a reference (<code>ref.box.x</code>). An expression needs no special syntax, no braces and no backticks: write it as the attribute value. An expression that reads nothing that changes is evaluated once. <code>t</code> is the stage's time in seconds, counting from 0 when the stage first draws, so an expression with <code>t</code> is evaluated in every frame.</p>
+        <p>Everything else is an expression: a value with an operator (<code>60 * 2</code>), a function call (<code>max(80, 120)</code>), the time <code>t</code> or a reference (<code>ref.box.x</code>). An expression needs no special syntax, no braces and no backticks: write it as the attribute value. Spaces and line breaks around it don't count, so a long expression can start on its own line. An expression that reads nothing that changes is evaluated once. <code>t</code> is the stage's time in seconds, counting from 0 when the stage first draws, so an expression with <code>t</code> is evaluated in every frame.</p>
         <p>A plain number is an expression too: Kilopixel only skips compiling it. <code>r="120"</code> and <code>r="60 * 2"</code> draw the same circle. The difference matters for words: <code>fill="red"</code> is the text <code>red</code>, so text inside an expression needs quotes: <code>fill="t &gt; 5 ? 'red' : 'blue'"</code>.</p>
 
         <div class="callout-info">
@@ -653,7 +653,7 @@
           <li><strong>Animated:</strong> reads <code>t</code> or a time driver such as <code>wave()</code>. Runs every frame while the stage is on screen. <a href="animation.html">Animation</a> shows all time drivers, and the functions that move a value smoothly.</li>
           <li><strong>Reactive:</strong> reads <code>ref.*</code> and no <code>t</code>. Runs in the next frame after a referenced element changed, and not at all while nothing changes.</li>
         </ul>
-        <p>A scene with only static and reactive values draws nothing while nothing changes, and uses no CPU time. A stage out of view runs no frames at all.</p>
+        <p>A scene with only static and reactive values draws nothing while nothing changes, and uses no CPU time. What nobody sees rests as well: a stage out of view, and animated values in a hidden shape, group or layer. A value that another element reads is always current, also when its own shape is hidden or its stage is out of view.</p>
 
         <div class="callout-info">
           <p class="callout-title">random() Moves With t</p>
@@ -917,15 +917,16 @@
           <li><strong>Unquoted Text:</strong> <code>fill="t &gt; 5 ? red : blue"</code> warns <code>blue is not defined</code>, and the shape isn't drawn. Text inside an expression is quoted: <code>'red'</code>, <code>'blue'</code>.</li>
           <li><strong><code>${…}</code> Outside <code>text</code>:</strong> <code>x="${ref.box.x}"</code> warns and is used as text. Other attributes are code already: <code>x="ref.box.x"</code>.</li>
           <li><strong>Code Without <code>return</code>:</strong> <code>x="const a = 5; a * 2"</code> warns and is used as text. A code block gives its value with <code>return a * 2;</code>.</li>
+          <li><strong>A Value That Fails:</strong> <code>text="${ref.list.value.join(', ')}"</code> fails while <code>ref.list.value</code> isn't a list. The text keeps its last value, the shape's other values go on, and the text is right as soon as the list is there. The warning names the shape and the attribute: <code>&lt;pxl-text id="label"&gt; text keeps its last value: TypeError…</code></li>
         </ul>
-        <p>Other mistakes give no warning: the shape is in the wrong place or shows the wrong thing.</p>
+        <p>Other mistakes give no warning: the shape is missing, in the wrong place or shows the wrong thing. The <a href="installation.html#scene-checker">scene checker</a> finds many of them, such as the last two in this list.</p>
         <ul>
           <li><strong>Text Without <code>${…}</code>:</strong> <code>text="x = ref.box.x"</code> shows exactly these words. The value goes in <code>${ref.box.x}</code>.</li>
           <li><strong><code>=</code> Instead of <code>===</code>:</strong> <code>t = 5 ? 'red' : 'blue'</code> sets <code>t</code> to 5 and is always <code>'red'</code>.</li>
           <li><strong>Exact Time:</strong> <code>t === 5</code> is almost never true, because <code>t</code> has decimals. Compare with a range: <code>t &gt; 5</code>.</li>
           <li><strong>Hyphen in an Id:</strong> <code>ref.orbit-speed.x</code> reads as <code>ref.orbit - speed.x</code>. Ids are written in camelCase: <code>id="orbitSpeed"</code>.</li>
-          <li><strong>Typo in a Reference:</strong> <code>ref.palyer.x</code> is <code>undefined</code> without a warning, because the element could still be added later.</li>
-          <li><strong>Units:</strong> <code>x="500px"</code> is text, not a number. Numbers have no units: <code>x="500"</code>.</li>
+          <li><strong>Typo in a Reference:</strong> <code>ref.palyer.x</code> is <code>undefined</code> without a warning, because the element could still be added later. A shape whose position isn't a number isn't drawn.</li>
+          <li><strong>Units:</strong> <code>x="500px"</code> is text, not a number, so the shape isn't drawn. Numbers have no units: <code>x="500"</code>.</li>
         </ul>
 
         <div class="callout-info">
