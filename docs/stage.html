@@ -1376,18 +1376,18 @@
         <!-- SECTION 10: ELEMENT REFERENCE                                     -->
         <!-- ================================================================= -->
         <h2>10. Element Reference</h2>
-        <p>The first tab lists what you can write on a <code>&lt;pxl-stage&gt;</code>. The second one lists the values that shapes, groups and layers can read from it with <code>ref</code>, such as <code>ref.main.height</code> from the stage with the id <code>main</code>.</p>
+        <p>The first tab lists what you can write on a <code>&lt;pxl-stage&gt;</code>. The stage's own attributes are also JavaScript properties with the same names. The second tab lists what shapes, groups and layers can read from the stage with <code>ref</code>, such as <code>ref.main.height</code> from the stage with the id <code>main</code>.</p>
 
         <div class="demo-controls">
           <div class="demo-controls-header">
             <div class="demo-tabs">
-              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec10StageTab')">Stage</button>
-              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10ValuesTab')">Values</button>
+              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec10AttributesTab')">Attributes</button>
+              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10RefTab')">Read with ref</button>
             </div>
           </div>
 
-          <!-- TAB 1: ATTRIBUTES AND PROPERTIES -->
-          <div class="tab-content active" id="sec10StageTab">
+          <!-- TAB 1: ATTRIBUTES -->
+          <div class="tab-content active" id="sec10AttributesTab">
             <div class="api-list">
               <div class="api-subheading">Stage Attributes</div>
               <div class="api-item">
@@ -1412,7 +1412,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  When <code>true</code>, the time <code>t</code> stops and nothing moves. The stage still reacts to the pointer and draws every change. See section 4.
+                  When <code>true</code>, the time <code>t</code> stops and nothing moves. The stage still reacts to the pointer and draws every change. From JavaScript: <code>stage.paused = true</code>. See section 4.
                 </div>
               </div>
 
@@ -1425,7 +1425,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Moves the stage to this time in seconds, whenever the value changes. With <code>paused</code>, it shows a still picture. See section 5.
+                  Moves the stage to this time in seconds, whenever the value changes. With <code>paused</code>, it shows a still picture. From JavaScript, <code>stage.t = 0</code> plays the scene again from the start, and <code>stage.t</code> is the current time. See section 5.
                 </div>
               </div>
 
@@ -1502,36 +1502,11 @@
                   Describe the stage to screen readers or hide it from them. See section 9.
                 </div>
               </div>
-
-              <div class="api-subheading">JavaScript Properties</div>
-              <div class="api-item">
-                <div class="api-item-header">
-                  <code class="api-name">ratio, paused, alwaysrender</code>
-                  <div class="api-meta">
-                    <span class="api-pill values-pill">read and write</span>
-                  </div>
-                </div>
-                <div class="api-item-desc">
-                  The same as the attributes: <code>stage.paused = true</code> pauses the stage.
-                </div>
-              </div>
-
-              <div class="api-item">
-                <div class="api-item-header">
-                  <code class="api-name">t</code>
-                  <div class="api-meta">
-                    <span class="api-pill values-pill">read and write</span>
-                  </div>
-                </div>
-                <div class="api-item-desc">
-                  The current time in seconds. <code>stage.t = 0</code> plays the scene again from the start.
-                </div>
-              </div>
             </div>
           </div>
 
-          <!-- TAB 2: VALUES (ref.<id>.*) -->
-          <div class="tab-content" id="sec10ValuesTab">
+          <!-- TAB 2: READ WITH REF (ref.<id>.*) -->
+          <div class="tab-content" id="sec10RefTab">
             <div class="api-list">
               <div class="api-subheading">Size</div>
               <div class="api-item">

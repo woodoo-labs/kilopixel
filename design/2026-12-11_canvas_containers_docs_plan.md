@@ -55,7 +55,7 @@ pages will meet the same questions, so they get one rule.
 | 7 | **Pointer:** `mouseX`, `mouseY` (the middle of the stage until a pointer comes); one line each on `follow()`, `toLocal()` and `isHovered` | Distance and Radius sliders; a circle beside the pointer |
 | 8 | **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load` | Motion toggle, Shapes slider (page script) |
 | 9 | **Accessibility:** `role="img"`, `aria-label`, `aria-hidden`, data as HTML next to the stage (screen readers may skip what is inside a picture) | snippet, no demo |
-| 10 | **Element Reference** | Stage tab, Values tab |
+| 10 | **Element Reference** | tabs "Attributes" and "Read with ref" |
 
 - The order goes from size (1–3) to time (4–6) to the pointer (7).
 - No buttons on the stage in sections 4 and 5: they hid the one attribute each section is about. A play button and
