@@ -13,12 +13,13 @@ Rules for the pages in `docs/`, so every page looks and works the same way. The 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
   ```
-* **Example layout:** every example has three parts, in this order:
+* **Example layout:** paragraphs, lists and callouts stand above the example, never below it. Every example has four parts, in this order:
   1. The code snippet, `<pre><code class="language-html">`, above the demo container (§3).
   2. `<div class="demo-container">` with the controls, `<div class="demo-controls">` (§4). The header title is just `Controls`. Tabs are `.demo-tabs` buttons inside `.demo-controls-header` with `onclick="pxlDocs.switchTab(this, '…')"`; the header scrolls horizontally on phones.
   3. The stage inside the same container: `<pxl-stage class="demo-stage" ratio="5 / 3">` (logical width 1000, height 600). Another ratio only when the example is about aspect ratios; showcases are square (§7).
+  4. The caption, `<p class="demo-caption">`, right after the stage inside the same container: usually one or two short sentences that say what the reader sees or can try. It starts with `<strong>Left:</strong>` / `<strong>Right:</strong>` (or Top / Bottom) when the shapes show different things, adds something the labels on the stage don't already say, and stays true at every slider position. What the attribute does belongs in the text above. Showcases have no caption (§7).
 
-  Every example has controls (sliders, dropdowns or toggle buttons). Exception: the introduction (`index.html`) shows a snippet and a stage without controls or `demo-container`, because its examples show how markup becomes a picture. Its snippets follow §3.
+  Every example has controls (sliders, dropdowns or toggle buttons). Exception: the introduction (`index.html`) shows a snippet and a stage without controls, `demo-container` or caption, because its examples show how markup becomes a picture; text may follow them. Its snippets follow §3. On `frameworks.html`, more code follows the demo.
 * **Callouts:** notes and caveats use `<div class="callout-info">` with `<p class="callout-title">` and `<p class="callout-body">`.
 * **No inline styles:** use existing classes from `docs/css/docs.css`. Exceptions: styles a slider's script changes (e.g. `width`, `transform`) plus the styles that only support that change (`margin: 0 auto`, a `transition`), and `style="display: none;"` on initially hidden dual-mode control groups. Ask the user before adding a CSS rule or another inline style.
 

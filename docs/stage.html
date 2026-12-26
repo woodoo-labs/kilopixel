@@ -38,7 +38,8 @@
         <!-- ================================================================= -->
         <h2>1. Coordinate System</h2>
         <p><strong>Every stage is 1000 wide,</strong> whatever its size on the page. The origin <code>(0, 0)</code> is the top-left corner: x grows to the right and y grows downward, as in CSS. Positions and sizes are plain numbers without units: <code>x="500"</code>, not <code>x="500px"</code>, and <code>x="500"</code> is always the horizontal center.</p>
-        <p>The height follows from the aspect ratio (<code>ratio</code>): it is <code>1000 / ratio</code>. The default <code>16 / 9</code> gives a height of 562.5, <code>5 / 3</code> gives 600, and <code>1 / 1</code> gives 1000. In the demo below, both circles start at the vertical center. Change the ratio, and only the circle that reads the stage's height stays there.</p>
+        <p>The height follows from the aspect ratio (<code>ratio</code>): it is <code>1000 / ratio</code>. The default <code>16 / 9</code> gives a height of 562.5, <code>5 / 3</code> gives 600, and <code>1 / 1</code> gives 1000. Write the ratio as a division, like the CSS <code>aspect-ratio</code>, or as one number: <code>ratio="2"</code> is the same as <code>2 / 1</code>.</p>
+        <p>To read the height, give the stage an <code>id</code> and write <code>ref.&lt;id&gt;.height</code>: <code>y="ref.main.height / 2"</code> is the vertical center, <code>y="ref.main.height"</code> the bottom edge. Ids count for the whole page, so a shape can also read a shape in another stage: <code>x="ref.slider.x"</code>.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="<mark id="sec1StageRatioCode">5 / 3</mark>"&gt;
@@ -106,17 +107,22 @@
               <pxl-text x="800" y="ref.sec1Circle2.y + 150" text="y = ${round(ref.sec1Circle2.y * 10) / 10}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Change the ratio. <strong>Left:</strong> <code>y</code> is always 300, which is the center only at 5 / 3. <strong>Right:</strong> <code>y</code> follows the stage's height, so the circle stays in the center.</p>
         </div>
-
-        <p>To read the height, give the stage an <code>id</code> and write <code>ref.&lt;id&gt;.height</code>: <code>y="ref.main.height / 2"</code> is the vertical center, <code>y="ref.main.height"</code> the bottom edge. If the ratio never changes, a plain number is enough. Write the ratio as a division, like the CSS <code>aspect-ratio</code>, or as one number: <code>ratio="2"</code> is the same as <code>2 / 1</code>.</p>
 
 
         <!-- ================================================================= -->
         <!-- SECTION 2: SIZE ON THE PAGE                                       -->
         <!-- ================================================================= -->
         <h2>2. Size on the Page</h2>
-        <p>A stage is as wide as its parent element, and its height follows from its <code>ratio</code>. To change its size, set a CSS width on the stage or on its parent. The whole drawing scales with the stage, lines and text included, and the numbers in the markup stay the same.</p>
-        <p>Divided by 10, a number is a percentage of the stage's width: a radius (<code>r</code>) of 150 is always 15 % of the width, and a <code>strokewidth</code> of 20 is 2 %. In the demo below, the slider changes only the CSS width.</p>
+        <p>A stage is as wide as its parent element, and its height follows from its <code>ratio</code>. To change its size, set a CSS width on its parent or on the stage itself, also inline: <code>&lt;pxl-stage style="width: 600px"&gt;</code>. The whole drawing scales with the stage, lines and text included, and the numbers in the markup stay the same.</p>
+        <p>Divided by 10, a number is a percentage of the stage's width: a radius (<code>r</code>) of 150 is always 15 % of the width, and a <code>strokewidth</code> of 20 is 2 %.</p>
+        <p>In JavaScript, set <code>stage.style.width</code> instead of replacing the whole <code>style</code> attribute: it also holds the stage's aspect ratio. Some parents, such as a wrapper centered in a flex container, take their width from their content and need a width of their own: see <a href="installation.html">Installation</a>, section 2.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Background and Border From CSS</p>
+          <p class="callout-body">A stage is an element on the page, so CSS styles its box: <code>background</code>, <code>border</code>, <code>border-radius</code>, <code>box-shadow</code>. The layers' canvases are transparent where nothing is drawn, so the background shows through.</p>
+        </div>
 
         <!-- Declarative HTML markup above stage: one snippet per Apply Width On mode, the other one hidden -->
         <pre id="sec2ParentSnippet"><code class="language-html">&lt;style&gt;
@@ -208,13 +214,7 @@
               </pxl-layer>
             </pxl-stage>
           </div>
-        </div>
-
-        <p>An inline style works too: <code>&lt;pxl-stage style="width: 600px"&gt;</code>. In JavaScript, set <code>stage.style.width</code> instead of replacing the whole <code>style</code> attribute: it also holds the stage's aspect ratio. Some parents, such as a wrapper centered in a flex container, take their width from their content and need a width of their own: see <a href="installation.html">Installation</a>, section 2.</p>
-
-        <div class="callout-info">
-          <p class="callout-title">Background and Border From CSS</p>
-          <p class="callout-body">A stage is an element on the page, so CSS styles its box: <code>background</code>, <code>border</code>, <code>border-radius</code>, <code>box-shadow</code>. The layers' canvases are transparent where nothing is drawn, so the background shows through.</p>
+          <p class="demo-caption">The slider changes only the CSS width. The numbers of the shapes stay the same, and everything grows and shrinks with the stage.</p>
         </div>
 
 
@@ -223,7 +223,7 @@
         <!-- ================================================================= -->
         <h2>3. Tiny Stages</h2>
         <p>A stage can be as small as a logo or an icon. It is still 1000 wide, so its lines shrink with it: on a stage 24 CSS pixels wide, a <code>strokewidth</code> of 20 is only half a pixel and looks faint. Draw small stages with thick strokes: a <code>strokewidth</code> of 80 is about 2 CSS pixels there.</p>
-        <p>Next to text, give the stage a width in <code>em</code>, such as <code>1.5em</code>: it grows and shrinks with the font size. To center an icon or a logo in a heading, make the heading a flex container with <code>align-items: center</code>. Inside running text, give the stage <code>display: inline-block</code>. In the demo below, Font Size changes only the text, and the stage follows. The Icon tab shows nine icons, all with the same stroke width, the Logo tab nine animated logos, and the Sparkline tab nine small charts. Click one to see its code.</p>
+        <p>Next to text, give the stage a width in <code>em</code>, such as <code>1.5em</code>: it grows and shrinks with the font size. To center an icon or a logo in a heading, make the heading a flex container with <code>align-items: center</code>. Inside running text, give the stage <code>display: inline-block</code>.</p>
         <p>Animate an icon only if the motion says something: a bell rings for a new message, arrows turn while data loads, a check mark draws itself when something is done. Icons for a place or an action, such as Home and Search, stay still. The same goes for sparklines: live values move, finished data appears once. The motion functions are on the <a href="animation.html">Animation</a> page.</p>
 
         <!-- Declarative HTML markup above stage: one snippet per tab, the others hidden -->
@@ -958,6 +958,7 @@
               <b>5 of 8</b>
             </button>
           </div>
+          <p class="demo-caption">Click an icon, a logo or a chart to see its code. Font Size changes only the text, and the stages follow.</p>
         </div>
 
 
@@ -965,7 +966,8 @@
         <!-- SECTION 4: PAUSING                                                -->
         <!-- ================================================================= -->
         <h2>4. Pausing</h2>
-        <p>Set <code>paused</code> on a stage to stop it, like a paused video: its time <code>t</code> stops, and nothing on it moves. Remove the attribute or set it to <code>false</code>, and the stage goes on where it stopped.</p>
+        <p>Set <code>paused</code> on a stage to stop it, like a paused video: its time <code>t</code> stops, and nothing on it moves. Remove the attribute or set it to <code>false</code>, and the stage goes on where it stopped. A page that shows several busy stages at once, such as a gallery, can pause all but the one the reader looks at.</p>
+        <p>A paused stage still reacts to the pointer and draws every change. So a shape on the stage can be its play button: <code>pxl-on-click="ref.main.paused = !ref.main.paused"</code> pauses the stage with the id <code>main</code>, and the next click plays it. From JavaScript, <code>stage.paused = true</code> does the same as the attribute. To turn off the pointer as well, add the HTML attribute <code>inert</code>: <code>&lt;pxl-stage paused inert&gt;</code>.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" paused="<mark id="sec4StagePausedCode">false</mark>"&gt;
@@ -1009,19 +1011,7 @@
               <pxl-text x="500" y="450" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
-        </div>
-
-        <p>A paused stage still reacts to the pointer and draws every change. So a shape on the stage can be its play button: <code>pxl-on-click="ref.main.paused = !ref.main.paused"</code> pauses the stage with the id <code>main</code>, and the next click plays it. From JavaScript, <code>stage.paused = true</code> does the same as the attribute.</p>
-
-        <div class="callout-info">
-          <p class="callout-title">Several Stages on a Page</p>
-          <p class="callout-body">A stage scrolled out of view stops by itself and goes on when it comes back. The HTML attribute <code>hidden</code> takes a stage off the page and stops it as well. It hides whatever its value is and takes no expression; to show and hide with an expression, use <code>visible</code> on a layer or group (<a href="visible.html">Visibility</a>). A page that shows several busy stages at once, such as a gallery, can pause all but the one the reader looks at.</p>
-          <p class="callout-body">Ids count for the whole page, so a shape can read a shape in another stage: <code>x="ref.slider.x"</code>. The value stays current, also when the other stage is out of view or hidden.</p>
-        </div>
-
-        <div class="callout-info">
-          <p class="callout-title">A Stage Without Interaction</p>
-          <p class="callout-body">A paused stage still reacts to the pointer. To stop that too, add the HTML <code>inert</code> attribute: <code>&lt;pxl-stage paused inert&gt;</code>.</p>
+          <p class="demo-caption">Set Paused to true: the square and its time <code>t</code> stop. With false, both go on where they stopped.</p>
         </div>
 
 
@@ -1029,12 +1019,19 @@
         <!-- SECTION 5: SETTING THE TIME                                       -->
         <!-- ================================================================= -->
         <h2>5. Setting the Time</h2>
-        <p>The attribute <code>t</code> moves a stage to a time in seconds, like the slider of a video. The stage shows the picture that playing to this time shows, also for shapes that move with <code>tween()</code> or <code>spring()</code>. A playing stage goes on from there, and a paused one stays there. In the demo below, a square moves in during the first 3 seconds and turns all the time:</p>
+        <p>The attribute <code>t</code> moves a stage to a time in seconds, like the slider of a video. The stage shows the picture that playing to this time shows, also for shapes that move with <code>tween()</code> or <code>spring()</code>. A playing stage goes on from there, and a paused one stays there.</p>
         <ul>
           <li><strong>Still Picture:</strong> <code>&lt;pxl-stage paused t="3"&gt;</code> shows the scene as it is after 3 seconds.</li>
           <li><strong>Start Again:</strong> <code>pxl-on-click="ref.main.t = 0"</code> on a shape makes it a button that plays the stage with the id <code>main</code> from the start, with its entrances.</li>
           <li><strong>Step:</strong> <code>pxl-on-click="ref.main.t += 0.1"</code> goes a tenth of a second forward, also on a paused stage.</li>
         </ul>
+        <p>From JavaScript, <code>stage.t = 3</code> does the same, and reading <code>stage.t</code> returns the current time. The attribute sets the time only when its value changes: to start the scene again from JavaScript, set the property.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Going Back in Time</p>
+          <p class="callout-body">What a click or JavaScript has changed stays changed when the time goes back: a panel opened by a click is still open.</p>
+          <p class="callout-body">To go back, the stage replays every <code>tween()</code>, <code>ease()</code>, <code>follow()</code> and <code>spring()</code> from the start. A time slider stays smooth with a few dozen of them. Shapes that only use <code>t</code> don't count.</p>
+        </div>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" t="<mark id="sec5StageTCode">1.5</mark>" paused="<mark id="sec5StagePausedCode">true</mark>"&gt;
@@ -1087,18 +1084,7 @@
               <pxl-text x="500" y="450" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
-        </div>
-
-        <p>From JavaScript, <code>stage.t = 3</code> does the same, and reading <code>stage.t</code> returns the current time. The attribute sets the time only when its value changes: to start the scene again from JavaScript, set the property.</p>
-
-        <div class="callout-info">
-          <p class="callout-title">Clicks Aren't Undone</p>
-          <p class="callout-body">Going back shows the scene as it is now, started at 0. What a click or JavaScript has changed stays changed: a panel opened by a click is still open.</p>
-        </div>
-
-        <div class="callout-info">
-          <p class="callout-title">Many Moving Shapes</p>
-          <p class="callout-body">To go back, the stage replays every <code>tween()</code>, <code>ease()</code>, <code>follow()</code> and <code>spring()</code> from the start. A time slider stays smooth with a few dozen of them. Shapes that only use <code>t</code> don't count.</p>
+          <p class="demo-caption">The square moves in during the first 3 seconds and turns all the time. The slider shows it at any moment.</p>
         </div>
 
 
@@ -1106,13 +1092,18 @@
         <!-- SECTION 6: OUT OF VIEW                                            -->
         <!-- ================================================================= -->
         <h2>6. Out of View</h2>
-        <p>A stage rests while nothing of it is on screen: it draws nothing, and its time <code>t</code> stops. Every stage has its own <code>t</code>, which starts when the stage is first seen, so an entrance further down the page plays when the reader gets there.</p>
-        <p>In the demo below, both hands turn once a minute. The left hand follows <code>t</code> and starts at the top when the stage is first seen; the right hand is a clock. Remember the value of <code>t</code>, scroll until the stage is out of view, wait a few seconds, and come back: <code>t</code> goes on where it stopped, and the clock shows the real time. The toggle starts the left hand again.</p>
+        <p>A stage rests while nothing of it is on screen: it draws nothing, and its time <code>t</code> stops. Every stage has its own <code>t</code>, which starts when the stage is first seen, so an entrance further down the page plays when the reader gets there. What other stages read from it stays current.</p>
         <ul>
           <li><strong>Motion:</strong> use <code>t</code>. It goes on without a jump.</li>
           <li><strong>Clocks and Countdowns:</strong> use <code>time()</code>, the clock of the device (<a href="animation.html#clock-time">Animation, section 3</a>). A countdown with <code>60 - t</code> stops while the stage is out of view.</li>
-          <li><strong>Always Render:</strong> with <code>alwaysrender</code>, a stage keeps running out of view, and its <code>t</code> starts when the page loads.</li>
+          <li><strong>Always Render:</strong> with <code>alwaysrender</code>, a stage keeps running out of view, and its <code>t</code> starts when the page loads. That takes computing time, so use it only if a scene must not stop, such as two stages that have to stay in step.</li>
+          <li><strong>Hidden Stages:</strong> the HTML attribute <code>hidden</code> takes a stage off the page and stops it as well, whatever its value is. To show and hide with an expression, use <code>visible</code> on a layer or group (<a href="visible.html">Visibility</a>).</li>
         </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">Background Tabs</p>
+          <p class="callout-body">In a tab in the background, the browser stops every stage, also one with <code>alwaysrender</code>. When the reader comes back, <code>t</code> goes on where it stopped, and <code>time()</code> is correct at once.</p>
+        </div>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3" alwaysrender="<mark id="sec6StageAlwaysrenderCode">false</mark>"&gt;
@@ -1182,25 +1173,23 @@
               <pxl-text x="750" y="500" text="Your Device's Clock" size="27" fill="#93c5fd" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Both hands turn once a minute. Scroll the stage out of view, wait a few seconds, and come back. <strong>Left:</strong> <code>t</code> goes on where it stopped, unless Always Render is on. <strong>Right:</strong> the clock shows the real time.</p>
         </div>
 
-        <p>Out of view, <code>alwaysrender</code> uses computing time for a picture that nobody sees, so leave it out unless a scene must not stop. One use: two stages with the same motion that have to stay in step, although one of them is further down the page.</p>
-
-        <div class="callout-info">
-          <p class="callout-title">Background Tabs</p>
-          <p class="callout-body">In a tab in the background, the browser stops every stage, also one with <code>alwaysrender</code>. When the reader comes back, <code>t</code> goes on where it stopped, and <code>time()</code> is correct at once.</p>
-        </div>
 
         <!-- ================================================================= -->
         <!-- SECTION 7: POINTER                                                -->
         <!-- ================================================================= -->
         <h2>7. Pointer</h2>
         <p>A stage knows where the pointer is: the mouse, a finger or a pen. Give the stage an <code>id</code>, and every shape on it can read the position, here with the id <code>main</code>: <code>ref.main.mouseX</code> and <code>ref.main.mouseY</code>. They are measured like <code>x</code> and <code>y</code>, at any size of the stage.</p>
+        <p>You can calculate with the position: <code>ref.main.mouseX + 100</code> keeps a shape 100 to the right of the pointer, like a tooltip, so a finger doesn't cover it.</p>
         <ul>
           <li><strong>Before a Pointer Comes:</strong> they give the middle of the stage.</li>
           <li><strong>After It Leaves:</strong> they keep the last position.</li>
+          <li><strong>Gliding:</strong> <code>x="follow(ref.main.mouseX)"</code> lets a shape glide to the pointer instead of jumping (<a href="animation.html">Animation</a>, section 5).</li>
+          <li><strong>In a Moved, Rotated or Zoomed Group:</strong> the numbers don't fit there, because they are measured on the stage. <code>toLocal()</code> converts them (<a href="mapping.html">Coordinate Mapping</a>, section 2). The same goes for a layer.</li>
+          <li><strong>Over the Stage:</strong> like shapes and groups, the stage has <code>isHovered</code>: <code>ref.main.isHovered</code> is <code>true</code> while the pointer is over it (<a href="visible.html">Visibility</a> has an example with a circle).</li>
         </ul>
-        <p>Move the pointer over the stage below, or tap it on a touch screen. You can calculate with the position: <code>ref.main.mouseX + 100</code> keeps the circle 100 to the right of the pointer, like a tooltip, so a finger doesn't cover it.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3"&gt;
@@ -1251,13 +1240,9 @@
               <pxl-circle id="sec7Circle" x="ref.sec7Stage.mouseX + 100" y="ref.sec7Stage.mouseY" r="50" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Move the pointer over the stage, or tap it on a touch screen. Distance sets how far to the right of the pointer the circle stays.</p>
         </div>
 
-        <ul>
-          <li><strong>Gliding:</strong> <code>x="follow(ref.main.mouseX)"</code> lets the circle glide to the pointer instead of jumping (<a href="animation.html">Animation</a>, section 5).</li>
-          <li><strong>In a Moved, Rotated or Zoomed Group:</strong> the numbers don't fit there, because they are measured on the stage. <code>toLocal()</code> converts them (<a href="mapping.html">Coordinate Mapping</a>, section 2). The same goes for a layer.</li>
-          <li><strong>Over the Stage:</strong> like shapes and groups, the stage has <code>isHovered</code>: <code>ref.main.isHovered</code> is <code>true</code> while the pointer is over it (<a href="visible.html">Visibility</a> has an example with a circle).</li>
-        </ul>
 
         <!-- ================================================================= -->
         <!-- SECTION 8: PERFORMANCE MONITOR                                    -->
@@ -1270,6 +1255,11 @@
           <li><strong>Longest Time:</strong> <code>ref.main.renderMax</code> is the slowest frame of the last second. At 60 frames per second, each one has 16.7 ms. A longer one makes the motion stutter.</li>
           <li><strong>Load:</strong> <code>ref.main.load</code> is the share of the time that Kilopixel needs, in percent.</li>
         </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">What Isn't Measured</p>
+          <p class="callout-body">The values count only Kilopixel's own work. The browser then has to put the picture on the screen, and filters, shadows and very large stages can make that slow. If <code>fps</code> is low although <code>load</code> is low, too, try the scene without them.</p>
+        </div>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3"&gt;
@@ -1341,13 +1331,7 @@
               <pxl-text x="800" y="550" text="${ref.sec8Stage.load} %" size="27" fill="#64748b" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
-        </div>
-
-        <p>With Motion off, <code>fps</code> and <code>load</code> go down to 0 after a moment, however many circles there are: shapes that don't change cost nothing.</p>
-
-        <div class="callout-info">
-          <p class="callout-title">What Isn't Measured</p>
-          <p class="callout-body">The values count only Kilopixel's own work. The browser then has to put the picture on the screen, and filters, shadows and very large stages can make that slow. If <code>fps</code> is low although <code>load</code> is low, too, try the scene without them.</p>
+          <p class="demo-caption">Turn Motion off: after a moment, <code>fps</code> and <code>load</code> go down to 0, however many circles there are. Shapes that don't change cost nothing.</p>
         </div>
 
       </div>

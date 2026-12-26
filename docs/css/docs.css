@@ -1158,8 +1158,23 @@ docs-sidebar {
 
 .gallery-caption p {
   margin: 0.25rem 0 0.5rem;
+}
+
+/* Small gray text below a stage: in the gallery, and the caption of an example */
+.gallery-caption p,
+.demo-container .demo-caption {
   color: var(--text-muted);
   font-size: 0.9rem;
+}
+
+/* The gap of .demo-container is 24px: the caption stands closer to its stage */
+.demo-container .demo-caption {
+  margin: -8px 0 0;
+}
+
+.demo-caption strong {
+  color: #475569;
+  font-weight: 600;
 }
 
 .gallery-links {
