@@ -448,25 +448,25 @@
             <!-- Auto Sizing Tab -->
             <div class="tab-content active" id="sec5Circle1Tab">
               <div class="playground-sliders">
-                <!-- Row 1: Stroke Width & Arrow Style -->
+                <!-- Row 1: Stroke Width & Sweep -->
                 <div class="control-group">
                   <label><span>Stroke Width <span class="indicator-dot"></span></span> <span id="sec5Circle1StrokewidthVal">10</span></label>
                   <input type="range" min="2" max="40" step="1" value="10" autocomplete="off" id="sec5Circle1StrokewidthInput"
                     oninput="document.getElementById('sec5Circle1').setAttribute('strokewidth', this.value); document.getElementById('sec5Circle1StrokewidthVal').innerText = this.value; document.getElementById('sec5Circle1StrokewidthCode').innerText = this.value;" data-mark="sec5Circle1StrokewidthCode">
                 </div>
                 <div class="control-group">
+                  <label><span>Sweep</span> <span id="sec5Circle1SweepVal">270°</span></label>
+                  <input type="range" min="-40" max="400" step="5" value="270" autocomplete="off" id="sec5Circle1SweepInput"
+                    oninput="document.getElementById('sec5Circle1').setAttribute('sweep', this.value); document.getElementById('sec5Circle1SweepVal').innerText = this.value + '°'; document.getElementById('sec5Circle1SweepCode').innerText = this.value;" data-mark="sec5Circle1SweepCode">
+                </div>
+
+                <!-- Row 2: Arrow Style -->
+                <div class="control-group">
                   <label>Arrow Style</label>
                   <div class="toggle-group">
                     <button class="toggle-btn active" onclick="document.getElementById('sec5Circle1').setAttribute('arrowstyle', 'filled'); pxlDocs.updateToggle(this, null, 'sec5Circle1ArrowstyleCode', 'filled');">filled</button>
                     <button class="toggle-btn" onclick="document.getElementById('sec5Circle1').setAttribute('arrowstyle', 'line'); pxlDocs.updateToggle(this, null, 'sec5Circle1ArrowstyleCode', 'line');">line</button>
                   </div>
-                </div>
-
-                <!-- Row 2: Sweep -->
-                <div class="control-group">
-                  <label><span>Sweep</span> <span id="sec5Circle1SweepVal">270°</span></label>
-                  <input type="range" min="-40" max="400" step="5" value="270" autocomplete="off" id="sec5Circle1SweepInput"
-                    oninput="document.getElementById('sec5Circle1').setAttribute('sweep', this.value); document.getElementById('sec5Circle1SweepVal').innerText = this.value + '°'; document.getElementById('sec5Circle1SweepCode').innerText = this.value;" data-mark="sec5Circle1SweepCode">
                 </div>
               </div>
             </div>

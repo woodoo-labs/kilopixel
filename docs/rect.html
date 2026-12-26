@@ -394,7 +394,14 @@
                     oninput="document.getElementById('sec4Rect').setAttribute('h', this.value); document.getElementById('sec4RectHVal').innerText = this.value; document.getElementById('sec4RectHCode').innerText = this.value;" data-mark="sec4RectHCode">
                 </div>
 
-                <!-- 3. Anchor Dropdown -->
+                <!-- 3. Corner Radius -->
+                <div class="control-group">
+                  <label><span>Corner Radius</span> <span id="sec4RectRVal">20</span></label>
+                  <input type="range" min="0" max="80" step="5" value="20" autocomplete="off" id="sec4RectRInput"
+                    oninput="document.getElementById('sec4Rect').setAttribute('r', this.value); document.getElementById('sec4RectRVal').innerText = this.value; document.getElementById('sec4RectRCode').innerText = this.value;" data-mark="sec4RectRCode">
+                </div>
+
+                <!-- 4. Anchor Dropdown -->
                 <div class="control-group">
                   <label><span>Anchor <span class="indicator-dot"></span></span></label>
                   <select id="sec4RectAnchorSelect" autocomplete="off"
@@ -415,13 +422,6 @@
                       <option value="left">left</option>
                     </optgroup>
                   </select>
-                </div>
-
-                <!-- 4. Corner Radius -->
-                <div class="control-group">
-                  <label><span>Corner Radius</span> <span id="sec4RectRVal">20</span></label>
-                  <input type="range" min="0" max="80" step="5" value="20" autocomplete="off" id="sec4RectRInput"
-                    oninput="document.getElementById('sec4Rect').setAttribute('r', this.value); document.getElementById('sec4RectRVal').innerText = this.value; document.getElementById('sec4RectRCode').innerText = this.value;" data-mark="sec4RectRCode">
                 </div>
               </div>
             </div>
