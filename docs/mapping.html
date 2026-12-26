@@ -151,6 +151,7 @@
               <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${Math.round(ref.sec1Crosshair.y)}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Move the target or rotate its layer. With <code>toLocal()</code>, the crosshair always hits the target. With <code>ref</code>, it misses.</p>
         </div>
 
 
@@ -158,7 +159,7 @@
         <!-- SECTION 2: MOVING LAYER                                           -->
         <!-- ================================================================= -->
         <h2>2. Moving Layer</h2>
-        <p>Even when the target stands still, the crosshair may have to update: when the crosshair's layer moves, it needs a new <code>x</code> and <code>y</code> to stay on the target. Move or rotate layer 2 below and watch the two values:</p>
+        <p>Even when the target stands still, the crosshair may have to update: when the crosshair's layer moves, it needs a new <code>x</code> and <code>y</code> to stay on the target:</p>
         <ul>
           <li><strong>Plain Reference:</strong> <code>ref.target.x</code> and <code>ref.target.y</code> stay at 100 and 150, because they don't depend on layer 2. The crosshair is carried along by its layer.</li>
           <li><strong>Mapped Reference:</strong> <code>toLocal()</code> is updated automatically whenever layer 2 moves: &minus;278 and &minus;151 at the start, other values after every change. The crosshair stays on the target.</li>
@@ -268,6 +269,7 @@
               <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${Math.round(ref.sec2Crosshair.y)}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Move or rotate layer 2. With <code>toLocal()</code>, the two numbers change, and the crosshair stays on the target. With <code>ref</code>, the numbers stay the same, and the layer carries the crosshair away.</p>
         </div>
 
 
@@ -396,6 +398,7 @@
               <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${Math.round(ref.sec3Crosshair.y)}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Choose a Point: the crosshair aims at the center of the target or at the place where it is drawn. Rotate the target, and it moves around its center.</p>
         </div>
 
 
@@ -584,6 +587,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Rotate the layer, the group or the pointer. With <code>toLocal()</code>, the needle always points in the same direction as the pointer. With <code>ref</code>, it ignores the layer and the group.</p>
         </div>
 
 
@@ -702,6 +706,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Change the two zooms. With <code>toLocal()</code>, the lines of the crosshair always end at the target's edge. With <code>ref</code>, the crosshair ignores the layer's zoom.</p>
         </div>
 
 
@@ -830,6 +835,7 @@
               <pxl-text x="640" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair scaley: ${Math.round(ref.sec6Crosshair.scaley * 100) / 100}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Change Layer Scale X and Target Rotation. With <code>toLocal()</code>, the crosshair stretches and leans like the target. With <code>ref</code>, it only turns.</p>
         </div>
 
 

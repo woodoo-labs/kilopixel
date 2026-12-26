@@ -149,7 +149,7 @@
         <p><code>t</code> is the time of the stage in seconds. It starts at 0 when the stage first draws, and it has decimals, so motion is smooth. A stage plays while it is on screen, like a video: scrolled out of view and back, it goes on where it stopped. Every stage has its own <code>t</code>. You can pause it, set it, or keep it running out of view (<a href="stage.html">Stage</a>, sections 4 to 6).</p>
         <ul>
           <li><strong>Speed:</strong> multiply <code>t</code> by the change per second. <code>rotate="t * 45"</code> turns by 45° per second, and a negative number turns the other way.</li>
-          <li><strong>Limit:</strong> <code>clamp()</code> stops the motion at a value. <code>h="clamp(t * 100, 0, 200)"</code> grows to 200 in 2 seconds and stays there. In the demo, <code>t % 4</code> starts again every 4 seconds.</li>
+          <li><strong>Limit:</strong> <code>clamp()</code> stops the motion at a value. <code>h="clamp(t * 100, 0, 200)"</code> grows to 200 in 2 seconds and stays there.</li>
         </ul>
 
         <div class="callout-info">
@@ -224,6 +224,7 @@
               <pxl-text x="750" y="450" text="h = ${floor(ref.sec2Rect2.h)}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> with a negative Degrees per Second, the rectangle turns the other way. <strong>Right:</strong> the bar grows to 200 and stops. <code>t % 4</code> makes it start again every 4 seconds.</p>
         </div>
 
 
@@ -406,6 +407,7 @@
               <pxl-text x="750" y="550" text="${(ref.sec3Line3.rotate / 6).toFixed(1)}" size="27" fill="#86efac" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">The clock shows the time of your device. Set Movement to ticking, and the second hand jumps from one second to the next.</p>
         </div>
 
 
@@ -512,6 +514,7 @@
               <pxl-circle id="sec4Circle8" y="500" r="15" fill="#dcfce7" stroke="#22c55e" strokewidth="4" x="300 + glitch(ref.sec4Var1.value) * ref.sec4Var2.value"></pxl-circle>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Compare the rows: all circles have the same duration and the same way from 0 to 1. Only the function is different.</p>
         </div>
 
 
@@ -525,7 +528,7 @@
           <li><strong>Spring:</strong> <code>spring(target, seconds, bounce)</code> goes past the target and swings back. <code>seconds</code> (0.5 if left out) sets how fast it is, and <code>bounce</code> how far it swings: from 0, not at all, to 0.9. It is 0.3 if left out.</li>
           <li><strong>Ease:</strong> <code>ease(target, seconds, curve)</code> takes exactly <code>seconds</code> (0.3 if left out). The curve sets how the speed changes on the way; it is <code>'out'</code> if left out.</li>
         </ul>
-        <p>The target can be any number that changes: a variable, the pointer (<code>follow(ref.main.mouseX)</code>) or a condition, such as the zoom of the button in the demo. Click the button again while the dots are moving: each one turns around from where it is.</p>
+        <p>The target can be any number that changes: a variable, the pointer (<code>follow(ref.main.mouseX)</code>) or a condition, such as the zoom of the button in the demo.</p>
 
         <div class="callout-info">
           <p class="callout-title">Nothing Moves on Load</p>
@@ -666,6 +669,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Click Move, and click it again while the circles are still moving: each one turns around from where it is.</p>
         </div>
 
 
@@ -772,6 +776,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Click Play Again to see the entrance once more. Delay per Bar sets how much later each bar starts than the one before it.</p>
         </div>
 
 
@@ -786,7 +791,6 @@
           <li><strong>Bounce:</strong> <code>'bounce'</code> hits the end and bounces off it, like a ball on the floor.</li>
         </ul>
         <p><code>curve(value, name)</code> bends a value from 0 to 1 that you already have, such as a time driver: <code>y="curve(loop(2), 'bounce') * 300"</code> drops a ball every 2 seconds. It has no time of its own. A value below 0 counts as 0, and a value above 1 as 1.</p>
-        <p>In the demo, all balls read the same variable. It goes from 0 to 1 in 2 seconds and waits there for 1 second. Choose <em>by hand</em> or move the slider to set it yourself.</p>
 
         <div class="callout-info">
           <p class="callout-title">Three Kinds of Bounce</p>
@@ -884,6 +888,7 @@
               <pxl-circle id="sec7Circle7" x="875" y="100 + curve(ref.sec7Var1.value, 'bounce') * 300" r="20" fill="#dcfce7" stroke="#22c55e" strokewidth="4"></pxl-circle>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">All balls read the same variable. By <code>loop()</code>, it goes from 0 to 1 in 2 seconds and waits there for 1 second. Move Progress to set it by hand.</p>
         </div>
 
 
@@ -1002,6 +1007,7 @@
               <pxl-text x="800" y="500" text="y = ${round(ref.sec8Circle2.y)}" size="27" fill="#86efac" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> choose other Sales, and the bar follows. <strong>Middle:</strong> change Place: the circle moves there and keeps floating. <strong>Right:</strong> set Size of the Wave to 0, and the motion fades out.</p>
         </div>
 
 
@@ -1109,6 +1115,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Click Open, then Close. <strong>Left:</strong> the panel grows and shrinks. <strong>Middle:</strong> it grows, but disappears at once. <strong>Right:</strong> it appears and disappears at once.</p>
         </div>
 
 
@@ -1228,6 +1235,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Click Change. The small dots show the colors on the way. <strong>Left:</strong> there is nothing between the two colors, so the color jumps. <strong>Middle:</strong> Orange Hue chooses the way around the color wheel. <strong>Right:</strong> the way is straight.</p>
         </div>
 
 
@@ -1341,6 +1349,7 @@
               <pxl-circle x="575" y="450" dx="75" r="10" fill="#4ade80" rotate="ref.sec11Rect.rotate"></pxl-circle>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Switch each row to its mistake. <strong>Top:</strong> with <code>ease()</code>, the circle hardly moves. <strong>Middle:</strong> with duration, it rushes back and forth every 3 seconds. <strong>Bottom:</strong> with <code>loop()</code>, the rectangle turns all the way back every 4 seconds.</p>
         </div>
 
 

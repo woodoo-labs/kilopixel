@@ -55,8 +55,6 @@
           <li><strong>Keyword Radius:</strong> A responsive boundary that dynamically calculates distance and snaps to the shape's edges or corners (e.g., <code>r1 = 'top-right'</code>).</li>
         </ul>
 
-        <p>In this example, select a keyword anchor or switch to numeric mode to see how the gradient expands outward from the center <code>(0.5, 0.5)</code>. The dashed pink circle represents the calculated radius boundary.</p>
-
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Rect, radial gradient from its center --&gt;
@@ -203,6 +201,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Choose a keyword, or set Radius Mode to Numeric. The dashed pink circle shows the radius <code>r1</code>: outside it, the last color fills the shape.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -222,8 +221,6 @@
           <li><strong>Numeric Radius:</strong> A number, measured like a circle's <code>r</code>. The gradient circle keeps its size whatever the shape's width or height (e.g., <code>r1 = 200</code>).</li>
           <li><strong>Keyword Radius:</strong> A responsive boundary that dynamically calculates distance from <code>(x0, y0)</code> and snaps to the shape's edges or corners (e.g., <code>r1 = 'top-right'</code>).</li>
         </ul>
-
-        <p>In this example, move the gradient center with the Gradient x0 and Gradient y0 sliders, and select a keyword anchor or switch to numeric mode to see how the gradient radiates outward from the custom center point. The dashed pink circle represents the calculated radius boundary.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
@@ -392,6 +389,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Move the center with Gradient x0 and Gradient y0. With a keyword, the dashed circle still reaches the same point of the shape; with a number, it keeps its size.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -406,7 +404,7 @@
           <pre class="syntax-pre"><code class="language-javascript">fill="radial([x0, y0, r0, x1, y1, r1], colorsArray)"</code></pre>
         </div>
 
-        <p>Both <code>r0</code> and <code>r1</code> can be a number, measured like a circle's <code>r</code>, or a keyword such as <code>'top'</code>, <code>'closest-side'</code> or <code>'farthest-corner'</code>. Try adjusting the centers and radii of both circles to see how the two independent focal boundaries interact.</p>
+        <p>Both <code>r0</code> and <code>r1</code> can be a number, measured like a circle's <code>r</code>, or a keyword such as <code>'top'</code>, <code>'closest-side'</code> or <code>'farthest-corner'</code>.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
@@ -662,6 +660,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Move the centers and change the radii. While one circle lies inside the other, the colors fill the whole shape. Otherwise, they form a cone.</p>
         </div>
 
       </div>

@@ -51,8 +51,6 @@
 
         <p>The parameter <code>startAngle</code> defines the starting angle in degrees (0°–360°). The gradient sweeps clockwise around the center, where <strong>0°</strong> points directly right along the +X axis (3 o'clock).</p>
 
-        <p>In this example, drag the Gradient Start Angle slider to rotate the gradient sweep around the center <code>(0.5, 0.5)</code>. The pink arrow indicates the exact angle where the gradient begins (offset 0) and completes its 360° revolution.</p>
-
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Rect, conic gradient around its center --&gt;
@@ -156,6 +154,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Turn the pink arrow with Gradient Start Angle. It shows where the gradient begins and, after a full turn, ends.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -170,8 +169,6 @@
         </div>
 
         <p>The parameters <code>cx</code> and <code>cy</code> define the origin using normalized bounding box coordinates (from <code>0</code> to <code>1</code>). A center of <code>[0.5, 0.5]</code> is the geometric center of the shape, while <code>[0, 0]</code> is the top-left corner and <code>[1, 1]</code> is the bottom-right corner.</p>
-
-        <p>In this example, adjust the Gradient cx and Gradient cy sliders to shift the center of rotation, and drag the Gradient Start Angle slider to orient the sweep. The pink dot marks the center of rotation, and the pink arrow indicates the starting ray.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
@@ -305,6 +302,7 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Move the pink dot with Gradient cx and Gradient cy: the colors turn around it. The arrow shows where the gradient begins and ends.</p>
         </div>
 
       </div>

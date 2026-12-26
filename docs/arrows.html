@@ -128,6 +128,7 @@
                 arrowstart="0" arrowend="35"></pxl-polyline>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Change Stroke Width. <strong>Left:</strong> with <code>'auto'</code>, the heads grow with the stroke. <strong>Right:</strong> with a number, the head keeps its size.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -234,6 +235,7 @@
               <pxl-text x="700" y="500" text="arrowstyle=&quot;${ref.sec2Line2.arrowstyle}&quot;" size="27" fill="#60a5fa" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Change Stroke Width: the filled head keeps its shape, while the lines of the open head get thicker.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -420,6 +422,7 @@
                 arrowend="75" arrowstyle="line" linecap="round"></pxl-ellipse>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">The gray lines have no heads. Each arrow ends exactly where its gray line ends: at the dashed line with butt, and half the stroke width past it with square and round.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -577,6 +580,7 @@
                 arrowend="75" arrowstyle="line" linejoin="round"></pxl-polyline>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">The tips are sharp, flat and round, like the corners of the paths. <strong>Top:</strong> lower Miter Limit, and the corners are cut off, but the tip stays sharp.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -679,10 +683,11 @@
               <pxl-text x="750" y="500" text="rgba(…, ${ref.sec5ex1Var1.value})" size="27" fill="#60a5fa" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> Alpha applies to the arrow as a whole. <strong>Right:</strong> Stroke Alpha applies to the shaft and the head separately, so the color adds up where they overlap.</p>
         </div>
 
         <h3>Dashed Arrows</h3>
-        <p>On a dashed stroke (<code>linedash</code>), the dashes lie where they lie on the same path without heads: a start head shortens the shaft but doesn't move the dashes. The grey copies below have no heads. <code>arrowstyle="line"</code> chevrons are always solid.</p>
+        <p>On a dashed stroke (<code>linedash</code>), the dashes lie where they lie on the same path without heads: a start head shortens the shaft but doesn't move the dashes. <code>arrowstyle="line"</code> chevrons are always solid.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
@@ -774,6 +779,7 @@
                 strokewidth="10" linedash="[30, 20]" arrowstart="50" arrowend="50" arrowstyle="filled"></pxl-polyline>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">The gray lines have no heads. Change Arrow Start: the dashes stay in line with the gray ones.</p>
         </div>
 
         <h3>Short Paths and Tight Curves</h3>
@@ -853,6 +859,7 @@
               <pxl-text x="750" y="500" text="r=&quot;${ref.sec5ex3Arc.r}&quot;" size="27" fill="#60a5fa" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> shorten the line with End X: when there is no room for both heads and a shaft, only the heads are left. <strong>Right:</strong> with a small Radius, the stroke shows beside the heads, because a head is always straight.</p>
         </div>
 
         <h3>Polyline Ends</h3>
@@ -927,6 +934,7 @@
               <pxl-text x="850" y="300" align="start" text="${ref.sec5ex4Var1.value - 300 >= ref.sec5ex4Polyline.strokewidth / 2 ? 'kept' : 'skipped'}" size="27" weight="700" fill="#c2410c" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Move the dark dot with Last Point Y. As soon as the last segment is as long as half the stroke width, the head no longer skips it and points down.</p>
         </div>
 
       </div>

@@ -43,7 +43,6 @@
 
       <p>A <code>&lt;pxl-stage&gt;</code> is as wide as its parent element, and its height follows from its <code>ratio</code>. To change its size on the page, set a CSS width on the parent or on the stage itself. Details on the <a href="stage.html">Stage</a> page.</p>
 
-      <p>In the example below, try moving the ratio slider to see how the coordinate system adapts: the logical width remains <strong>fixed at 1000</strong> across all formats, while the height is dynamically computed from the <code>ratio</code> attribute.</p>
 
       <pre><code class="language-html">&lt;!-- Try resizing the container or dragging the ratio slider --&gt;
 &lt;div style="width: <mark id="sec1WidthCode">100%</mark>;"&gt;
@@ -104,6 +103,7 @@
             </pxl-layer>
           </pxl-stage>
         </div>
+        <p class="demo-caption">Change Ratio: the width stays 1000, only the height is different. Parent Width changes the size on the page, but not the coordinates.</p>
       </div>
       
       <h2>2. Layer <code>&lt;pxl-layer&gt;</code></h2>
@@ -111,7 +111,7 @@
       <ul>
         <li><strong>Global Positioning:</strong> The <code>&lt;pxl-layer&gt;</code> itself is positioned relative to the stage's top-left origin.</li>
         <li><strong>Layer Center:</strong> The layer's <code>x</code> and <code>y</code> attributes define its own internal <code>(0, 0)</code> layer center.</li>
-        <li><strong>Nesting Spaces:</strong> Drag the layer sliders below. Notice how the entire local grid moves. Any shape you place inside this layer will be drawn relative to this moving layer center, rather than the static stage origin.</li>
+        <li><strong>Nesting Spaces:</strong> Any shape you place inside this layer will be drawn relative to this moving layer center, rather than the static stage origin.</li>
       </ul>
       
       <pre><code class="language-html">&lt;pxl-stage ratio="<mark id="sec2RatioCode">5 / 3</mark>"&gt;
@@ -193,6 +193,7 @@
             </pxl-layer>
           </pxl-stage>
         </div>
+        <p class="demo-caption">Move the layer with Center X and Center Y: its whole coordinate space moves, while the stage stays where it is.</p>
       </div>
       
       <h2>3. Shape, e.g. <code>&lt;pxl-circle&gt;</code></h2>
@@ -309,6 +310,7 @@
             </pxl-text>
           </pxl-layer>
         </pxl-stage>
+        <p class="demo-caption">Move the layer, and the circle moves with it. Move the circle, and the layer stays where it is.</p>
       </div>
 
       <h2>4. Rotation <code>rotate</code></h2>
@@ -318,7 +320,6 @@
         <li><strong>Layer Rotation:</strong> Rotating a <code>&lt;pxl-layer&gt;</code> spins the entire coordinate space inside that layer around the layer center. The shape's relative coordinates do not change, but the local space it lives in spins together with the layer.</li>
         <li><strong>Shape Rotation:</strong> Rotating a shape (such as a <code>&lt;pxl-ellipse&gt;</code>) only spins that specific shape around its own center, leaving the rest of the layer untouched.</li>
       </ul>
-      <p>The controls marked with a pulsing dot <span class="indicator-dot indicator-dot-inline"></span> rotate the layer and the ellipse, so both effects can be compared.</p>
 
       <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;!-- Layer, rotates everything in it --&gt;
@@ -449,6 +450,7 @@
             </pxl-text>
           </pxl-layer>
         </pxl-stage>
+        <p class="demo-caption">Compare the two rotations: the one of the layer turns its whole coordinate space, the one of the ellipse only the ellipse.</p>
       </div>
 
       <h2>5. Offset <code>dx</code> and <code>dy</code></h2>
@@ -617,6 +619,7 @@
             </pxl-text>
           </pxl-layer>
         </pxl-stage>
+        <p class="demo-caption">Rotate the rectangle: it moves around its center, the light dot. The dark dot marks the place where it is drawn.</p>
       </div>
 
       <h2>6. Reference <code>ref.*</code></h2>
@@ -777,11 +780,13 @@
             <pxl-text x="ref.sec6Reactor.x" y="ref.sec6Reactor.y" dx="15" dy="-15" baseline="bottom" text="Reactor Center" size="27" fill="#4ade80" font="monospace" align="start"></pxl-text>
           </pxl-layer>
         </pxl-stage>
+        <p class="demo-caption">Move the Master with Center X: the Mirror moves the other way, and the Reactor changes its size and turns.</p>
       </div>
       
       <h2>7. Variables <code>&lt;pxl-var&gt;</code></h2>
       <p>A value that several shapes share doesn't have to belong to one of them. A <code>&lt;pxl-var&gt;</code> holds a value and draws nothing.</p>
-      <p>Shapes read it with <code>ref.&lt;id&gt;.value</code>, and they update when it changes. In this example, three variables set the color, spread and size of all three circles:</p>
+      <p>Shapes read it with <code>ref.&lt;id&gt;.value</code>, and they update when it changes.</p>
+      <p>A variable can also sit directly in the stage, outside every layer. Shapes in all layers then read the same value, and an animated variable (<code>value="t * 36"</code>) keeps running when a layer is hidden.</p>
       
       <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;!-- Layer, rotates the three circles --&gt;
@@ -875,9 +880,8 @@
 
           </pxl-layer>
         </pxl-stage>
+        <p class="demo-caption">Three variables set the color, the spread and the size of the circles. Change one of them, and all three circles change.</p>
       </div>
-
-      <p>A variable can also sit directly in the stage, outside every layer. Shapes in all layers then read the same value, and an animated variable (<code>value="t * 36"</code>) keeps running when a layer is hidden.</p>
 
       <h2>8. Cross-Space Projection <code>toLocal()</code></h2>
       <p><code>toLocal()</code> maps a position from one coordinate space into another. A shape can follow a shape in a different layer, however that layer is moved, rotated or zoomed, without any trigonometry.</p>
@@ -1064,6 +1068,7 @@
             </pxl-line>
           </pxl-layer>
         </pxl-stage>
+        <p class="demo-caption">Move or rotate the two layers: the pink line always connects the centers of the two circles.</p>
       </div>
       <h2>9. Animations (Time <code>t</code>, Math &amp; Time Drivers)</h2>
       <p>Any attribute can change over time. Expressions can use <code>t</code>, the time in seconds, math functions such as <code>sin</code> and <code>cos</code>, and <strong>time drivers</strong> such as <code>loop(d)</code>, which go from 0 to 1 every <code>d</code> seconds. Kilopixel evaluates these expressions once per frame.</p>
@@ -1242,6 +1247,7 @@
             <pxl-text x="ref.sec9VarOrbX.value + 50" y="ref.sec9VarOrbY.value - 20" text="Oscillator" size="27" fill="ref.sec9FlyingOrb.stroke" font="monospace" align="start" baseline="alphabetic"></pxl-text>
           </pxl-layer>
         </pxl-stage>
+        <p class="demo-caption">The curve shows the path of the circle. Change Frequency X and Frequency Y, and the path gets another form.</p>
       </div>
     </div>
   </main>

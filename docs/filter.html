@@ -56,6 +56,17 @@
         </ul>
         <p>To combine two or more filters, wrap them in a standard JavaScript array: <code>filter="[blur(10), contrast(150)]"</code>. Single filters do not require an array (e.g., <code>filter="blur(10)"</code>). The engine automatically separates array items with spaces in the generated CSS.</p>
 
+        <div class="callout-info">
+          <p class="callout-title">Groups Do Not Support Filters</p>
+          <p class="callout-body">The <code>&lt;pxl-group&gt;</code> element is a lightweight container dedicated strictly to structural grouping and spatial transforms (<code>x</code>, <code>y</code>, <code>rotate</code>, <code>zoom</code>). It does not have a canvas buffer and does not support bitmap filtering. To filter multiple shapes together, wrap them in a <code>&lt;pxl-layer&gt;</code>.</p>
+        </div>
+
+        <div class="callout-info">
+          <p class="callout-title">Filter the Layer, Not Each Shape</p>
+          <p class="callout-body">A filter on a layer is applied once, a filter on shapes for each of them. When all shapes of a layer get the same filter, put it on the <code>&lt;pxl-layer&gt;</code>. Keep filters on shapes for the few that need their own.</p>
+          <p class="callout-body">A layer redraws all its shapes when one of them changes. Shapes with filters that stand still belong in a layer of their own, next to the layer with the moving ones.</p>
+        </div>
+
         <!-- Declarative Code Block Above Container -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;!-- Left: Layer Filter, all shapes filtered together --&gt;
@@ -214,17 +225,7 @@
               <pxl-text x="750" y="550" text="is filtered" size="27" font="monospace" fill="#64748b"></pxl-text>
             </pxl-layer>
           </pxl-stage>
-        </div>
-
-        <div class="callout-info">
-          <p class="callout-title">Groups Do Not Support Filters</p>
-          <p class="callout-body">The <code>&lt;pxl-group&gt;</code> element is a lightweight container dedicated strictly to structural grouping and spatial transforms (<code>x</code>, <code>y</code>, <code>rotate</code>, <code>zoom</code>). It does not have a canvas buffer and does not support bitmap filtering. To filter multiple shapes together, wrap them in a <code>&lt;pxl-layer&gt;</code>.</p>
-        </div>
-
-        <div class="callout-info">
-          <p class="callout-title">Filter the Layer, Not Each Shape</p>
-          <p class="callout-body">A filter on a layer is applied once, a filter on shapes for each of them. When all shapes of a layer get the same filter, put it on the <code>&lt;pxl-layer&gt;</code>. Keep filters on shapes for the few that need their own.</p>
-          <p class="callout-body">A layer redraws all its shapes when one of them changes. Shapes with filters that stand still belong in a layer of their own, next to the layer with the moving ones.</p>
+          <p class="demo-caption">Open the Shadow tab and move Shadow X. <strong>Left:</strong> the three shapes cast one shadow together. <strong>Right:</strong> only the blue rectangle casts a shadow. In Safari, the right side stays as it is.</p>
         </div>
 
         <!-- ================================================================= -->

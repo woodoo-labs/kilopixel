@@ -169,6 +169,7 @@
               <pxl-text x="510" y="500" text="x = ${ref.sec1Circle2.x}" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Top:</strong> Center X writes a plain number. <strong>Bottom:</strong> the circle is at Number × 2, but with <code>max</code> it never goes left of the dashed line, and with <code>min</code> never right of it.</p>
         </div>
 
 
@@ -178,7 +179,7 @@
         <h2>2. Math Without <code>Math.</code></h2>
         <p>Every function and constant of JavaScript's <code>Math</code> works without the <code>Math.</code> prefix: <code>sin(a)</code>, <code>max(a, b)</code>, <code>round(x)</code>, <code>PI</code>, <code>random()</code>. <code>Math.sin(a)</code> works too; these docs use the short form.</p>
         <p><code>round()</code>, <code>floor()</code> and <code>ceil()</code> snap a value to whole numbers, and with a division and a multiplication to any grid: <code>round(430 / 100) * 100</code> is 400. <code>floor()</code> always goes down, <code>ceil()</code> always up.</p>
-        <p><code>cos()</code> and <code>sin()</code> give the point on a circle at an angle: <code>cos()</code> for <code>x</code>, <code>sin()</code> for <code>y</code>, both multiplied by the radius and added to the center. The angle grows clockwise, because <code>y</code> points down. In the demo it grows with the time: <code>t * 60</code> degrees, one turn every 6 seconds.</p>
+        <p><code>cos()</code> and <code>sin()</code> give the point on a circle at an angle: <code>cos()</code> for <code>x</code>, <code>sin()</code> for <code>y</code>, both multiplied by the radius and added to the center. The angle grows clockwise, because <code>y</code> points down.</p>
         <p><code>random()</code> in an expression without <code>t</code> is evaluated once per element: every copy of <code>x="random() * 1000"</code> gets its own place, and keeps it.</p>
 
         <div class="callout-info">
@@ -281,6 +282,7 @@
               <pxl-text x="510" y="550" text="(${round(ref.sec2Circle2.x)}, ${round(ref.sec2Circle2.y)})" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Top:</strong> the dashed circle shows Value itself, the other one jumps from tick to tick. <strong>Bottom:</strong> the angle <code>t * 60</code> grows by 60° per second, so one turn takes 6 seconds.</p>
         </div>
 
 
@@ -294,7 +296,7 @@
           <li><strong>Map:</strong> <code>map(v, inMin, inMax, outMin, outMax)</code> converts a value from one range to another: <code>map(40, 0, 100, 250, 750)</code> places 40 of 100 on a scale from 250 to 750, at 450. A reversed output range counts down.</li>
           <li><strong>Lerp:</strong> short for linear interpolation. <code>lerp(a, b, f)</code> is the value a fraction <code>f</code> of the way from <code>a</code> to <code>b</code>: 0 gives <code>a</code>, 1 gives <code>b</code>, 0.5 the middle. With one <code>lerp()</code> for <code>x</code> and one for <code>y</code>, it finds a point between two points.</li>
         </ul>
-        <p>In the demo, <code>clamp()</code> takes its input from the time, while the sliders move its limits; for <code>map()</code> and <code>lerp()</code>, a slider writes the input value into the expression. In a real scene the input usually comes from somewhere else, such as the pointer or another element; references, later on this page, show how.</p>
+        <p>In the demo, the input comes from the time and from sliders. In a real scene it usually comes from somewhere else, such as the pointer or another element; references, later on this page, show how.</p>
 
         <div class="callout-info">
           <p class="callout-title">Only clamp() Stops</p>
@@ -412,6 +414,7 @@
               <pxl-text x="510" y="575" text="(${round(ref.sec3Circle3.x)}, ${round(ref.sec3Circle3.y)})" size="27" fill="#86efac" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Top:</strong> the dashed circle shows the input, and <code>clamp()</code> stops the other one at the two lines. <strong>Middle and Bottom:</strong> the circles can leave their lines.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -523,6 +526,7 @@
               <pxl-text x="510" y="500" text="t % 4 = ${(t % 4).toFixed(1)}" size="27" fill="#93c5fd" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">The white dot shows the time from 0 to 4 seconds. The circle on the right has the color of the part of the line where the dot is. <strong>Bottom:</strong> both choices of Form give the same colors.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -641,6 +645,7 @@
               <pxl-text id="sec5Text2" x="510" y="500" align="left" text="${ref.sec5Circle2.x &lt; 500 ? 'left' : 'right'} half" size="27" fill="#93c5fd" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Top:</strong> choose another Format: without <code>round()</code> or <code>toFixed()</code>, the number has many decimals. <strong>Bottom:</strong> move the circle over the dashed line, and the text changes.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -782,6 +787,7 @@
               <pxl-text x="510" y="575" text="x = ${round(ref.sec6Mirror.x)}" size="27" fill="#86efac" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Top:</strong> the circles keep their places until you change Spread. <strong>Middle:</strong> the circle gets a new place in every frame. <strong>Bottom:</strong> the large circle gets a new place only when you move the small one.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -907,6 +913,7 @@
               <pxl-text x="510" y="575" text="x = ${round(ref.sec7Circle2.x)}" size="27" fill="#86efac" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Top:</strong> bare and removed both give the default width, 1. <strong>Middle:</strong> only removed and "false" leave the line open. <strong>Bottom:</strong> without <code>x</code>, the circle goes to the default, 0, and stays there.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -1050,6 +1057,7 @@
               <pxl-text x="510" y="575" text="t % 4 = ${(t % 4).toFixed(1)}" size="27" fill="#86efac" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Switch each row to its mistake. <strong>Top:</strong> without quotes, the circle disappears. <strong>Middle:</strong> without <code>${}</code>, the text shows the code. <strong>Bottom:</strong> with <code>===</code>, the circle almost never lights up.</p>
         </div>
 
       </div>

@@ -129,6 +129,7 @@
               <pxl-circle id="sec1Circle3" x="800" y="300" r="100" fill="#dcfce766" stroke="#22c55e" strokewidth="4" visible="strobe(1)"></pxl-circle>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> show and hide the circle with Visible. <strong>Middle:</strong> move the pointer over the blue circle, and the tooltip appears. <strong>Right:</strong> Seconds is the time from one blink to the next.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -136,6 +137,18 @@
         <!-- ================================================================= -->
         <h2>2. Shapes, Groups and Layers</h2>
         <p>Hiding a group or a layer hides everything inside it. A shape shows only if it is visible itself and so is everything around it. What stays doesn't move: a hidden shape leaves its place empty.</p>
+
+        <p>While something is hidden:</p>
+        <ul>
+          <li><strong>No Hover, No Clicks:</strong> the pointer reaches what lies behind it.</li>
+          <li><strong>No Work:</strong> values that move with <code>t</code> rest until it shows again. Then a shape with <code>x="t * 10"</code> is where it would be by now, not where it disappeared.</li>
+          <li><strong>Still There for Others:</strong> <code>ref.ball.x</code> gives the current value, also when the ball is hidden.</li>
+        </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">Transparent Is Not Hidden</p>
+          <p class="callout-body">A shape with <code>alpha="0"</code> can't be seen, but it still catches hover and clicks. That is useful for a large invisible click area. To take a shape away, use <code>visible="false"</code>.</p>
+        </div>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
@@ -217,18 +230,7 @@
               <pxl-rect x="800" y="300" w="200" h="200" fill="#dcfce766" stroke="#22c55e" strokewidth="4"></pxl-rect>
             </pxl-layer>
           </pxl-stage>
-        </div>
-
-        <p>While something is hidden:</p>
-        <ul>
-          <li><strong>No Hover, No Clicks:</strong> the pointer reaches what lies behind it.</li>
-          <li><strong>No Work:</strong> values that move with <code>t</code> rest until it shows again. Then a shape with <code>x="t * 10"</code> is where it would be by now, not where it disappeared.</li>
-          <li><strong>Still There for Others:</strong> <code>ref.ball.x</code> gives the current value, also when the ball is hidden.</li>
-        </ul>
-
-        <div class="callout-info">
-          <p class="callout-title">Transparent Is Not Hidden</p>
-          <p class="callout-body">A shape with <code>alpha="0"</code> can't be seen, but it still catches hover and clicks. That is useful for a large invisible click area. To take a shape away, use <code>visible="false"</code>.</p>
+          <p class="demo-caption">Set Group to false, and both circles disappear. Set Layer to false, and the rectangle disappears, too. The dashed lines are in a layer of their own and mark the places.</p>
         </div>
 
         <!-- ================================================================= -->

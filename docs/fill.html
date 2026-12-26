@@ -188,6 +188,7 @@
               <pxl-circle id="sec1Circle3" x="600" y="400" r="150" fill="#fbbf24aa" stroke="#b45309" strokewidth="10"></pxl-circle>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">The right circle comes last in the markup, so it lies on top. The last two digits of its color make it translucent.</p>
         </div>
 
 
@@ -309,6 +310,7 @@
               <pxl-circle id="sec2Circle3" x="600" y="400" r="150" fill="rgba(0, 0, 255, 0.7)"></pxl-circle>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">With Alpha below 1, a circle lets the ones behind it show through. At 1, it hides them.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -415,6 +417,7 @@
               <pxl-circle id="sec3Circle3" x="600" y="400" r="150" fill="hsl(t * 90, 100, 50)"></pxl-circle>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Top:</strong> Hue picks the color, Lightness goes from black to white. <strong>Left:</strong> <code>hsla()</code> adds the transparency. <strong>Right:</strong> the hue follows the time <code>t</code>, and Animation Speed is the change in degrees per second.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -545,6 +548,7 @@
               <pxl-text id="sec4Text" x="850" y="300" size="150" weight="800" font="Inter" rotate="0" text="pxl" fill="linear(45, ['#8b5cf6', '#ec4899', '#f59e0b'])"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Rotate the shapes: each gradient turns with its shape. <strong>Middle:</strong> two colors at almost the same offset, 0.5 and 0.501, make a sharp edge.</p>
         </div>
 
         <!-- ================================================================= -->

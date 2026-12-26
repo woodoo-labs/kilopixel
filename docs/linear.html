@@ -223,11 +223,12 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">The pink arrow is the line of the gradient. Turn it with Gradient Angle: it's always just long enough for the dashed lines to touch the outermost corners. The two offsets are positions along the arrow.</p>
         </div>
 
         <!-- 1.2 The Gallery -->
         <h3>Example 2: The Gallery</h3>
-        <p>The angle mode works the same way on every shape. Change the size and rotation of the shapes below: each gradient keeps its angle relative to the shape.</p>
+        <p>The angle mode works the same way on every shape.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
@@ -350,6 +351,7 @@
               <pxl-text id="sec1ex2Text" x="850" y="300" size="150" weight="800" font="Inter" rotate="0" text="pxl" fill="linear(45, ['#8b5cf6', '#ec4899', '#f59e0b'])"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Change the size and the rotation of the shapes: each gradient keeps its angle relative to its shape.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -362,8 +364,6 @@
           <p class="callout-title">Vector Mode Syntax</p>
           <pre class="syntax-pre"><code class="language-javascript">fill="linear([x0, y0, x1, y1], colorsArray)"</code></pre>
         </div>
-
-        <p>In this example, drag the coordinate sliders to see how the gradient's start and end points move relative to the rectangle's bounding box. The blue box represents the coordinate space from <code>0</code> to <code>1</code>.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
@@ -496,11 +496,12 @@
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">The pink arrow runs from (<code>x0</code>, <code>y0</code>) to (<code>x1</code>, <code>y1</code>). The blue box is the space from 0 to 1, whatever the size of the shape.</p>
         </div>
 
         <!-- 2.2 The Gallery -->
         <h3>Example 2: The Gallery</h3>
-        <p>Because vector mode uses coordinates from 0 to 1, it adapts to any shape size. Change the size and rotation of the shapes below: the start and end points stretch and rotate with the shape's bounding box.</p>
+        <p>Because vector mode uses coordinates from 0 to 1, it adapts to any shape size.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
@@ -693,6 +694,7 @@
               <pxl-text id="sec2ex2Text" x="850" y="300" size="150" weight="800" font="Inter" rotate="0" text="pxl" fill="linear([ref.sec2ex2Var9.value, ref.sec2ex2Var10.value, ref.sec2ex2Var11.value, ref.sec2ex2Var12.value], ['#8b5cf6', '#ec4899', '#f59e0b'])"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Change the size and the rotation of the shapes: the start and end points stretch and rotate with the shape's box.</p>
         </div>
 
       </div>
