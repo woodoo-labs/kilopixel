@@ -393,7 +393,7 @@
 
               <!-- Top Dimension Guide Line & Arrowheads -->
               <pxl-line x1="ref.sec4VarLeft.value" y1="50" x2="ref.sec4VarLeft.value + ref.sec4Text.wrap" y2="50" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]" arrowstart="15" arrowend="15"></pxl-line>
-              <pxl-text x="ref.sec4VarLeft.value + ref.sec4Text.wrap / 2" y="40" text="wrap = ${ref.sec4Text.wrap}" size="27" fill="#93c5fd" font="monospace" baseline="bottom"></pxl-text>
+              <pxl-text x="ref.sec4VarLeft.value + ref.sec4Text.wrap / 2" y="35" text="wrap = ${ref.sec4Text.wrap}" size="27" fill="#93c5fd" font="monospace" baseline="bottom"></pxl-text>
 
               <!-- Target Text Shape -->
               <pxl-text id="sec4Text" x="500" y="300"
@@ -473,7 +473,7 @@
 
               <!-- Top Dimension Guide Line & Arrowheads -->
               <pxl-line x1="500 - ref.sec5Text.maxwidth / 2" y1="50" x2="500 + ref.sec5Text.maxwidth / 2" y2="50" stroke="#fdba74" strokewidth="2" linedash="[5, 5]" arrowstart="15" arrowend="15"></pxl-line>
-              <pxl-text x="500" y="40" text="maxwidth = ${ref.sec5Text.maxwidth}" size="27" fill="#fdba74" font="monospace" baseline="bottom"></pxl-text>
+              <pxl-text x="500" y="35" text="maxwidth = ${ref.sec5Text.maxwidth}" size="27" fill="#fdba74" font="monospace" baseline="bottom"></pxl-text>
 
               <!-- Target Text Shape -->
               <pxl-text id="sec5Text" x="500" y="300"
@@ -638,20 +638,20 @@
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Bottom Left: Solid, plain outline --&gt;
-    &lt;pxl-text x="240" y="420" font="sans-serif" stroke="#f97316" linejoin="round"
+    &lt;pxl-text x="250" y="400" font="sans-serif" stroke="#f97316" linejoin="round"
       text="SOLID"
       size="<mark id="sec7Text1SizeCode">80</mark>" weight="<mark id="sec7Text1WeightCode">800</mark>" strokewidth="<mark id="sec7Text1StrokewidthCode">4</mark>"
       fill="<mark id="sec7Text1FillCode">none</mark>"&gt;
     &lt;/pxl-text&gt;
 
     &lt;!-- Top: Dashed, dashed outline --&gt;
-    &lt;pxl-text x="500" y="160" font="sans-serif" fill="none" stroke="#3b82f6" linejoin="round"
+    &lt;pxl-text x="500" y="150" font="sans-serif" fill="none" stroke="#3b82f6" linejoin="round"
       text="DASHED"
       size="<mark id="sec7Text2SizeCode">80</mark>" weight="<mark id="sec7Text2WeightCode">800</mark>" strokewidth="<mark id="sec7Text2StrokewidthCode">2</mark>" linedash="[<mark id="sec7Text2LinedashCode">10</mark>, 6]"&gt;
     &lt;/pxl-text&gt;
 
     &lt;!-- Bottom Right: Gradient, gradient outline --&gt;
-    &lt;pxl-text x="760" y="420" font="sans-serif" fill="none" linejoin="round"
+    &lt;pxl-text x="750" y="400" font="sans-serif" fill="none" linejoin="round"
       text="GRADIENT"
       size="<mark id="sec7Text3SizeCode">80</mark>" weight="<mark id="sec7Text3WeightCode">800</mark>"
       strokewidth="<mark id="sec7Text3StrokewidthCode">4</mark>" stroke="linear(<mark id="sec7AngleCode">90</mark>, ['#f97316', '#ec4899', '#3b82f6'])"&gt;
@@ -771,19 +771,19 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Lower Left: Solid Outline Text (Orange Scheme) -->
-              <pxl-text id="sec7Text1" x="240" y="420"
+              <pxl-text id="sec7Text1" x="250" y="400"
                 font="sans-serif" fill="none"
                 stroke="#f97316" strokewidth="4" linejoin="round"
                 size="80" weight="800"
                 text="SOLID"></pxl-text>
 
               <!-- Lower Left: Annotation Label -->
-              <pxl-text x="240" y="490"
+              <pxl-text x="250" y="500"
                 text="solid outline"
-                size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+                size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Upper Center: Dashed Outline Text (Blue Scheme) -->
-              <pxl-text id="sec7Text2" x="500" y="160"
+              <pxl-text id="sec7Text2" x="500" y="150"
                 font="sans-serif" fill="none"
                 stroke="#3b82f6" strokewidth="2" linejoin="round"
                 linedash="[10, 6]"
@@ -791,21 +791,21 @@
                 text="DASHED"></pxl-text>
 
               <!-- Upper Center: Annotation Label -->
-              <pxl-text x="500" y="230"
+              <pxl-text x="500" y="250"
                 text="dashed outline"
-                size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+                size="27" fill="#60a5fa" font="monospace"></pxl-text>
 
               <!-- Lower Right: Linear Gradient Outline Text (Rainbow Gradient) -->
-              <pxl-text id="sec7Text3" x="760" y="420"
+              <pxl-text id="sec7Text3" x="750" y="400"
                 font="sans-serif" fill="none"
                 stroke="linear(ref.sec7Var1.value, ['#f97316', '#ec4899', '#3b82f6'])" strokewidth="4" linejoin="round"
                 size="80" weight="800"
                 text="GRADIENT"></pxl-text>
 
               <!-- Lower Right: Annotation Label -->
-              <pxl-text x="760" y="490"
+              <pxl-text x="750" y="500"
                 text="gradient outline"
-                size="27" fill="#4ade80" font="monospace" baseline="alphabetic"></pxl-text>
+                size="27" fill="#4ade80" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -825,7 +825,7 @@
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Top: Latin, left to right --&gt;
-    &lt;pxl-text x="500" y="160" font="Inter" weight="700" fill="#f97316"
+    &lt;pxl-text x="500" y="150" font="Inter" weight="700" fill="#f97316"
       text="Hello Kilopixel!"
       size="<mark id="sec8Text1SizeCode">50</mark>" reveal="<mark id="sec8Text1RevealCode">1</mark>"
       direction="<mark id="sec8Text1DirectionCode">ltr</mark>" align="<mark id="sec8Text1AlignCode">start</mark>"&gt;
@@ -839,7 +839,7 @@
     &lt;/pxl-text&gt;
 
     &lt;!-- Bottom: Hebrew, right to left --&gt;
-    &lt;pxl-text x="500" y="440" font="Inter" weight="700" fill="#22c55e"
+    &lt;pxl-text x="500" y="450" font="Inter" weight="700" fill="#22c55e"
       text="שלום קילופיקסל"
       size="<mark id="sec8Text3SizeCode">50</mark>" reveal="<mark id="sec8Text3RevealCode">1</mark>"
       direction="<mark id="sec8Text3DirectionCode">rtl</mark>" align="<mark id="sec8Text3AlignCode">start</mark>"&gt;
@@ -973,15 +973,15 @@
               <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
 
               <!-- Upper: Latin (Orange Scheme) -->
-              <pxl-text id="sec8Text1" x="500" y="160"
+              <pxl-text id="sec8Text1" x="500" y="150"
                 font="Inter" fill="#f97316"
                 size="50" weight="700"
                 direction="ltr" align="start"
                 reveal="1"
                 text="Hello Kilopixel!"></pxl-text>
-              <pxl-text x="500" y="210"
+              <pxl-text x="500" y="200"
                 text="Latin (LTR default)"
-                size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+                size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Center: Arabic (Blue Scheme) -->
               <pxl-text id="sec8Text2" x="500" y="300"
@@ -992,18 +992,18 @@
                 text="مرحبا بك في كيلوبيكسل"></pxl-text>
               <pxl-text x="500" y="350"
                 text="Arabic (RTL default)"
-                size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+                size="27" fill="#60a5fa" font="monospace"></pxl-text>
 
               <!-- Lower: Hebrew (Green Scheme) -->
-              <pxl-text id="sec8Text3" x="500" y="440"
+              <pxl-text id="sec8Text3" x="500" y="450"
                 font="Inter" fill="#22c55e"
                 size="50" weight="700"
                 direction="rtl" align="start"
                 reveal="1"
                 text="שלום קילופיקסל"></pxl-text>
-              <pxl-text x="500" y="490"
+              <pxl-text x="500" y="500"
                 text="Hebrew (RTL default)"
-                size="27" fill="#4ade80" font="monospace" baseline="alphabetic"></pxl-text>
+                size="27" fill="#4ade80" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>

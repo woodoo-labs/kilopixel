@@ -69,6 +69,10 @@ A layer draws its children in DOM order, back to front:
 
 A `<pxl-group>` of helpers sits below the shape; a group of markers or labels sits above it.
 
+### Alignment
+
+Centers, edges and labels lie on the 50 grid where possible; buttons are 200 × 70, centered on a grid line. Labels beside an arrow or in a corner of the stage are 15 away from it.
+
 ### Canvas Labels
 
 * **Size:** `size="27"` for all annotations, coordinate labels, titles and axis guides.

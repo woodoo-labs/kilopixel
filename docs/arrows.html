@@ -50,13 +50,13 @@
   &lt;pxl-layer&gt;
     &lt;!-- Left: Auto, arc with auto-sized arrowheads --&gt;
     &lt;pxl-circle x="300" y="300" fill="none" stroke="#f97316"
-      r="120" start="135" sweep="270" arrowstart="auto" arrowend="auto"
+      r="150" start="135" sweep="270" arrowstart="auto" arrowend="auto"
       strokewidth="<mark id="sec1ArcStrokewidthCode">10</mark>"&gt;
     &lt;/pxl-circle&gt;
 
     &lt;!-- Right: Custom, wave with set arrowhead sizes --&gt;
     &lt;pxl-polyline stroke="#3b82f6" smooth="1"
-      points="550,300; 650,220; 750,380; 850,300"
+      points="550,300; 650,200; 750,400; 850,300"
       arrowstart="<mark id="sec1PolyArrowstartCode">0</mark>" arrowend="<mark id="sec1PolyArrowendCode">35</mark>" strokewidth="<mark id="sec1PolyStrokewidthCode">6</mark>"&gt;
     &lt;/pxl-polyline&gt;
   &lt;/pxl-layer&gt;
@@ -114,17 +114,17 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Left: Auto Arrowheads (Orange Scheme) -->
-              <pxl-text x="300" y="80" text="arrowstart=&quot;auto&quot;" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
-              <pxl-text x="300" y="120" text="arrowend=&quot;auto&quot;" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="300" y="50" text="arrowstart=&quot;auto&quot;" size="27" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="300" y="100" text="arrowend=&quot;auto&quot;" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
-              <pxl-circle id="sec1Arc" x="300" y="300" r="120" start="135" sweep="270" stroke="#f97316" strokewidth="10" fill="none"
+              <pxl-circle id="sec1Arc" x="300" y="300" r="150" start="135" sweep="270" stroke="#f97316" strokewidth="10" fill="none"
                 arrowstart="auto" arrowend="auto"></pxl-circle>
 
               <!-- Right: Custom Arrowheads (Blue Scheme) -->
-              <pxl-text x="700" y="80" text="arrowstart=&quot;${ref.sec1Poly.arrowstart}&quot;" size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
-              <pxl-text x="700" y="120" text="arrowend=&quot;${ref.sec1Poly.arrowend}&quot;" size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="700" y="50" text="arrowstart=&quot;${ref.sec1Poly.arrowstart}&quot;" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="700" y="100" text="arrowend=&quot;${ref.sec1Poly.arrowend}&quot;" size="27" fill="#60a5fa" font="monospace"></pxl-text>
 
-              <pxl-polyline id="sec1Poly" points="550,300; 650,220; 750,380; 850,300" smooth="1" stroke="#3b82f6" strokewidth="6"
+              <pxl-polyline id="sec1Poly" points="550,300; 650,200; 750,400; 850,300" smooth="1" stroke="#3b82f6" strokewidth="6"
                 arrowstart="0" arrowend="35"></pxl-polyline>
             </pxl-layer>
           </pxl-stage>
@@ -222,16 +222,16 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Left: Filled Arrowhead (Orange Scheme) -->
-              <pxl-text x="300" y="80" text="Solid Triangle" size="27" weight="700" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="300" y="100" text="Solid Triangle" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
               <pxl-line id="sec2Line1" x1="150" y1="300" x2="450" y2="300" stroke="#f97316" strokewidth="10"
                 arrowend="40" arrowstyle="filled"></pxl-line>
-              <pxl-text x="300" y="500" text="arrowstyle=&quot;${ref.sec2Line1.arrowstyle}&quot;" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="300" y="500" text="arrowstyle=&quot;${ref.sec2Line1.arrowstyle}&quot;" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Right: Line Chevron Arrowhead (Blue Scheme) -->
-              <pxl-text x="700" y="80" text="Open Chevron" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="700" y="100" text="Open Chevron" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
               <pxl-line id="sec2Line2" x1="550" y1="300" x2="850" y2="300" stroke="#3b82f6" strokewidth="10"
                 arrowend="40" arrowstyle="line"></pxl-line>
-              <pxl-text x="700" y="500" text="arrowstyle=&quot;${ref.sec2Line2.arrowstyle}&quot;" size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="700" y="500" text="arrowstyle=&quot;${ref.sec2Line2.arrowstyle}&quot;" size="27" fill="#60a5fa" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -251,21 +251,21 @@
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Top: Line --&gt;
-    &lt;pxl-line x1="350" y1="150" x2="750" y2="150" stroke="#f97316"
+    &lt;pxl-line x1="350" y1="100" x2="750" y2="100" stroke="#f97316"
       arrowend="<mark id="sec3LineArrowendCode">75</mark>" strokewidth="<mark id="sec3LineStrokewidthCode">20</mark>"
       arrowstyle="<mark id="sec3LineArrowstyleCode">filled</mark>" linecap="<mark id="sec3LinecapCode">butt</mark>"&gt;
     &lt;/pxl-line&gt;
 
     &lt;!-- Middle: Polyline --&gt;
     &lt;pxl-polyline stroke="#3b82f6"
-      points="350,300; 450,250; 550,350; 650,300; 750,300"
+      points="350,250; 450,200; 550,300; 650,250; 750,250"
       arrowend="<mark id="sec3PolylineArrowendCode">75</mark>" strokewidth="<mark id="sec3PolylineStrokewidthCode">20</mark>"
       arrowstyle="<mark id="sec3PolylineArrowstyleCode">filled</mark>" linecap="<mark id="sec3PolylineLinecapCode">square</mark>"&gt;
     &lt;/pxl-polyline&gt;
 
     &lt;!-- Bottom: Ellipse, elliptical arc --&gt;
-    &lt;pxl-ellipse x="750" y="580" stroke="#22c55e"
-      rx="400" ry="130" start="180" sweep="90"
+    &lt;pxl-ellipse x="750" y="500" stroke="#22c55e"
+      rx="400" ry="100" start="180" sweep="90"
       arrowend="<mark id="sec3EllipseArrowendCode">75</mark>" strokewidth="<mark id="sec3EllipseStrokewidthCode">20</mark>"
       arrowstyle="<mark id="sec3EllipseArrowstyleCode">line</mark>" linecap="<mark id="sec3EllipseLinecapCode">round</mark>"&gt;
     &lt;/pxl-ellipse&gt;
@@ -392,31 +392,31 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Grey Dashed Reference Guide through the shared end point -->
-              <pxl-line x1="750" y1="80" x2="750" y2="560" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
-              <pxl-text x="750" y="70" baseline="bottom" text="end x = 750" size="27" fill="#94a3b8" font="monospace"></pxl-text>
+              <pxl-line x1="750" y1="50" x2="750" y2="500" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="750" y="550" text="end x = 750" size="27" fill="#94a3b8" font="monospace"></pxl-text>
 
               <!-- Top: Line (Orange Scheme): grey reference stroke without arrowhead (offset by 50), then the arrowed shape -->
-              <pxl-text x="320" y="150" text="linecap=&quot;${ref.sec3Line.linecap}&quot;" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
-              <pxl-line x1="350" y1="150" x2="750" y2="150" dy="50" stroke="#cbd5e1"
+              <pxl-text x="300" y="100" text="linecap=&quot;${ref.sec3Line.linecap}&quot;" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
+              <pxl-line x1="350" y1="100" x2="750" y2="100" dy="50" stroke="#cbd5e1"
                 strokewidth="ref.sec3Line.strokewidth" linecap="ref.sec3Line.linecap"></pxl-line>
-              <pxl-text x="790" y="200" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
-              <pxl-line id="sec3Line" x1="350" y1="150" x2="750" y2="150" stroke="#f97316" strokewidth="20"
+              <pxl-text x="800" y="150" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
+              <pxl-line id="sec3Line" x1="350" y1="100" x2="750" y2="100" stroke="#f97316" strokewidth="20"
                 arrowend="75" arrowstyle="filled" linecap="butt"></pxl-line>
 
               <!-- Middle: Polyline (Blue Scheme): grey reference stroke without arrowhead (offset by 50), then the arrowed shape -->
-              <pxl-text x="320" y="300" text="linecap=&quot;${ref.sec3Polyline.linecap}&quot;" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
-              <pxl-polyline points="350,300; 450,250; 550,350; 650,300; 750,300" dy="50" stroke="#cbd5e1"
+              <pxl-text x="300" y="250" text="linecap=&quot;${ref.sec3Polyline.linecap}&quot;" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
+              <pxl-polyline points="350,250; 450,200; 550,300; 650,250; 750,250" dy="50" stroke="#cbd5e1"
                 strokewidth="ref.sec3Polyline.strokewidth" linecap="ref.sec3Polyline.linecap"></pxl-polyline>
-              <pxl-text x="790" y="350" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
-              <pxl-polyline id="sec3Polyline" points="350,300; 450,250; 550,350; 650,300; 750,300" stroke="#3b82f6" strokewidth="20"
+              <pxl-text x="800" y="300" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
+              <pxl-polyline id="sec3Polyline" points="350,250; 450,200; 550,300; 650,250; 750,250" stroke="#3b82f6" strokewidth="20"
                 arrowend="75" arrowstyle="filled" linecap="square"></pxl-polyline>
 
               <!-- Bottom: Elliptical Arc (Green Scheme): grey reference stroke without arrowhead (offset by 50), then the arrowed shape -->
-              <pxl-text x="320" y="450" text="linecap=&quot;${ref.sec3Ellipse.linecap}&quot;" size="27" weight="700" fill="#4ade80" font="monospace" align="right"></pxl-text>
-              <pxl-ellipse x="750" y="580" rx="400" ry="130" start="180" sweep="90" dy="50" stroke="#cbd5e1"
+              <pxl-text x="300" y="400" text="linecap=&quot;${ref.sec3Ellipse.linecap}&quot;" size="27" weight="700" fill="#4ade80" font="monospace" align="right"></pxl-text>
+              <pxl-ellipse x="750" y="500" rx="400" ry="100" start="180" sweep="90" dy="50" stroke="#cbd5e1"
                 strokewidth="ref.sec3Ellipse.strokewidth" linecap="ref.sec3Ellipse.linecap"></pxl-ellipse>
-              <pxl-text x="790" y="500" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
-              <pxl-ellipse id="sec3Ellipse" x="750" y="580" rx="400" ry="130" start="180" sweep="90" stroke="#22c55e" strokewidth="20"
+              <pxl-text x="800" y="450" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
+              <pxl-ellipse id="sec3Ellipse" x="750" y="500" rx="400" ry="100" start="180" sweep="90" stroke="#22c55e" strokewidth="20"
                 arrowend="75" arrowstyle="line" linecap="round"></pxl-ellipse>
             </pxl-layer>
           </pxl-stage>
@@ -438,21 +438,21 @@
   &lt;pxl-layer&gt;
     &lt;!-- Top: Miter, sharp corners --&gt;
     &lt;pxl-polyline stroke="#f97316"
-      points="350,185; 390,115; 430,185; 470,115; 510,185; 750,150"
+      points="350,200; 400,100; 450,200; 500,100; 550,200; 750,150"
       arrowend="<mark id="sec4MiterArrowendCode">75</mark>" strokewidth="<mark id="sec4MiterStrokewidthCode">20</mark>" miterlimit="<mark id="sec4MiterlimitCode">10</mark>"
       arrowstyle="<mark id="sec4MiterArrowstyleCode">line</mark>" linejoin="miter"&gt;
     &lt;/pxl-polyline&gt;
 
     &lt;!-- Middle: Bevel, cut corners --&gt;
     &lt;pxl-polyline stroke="#3b82f6"
-      points="350,335; 390,265; 430,335; 470,265; 510,335; 750,300"
+      points="350,350; 400,250; 450,350; 500,250; 550,350; 750,300"
       arrowend="<mark id="sec4BevelArrowendCode">75</mark>" strokewidth="<mark id="sec4BevelStrokewidthCode">20</mark>"
       arrowstyle="<mark id="sec4BevelArrowstyleCode">line</mark>" linejoin="bevel"&gt;
     &lt;/pxl-polyline&gt;
 
     &lt;!-- Bottom: Round, rounded corners --&gt;
     &lt;pxl-polyline stroke="#22c55e"
-      points="350,485; 390,415; 430,485; 470,415; 510,485; 750,450"
+      points="350,500; 400,400; 450,500; 500,400; 550,500; 750,450"
       arrowend="<mark id="sec4RoundArrowendCode">75</mark>" strokewidth="<mark id="sec4RoundStrokewidthCode">20</mark>"
       arrowstyle="<mark id="sec4RoundArrowstyleCode">line</mark>" linejoin="round"&gt;
     &lt;/pxl-polyline&gt;
@@ -562,18 +562,18 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Top: Miter Join (Orange Scheme) -->
-              <pxl-text x="320" y="150" text="linejoin=&quot;miter&quot;" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
-              <pxl-polyline id="sec4Miter" points="350,185; 390,115; 430,185; 470,115; 510,185; 750,150" stroke="#f97316" strokewidth="20"
+              <pxl-text x="300" y="150" text="linejoin=&quot;miter&quot;" size="27" weight="700" fill="#fb923c" font="monospace" align="right"></pxl-text>
+              <pxl-polyline id="sec4Miter" points="350,200; 400,100; 450,200; 500,100; 550,200; 750,150" stroke="#f97316" strokewidth="20"
                 arrowend="75" miterlimit="10" arrowstyle="line" linejoin="miter"></pxl-polyline>
 
               <!-- Middle: Bevel Join (Blue Scheme) -->
-              <pxl-text x="320" y="300" text="linejoin=&quot;bevel&quot;" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
-              <pxl-polyline id="sec4Bevel" points="350,335; 390,265; 430,335; 470,265; 510,335; 750,300" stroke="#3b82f6" strokewidth="20"
+              <pxl-text x="300" y="300" text="linejoin=&quot;bevel&quot;" size="27" weight="700" fill="#60a5fa" font="monospace" align="right"></pxl-text>
+              <pxl-polyline id="sec4Bevel" points="350,350; 400,250; 450,350; 500,250; 550,350; 750,300" stroke="#3b82f6" strokewidth="20"
                 arrowend="75" arrowstyle="line" linejoin="bevel"></pxl-polyline>
 
               <!-- Bottom: Round Join (Green Scheme) -->
-              <pxl-text x="320" y="450" text="linejoin=&quot;round&quot;" size="27" weight="700" fill="#4ade80" font="monospace" align="right"></pxl-text>
-              <pxl-polyline id="sec4Round" points="350,485; 390,415; 430,485; 470,415; 510,485; 750,450" stroke="#22c55e" strokewidth="20"
+              <pxl-text x="300" y="450" text="linejoin=&quot;round&quot;" size="27" weight="700" fill="#4ade80" font="monospace" align="right"></pxl-text>
+              <pxl-polyline id="sec4Round" points="350,500; 400,400; 450,500; 500,400; 550,500; 750,450" stroke="#22c55e" strokewidth="20"
                 arrowend="75" arrowstyle="line" linejoin="round"></pxl-polyline>
             </pxl-layer>
           </pxl-stage>
@@ -593,13 +593,13 @@
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Left: Alpha, evenly translucent --&gt;
-    &lt;pxl-line x1="100" y1="300" x2="420" y2="300" stroke="#f97316" strokewidth="20"
+    &lt;pxl-line x1="100" y1="300" x2="400" y2="300" stroke="#f97316" strokewidth="20"
       arrowend="80" alpha="<mark id="sec5ex1Line1AlphaCode">0.5</mark>"
       arrowstyle="<mark id="sec5ex1Line1ArrowstyleCode">filled</mark>"&gt;
     &lt;/pxl-line&gt;
 
     &lt;!-- Right: Color, darker overlap --&gt;
-    &lt;pxl-line x1="580" y1="300" x2="900" y2="300" strokewidth="20" arrowend="80"
+    &lt;pxl-line x1="600" y1="300" x2="900" y2="300" strokewidth="20" arrowend="80"
       stroke="rgba(59, 130, 246, <mark id="sec5ex1Line2AlphaCode">0.5</mark>)"
       arrowstyle="<mark id="sec5ex1Line2ArrowstyleCode">filled</mark>"&gt;
     &lt;/pxl-line&gt;
@@ -667,16 +667,16 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Left: Alpha (Orange Scheme) -->
-              <pxl-text x="260" y="80" text="Even" size="27" weight="700" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
-              <pxl-line id="sec5ex1Line1" x1="100" y1="300" x2="420" y2="300" stroke="#f97316" strokewidth="20"
+              <pxl-text x="250" y="100" text="Even" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-line id="sec5ex1Line1" x1="100" y1="300" x2="400" y2="300" stroke="#f97316" strokewidth="20"
                 arrowend="80" alpha="0.5" arrowstyle="filled"></pxl-line>
-              <pxl-text x="260" y="500" text="alpha=&quot;${ref.sec5ex1Line1.alpha}&quot;" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="250" y="500" text="alpha=&quot;${ref.sec5ex1Line1.alpha}&quot;" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Right: Translucent Color (Blue Scheme) -->
-              <pxl-text x="740" y="80" text="Darker Overlap" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
-              <pxl-line id="sec5ex1Line2" x1="580" y1="300" x2="900" y2="300" stroke="rgba(59, 130, 246, ref.sec5ex1Var1.value)"
+              <pxl-text x="750" y="100" text="Darker Overlap" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-line id="sec5ex1Line2" x1="600" y1="300" x2="900" y2="300" stroke="rgba(59, 130, 246, ref.sec5ex1Var1.value)"
                 strokewidth="20" arrowend="80" arrowstyle="filled"></pxl-line>
-              <pxl-text x="740" y="500" text="rgba(…, ${ref.sec5ex1Var1.value})" size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="750" y="500" text="rgba(…, ${ref.sec5ex1Var1.value})" size="27" fill="#60a5fa" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -695,7 +695,7 @@
 
     &lt;!-- Bottom: Polyline, dashed wave --&gt;
     &lt;pxl-polyline stroke="#3b82f6" strokewidth="10" smooth="1"
-      points="150,380; 300,320; 450,440; 600,320; 750,380"
+      points="150,400; 300,350; 450,450; 600,350; 750,400"
       linedash="[30, 20]"
       arrowstart="<mark id="sec5ex2PolylineArrowstartCode">50</mark>" arrowend="50" arrowstyle="<mark id="sec5ex2PolylineArrowstyleCode">filled</mark>"&gt;
     &lt;/pxl-polyline&gt;
@@ -760,17 +760,17 @@
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-              <!-- Top: Line (Orange Scheme): grey reference without heads (offset by 60), then the arrow -->
-              <pxl-line x1="150" y1="150" x2="750" y2="150" dy="60" stroke="#cbd5e1" strokewidth="10" linedash="[30, 20]"></pxl-line>
-              <pxl-text x="790" y="210" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
+              <!-- Top: Line (Orange Scheme): grey reference without heads (offset by 50), then the arrow -->
+              <pxl-line x1="150" y1="150" x2="750" y2="150" dy="50" stroke="#cbd5e1" strokewidth="10" linedash="[30, 20]"></pxl-line>
+              <pxl-text x="800" y="200" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
               <pxl-line id="sec5ex2Line" x1="150" y1="150" x2="750" y2="150" stroke="#f97316" strokewidth="10" linedash="[30, 20]"
                 arrowstart="50" arrowend="50" arrowstyle="filled"></pxl-line>
 
-              <!-- Bottom: Polyline (Blue Scheme): grey reference without heads (offset by 60), then the arrow -->
-              <pxl-polyline points="150,380; 300,320; 450,440; 600,320; 750,380" dy="60" smooth="1" stroke="#cbd5e1"
+              <!-- Bottom: Polyline (Blue Scheme): grey reference without heads (offset by 50), then the arrow -->
+              <pxl-polyline points="150,400; 300,350; 450,450; 600,350; 750,400" dy="50" smooth="1" stroke="#cbd5e1"
                 strokewidth="10" linedash="[30, 20]"></pxl-polyline>
-              <pxl-text x="790" y="440" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
-              <pxl-polyline id="sec5ex2Polyline" points="150,380; 300,320; 450,440; 600,320; 750,380" smooth="1" stroke="#3b82f6"
+              <pxl-text x="800" y="450" text="reference" size="27" fill="#94a3b8" font="monospace" align="start"></pxl-text>
+              <pxl-polyline id="sec5ex2Polyline" points="150,400; 300,350; 450,450; 600,350; 750,400" smooth="1" stroke="#3b82f6"
                 strokewidth="10" linedash="[30, 20]" arrowstart="50" arrowend="50" arrowstyle="filled"></pxl-polyline>
             </pxl-layer>
           </pxl-stage>
@@ -789,9 +789,9 @@
     &lt;/pxl-line&gt;
 
     &lt;!-- Right: Arc, signed sweep --&gt;
-    &lt;pxl-circle x="720" y="300" stroke="#3b82f6" strokewidth="10"
+    &lt;pxl-circle x="750" y="300" stroke="#3b82f6" strokewidth="10"
       arrowstart="40" arrowend="40"
-      start="-90" sweep="<mark id="sec5ex3ArcSweepCode">200</mark>" r="<mark id="sec5ex3ArcRCode">120</mark>"&gt;
+      start="-90" sweep="<mark id="sec5ex3ArcSweepCode">200</mark>" r="<mark id="sec5ex3ArcRCode">100</mark>"&gt;
     &lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -828,8 +828,8 @@
                     oninput="document.getElementById('sec5ex3Arc').setAttribute('sweep', this.value); document.getElementById('sec5ex3ArcSweepVal').innerText = this.value; document.getElementById('sec5ex3ArcSweepCode').innerText = this.value;" data-mark="sec5ex3ArcSweepCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Radius</span> <span id="sec5ex3ArcRVal">120</span></label>
-                  <input type="range" min="20" max="150" step="5" value="120" autocomplete="off" id="sec5ex3ArcRInput"
+                  <label><span>Radius</span> <span id="sec5ex3ArcRVal">100</span></label>
+                  <input type="range" min="20" max="150" step="5" value="100" autocomplete="off" id="sec5ex3ArcRInput"
                     oninput="document.getElementById('sec5ex3Arc').setAttribute('r', this.value); document.getElementById('sec5ex3ArcRVal').innerText = this.value; document.getElementById('sec5ex3ArcRCode').innerText = this.value;" data-mark="sec5ex3ArcRCode">
                 </div>
               </div>
@@ -842,15 +842,15 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Left: Line (Orange Scheme) -->
-              <pxl-text x="275" y="80" text="length = ${ref.sec5ex3Line.x2 - 100}" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="250" y="100" text="length = ${ref.sec5ex3Line.x2 - 100}" size="27" fill="#fb923c" font="monospace"></pxl-text>
               <pxl-line id="sec5ex3Line" x1="100" y1="300" x2="400" y2="300" stroke="#f97316" strokewidth="10"
                 arrowstart="50" arrowend="50"></pxl-line>
 
               <!-- Right: Arc (Blue Scheme) -->
-              <pxl-text x="720" y="80" text="sweep=&quot;${ref.sec5ex3Arc.sweep}&quot;" size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
-              <pxl-circle id="sec5ex3Arc" x="720" y="300" r="120" start="-90" sweep="200" stroke="#3b82f6" strokewidth="10"
+              <pxl-text x="750" y="100" text="sweep=&quot;${ref.sec5ex3Arc.sweep}&quot;" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-circle id="sec5ex3Arc" x="750" y="300" r="100" start="-90" sweep="200" stroke="#3b82f6" strokewidth="10"
                 arrowstart="40" arrowend="40"></pxl-circle>
-              <pxl-text x="720" y="540" text="r=&quot;${ref.sec5ex3Arc.r}&quot;" size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="750" y="500" text="r=&quot;${ref.sec5ex3Arc.r}&quot;" size="27" fill="#60a5fa" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -914,8 +914,8 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- The last segment against half the stroke width -->
-              <pxl-text x="500" y="80" text="last segment = ${ref.sec5ex4Var1.value - 300}" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
-              <pxl-text x="500" y="120" text="half the stroke = ${ref.sec5ex4Polyline.strokewidth / 2}" size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
+              <pxl-text x="500" y="50" text="last segment = ${ref.sec5ex4Var1.value - 300}" size="27" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="500" y="100" text="half the stroke = ${ref.sec5ex4Polyline.strokewidth / 2}" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Polyline (Orange Scheme) -->
               <pxl-polyline id="sec5ex4Polyline" points="150,400; 350,200; 550,400; 800,300; 800,ref.sec5ex4Var1.value" stroke="#f97316"

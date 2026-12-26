@@ -53,14 +53,14 @@
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Left: Circle, dash and gap lengths --&gt;
-    &lt;pxl-circle x="300" y="300" r="140" fill="none" stroke="#f97316"
+    &lt;pxl-circle x="300" y="300" r="150" fill="none" stroke="#f97316"
       linedash="[<mark id="sec1CircleLinedashCode">24</mark>, <mark id="sec1CircleGapCode">28</mark>]" dashoffset="<mark id="sec1CircleDashoffsetCode">0</mark>" strokewidth="<mark id="sec1CircleStrokewidthCode">20</mark>"
       linecap="<mark id="sec1CircleLinecapCode">butt</mark>"&gt;
     &lt;/pxl-circle&gt;
 
     &lt;!-- Right: Polyline, pattern presets --&gt;
     &lt;pxl-polyline stroke="#3b82f6" fill="none"
-      smooth="1" points="520,300; 640,180; 760,420; 880,300"
+      smooth="1" points="550,300; 650,200; 750,400; 850,300"
       strokewidth="<mark id="sec1PolyStrokewidthCode">12</mark>" dashoffset="<mark id="sec1PolyDashoffsetCode">0</mark>"
       linedash="<mark id="sec1PolyLinedashCode">[44, 28, 10, 28, 10, 28]</mark>" linecap="<mark id="sec1PolyLinecapCode">round</mark>"&gt;
     &lt;/pxl-polyline&gt;
@@ -157,16 +157,16 @@
             <!-- Main Dashed Shapes Layer -->
             <pxl-layer>
               <!-- Circle with configurable dash, gap, offset -->
-              <pxl-circle id="sec1Circle" x="300" y="300" r="140" stroke="#f97316" strokewidth="20" linecap="butt" fill="none" linedash="[24, 28]" dashoffset="0"></pxl-circle>
+              <pxl-circle id="sec1Circle" x="300" y="300" r="150" stroke="#f97316" strokewidth="20" linecap="butt" fill="none" linedash="[24, 28]" dashoffset="0"></pxl-circle>
 
               <!-- Polyline with configurable presets -->
-              <pxl-polyline id="sec1Polyline" points="520,300; 640,180; 760,420; 880,300" smooth="1" stroke="#3b82f6" strokewidth="12" linecap="round" fill="none" linedash="[44, 28, 10, 28, 10, 28]" dashoffset="0"></pxl-polyline>
+              <pxl-polyline id="sec1Polyline" points="550,300; 650,200; 750,400; 850,300" smooth="1" stroke="#3b82f6" strokewidth="12" linecap="round" fill="none" linedash="[44, 28, 10, 28, 10, 28]" dashoffset="0"></pxl-polyline>
             </pxl-layer>
 
             <!-- Section Labels -->
             <pxl-layer>
-              <pxl-text x="300" y="520" text="Circle" size="27" font="monospace" weight="700" fill="#fb923c" baseline="alphabetic"></pxl-text>
-              <pxl-text x="700" y="520" text="Polyline" size="27" font="monospace" weight="700" fill="#60a5fa" baseline="alphabetic"></pxl-text>
+              <pxl-text x="300" y="500" text="Circle" size="27" font="monospace" weight="700" fill="#fb923c"></pxl-text>
+              <pxl-text x="700" y="500" text="Polyline" size="27" font="monospace" weight="700" fill="#60a5fa"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -187,7 +187,7 @@
   &lt;pxl-layer&gt;
     &lt;!-- Left: Marquee, marching ants --&gt;
     &lt;pxl-rect x="300" y="300" fill="#ffedd522" stroke="#f97316"
-      w="280" h="280"
+      w="300" h="300"
       dashoffset="-t * <mark id="sec2MarqueeSpeedCode">40</mark>" linedash="<mark id="sec2MarqueeLinedashCode">[12, 12]</mark>"
       strokewidth="<mark id="sec2MarqueeStrokewidthCode">4</mark>"&gt;
     &lt;/pxl-rect&gt;
@@ -195,12 +195,12 @@
     &lt;!-- Right: Signal Flow, a pulse runs along a wire --&gt;
     &lt;pxl-polyline stroke="#1e3a8a33" fill="none"
       smooth="1" linecap="round"
-      points="520,300; 640,180; 760,420; 880,300"
+      points="550,300; 650,200; 750,400; 850,300"
       strokewidth="<mark id="sec2FlowStrokewidthCode">20</mark>"&gt;
     &lt;/pxl-polyline&gt;
     &lt;pxl-polyline stroke="#3b82f6" fill="none"
       smooth="1" linecap="round"
-      points="520,300; 640,180; 760,420; 880,300"
+      points="550,300; 650,200; 750,400; 850,300"
       dashoffset="-t * <mark id="sec2FlowSpeedCode">60</mark>" linedash="<mark id="sec2FlowLinedashCode">[40, 80]</mark>" strokewidth="<mark id="sec2FlowStrokewidthCode2">20</mark>"&gt;
     &lt;/pxl-polyline&gt;
   &lt;/pxl-layer&gt;
@@ -288,32 +288,32 @@
             <!-- Main Animated Shapes Layer -->
             <pxl-layer>
               <!-- 1. Selection Marquee (Closed Rect) -->
-              <pxl-rect id="sec2Marquee" x="300" y="300" w="280" h="280" stroke="#f97316" strokewidth="4" fill="#ffedd522" linedash="[12, 12]" dashoffset="-t * 40"></pxl-rect>
+              <pxl-rect id="sec2Marquee" x="300" y="300" w="300" h="300" stroke="#f97316" strokewidth="4" fill="#ffedd522" linedash="[12, 12]" dashoffset="-t * 40"></pxl-rect>
 
               <!-- 2. Signal Conduit (Dormant Wire + Animated Pulse Runner) -->
-              <pxl-polyline id="sec2Wire" points="520,300; 640,180; 760,420; 880,300" smooth="1" stroke="#1e3a8a33" strokewidth="20" linecap="round" fill="none"></pxl-polyline>
-              <pxl-polyline id="sec2Flow" points="520,300; 640,180; 760,420; 880,300" smooth="1" stroke="#3b82f6" strokewidth="20" linecap="round" fill="none" linedash="[40, 80]" dashoffset="-t * 60"></pxl-polyline>
+              <pxl-polyline id="sec2Wire" points="550,300; 650,200; 750,400; 850,300" smooth="1" stroke="#1e3a8a33" strokewidth="20" linecap="round" fill="none"></pxl-polyline>
+              <pxl-polyline id="sec2Flow" points="550,300; 650,200; 750,400; 850,300" smooth="1" stroke="#3b82f6" strokewidth="20" linecap="round" fill="none" linedash="[40, 80]" dashoffset="-t * 60"></pxl-polyline>
             </pxl-layer>
 
             <!-- Overlay Details (Corner Handles & Circuit Terminals) -->
             <pxl-layer>
               <!-- Marquee Corner Resize Handles -->
-              <pxl-rect x="160" y="160" w="10" h="10" fill="#ffffff" stroke="#f97316" strokewidth="2"></pxl-rect>
-              <pxl-rect x="440" y="160" w="10" h="10" fill="#ffffff" stroke="#f97316" strokewidth="2"></pxl-rect>
-              <pxl-rect x="440" y="440" w="10" h="10" fill="#ffffff" stroke="#f97316" strokewidth="2"></pxl-rect>
-              <pxl-rect x="160" y="440" w="10" h="10" fill="#ffffff" stroke="#f97316" strokewidth="2"></pxl-rect>
+              <pxl-rect x="150" y="150" w="10" h="10" fill="#ffffff" stroke="#f97316" strokewidth="2"></pxl-rect>
+              <pxl-rect x="450" y="150" w="10" h="10" fill="#ffffff" stroke="#f97316" strokewidth="2"></pxl-rect>
+              <pxl-rect x="450" y="450" w="10" h="10" fill="#ffffff" stroke="#f97316" strokewidth="2"></pxl-rect>
+              <pxl-rect x="150" y="450" w="10" h="10" fill="#ffffff" stroke="#f97316" strokewidth="2"></pxl-rect>
 
               <!-- Conduit Start & End Terminals -->
-              <pxl-circle x="520" y="300" r="16" stroke="#3b82f6" strokewidth="4" fill="#ffffff"></pxl-circle>
-              <pxl-circle x="520" y="300" r="6" fill="#3b82f6"></pxl-circle>
-              <pxl-circle x="880" y="300" r="16" stroke="#3b82f6" strokewidth="4" fill="#ffffff"></pxl-circle>
-              <pxl-circle x="880" y="300" r="6" fill="#3b82f6"></pxl-circle>
+              <pxl-circle x="550" y="300" r="16" stroke="#3b82f6" strokewidth="4" fill="#ffffff"></pxl-circle>
+              <pxl-circle x="550" y="300" r="6" fill="#3b82f6"></pxl-circle>
+              <pxl-circle x="850" y="300" r="16" stroke="#3b82f6" strokewidth="4" fill="#ffffff"></pxl-circle>
+              <pxl-circle x="850" y="300" r="6" fill="#3b82f6"></pxl-circle>
             </pxl-layer>
 
             <!-- Section Labels -->
             <pxl-layer>
-              <pxl-text x="300" y="520" text="Selection Marquee" size="27" font="monospace" weight="700" fill="#fb923c" baseline="alphabetic"></pxl-text>
-              <pxl-text x="700" y="520" text="Signal Conduit" size="27" font="monospace" weight="700" fill="#60a5fa" baseline="alphabetic"></pxl-text>
+              <pxl-text x="300" y="500" text="Selection Marquee" size="27" font="monospace" weight="700" fill="#fb923c"></pxl-text>
+              <pxl-text x="700" y="500" text="Signal Conduit" size="27" font="monospace" weight="700" fill="#60a5fa"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
