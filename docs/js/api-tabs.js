@@ -266,14 +266,27 @@ class DocsApiTransforms extends HTMLElement {
 
               <div class="api-item">
                 <div class="api-item-header">
-                  <code class="api-name">scale / scalex / scaley</code>
+                  <code class="api-name">zoom</code>
                   <div class="api-meta">
                     <span class="api-pill values-pill">number | expr</span>
                     <span class="api-pill default-pill">default: 1</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Uniform or independent axis scaling factors. If <code>scale</code> is provided, it completely overrides both <code>scalex</code> and <code>scaley</code>.
+                  Scales in both directions: <code>zoom="2"</code> draws everything twice as large, the stroke included.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">scalex / scaley</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 1</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Scale in one direction only. <code>zoom</code> multiplies both: <code>zoom="2" scalex="1.5"</code> draws 3 times as wide and 2 times as high.
                 </div>
               </div>
 
