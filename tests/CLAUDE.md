@@ -17,6 +17,7 @@ All on the shared `runner.js`:
 | `frameworks.html` | the DOM contract frameworks use (framework plan §11) |
 | `scaling.html` | cost ratios n vs. 2n, or n vs. 4n for work that must not depend on the scene's size; slow |
 | `smoke/` | framework smoke pages (React, Vue, Tailwind from CDNs, `tests/smoke/README.md`); only with `--smoke` |
+| `all.html` | runs all pages above in any browser, one after the other: for `--browser`, and by hand on a phone (`http://<laptop's address>:8124/tests/all.html`) |
 | `types/` | the TypeScript definitions against the real framework types (npm, `tests/types/README.md`); only with `--types` |
 
 In the browser via the dev server (`http://localhost:8124/tests/`, `?grep=text` for a subset); the result is in the tab
@@ -26,9 +27,16 @@ title and in `window.kilopixelTests`.
 
 `node tools/run_tests.js` runs the build checks (`tools/check_build.js`: the checks of `build.js`, build output and
 starter-kit zip up to date, sizes in the docs), all test pages headless, and the sweep of every docs and example page
-for console messages, docs pages with the scene checker (needs Chrome or Edge; Node 22+ for the fast sweep). `--tests`: only the build checks and the quick
+for console messages, docs pages with the scene checker (needs Chrome or Edge; Node 22+ for the fast sweep). `--browser firefox`: the test pages in Firefox instead, in real time
+(about two minutes; it finds differences in drawing and behavior, not in speed). GitHub runs both on every push. `--browser iphone`: in Safari in the iPhone simulator, on a Mac; GitHub
+runs it on its own (`.github/workflows/iphone.yml`, about half an hour) when a push to `main` changes the bundle or the
+tests, and by hand with `gh workflow run iphone.yml`. A cancelled run means that GitHub had no free Mac: start it again. `--tests`: only the build checks and the quick
 test pages. `--page docs/x.html`: one page's console. `--smoke`: the framework smoke pages instead (needs internet;
 never in the normal run or CI). `--types`: the TypeScript checks (`npm ci` in `tests/types/` first).
+
+**Limits of one browser:** a test that fails only in one browser, because of a limit there that the engine can't change, is
+registered with `test.knownIn('firefox', name, fn)` (or `'safari'`), with a comment that says what the browser does. Anything
+else that fails only there is a bug.
 
 ## The Test Projects
 

@@ -1,7 +1,9 @@
 // Runs the build checks (tools/check_build.js), the test pages in tests/ and the sweep of every docs and example
-// page for console messages (docs pages with the scene checker, dist/pxl.check.js), in headless Chrome or Edge, without npm packages (design/done/2026-11-15_testing_plan.md §5).
+// page for console messages (docs pages with the scene checker, dist/pxl.check.js), in headless Chrome or Edge, without
+// npm packages (design/done/2026-11-15_testing_plan.md §5). With --browser, the test pages in another browser.
 //
 // Usage: node tools/run_tests.js [--tests] [--slow] [--sweep] [--smoke] [--types] [--page <path>] [--grep <text>] [--repeat <n>] [--verbose]
+//        node tools/run_tests.js --browser firefox|iphone [--tests] [--smoke] [--grep <text>] [--verbose]
 //   (no option)      everything: build checks, all test pages, the sweep (before a commit, and in CI)
 //   --tests          build checks and the quick test pages (after a build; without the slow pages)
 //   --slow           with --tests: also the slow test pages (tests/scaling.html, about 20 s)
@@ -11,6 +13,9 @@
 //   --types          the TypeScript definitions (dist/types/) against the real framework types (tests/types/;
 //                    needs npm ci there once per laptop; never part of the other runs or CI). Combines like --smoke
 //   --page <path>    sweep one page, e.g. docs/circle.html (can be repeated)
+//   --browser <name> only the test pages, in this browser, in real time. firefox: about two minutes. iphone: Safari in
+//                    the iPhone simulator that is already running on this Mac, 10 to 30 minutes
+//                    (.github/workflows/iphone.yml). With --tests without the slow pages, with --smoke the smoke pages
 //   --grep <text>    only tests whose name or section contains the text (passed to the pages as ?grep=)
 //   --repeat <n>     run the test pages n times (finds flaky tests)
 //   --verbose        list every test, and the console messages of the test pages
@@ -21,6 +26,8 @@
 // don't follow the virtual time: a wait() can pass without any frame, and a frame requested before it can run at
 // any point of it. Awaiting a frame doesn't help either: the virtual time jumps to the next timer meanwhile (the
 // test's timeout). Tests that count frames therefore render by hand or keep the stage's frames out.
+// Other browsers have no virtual time and only need to open a link: tests/all.html runs the test pages in real time and
+// sends each result to a small server here.
 // The sweep runs in one browser with several tabs over the DevTools protocol, in real time: browser processes
 // start one after another (measured on Windows: 6 at once take as long as 6 in a row), tabs load in parallel.
 // Without WebSocket (Node < 22) the sweep falls back to one process per page, without the scene checker. Starts the dev server
@@ -57,6 +64,7 @@ const options = {
   types: flag('--types'),
   // The slow pages run in the full run; with --tests only on request
   slow: !onlyTests || flag('--slow'),
+  browser: value('--browser'),
   grep: value('--grep'),
   repeat: Math.max(1, Number(value('--repeat')) || 1),
   verbose: flag('--verbose')
@@ -79,9 +87,27 @@ const BROWSERS = [
   '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'
 ];
 
-function findBrowser() {
+// For --browser. args: how the browser opens a link with a profile of its own; atOnce: how many run side by side (more
+// would slow each other down, and tests in real time can feel that); limit: ms before a page counts as hanging
+const OTHER_BROWSERS = {
+  firefox: {
+    paths: ['C:/Program Files/Mozilla Firefox/firefox.exe', 'C:/Program Files (x86)/Mozilla Firefox/firefox.exe',
+      '/Applications/Firefox.app/Contents/MacOS/firefox', '/usr/bin/firefox', '/snap/bin/firefox'],
+    args: (profile, url) => ['--headless', '--no-remote', '--profile', profile, url],
+    atOnce: 3,
+    limit: 240000
+  },
+  iphone: {
+    paths: ['/usr/bin/xcrun'],
+    args: (profile, url) => ['simctl', 'openurl', 'booted', url],
+    atOnce: 1,
+    limit: 900000
+  }
+};
+
+function findBrowser(paths) {
   if (process.env.PXL_BROWSER) return process.env.PXL_BROWSER;
-  return BROWSERS.find((p) => fs.existsSync(p)) || null;
+  return paths.find((p) => fs.existsSync(p)) || null;
 }
 
 function isServerUp() {
@@ -139,6 +165,37 @@ function load(url, budget) {
       resolve({ dom, messages });
     });
   });
+}
+
+// Opens page in another browser (--browser) and resolves to what tests/all.html sends back: the report (null: none
+// came) and the browser's name for itself (agent)
+async function loadInOtherBrowser(page) {
+  const { args, limit } = OTHER_BROWSERS[options.browser];
+  const profile = path.join(tempRoot, `p${profileCount++}`);
+  fs.mkdirSync(profile);
+  let received;
+  const result = new Promise((resolve) => { received = resolve; });
+  const receiver = require('http').createServer((request, response) => {
+    let body = '';
+    request.on('data', (chunk) => { body += chunk; }).on('end', () => {
+      response.end();
+      if (request.method === 'POST') received(JSON.parse(body));
+    });
+  });
+  await new Promise((resolve) => receiver.listen(0, 'localhost', resolve));
+  const url = `${BASE}tests/all.html?pages=${page}&grep=${encodeURIComponent(options.grep || '')}` +
+    `&limit=${limit}&report=http://localhost:${receiver.address().port}/`;
+  const child = spawn(browserPath, args(profile, url), { stdio: 'ignore' });
+  const exited = new Promise((resolve) => child.once('exit', resolve));
+  const timer = setTimeout(() => received({ report: null }), limit + 20000);
+  const answer = await result;
+  clearTimeout(timer);
+  receiver.close();
+  // On Windows the started process is only a launcher: end it with the browser it has started
+  if (process.platform === 'win32') spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+  else child.kill();
+  await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5000))]);
+  return answer;
 }
 
 // Runs fn(item, worker) over items with the given workers, one item per worker at a time; results in item order
@@ -290,7 +347,7 @@ class Browser {
 // =========================================================================
 
 const htmlFiles = (dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith('.html')).sort()
-  .map((f) => `${dir}/${f}`);
+  .map((f) => `${dir}/${f}`).filter((page) => page !== 'tests/all.html'); // opens the others, has no tests itself
 const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const pad = (text, width) => text + ' '.repeat(Math.max(1, width - text.length));
 const MARKS = { passed: '✓', failed: '✗', known: '○', fixed: '!' };
@@ -310,6 +367,39 @@ function runBuildChecks() {
   return failures.length;
 }
 
+// Prints a test page's result and returns the number of failures; messages: its console messages
+function printReport(page, report, messages, ms) {
+  if (!report) {
+    console.log(`  ${pad(page, 30)}no result (the page didn't call runTests() or didn't finish)`);
+    for (const m of messages) console.log(`      ${m.slice(0, 300)}`);
+    return 1;
+  }
+  let failures = 0, lastSection = null;
+  const summary = `${report.passed}/${report.total} passed` + (report.known ? `, ${report.known} known` : '');
+  console.log(`  ${pad(page, 30)}${pad(summary, 30)}${seconds(ms)}`);
+  for (const r of report.results) {
+    if (r.status === 'failed' || r.status === 'fixed') failures++;
+    if (!options.verbose && (r.status === 'passed' || r.status === 'known')) continue;
+    if (r.section !== lastSection) console.log(`    ${(lastSection = r.section) || 'Tests'}`);
+    console.log(`      ${MARKS[r.status]} ${r.name}${r.error ? ` — ${r.error}` : ''}`);
+  }
+  if (options.verbose) for (const m of messages) console.log(`      console: ${m.slice(0, 300)}`);
+  return failures;
+}
+
+// The test pages in another browser, a few at once; the slow ones measure times, so they run alone afterwards
+async function runInOtherBrowser(pages) {
+  let failures = 0, version = null;
+  const run = async (page) => {
+    const start = Date.now(), { report, agent } = await loadInOtherBrowser(page);
+    if (agent && !version) console.log(`  ${version = agent.match(/(Firefox|Version)\/[\d.]+/)?.[0] ?? agent}`);
+    failures += printReport(page, report, [], Date.now() - start);
+  };
+  await parallel(pages.filter((page) => !SLOW_PAGES.has(page)), new Array(OTHER_BROWSERS[options.browser].atOnce).fill(null), run);
+  for (const page of pages) if (SLOW_PAGES.has(page)) await run(page);
+  return failures;
+}
+
 // pages: the test pages in tests/ (without the slow ones unless asked), or the smoke pages in tests/smoke/
 async function runTestPages(pages) {
   let failures = 0;
@@ -319,23 +409,7 @@ async function runTestPages(pages) {
     for (const page of pages) {
       const start = Date.now();
       const { dom, messages } = await load(BASE + page + query, TEST_BUDGET);
-      const report = readReport(dom);
-      if (!report) {
-        failures++;
-        console.log(`  ${pad(page, 30)}no result (the page didn't call runTests() or didn't finish)`);
-        for (const m of messages) console.log(`      ${m.slice(0, 300)}`);
-        continue;
-      }
-      const summary = `${report.passed}/${report.total} passed` + (report.known ? `, ${report.known} known` : '');
-      console.log(`  ${pad(page, 30)}${pad(summary, 30)}${seconds(Date.now() - start)}`);
-      let lastSection = null;
-      for (const r of report.results) {
-        if (r.status === 'failed' || r.status === 'fixed') failures++;
-        if (!options.verbose && (r.status === 'passed' || r.status === 'known')) continue;
-        if (r.section !== lastSection) console.log(`    ${(lastSection = r.section) || 'Tests'}`);
-        console.log(`      ${MARKS[r.status]} ${r.name}${r.error ? ` — ${r.error}` : ''}`);
-      }
-      if (options.verbose) for (const m of messages) console.log(`      console: ${m.slice(0, 300)}`);
+      failures += printReport(page, readReport(dom), messages, Date.now() - start);
     }
   }
   return failures;
@@ -402,9 +476,14 @@ async function runSweep() {
 }
 
 async function main() {
-  browserPath = findBrowser();
+  if (options.browser && !OTHER_BROWSERS[options.browser]) {
+    console.error(`--browser knows ${Object.keys(OTHER_BROWSERS).join(', ')}, not "${options.browser}".`);
+    process.exitCode = 2;
+    return;
+  }
+  browserPath = findBrowser(options.browser ? OTHER_BROWSERS[options.browser].paths : BROWSERS);
   if (!browserPath) {
-    console.error('No Chrome or Edge found. Install one, or set PXL_BROWSER to the browser executable.');
+    console.error(`No ${options.browser || 'Chrome or Edge'} found. Install one, or set PXL_BROWSER to the browser executable.`);
     process.exitCode = 2;
     return;
   }
@@ -414,17 +493,18 @@ async function main() {
   try {
     server = await ensureServer();
     console.log(`Kilopixel tests: ${path.basename(browserPath)}` + (server ? ', dev server started for this run' : ''));
-    if (options.tests) failures += runBuildChecks();
+    const runPages = options.browser ? runInOtherBrowser : runTestPages;
+    if (options.tests && !options.browser) failures += runBuildChecks();
     if (options.tests) {
       if (!options.slow) console.log(`  (left out: ${[...SLOW_PAGES].join(', ')}; add --slow, or run without --tests)`);
-      failures += await runTestPages(htmlFiles('tests').filter((page) => options.slow || !SLOW_PAGES.has(page)));
+      failures += await runPages(htmlFiles('tests').filter((page) => options.slow || !SLOW_PAGES.has(page)));
     }
     if (options.smoke) {
       console.log('  Smoke pages (frameworks from CDNs, needs internet):');
-      failures += await runTestPages(htmlFiles('tests/smoke'));
+      failures += await runPages(htmlFiles('tests/smoke'));
     }
     if (options.types) failures += runTypeChecks();
-    if (options.sweep) failures += await runSweep();
+    if (options.sweep && !options.browser) failures += await runSweep();
     console.log(failures === 0 ? 'All passed.' : `FAILED: ${failures} problem(s).`);
     process.exitCode = failures === 0 ? 0 : 1;
   } catch (error) {

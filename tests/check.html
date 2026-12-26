@@ -58,6 +58,18 @@
       await wait(1600);
       return frame.said;
     }
+    // Waits until the messages are there, at most 10 seconds, and returns those that didn't come. In real time
+    // (tests/all.html) a fixed wait is too long for a fast machine or too short for a slow one.
+    const TIMEOUT = { timeout: 20000 };
+    async function missingOf(frame, messages) {
+      let missing;
+      for (let ms = 0; ms <= 10000; ms += 100) {
+        missing = messages.filter((line) => !frame.said.includes(PREFIX + line));
+        if (missing.length === 0) break;
+        await wait(100);
+      }
+      return missing;
+    }
     // A frame by hand: headless, a wait can pass without any, and these iframes may be out of view
     function draw(frame) {
       for (const stage of frame.contentWindow.pxl?.stages ?? []) {
@@ -215,10 +227,11 @@
       for (const [name, , messages] of rows) {
         if (messages.length === 0) continue;
         test(name, async () => {
-          const said = await settled(frame);
-          const missing = messages.filter((line) => !said.includes(PREFIX + line));
+          await frame.loaded;
+          draw(frame);
+          const missing = await missingOf(frame, messages);
           if (missing.length > 0) throw new Error(`missing: ${JSON.stringify(missing)}`);
-        });
+        }, TIMEOUT);
       }
       test(`nothing else is said: ${rows.filter((row) => row[2].length === 0).map((row) => row[0]).join('; ')}`, async () => expectSaid(await settled(frame), expected));
     }
@@ -313,9 +326,10 @@
       const color = '<pxl-circle id="u1"> fill: "redd" is not a color.';
       expectSaid(undrawn.said, [color]);
       draw(undrawn);
-      await wait(2200);
-      expectSaid(undrawn.said, [color, '<pxl-circle id="u1"> y: "ref.u3.value" gives "word", not a number.']);
-    });
+      const all = [color, '<pxl-circle id="u1"> y: "ref.u3.value" gives "word", not a number.'];
+      await missingOf(undrawn, all);
+      expectSaid(undrawn.said, all);
+    }, TIMEOUT);
 
     // Out of view, a stage draws one frame. Its expression is out of date once the element it reads arrives.
     const outOfView = page(scene('<pxl-circle id="w1" x="500" y="ref.w2.value * 2" r="50" fill="red"></pxl-circle>'),
@@ -329,7 +343,7 @@
       draw(outOfView);
       await wait(2200);
       expectSaid(outOfView.said, []);
-    });
+    }, TIMEOUT);
 
     const shadow = page('<div id="host"></div>');
     test('a stage inside a shadow root', async () => {

@@ -1,6 +1,6 @@
 # Runs the engine tests and the page sweep on every push and pull request (design/done/2026-11-15_testing_plan.md D4).
-# The same command as on the laptops; no packages: Chrome is preinstalled on GitHub's Ubuntu machines, and the
-# built bundle (dist/) is committed.
+# The same commands as on the laptops; no packages: Chrome and Firefox are preinstalled on GitHub's Ubuntu machines, and
+# the built bundle (dist/) is committed.
 name: Tests
 
 on:
@@ -17,3 +17,13 @@ jobs:
         with:
           node-version: 24
       - run: node tools/run_tests.js
+
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node tools/run_tests.js --browser firefox

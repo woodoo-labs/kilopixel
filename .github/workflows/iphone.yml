@@ -1,0 +1,27 @@
+# Runs the test pages in Safari, in the iPhone simulator. Apart from tests.yml, because it takes about half an hour.
+# On an Intel Mac: twice as slow as macos-15, but GitHub often has none of those free, and cancels the job after 15 minutes.
+# Not in Safari on the Mac itself: GitHub's Macs can't read the pixels of a canvas there.
+name: iPhone
+
+on:
+  push:
+    branches: [main]
+    paths: ['dist/**', 'tests/*.html', 'tests/*.js', 'tools/run_tests.js', '.github/workflows/iphone.yml']
+  workflow_dispatch:
+
+jobs:
+  iphone:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Start an iPhone 17 with the newest iOS
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json, sys; d = json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'] == 'iPhone 17'][-1])")
+          xcrun simctl boot $ID
+          xcrun simctl bootstatus $ID
+          xcrun simctl list devices booted
+      - run: node tools/run_tests.js --browser iphone

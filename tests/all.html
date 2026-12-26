@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All Tests | Kilopixel</title>
+  <link rel="stylesheet" href="../docs/css/docs.css">
+  <style>
+    .test-summary { font-weight: 700; margin: 16px 0; }
+    .test-passed { color: #15803d; }
+    .test-failed { color: #b91c1c; }
+    iframe { display: block; width: 100%; height: 100vh; border: 0; }
+  </style>
+</head>
+<body>
+  <main class="docs-content">
+    <div class="docs-inner">
+      <h1>All Tests</h1>
+      <p>Runs every test page in this browser, one after the other. It takes two to three minutes: keep the page open and in front.</p>
+      <p id="summary" class="test-summary">Running…</p>
+      <ul id="results"></ul>
+    </div>
+  </main>
+  <div id="frame"></div>
+
+  <script>
+    // Runs the test pages in a browser that can only open a link (Firefox and the iPhone simulator for
+    // tools/run_tests.js --browser, a phone by hand), in real time. Options in the URL: ?pages=tests/unit.html,tests/index.html for some of them,
+    // ?grep=text for some tests, ?report=http://localhost:1234/ to send each page's result there, ?limit=60000 (ms per page).
+    const PAGES = ['unit', 'frameworks', 'check', 'render', 'index', 'fuzz', 'scaling'].map((name) => `tests/${name}.html`);
+
+    const query = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+    const limit = Number(query.get('limit')) || 900000; // ms before a page counts as hanging
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    function show(text, isGood) {
+      const item = document.createElement('li');
+      item.textContent = text;
+      item.className = isGood ? 'test-passed' : 'test-failed';
+      $('results').append(item);
+    }
+
+    // Opens the page in the frame and resolves to the report that runner.js writes into it, or null
+    async function run(page) {
+      const frame = document.createElement('iframe'), end = performance.now() + limit;
+      frame.src = `../${page}?grep=${encodeURIComponent(query.get('grep') || '')}`;
+      $('frame').replaceChildren(frame);
+      while (performance.now() < end) {
+        await pause(100);
+        const result = frame.contentDocument?.getElementById('test-results');
+        if (result) return JSON.parse(result.textContent);
+      }
+      return null;
+    }
+
+    (async () => {
+      let bad = 0;
+      for (const page of query.get('pages')?.split(',') ?? PAGES) {
+        $('summary').textContent = `Running ${page}…`;
+        const start = performance.now(), report = await run(page), ms = Math.round(performance.now() - start);
+        const problems = report ? report.results.filter((r) => r.status === 'failed' || r.status === 'fixed') : [];
+        bad += report ? problems.length : 1;
+        show(report ? `${page}: ${report.passed}/${report.total} passed, ${(ms / 1000).toFixed(1)} s` : `${page}: no result`, report && problems.length === 0);
+        for (const r of problems) show(`${r.section}: ${r.name} — ${r.error}`, false);
+        if (query.has('report')) {
+          await fetch(query.get('report'), { method: 'POST', mode: 'no-cors', body: JSON.stringify({ page, ms, agent: navigator.userAgent, report }) });
+        }
+      }
+      $('frame').replaceChildren();
+      $('summary').textContent = document.title = bad === 0 ? 'All passed.' : `${bad} problem(s).`;
+    })();
+  </script>
+</body>
+</html>
