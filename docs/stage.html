@@ -1334,6 +1334,332 @@
           <p class="demo-caption">Turn Motion off: after a moment, <code>fps</code> and <code>load</code> go down to 0, however many circles there are. Shapes that don't change cost nothing.</p>
         </div>
 
+        <!-- ================================================================= -->
+        <!-- SECTION 9: ACCESSIBILITY                                          -->
+        <!-- ================================================================= -->
+        <h2>9. Accessibility</h2>
+        <p>A screen reader reads a page aloud, for example to blind visitors. It can't see what a stage draws, not even the words of a <code>&lt;pxl-text&gt;</code>. Two standard HTML attributes on the stage help:</p>
+        <ul>
+          <li><strong>Describe a Picture:</strong> <code>role="img"</code> says that the stage is a picture, and <code>aria-label="…"</code> says in words what it shows. Always write both. The label gives the message, not the look: "Sales doubled from spring to summer", not "Two blue bars".</li>
+          <li><strong>Skip a Decoration:</strong> <code>aria-hidden="true"</code> is for a stage that only looks nice, such as a moving background. The screen reader leaves it out.</li>
+        </ul>
+        <p>A label is one or two sentences long. Two things need normal HTML as well:</p>
+        <ul>
+          <li><strong>Data:</strong> write the numbers of a chart in a table next to the stage. Everyone can read, select and copy them there.</li>
+          <li><strong>Buttons:</strong> a shape with <code>pxl-on-click</code> can't be reached with the keyboard. If the click does something important, add an HTML <code>&lt;button&gt;</code> that does the same.</li>
+        </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">The Label Is Plain Text</p>
+          <p class="callout-body"><code>aria-label</code> belongs to HTML, not to Kilopixel, so <code>${…}</code> doesn't work in it. For a picture that changes, describe what stays true: "Clock with the current time".</p>
+        </div>
+
+        <!-- Declarative HTML markup, no demo: there is nothing to see -->
+        <pre><code class="language-html">&lt;!-- A picture with a message --&gt;
+&lt;pxl-stage ratio="5 / 3" role="img"
+  aria-label="Sales doubled from spring to summer."&gt;
+  …
+&lt;/pxl-stage&gt;
+
+&lt;!-- Its numbers, next to the stage --&gt;
+&lt;table&gt;
+  &lt;tr&gt;&lt;th&gt;Spring&lt;/th&gt;&lt;td&gt;200&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;th&gt;Summer&lt;/th&gt;&lt;td&gt;400&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+
+&lt;!-- A decoration --&gt;
+&lt;pxl-stage ratio="5 / 1" aria-hidden="true"&gt;
+  …
+&lt;/pxl-stage&gt;</code></pre>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 10: ELEMENT REFERENCE                                     -->
+        <!-- ================================================================= -->
+        <h2>10. Element Reference</h2>
+        <p>The first tab lists what you can write on a <code>&lt;pxl-stage&gt;</code>. The second one lists the values that shapes, groups and layers can read from it with <code>ref</code>, such as <code>ref.main.height</code> from the stage with the id <code>main</code>.</p>
+
+        <div class="demo-controls">
+          <div class="demo-controls-header">
+            <div class="demo-tabs">
+              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec10StageTab')">Stage</button>
+              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10ValuesTab')">Values</button>
+            </div>
+          </div>
+
+          <!-- TAB 1: ATTRIBUTES AND PROPERTIES -->
+          <div class="tab-content active" id="sec10StageTab">
+            <div class="api-list">
+              <div class="api-subheading">Stage Attributes</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">ratio</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">width / height</span>
+                    <span class="api-pill default-pill">default: 16 / 9</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Shape of the stage, such as <code>ratio="5 / 3"</code>. The width always counts 1000, so the ratio sets the height: 600 at <code>5 / 3</code>. See section 1.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">paused</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">false | true</span>
+                    <span class="api-pill default-pill">default: false</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  When <code>true</code>, the time <code>t</code> stops and nothing moves. The stage still reacts to the pointer and draws every change. See section 4.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">t</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number &gt;= 0</span>
+                    <span class="api-pill default-pill">default: not set</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Moves the stage to this time in seconds, whenever the value changes. With <code>paused</code>, it shows a still picture. See section 5.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">alwaysrender</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">false | true</span>
+                    <span class="api-pill default-pill">default: false</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  When <code>true</code>, the stage keeps running while it is out of view. See section 6.
+                </div>
+              </div>
+
+              <div class="api-subheading">Useful HTML Attributes</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">id</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">name</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  The name under which other elements read the values of the stage: <code>ref.main.mouseX</code> for <code>id="main"</code>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">class, style</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">CSS</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Set the size on the page, the background and the border. Without CSS, a stage is as wide as its parent. See section 2.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">hidden</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">on when present</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Takes the stage off the page and stops it, whatever the value is. A stage has no <code>visible</code>. See section 6.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">inert</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">on when present</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Turns off the pointer for the whole stage. See section 4.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">role, aria-label, aria-hidden</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">text</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Describe the stage to screen readers or hide it from them. See section 9.
+                </div>
+              </div>
+
+              <div class="api-subheading">JavaScript Properties</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">ratio, paused, alwaysrender</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read and write</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  The same as the attributes: <code>stage.paused = true</code> pauses the stage.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">t</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read and write</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  The current time in seconds. <code>stage.t = 0</code> plays the scene again from the start.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: VALUES (ref.<id>.*) -->
+          <div class="tab-content" id="sec10ValuesTab">
+            <div class="api-list">
+              <div class="api-subheading">Size</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">width</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Always 1000.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">height</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  1000 divided by the ratio: 600 at <code>5 / 3</code>. See section 1.
+                </div>
+              </div>
+
+              <div class="api-subheading">Pointer</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">mouseX, mouseY</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Position of the pointer, measured like <code>x</code> and <code>y</code>. The middle of the stage before a pointer comes, and the last position after it leaves. See section 7.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">isHovered</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only boolean</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  <code>true</code> while the pointer is over the stage. See section 7.
+                </div>
+              </div>
+
+              <div class="api-subheading">Time</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">paused</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">boolean</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  <code>true</code> while the stage is paused with the attribute. A handler can also set it: <code>ref.main.paused = !ref.main.paused</code>. See section 4.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">t</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number, only in handlers</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  The current time in seconds. A handler can read and set it: <code>ref.main.t = 0</code>. In all other attributes, write only <code>t</code>. See section 5.
+                </div>
+              </div>
+
+              <div class="api-subheading">Performance</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">fps</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  How often the picture changed in the last second. See section 8.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">renderAvg</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Average time for one frame, in milliseconds.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">renderMax</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Longest time for one frame, in milliseconds.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">load</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Share of the time that Kilopixel needs, in percent.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </main>
 

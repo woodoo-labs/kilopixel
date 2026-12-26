@@ -3,7 +3,7 @@
 Planned work only, one short item each; the plan holds the details. Rules: `design/README.md`; check: `node tools/check_plans.js`. Items have no numbers: other files name the plan, or an item without a plan by its title.
 
 - **Status words** (as in the plans): 💬 **Discussion** (ideas, nothing decided) · 🟡 **Proposed** (complete plan, waiting for a decision) · 🟢 **Decided** (agreed, not built yet).
-- **Order until 0.1**: 1. docs: Stage sections 9 and 10, Layer, Group · 2. decisions: shape filters in Safari, the grid redesign · 3. `<pxl-path>`, `<pxl-image>` · 4. docs: Transforms, Grid, References (with variables), Events (with dragging), the rest of Arrowheads · 5. `llms.txt`, the npm package, the release.
+- **Order until 0.1**: 1. docs: Layer, Group · 2. decisions: shape filters in Safari, the grid redesign · 3. `<pxl-path>`, `<pxl-image>` · 4. docs: Transforms, Grid, References (with variables), Events (with dragging), the rest of Arrowheads · 5. `llms.txt`, the npm package, the release.
 
 ## Release 0.1: Scope
 - **Status**: 🟢 **Decided**
@@ -36,12 +36,12 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-11_canvas_containers_docs_plan.md`
 - Each page teaches what its element owns; shapes in snippets only where they read the element's values or show its effect. Stage page: coordinate system, then size on the page; the lead names stage, layers, shapes once.
-- **Decided**: D1–D3 (plan §7). Stage sections 1–8 built. **Next**: Stage sections 9 and 10 (plan §4), then Layer and Group.
+- **Decided**: D1–D3 (plan §7). The Stage page is built. **Next**: Layer, then Group.
 
 ## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
 - **Status**: 🟢 **Decided** (engine built; the docs are left, D5)
 - **Plan**: `design/done/2026-11-12_layer_throttling_plan.md`
-- **Next**: with the Stage and Layer pages (release plan C3): `maxfps` with "when to use it" (plan §2) and the layer's metrics on the Layer page; the stage's metrics, frame counting and what isn't measured on the Stage page (plan §4, D5).
+- **Next**: on the Layer page (release plan C3): `maxfps` with "when to use it" (plan §2) and the layer's metrics. The stage's metrics are on the Stage page.
 
 ## Docs: What the Engine Hardening Changed
 - **Status**: 🟢 **Decided** (the engine is built, the pages can be written)

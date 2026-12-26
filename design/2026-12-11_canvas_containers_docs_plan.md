@@ -7,7 +7,7 @@
 The three pages under "Canvas & Containers" in the sidebar. Each page teaches only what its element owns. A shape
 appears in a snippet only where it reads a value of that element or makes its effect visible. The stage page names the structure (stage,
 layers, shapes) once, in its lead, and opens with the coordinate system, then the size on the page.
-**Decided**: D1–D3 as proposed (§7). Stage sections 1–8 are built. **Next**: Stage sections 9 and 10 (§4), then Layer and Group.
+**Decided**: D1–D3 as proposed (§7). The Stage page is built. **Next**: Layer, then Group.
 
 ---
 
@@ -54,7 +54,7 @@ pages will meet the same questions, so they get one rule.
 | 6 | **Out of View:** `t` per stage, `alwaysrender`, `time()` for clocks | two clock hands, driven by `t` and by `time('s')`; toggle "Always Render" |
 | 7 | **Pointer:** `mouseX`, `mouseY` (the middle of the stage until a pointer comes); one line each on `follow()`, `toLocal()` and `isHovered` | Distance and Radius sliders; a circle beside the pointer |
 | 8 | **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load` | Motion toggle, Shapes slider (page script) |
-| 9 | **Accessibility:** `role="img"`, `aria-label`, `aria-hidden`, data as HTML in a layer | snippet, no demo |
+| 9 | **Accessibility:** `role="img"`, `aria-label`, `aria-hidden`, data as HTML next to the stage (screen readers may skip what is inside a picture) | snippet, no demo |
 | 10 | **Element Reference** | Stage tab, Values tab |
 
 - The order goes from size (1–3) to time (4–6) to the pointer (7).
