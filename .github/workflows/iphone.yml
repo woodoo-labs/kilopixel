@@ -1,12 +1,10 @@
-# Runs the test pages in Safari, in the iPhone simulator. Apart from tests.yml, because it takes about half an hour.
+# Runs the test pages in Safari, in the iPhone simulator. Only by hand (gh workflow run iphone.yml): it takes about half an
+# hour, and GitHub's Macs aren't reliable enough for every push. A run without a result says nothing about the tests.
 # On an Intel Mac: twice as slow as macos-15, but GitHub often has none of those free, and cancels the job after 15 minutes.
 # Not in Safari on the Mac itself: GitHub's Macs can't read the pixels of a canvas there.
 name: iPhone
 
 on:
-  push:
-    branches: [main]
-    paths: ['dist/**', 'tests/*.html', 'tests/*.js', 'tools/run_tests.js', '.github/workflows/iphone.yml']
   workflow_dispatch:
 
 jobs:

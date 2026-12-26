@@ -39,6 +39,23 @@
     return Promise.race([Promise.resolve().then(fn), timeout]).finally(() => clearTimeout(timer));
   }
 
+  // Browsers free the memory of removed canvases late, and a phone stops a page that needs too much. So the canvases of
+  // the layers that a test has removed are emptied after it.
+  const removedLayers = new Set();
+  new MutationObserver((records) => {
+    for (const { removedNodes } of records) {
+      for (const node of removedNodes) {
+        if (node.nodeName === 'PXL-LAYER') removedLayers.add(node);
+        node.querySelectorAll?.('pxl-layer').forEach((layer) => removedLayers.add(layer));
+      }
+    }
+  }).observe(document, { childList: true, subtree: true });
+
+  function releaseCanvases() {
+    for (const layer of removedLayers) if (!layer.isConnected && layer._canvas) layer._canvas.width = 0;
+    removedLayers.clear();
+  }
+
   function outputElements() {
     let summary = document.getElementById('summary');
     let rows = document.getElementById('results');
@@ -79,6 +96,7 @@
         error = e;
       }
       const ms = Math.round(performance.now() - start);
+      releaseCanvases();
       const status = t.known ? (error ? 'known' : 'fixed') : (error ? 'failed' : 'passed');
       const message = status === 'fixed'
         ? 'passes now: change test.known() or test.knownIn() to test()'
