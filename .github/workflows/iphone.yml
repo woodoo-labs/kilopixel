@@ -11,16 +11,16 @@ on:
 
 jobs:
   iphone:
-    runs-on: macos-26
+    runs-on: macos-15 # nearly always free; macos-26 often isn't
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Start an iPhone
+      - name: Start an iPhone 17 with the newest iOS
         run: |
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json, sys; d = json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json, sys; d = json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'] == 'iPhone 17'][-1])")
           xcrun simctl boot $ID
           xcrun simctl bootstatus $ID
           xcrun simctl list devices booted
