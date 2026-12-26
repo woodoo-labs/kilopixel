@@ -120,7 +120,8 @@ pxl.Isolation = class Isolation {
         this._rowHeight = Math.max(this._rowHeight, height);
         ctx.save();
         try {
-          pxl.clipRect(ctx, x + box[0] - left, y + box[1] - top, box[2] - box[0], box[3] - box[1]);
+          const clip = shape.mayStrokeArc() ? pxl.clipPolygon : pxl.clipRect;
+          clip(ctx, x + box[0] - left, y + box[1] - top, box[2] - box[0], box[3] - box[1]);
           ctx.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k - left + x, m[5] * k - top + y);
           shape.draw(ctx);
         } finally {

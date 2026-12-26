@@ -44,9 +44,15 @@ pxl.scaleResponsiveFilter = function(filterStr, u) {
   return filterStr.replace(/(-?\d*\.?\d+(?:e[-+]?\d+)?)px/g, (match, val) => (parseFloat(val) * u) + 'px');
 };
 
-// A polygon with a fifth point on its left side, not rect(): Safari draws the stroke of an open arc outside a clip that
-// it recognizes as a rectangle.
 pxl.clipRect = function(ctx, x, y, width, height) {
+  ctx.beginPath();
+  ctx.rect(x, y, width, height);
+  ctx.clip();
+};
+
+// The same rectangle as a polygon with a fifth point on its left side: Safari draws the stroke of an open arc outside a
+// clip that it recognizes as a rectangle. Not for text: Safari smooths the edges of letters differently in such a clip.
+pxl.clipPolygon = function(ctx, x, y, width, height) {
   const right = x + width, bottom = y + height;
   ctx.beginPath();
   ctx.moveTo(x, y);

@@ -1734,9 +1734,15 @@ pxl.scaleResponsiveFilter = function(filterStr, u) {
   return filterStr.replace(/(-?\d*\.?\d+(?:e[-+]?\d+)?)px/g, (match, val) => (parseFloat(val) * u) + 'px');
 };
 
-// A polygon with a fifth point on its left side, not rect(): Safari draws the stroke of an open arc outside a clip that
-// it recognizes as a rectangle.
 pxl.clipRect = function(ctx, x, y, width, height) {
+  ctx.beginPath();
+  ctx.rect(x, y, width, height);
+  ctx.clip();
+};
+
+// The same rectangle as a polygon with a fifth point on its left side: Safari draws the stroke of an open arc outside a
+// clip that it recognizes as a rectangle. Not for text: Safari smooths the edges of letters differently in such a clip.
+pxl.clipPolygon = function(ctx, x, y, width, height) {
   const right = x + width, bottom = y + height;
   ctx.beginPath();
   ctx.moveTo(x, y);
@@ -1942,7 +1948,8 @@ pxl.Isolation = class Isolation {
         this._rowHeight = Math.max(this._rowHeight, height);
         ctx.save();
         try {
-          pxl.clipRect(ctx, x + box[0] - left, y + box[1] - top, box[2] - box[0], box[3] - box[1]);
+          const clip = shape.mayStrokeArc() ? pxl.clipPolygon : pxl.clipRect;
+          clip(ctx, x + box[0] - left, y + box[1] - top, box[2] - box[0], box[3] - box[1]);
           ctx.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k - left + x, m[5] * k - top + y);
           shape.draw(ctx);
         } finally {
@@ -4609,6 +4616,12 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return true;
   }
 
+  // Whether draw() may stroke an open arc, which decides the clip on the scratch canvas (pxl.clipPolygon()). The shapes
+  // that draw text say no; a custom shape's draw() is unknown.
+  mayStrokeArc() {
+    return true;
+  }
+
   // The rule of the path shapes: a fill and a stroke, or arrowheads (one more call in drawArrows())
   fillsAndStrokesOrHasArrows() {
     return (this.hasFill() && this.isStroked()) || this.hasArrowheads();
@@ -6166,6 +6179,10 @@ pxl.Text = class Text extends pxl.Shape {
            (typeof text === 'string' && text.includes('\n'));
   }
 
+  mayStrokeArc() {
+    return false;
+  }
+
   getBoundingBox() {
     return this.boundingBox;
   }
@@ -6296,6 +6313,10 @@ pxl.Grid = class Grid extends pxl.Shape {
   // Major lines are a second stroke (and bring the labels); a fill and a stroke are two calls too
   drawsMoreThanOnce() {
     return this.values.major > 0 || (this.hasFill() && this.isStroked());
+  }
+
+  mayStrokeArc() {
+    return false;
   }
 
   // Set in draw(): the visible area

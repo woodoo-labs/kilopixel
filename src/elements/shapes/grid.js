@@ -89,6 +89,10 @@ pxl.Grid = class Grid extends pxl.Shape {
     return this.values.major > 0 || (this.hasFill() && this.isStroked());
   }
 
+  mayStrokeArc() {
+    return false;
+  }
+
   // Set in draw(): the visible area
   getBoundingBox() {
     return this.boundingBox;

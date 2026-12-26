@@ -221,6 +221,10 @@ pxl.Text = class Text extends pxl.Shape {
            (typeof text === 'string' && text.includes('\n'));
   }
 
+  mayStrokeArc() {
+    return false;
+  }
+
   getBoundingBox() {
     return this.boundingBox;
   }

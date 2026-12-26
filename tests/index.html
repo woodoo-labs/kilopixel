@@ -1660,7 +1660,7 @@
         if (calls.length !== 0 || warnings.length !== 0) throw new Error(`${calls.length} composites, warnings ${JSON.stringify(warnings)}`);
       }));
 
-    // Safari ignores a rectangular clip for the stroke of an open arc (pxl.clipRect)
+    // Safari ignores a rectangular clip for the stroke of an open arc (pxl.clipPolygon)
     for (const strokewidth of [1, 4, 20]) {
       test(`isolated box: an open arc across the stage's edge paints nothing outside its place, strokewidth ${strokewidth}`, () => isoStage(
         `<pxl-circle x="960" y="100" r="62" sweep="200" fill="#1d4ed8" stroke="#0f172a" strokewidth="${strokewidth}" blend="multiply"></pxl-circle>`,
@@ -1678,6 +1678,23 @@
           if (inside === 0 || outside > 0) throw new Error(`${outside} pixels outside, ${inside} inside its place of ${width} × ${height}`);
         }));
     }
+
+    test('isolated box: shapes with text get a plain rectangular clip, all others the polygon', () => isoStage(
+      `<pxl-text x="500" y="100" text="Hi" size="40" fill="#1d4ed8" stroke="#0f172a" blend="multiply"></pxl-text>
+       <pxl-grid major="2" stroke="#0f172a" blend="multiply"></pxl-grid>
+       <pxl-circle x="300" y="250" r="50" sweep="200" fill="#1d4ed8" stroke="#0f172a" blend="multiply"></pxl-circle>
+       <test-iso-nobox x="600" y="250" fill="#1d4ed8" stroke="#0f172a" blend="multiply"></test-iso-nobox>`,
+      (layer) => {
+        const { clipRect, clipPolygon } = pxl, clips = [];
+        try {
+          pxl.clipRect = (...box) => { clips.push('rect'); clipRect(...box); };
+          pxl.clipPolygon = (...box) => { clips.push('polygon'); clipPolygon(...box); };
+          isoRender(layer);
+        } finally {
+          Object.assign(pxl, { clipRect, clipPolygon });
+        }
+        if (clips.join() !== 'rect,rect,polygon,polygon') throw new Error(clips.join());
+      }));
 
     test('isolated box: a text\'s layout on the scratch canvas leaves no font for the next isolated shape', () => isoStage(
       `<pxl-text x="100" y="100" text="one\\ntwo" size="40" font="serif" fill="#1d4ed8" shadowcolor="#000" align="start" baseline="alphabetic"></pxl-text>
@@ -1761,7 +1778,7 @@
       // The shapes as written are isolated, without their stroke they are drawn directly
       for (const [way, content] of [['isolated', html], ['drawn directly', html.replaceAll('stroke="#0f172a" strokewidth="8"', '')]]) {
         test(`filter clip: nothing of ${name} is cut off, ${way}`, () => isoStage(content, (layer) => {
-          const clipRect = pxl.clipRect, shapes = layer.querySelectorAll('[filter]').length;
+          const { clipRect, clipPolygon } = pxl, shapes = layer.querySelectorAll('[filter]').length;
           let clips = 0;
           try {
             pxl.clipRect = (ctx, ...box) => {
@@ -1770,15 +1787,14 @@
             };
             isoRender(layer);
             const clipped = isoPixels(layer);
-            // Compared with a clip that holds the whole canvas, not with none: Safari smooths a letter's edges a little
-            // differently as soon as there is a clip like this one
-            pxl.clipRect = (ctx) => clipRect(ctx, -9, -9, ctx.canvas.width + 18, ctx.canvas.height + 18);
+            pxl.clipRect = pxl.clipPolygon = () => {};
             isoRender(layer);
             const { count, largest } = isoDiff(clipped, isoPixels(layer));
             if (count > 0) throw new Error(`${count} pixels differ (largest ${largest})`);
             if (clips !== (isClipped ? shapes : 0)) throw new Error(`${clips} clips for ${shapes} shapes`);
           } finally {
             pxl.clipRect = clipRect;
+            pxl.clipPolygon = clipPolygon;
           }
         }));
       }

@@ -148,6 +148,12 @@ pxl.Shape = class Shape extends pxl.PxlNode {
     return true;
   }
 
+  // Whether draw() may stroke an open arc, which decides the clip on the scratch canvas (pxl.clipPolygon()). The shapes
+  // that draw text say no; a custom shape's draw() is unknown.
+  mayStrokeArc() {
+    return true;
+  }
+
   // The rule of the path shapes: a fill and a stroke, or arrowheads (one more call in drawArrows())
   fillsAndStrokesOrHasArrows() {
     return (this.hasFill() && this.isStroked()) || this.hasArrowheads();
