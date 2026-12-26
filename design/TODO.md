@@ -3,7 +3,7 @@
 Planned work only, one short item each; the plan holds the details. Rules: `design/README.md`; check: `node tools/check_plans.js`. Items have no numbers: other files name the plan, or an item without a plan by its title.
 
 - **Status words** (as in the plans): 💬 **Discussion** (ideas, nothing decided) · 🟡 **Proposed** (complete plan, waiting for a decision) · 🟢 **Decided** (agreed, not built yet).
-- **Order until 0.1**: 1. docs: Stage sections 7–10, Layer, Group · 2. decisions: shape filters in Safari, the grid redesign · 3. `<pxl-path>`, `<pxl-image>` · 4. docs: Transforms, Grid, References (with variables), Events (with dragging), the rest of Arrowheads · 5. `llms.txt`, the npm package, the release.
+- **Order until 0.1**: 1. docs: Stage sections 9 and 10, Layer, Group · 2. decisions: shape filters in Safari, the grid redesign · 3. `<pxl-path>`, `<pxl-image>` · 4. docs: Transforms, Grid, References (with variables), Events (with dragging), the rest of Arrowheads · 5. `llms.txt`, the npm package, the release.
 
 ## Release 0.1: Scope
 - **Status**: 🟢 **Decided**
@@ -31,7 +31,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-11_canvas_containers_docs_plan.md`
 - Each page teaches what its element owns; shapes in snippets only where they read the element's values or show its effect. Stage page: coordinate system, then size on the page; the lead names stage, layers, shapes once.
-- **Decided**: D1–D3 (plan §7). Stage sections 1–6 built. **Next**: Stage sections 7–10 (plan §4), then Layer and Group.
+- **Decided**: D1–D3 (plan §7). Stage sections 1–8 built. **Next**: Stage sections 9 and 10 (plan §4), then Layer and Group.
 
 ## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
 - **Status**: 🟢 **Decided** (engine built; the docs are left, D5)

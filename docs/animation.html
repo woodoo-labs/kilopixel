@@ -146,7 +146,7 @@
         <!-- SECTION 2: STAGE TIME                                             -->
         <!-- ================================================================= -->
         <h2>2. Stage Time <code>t</code></h2>
-        <p><code>t</code> is the time of the stage in seconds. It starts at 0 when the stage first draws, and it has decimals, so motion is smooth. A stage plays while it is on screen, like a video: scrolled out of view and back, it goes on where it stopped. Every stage has its own <code>t</code>; <a href="stage.html">Stage</a> shows how to pause and set it.</p>
+        <p><code>t</code> is the time of the stage in seconds. It starts at 0 when the stage first draws, and it has decimals, so motion is smooth. A stage plays while it is on screen, like a video: scrolled out of view and back, it goes on where it stopped. Every stage has its own <code>t</code>. You can pause it, set it, or keep it running out of view (<a href="stage.html">Stage</a>, sections 4 to 6).</p>
         <ul>
           <li><strong>Speed:</strong> multiply <code>t</code> by the change per second. <code>rotate="t * 45"</code> turns by 45° per second, and a negative number turns the other way.</li>
           <li><strong>Limit:</strong> <code>clamp()</code> stops the motion at a value. <code>h="clamp(t * 100, 0, 200)"</code> grows to 200 in 2 seconds and stays there. In the demo, <code>t % 4</code> starts again every 4 seconds.</li>

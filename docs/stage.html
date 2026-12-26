@@ -965,25 +965,15 @@
         <!-- SECTION 4: PAUSING                                                -->
         <!-- ================================================================= -->
         <h2>4. Pausing</h2>
-        <p>Set <code>paused</code> on a stage to stop it, like a paused video: its time <code>t</code> stops, and nothing on it moves. Remove the attribute or set it to <code>false</code>, and the stage goes on where it stopped. A paused stage still reacts to the pointer and draws every change, so a play button on the stage works. In the demo below, the button pauses and plays the stage, and it lights up under the pointer also while the stage is paused.</p>
+        <p>Set <code>paused</code> on a stage to stop it, like a paused video: its time <code>t</code> stops, and nothing on it moves. Remove the attribute or set it to <code>false</code>, and the stage goes on where it stopped.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" paused="<mark id="sec4StagePausedCode">false</mark>"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Top: Square, turns with t --&gt;
-    &lt;pxl-rect x="500" y="200" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+    &lt;!-- Turns with t --&gt;
+    &lt;pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
       rotate="t * 45"&gt;
     &lt;/pxl-rect&gt;
-
-    &lt;!-- Bottom: Button, toggles paused, still works on a paused stage --&gt;
-    &lt;pxl-group id="button" pxl-on-click="ref.main.paused = !ref.main.paused"&gt;
-      &lt;pxl-rect x="500" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
-        fill="ref.button.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
-      &lt;/pxl-rect&gt;
-      &lt;pxl-text x="500" y="500" size="27" fill="#1d4ed8"
-        text="${ref.main.paused ? 'Play' : 'Pause'}"&gt;
-      &lt;/pxl-text&gt;
-    &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -1001,7 +991,7 @@
               <div class="playground-sliders">
                 <div class="control-group">
                   <label><span>Paused <span class="indicator-dot"></span></span></label>
-                  <div class="toggle-group" id="sec4StagePausedGroup">
+                  <div class="toggle-group">
                     <button class="toggle-btn active" onclick="document.getElementById('sec4Stage').setAttribute('paused', 'false'); pxlDocs.updateToggle(this, null, 'sec4StagePausedCode', 'false');">false</button>
                     <button class="toggle-btn" onclick="document.getElementById('sec4Stage').setAttribute('paused', 'true'); pxlDocs.updateToggle(this, null, 'sec4StagePausedCode', 'true');">true</button>
                   </div>
@@ -1010,26 +1000,18 @@
             </div>
           </div>
 
-          <!-- Section 4 Stage: the button on the stage toggles paused; sec4SyncPaused() keeps the controls in step -->
           <pxl-stage id="sec4Stage" ratio="5 / 3" class="demo-stage" paused="false">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Square (Orange): turns with t -->
-              <pxl-rect x="500" y="200" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4" rotate="t * 45"></pxl-rect>
-              <pxl-text x="500" y="400" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
-
-              <!-- Button (Blue): a group, so a click on the label counts too; toggles paused, lights up under the pointer -->
-              <pxl-group id="sec4Button" pxl-on-click="ref.sec4Stage.paused = !ref.sec4Stage.paused">
-                <pxl-rect x="500" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
-                  fill="ref.sec4Button.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
-                <pxl-text x="500" y="500" size="27" fill="#1d4ed8" text="${ref.sec4Stage.paused ? 'Play' : 'Pause'}"></pxl-text>
-              </pxl-group>
+              <pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4" rotate="t * 45"></pxl-rect>
+              <pxl-text x="500" y="450" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
 
-        <p>The button's handler assigns the property, <code>ref.main.paused = !ref.main.paused</code>, and its label reads <code>ref.main.paused</code>. From JavaScript, <code>stage.paused = true</code> does the same as the attribute.</p>
+        <p>A paused stage still reacts to the pointer and draws every change. So a shape on the stage can be its play button: <code>pxl-on-click="ref.main.paused = !ref.main.paused"</code> pauses the stage with the id <code>main</code>, and the next click plays it. From JavaScript, <code>stage.paused = true</code> does the same as the attribute.</p>
 
         <div class="callout-info">
           <p class="callout-title">Several Stages on a Page</p>
@@ -1050,33 +1032,17 @@
         <p>The attribute <code>t</code> moves a stage to a time in seconds, like the slider of a video. The stage shows the picture that playing to this time shows, also for shapes that move with <code>tween()</code> or <code>spring()</code>. A playing stage goes on from there, and a paused one stays there. In the demo below, a square moves in during the first 3 seconds and turns all the time:</p>
         <ul>
           <li><strong>Still Picture:</strong> <code>&lt;pxl-stage paused t="3"&gt;</code> shows the scene as it is after 3 seconds.</li>
-          <li><strong>Start Again:</strong> in a handler, <code>ref.main.t = 0</code> plays the scene from the start, with its entrances.</li>
-          <li><strong>Step:</strong> <code>ref.main.t += 0.1</code> goes a tenth of a second forward, also on a paused stage.</li>
+          <li><strong>Start Again:</strong> <code>pxl-on-click="ref.main.t = 0"</code> on a shape makes it a button that plays the stage with the id <code>main</code> from the start, with its entrances.</li>
+          <li><strong>Step:</strong> <code>pxl-on-click="ref.main.t += 0.1"</code> goes a tenth of a second forward, also on a paused stage.</li>
         </ul>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" t="<mark id="sec5StageTCode">1.5</mark>" paused="<mark id="sec5StagePausedCode">true</mark>"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Top: Square, moves in once and turns with t --&gt;
-    &lt;pxl-rect y="200" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+    &lt;!-- Moves in once and turns with t --&gt;
+    &lt;pxl-rect y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
       x="lerp(150, 850, tween(3, 'inOut'))" rotate="t * 45"&gt;
     &lt;/pxl-rect&gt;
-
-    &lt;!-- Bottom Left: Start Again, sets the time to 0 --&gt;
-    &lt;pxl-group id="start" pxl-on-click="ref.main.t = 0"&gt;
-      &lt;pxl-rect x="350" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
-        fill="ref.start.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
-      &lt;/pxl-rect&gt;
-      &lt;pxl-text x="350" y="500" size="27" fill="#1d4ed8" text="Start Again"&gt;&lt;/pxl-text&gt;
-    &lt;/pxl-group&gt;
-
-    &lt;!-- Bottom Right: Step, a tenth of a second forward --&gt;
-    &lt;pxl-group id="step" pxl-on-click="ref.main.t += 0.1"&gt;
-      &lt;pxl-rect x="650" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
-        fill="ref.step.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
-      &lt;/pxl-rect&gt;
-      &lt;pxl-text x="650" y="500" size="27" fill="#1d4ed8" text="Step"&gt;&lt;/pxl-text&gt;
-    &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -1108,35 +1074,22 @@
             </div>
           </div>
 
-          <!-- Section 5 Stage: the slider sets the attribute t; the buttons on the stage set the time in a handler -->
           <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage" t="1.5" paused="true">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Path of the square, with its start and end -->
-              <pxl-line x1="150" y1="200" x2="850" y2="200" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="150" y1="250" x2="850" y2="250" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
 
               <!-- Square (Orange): moves in with tween(), turns with t -->
-              <pxl-rect y="200" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+              <pxl-rect y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
                 x="lerp(150, 850, tween(3, 'inOut'))" rotate="t * 45"></pxl-rect>
-              <pxl-text x="500" y="400" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
-
-              <!-- Buttons (Blue): groups, so a click on a label counts too -->
-              <pxl-group id="sec5Button1" pxl-on-click="ref.sec5Stage.t = 0">
-                <pxl-rect x="350" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
-                  fill="ref.sec5Button1.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
-                <pxl-text x="350" y="500" size="27" fill="#1d4ed8" text="Start Again"></pxl-text>
-              </pxl-group>
-              <pxl-group id="sec5Button2" pxl-on-click="ref.sec5Stage.t += 0.1">
-                <pxl-rect x="650" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
-                  fill="ref.sec5Button2.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
-                <pxl-text x="650" y="500" size="27" fill="#1d4ed8" text="Step"></pxl-text>
-              </pxl-group>
+              <pxl-text x="500" y="450" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
 
-        <p>From JavaScript, <code>stage.t = 3</code> does the same, and reading <code>stage.t</code> returns the current time. The attribute sets the time only when its value changes: a button that starts the scene again sets the property, or is a handler as above.</p>
+        <p>From JavaScript, <code>stage.t = 3</code> does the same, and reading <code>stage.t</code> returns the current time. The attribute sets the time only when its value changes: to start the scene again from JavaScript, set the property.</p>
 
         <div class="callout-info">
           <p class="callout-title">Clicks Aren't Undone</p>
@@ -1238,6 +1191,165 @@
           <p class="callout-body">In a tab in the background, the browser stops every stage, also one with <code>alwaysrender</code>. When the reader comes back, <code>t</code> goes on where it stopped, and <code>time()</code> is correct at once.</p>
         </div>
 
+        <!-- ================================================================= -->
+        <!-- SECTION 7: POINTER                                                -->
+        <!-- ================================================================= -->
+        <h2>7. Pointer</h2>
+        <p>A stage knows where the pointer is: the mouse, a finger or a pen. Give the stage an <code>id</code>, and every shape on it can read the position, here with the id <code>main</code>: <code>ref.main.mouseX</code> and <code>ref.main.mouseY</code>. They are measured like <code>x</code> and <code>y</code>, at any size of the stage.</p>
+        <ul>
+          <li><strong>Before a Pointer Comes:</strong> they give the middle of the stage.</li>
+          <li><strong>After It Leaves:</strong> they keep the last position.</li>
+        </ul>
+        <p>Move the pointer over the stage below, or tap it on a touch screen. You can calculate with the position: <code>ref.main.mouseX + 100</code> keeps the circle 100 to the right of the pointer, like a tooltip, so a finger doesn't cover it.</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-circle fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      x="ref.main.mouseX + <mark id="sec7CircleDistanceCode">100</mark>" y="ref.main.mouseY" r="<mark id="sec7CircleRCode">50</mark>"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec7CircleTab')">Circle</button>
+              </div>
+            </div>
+
+            <!-- Circle Tab -->
+            <div class="tab-content active" id="sec7CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Distance</span> <span id="sec7CircleDistanceVal">100</span></label>
+                  <input id="sec7CircleDistanceInput" type="range" min="0" max="200" step="10" value="100" autocomplete="off"
+                    oninput="document.getElementById('sec7Circle').setAttribute('x', 'ref.sec7Stage.mouseX + ' + this.value); document.getElementById('sec7CircleDistanceVal').innerText = this.value; document.getElementById('sec7CircleDistanceCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Radius</span> <span id="sec7CircleRVal">50</span></label>
+                  <input id="sec7CircleRInput" type="range" min="10" max="100" step="10" value="50" autocomplete="off"
+                    oninput="document.getElementById('sec7Circle').setAttribute('r', this.value); document.getElementById('sec7CircleRVal').innerText = this.value; document.getElementById('sec7CircleRCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec7Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Helper Lines through the pointer, and its position (Blue Scheme) -->
+              <pxl-line x1="ref.sec7Stage.mouseX" y1="0" x2="ref.sec7Stage.mouseX" y2="600" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="0" y1="ref.sec7Stage.mouseY" x2="1000" y2="ref.sec7Stage.mouseY" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="300" y="50" text="mouseX = ${round(ref.sec7Stage.mouseX)}" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="700" y="50" text="mouseY = ${round(ref.sec7Stage.mouseY)}" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+
+              <!-- Circle (Orange Scheme) -->
+              <pxl-circle id="sec7Circle" x="ref.sec7Stage.mouseX + 100" y="ref.sec7Stage.mouseY" r="50" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <ul>
+          <li><strong>Gliding:</strong> <code>x="follow(ref.main.mouseX)"</code> lets the circle glide to the pointer instead of jumping (<a href="animation.html">Animation</a>, section 5).</li>
+          <li><strong>In a Moved, Rotated or Zoomed Group:</strong> the numbers don't fit there, because they are measured on the stage. <code>toLocal()</code> converts them (<a href="mapping.html">Coordinate Mapping</a>, section 2). The same goes for a layer.</li>
+          <li><strong>Over the Stage:</strong> like shapes and groups, the stage has <code>isHovered</code>: <code>ref.main.isHovered</code> is <code>true</code> while the pointer is over it (<a href="visible.html">Visibility</a> has an example with a circle).</li>
+        </ul>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 8: PERFORMANCE MONITOR                                    -->
+        <!-- ================================================================= -->
+        <h2>8. Performance Monitor</h2>
+        <p>A stage measures how much work it has. Four values show it, measured over the last second and updated once per second. A text on the stage can read them, here with the id <code>main</code>:</p>
+        <ul>
+          <li><strong>Frames per Second:</strong> <code>ref.main.fps</code> counts how often the picture changed. Smooth motion reaches the rate of the screen, often 60. A still picture shows 0, because nothing has to be drawn.</li>
+          <li><strong>Average Time:</strong> <code>ref.main.renderAvg</code> is the time for one frame in milliseconds.</li>
+          <li><strong>Longest Time:</strong> <code>ref.main.renderMax</code> is the slowest frame of the last second. At 60 frames per second, each one has 16.7 ms. A longer one makes the motion stutter.</li>
+          <li><strong>Load:</strong> <code>ref.main.load</code> is the share of the time that Kilopixel needs, in percent.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3"&gt;
+  &lt;!-- <mark id="sec8LayerShapesCode">500</mark> circles, each with rotate="<mark id="sec8LayerRotateCode">t * 20</mark>" --&gt;
+  &lt;pxl-layer&gt;…&lt;/pxl-layer&gt;
+
+  &lt;!-- The four values --&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-text x="200" y="550" size="27" fill="#64748b"
+      text="${ref.main.fps}"&gt;
+    &lt;/pxl-text&gt;
+    &lt;pxl-text x="400" y="550" size="27" fill="#64748b"
+      text="${ref.main.renderAvg} ms"&gt;
+    &lt;/pxl-text&gt;
+    &lt;pxl-text x="600" y="550" size="27" fill="#64748b"
+      text="${ref.main.renderMax} ms"&gt;
+    &lt;/pxl-text&gt;
+    &lt;pxl-text x="800" y="550" size="27" fill="#64748b"
+      text="${ref.main.load} %"&gt;
+    &lt;/pxl-text&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec8LayerTab')">Circles</button>
+              </div>
+            </div>
+
+            <!-- Circles Tab -->
+            <div class="tab-content active" id="sec8LayerTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Shapes</span> <span id="sec8LayerShapesVal">500</span></label>
+                  <input id="sec8LayerShapesInput" type="range" min="100" max="2000" step="100" value="500" autocomplete="off"
+                    oninput="sec8SetShapes(this.value);">
+                </div>
+                <div class="control-group">
+                  <label><span>Motion <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="sec8SetRotate('0'); pxlDocs.updateToggle(this, null, 'sec8LayerRotateCode', '0');">false</button>
+                    <button class="toggle-btn active" onclick="sec8SetRotate('t * 20'); pxlDocs.updateToggle(this, null, 'sec8LayerRotateCode', 't * 20');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec8Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <!-- Circles, filled by the page script -->
+            <pxl-layer id="sec8Layer"></pxl-layer>
+
+            <!-- The four values (Neutral Slate) -->
+            <pxl-layer>
+              <pxl-text x="200" y="500" text="fps" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="200" y="550" text="${ref.sec8Stage.fps}" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="400" y="500" text="renderAvg" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="400" y="550" text="${ref.sec8Stage.renderAvg} ms" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="600" y="500" text="renderMax" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="600" y="550" text="${ref.sec8Stage.renderMax} ms" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="800" y="500" text="load" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="800" y="550" text="${ref.sec8Stage.load} %" size="27" fill="#64748b" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <p>With Motion off, <code>fps</code> and <code>load</code> go down to 0 after a moment, however many circles there are: shapes that don't change cost nothing.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">What Isn't Measured</p>
+          <p class="callout-body">The values count only Kilopixel's own work. The browser then has to put the picture on the screen, and filters, shadows and very large stages can make that slow. If <code>fps</code> is low although <code>load</code> is low, too, try the scene without them.</p>
+        </div>
+
       </div>
     </main>
 
@@ -1326,16 +1438,35 @@
       document.getElementById('sec3StrokewidthVal').innerText = value;
     }
 
-    // Section 4: the button on the stage changes the paused attribute itself, so the toggle and the code mark follow
-    // the attribute, not only the controls
-    function sec4SyncPaused() {
-      const value = String(document.getElementById('sec4Stage').paused); // the property: a handler writes paused bare
-      if (document.getElementById('sec4StagePausedCode').innerText === value) return;
-      const btn = [...document.querySelectorAll('#sec4StagePausedGroup .toggle-btn')].find((b) => b.innerText === value);
-      pxlDocs.updateToggle(btn, null, 'sec4StagePausedCode', value);
+    // Section 8: the slider adds or removes circles. They lie on a spiral, so the disc grows with their number.
+    let sec8Rotate = 't * 20';
+
+    function sec8SetShapes(count) {
+      const layer = document.getElementById('sec8Layer');
+      const colors = ['#f97316', '#3b82f6', '#22c55e'];
+      while (layer.children.length > count) layer.lastElementChild.remove();
+      for (let i = layer.children.length; i < count; i++) {
+        const distance = 4.4 * Math.sqrt(i), angle = i * 2.4;
+        const circle = document.createElement('pxl-circle');
+        circle.setAttribute('x', 500);
+        circle.setAttribute('y', 250);
+        circle.setAttribute('dx', (distance * Math.cos(angle)).toFixed(1));
+        circle.setAttribute('dy', (distance * Math.sin(angle)).toFixed(1));
+        circle.setAttribute('r', 3);
+        circle.setAttribute('fill', colors[i % 3]);
+        circle.setAttribute('rotate', sec8Rotate);
+        layer.append(circle);
+      }
+      document.getElementById('sec8LayerShapesVal').innerText = count;
+      document.getElementById('sec8LayerShapesCode').innerText = count;
     }
 
-    new MutationObserver(sec4SyncPaused).observe(document.getElementById('sec4Stage'), { attributes: true, attributeFilter: ['paused'] });
+    function sec8SetRotate(value) {
+      sec8Rotate = value;
+      for (const circle of document.getElementById('sec8Layer').children) circle.setAttribute('rotate', value);
+    }
+
+    sec8SetShapes(500);
   </script>
 </body>
 </html>
