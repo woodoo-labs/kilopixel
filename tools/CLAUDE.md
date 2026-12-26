@@ -7,7 +7,7 @@ Options and details are in the comment at the top of each file; this page says w
 
 | File | Kind | What |
 |---|---|---|
-| `run_tests.js` | check | all checks and tests, also in Firefox (`--browser`) and on GitHub Actions (`tests/CLAUDE.md`) |
+| `run_tests.js` | check | all checks and tests, also in Firefox and the iPhone simulator (`--browser`) and on GitHub Actions (`tests/CLAUDE.md`) |
 | `check_build.js` | check | the build output matches `src/`, sizes in the docs, the gallery's example pages; part of `run_tests.js` |
 | `check_plans.js` | check | plans, TODO and references follow `design/README.md` |
 | `build_types.js` | build | the TypeScript definitions; run by `build.js` |

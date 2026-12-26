@@ -3,7 +3,7 @@
 // npm packages (design/done/2026-11-15_testing_plan.md §5). With --browser, the test pages in another browser.
 //
 // Usage: node tools/run_tests.js [--tests] [--slow] [--sweep] [--smoke] [--types] [--page <path>] [--grep <text>] [--repeat <n>] [--verbose]
-//        node tools/run_tests.js --browser firefox [--tests] [--smoke] [--grep <text>] [--verbose]
+//        node tools/run_tests.js --browser firefox|iphone [--tests] [--smoke] [--grep <text>] [--verbose]
 //   (no option)      everything: build checks, all test pages, the sweep (before a commit, and in CI)
 //   --tests          build checks and the quick test pages (after a build; without the slow pages)
 //   --slow           with --tests: also the slow test pages (tests/scaling.html, about 20 s)
@@ -13,8 +13,9 @@
 //   --types          the TypeScript definitions (dist/types/) against the real framework types (tests/types/;
 //                    needs npm ci there once per laptop; never part of the other runs or CI). Combines like --smoke
 //   --page <path>    sweep one page, e.g. docs/circle.html (can be repeated)
-//   --browser <name> only the test pages, in this browser (firefox), in real time: about two minutes. With --tests
-//                    without the slow pages, with --smoke the smoke pages
+//   --browser <name> only the test pages, in this browser, in real time. firefox: about two minutes. iphone: Safari in
+//                    the iPhone simulator that is already running on this Mac, about ten minutes
+//                    (.github/workflows/iphone.yml). With --tests without the slow pages, with --smoke the smoke pages
 //   --grep <text>    only tests whose name or section contains the text (passed to the pages as ?grep=)
 //   --repeat <n>     run the test pages n times (finds flaky tests)
 //   --verbose        list every test, and the console messages of the test pages
@@ -42,7 +43,7 @@ const TEST_BUDGET = 120000;  // virtual ms for a test page
 const SWEEP_BUDGET = 4000;   // virtual ms for a docs or example page (fallback): load, fonts, some animation
 const SWEEP_SETTLE = 1500;   // real ms a sweep tab keeps running after its load event
 const REAL_TIMEOUT = 120000; // real ms before a browser process counts as hanging
-const OTHER_TIMEOUT = 260000; // the same with --browser: more than tests/all.html gives a page
+const OTHER_TIMEOUT = 440000; // the same with --browser: more than tests/all.html gives a page
 const PAGE_TIMEOUT = 30000;  // real ms before a sweep tab counts as hanging
 const TABS = 6;
 
@@ -96,8 +97,11 @@ const OTHER_BROWSERS = {
     args: (profile, url) => ['--headless', '--no-remote', '--profile', profile, url],
     atOnce: 3
   },
-  safari: { paths: ['/usr/bin/open'], args: (profile, url) => ['-a', 'Safari', url], atOnce: 1 },
-  iphone: { paths: ['/usr/bin/xcrun'], args: (profile, url) => ['simctl', 'openurl', 'booted', url], atOnce: 1 }
+  iphone: {
+    paths: ['/usr/bin/xcrun'],
+    args: (profile, url) => ['simctl', 'openurl', 'booted', url],
+    atOnce: 1
+  }
 };
 
 function findBrowser(paths) {

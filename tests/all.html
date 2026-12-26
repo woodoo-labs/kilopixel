@@ -24,11 +24,11 @@
   <div id="frame"></div>
 
   <script>
-    // Runs the test pages in a browser that can only open a link (Firefox and Safari for tools/run_tests.js --browser, a
-    // phone by hand), in real time. Options in the URL: ?pages=tests/unit.html,tests/index.html for some of them,
+    // Runs the test pages in a browser that can only open a link (Firefox and the iPhone simulator for
+    // tools/run_tests.js --browser, a phone by hand), in real time. Options in the URL: ?pages=tests/unit.html,tests/index.html for some of them,
     // ?grep=text for some tests, ?report=http://localhost:1234/ to send each page's result there.
     const PAGES = ['unit', 'frameworks', 'check', 'render', 'index', 'fuzz', 'scaling'].map((name) => `tests/${name}.html`);
-    const LIMIT = 240000; // ms before a page counts as hanging
+    const LIMIT = 420000; // ms before a page counts as hanging (the random scenes take four minutes in the iPhone simulator)
 
     const query = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
     const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

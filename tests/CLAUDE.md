@@ -28,7 +28,9 @@ title and in `window.kilopixelTests`.
 `node tools/run_tests.js` runs the build checks (`tools/check_build.js`: the checks of `build.js`, build output and
 starter-kit zip up to date, sizes in the docs), all test pages headless, and the sweep of every docs and example page
 for console messages, docs pages with the scene checker (needs Chrome or Edge; Node 22+ for the fast sweep). `--browser firefox`: the test pages in Firefox instead, in real time
-(about two minutes; it finds differences in drawing and behavior, not in speed). GitHub runs both on every push. `--tests`: only the build checks and the quick
+(about two minutes; it finds differences in drawing and behavior, not in speed). GitHub runs both on every push. `--browser iphone`: in Safari in the iPhone simulator, on a Mac; GitHub
+runs it on its own (`.github/workflows/iphone.yml`, about 13 minutes) when a push to `main` changes the bundle or the
+tests, and by hand with `gh workflow run iphone.yml`. A cancelled run means that GitHub had no free Mac: start it again. `--tests`: only the build checks and the quick
 test pages. `--page docs/x.html`: one page's console. `--smoke`: the framework smoke pages instead (needs internet;
 never in the normal run or CI). `--types`: the TypeScript checks (`npm ci` in `tests/types/` first).
 

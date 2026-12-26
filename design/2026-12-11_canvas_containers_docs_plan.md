@@ -21,7 +21,7 @@ pages will meet the same questions, so they get one rule.
 ## 2. The Rule
 
 - **Each page teaches what its element owns** (table in §3). Attributes the element shares with others (the ten
-  transform attributes, `hidden`) are taught where they are owned and only linked from the others.
+  transform attributes, `visible`) are taught where they are owned and only linked from the others.
 - **Shapes in snippets only as readers or as content of the topic.** On the Stage page a shape appears when it reads a
   stage value (`mouseX`, `height`, `t`) or shows what the stage does to its content (the drawing that scales, section 2).
   In sections 1 and 2 the shapes aren't the topic, so each is one line, paint last: an exception to
@@ -38,7 +38,7 @@ pages will meet the same questions, so they get one rule.
 | Page | Owns | Shapes in snippets |
 |---|---|---|
 | **Stage** | the coordinate system (width 1000, origin, height from `ratio`), the size on the page, the clock (`t`, out of view, `alwaysrender`), the pointer (`mouseX`, `mouseY`, `isHovered`), the performance monitor, accessibility | as readers of stage values, or to show the scaling |
-| **Layer** | its own canvas, stacking order, redrawing only on a change (moving shapes in their own layer), compositing with CSS (`alpha`, `blend`, `filter`), `hidden`, `maxfps`, its own metrics | yes |
+| **Layer** | its own canvas, stacking order, redrawing only on a change (moving shapes in their own layer), compositing with CSS (`alpha`, `blend`, `filter`), `visible`, `maxfps`, its own metrics | yes |
 | **Group** | moving children together, nesting, states and handlers for the whole group (a button with its label), transforms only (no `alpha`, `blend`, `filter`) | yes |
 | **Transforms** (C3, one page) | the ten transform attributes, the same on layers, groups and shapes: center and offset, transform order | yes |
 
@@ -69,10 +69,10 @@ pages will meet the same questions, so they get one rule.
 `design/prototypes/2026-12-11_canvas_containers_docs/layer_order_demo.html`);
 2. Redrawing only on a change: moving shapes in their own layer, shown with the layer's metrics; 3. Compositing with
 CSS: `alpha`, `blend`, `filter`, not inherited by the shapes; 4. Moving a whole layer (link to Transforms);
-5. `hidden`; 6. `maxfps` and when to use it (throttling plan §2); 7. Element Reference.
+5. `visible`; 6. `maxfps` and when to use it (throttling plan §2); 7. Element Reference.
 
 **Group:** 1. Moving shapes together; 2. Nesting; 3. One button: handler and states on the group, so the label
-belongs to it (links to Events); 4. Transforms only: effects go on a layer or on the shapes; 5. `hidden`;
+belongs to it (links to Events); 4. Transforms only: effects go on a layer or on the shapes; 5. `visible`;
 6. Element Reference.
 
 ## 6. Options Weighed
