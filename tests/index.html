@@ -1656,6 +1656,25 @@
         if (calls.length !== 0 || warnings.length !== 0) throw new Error(`${calls.length} composites, warnings ${JSON.stringify(warnings)}`);
       }));
 
+    // Safari ignores a rectangular clip for the stroke of an open arc (pxl.clipRect)
+    for (const strokewidth of [1, 4, 20]) {
+      test(`isolated box: an open arc across the stage's edge paints nothing outside its place, strokewidth ${strokewidth}`, () => isoStage(
+        `<pxl-circle x="960" y="100" r="62" sweep="200" fill="#1d4ed8" stroke="#0f172a" strokewidth="${strokewidth}" blend="multiply"></pxl-circle>`,
+        (layer) => {
+          isoRender(layer);
+          const isolation = pxl.isolation, canvas = isolation._ctx.canvas;
+          const width = isolation._width, height = isolation._y + isolation._rowHeight;
+          const pixels = isolation._ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          let inside = 0, outside = 0;
+          for (let i = 0; i < pixels.length / 4; i++) {
+            if (pixels[4 * i + 3] === 0) continue;
+            if (i % canvas.width < width && i < height * canvas.width) inside++;
+            else outside++;
+          }
+          if (inside === 0 || outside > 0) throw new Error(`${outside} pixels outside, ${inside} inside its place of ${width} × ${height}`);
+        }));
+    }
+
     test('isolated box: a text\'s layout on the scratch canvas leaves no font for the next isolated shape', () => isoStage(
       `<pxl-text x="100" y="100" text="one\\ntwo" size="40" font="serif" fill="#1d4ed8" shadowcolor="#000" align="start" baseline="alphabetic"></pxl-text>
        <test-iso-font id="ibFont" x="500" y="250" fill="#1d4ed8" stroke="#0f172a" shadowcolor="#000"></test-iso-font>`,
