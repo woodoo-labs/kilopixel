@@ -125,6 +125,7 @@
               <pxl-text x="750" y="500" text="Bow Tie" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Move the dark dot: it's one point of the polyline, and only the two segments that meet there change.</p>
         </div>
 
 
@@ -233,6 +234,7 @@
               <pxl-text x="750" y="500" text="Bow Tie" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Closed adds the stroke of the last edge, from the last point back to the first. The fill stays the same.</p>
         </div>
 
 
@@ -350,6 +352,7 @@
               <pxl-text x="750" y="500" text="Bow Tie" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">The thin lines show the same polylines without <code>smooth</code>. The curves still pass through every dot.</p>
         </div>
 
 
@@ -484,6 +487,7 @@
               <pxl-text x="750" y="500" text="Teardrop" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">With sharp, the heart and the teardrop write the point at each corner twice. With round, they write it once, and the curve rounds it.</p>
         </div>
 
 
@@ -492,7 +496,7 @@
         <!-- ================================================================= -->
         <h2>5. Smooth Style</h2>
         <p><code>smoothstyle</code> chooses how the curve bends between the points. The default, <code>centripetal</code>, suits points you place yourself or measure: the curve stays close to the straight path, also where the spacing changes. <code>natural</code> is for points calculated at equal steps, such as a formula or values at a fixed rate: it bends without steps, so a wave from a few points looks clean.</p>
-        <p>Each point moves the whole <code>natural</code> curve a little, and next to a short segment it swings out past the points. Switch the arrow and the speech bubble to <code>natural</code> to see it: the arrow swings out before its long segment, the bubble's corners poke out, and its tail crosses itself. The wave's nine points are calculated at equal steps, so it starts on <code>natural</code> and covers the light line behind it, the true sine, all but its two end segments. On <code>centripetal</code> it gathers its bend at the points and leaves the sine between them.</p>
+        <p>Each point moves the whole <code>natural</code> curve a little, and next to a short segment it swings out past the points. <code>centripetal</code> gathers its bend at the points instead.</p>
 
         <div class="callout-info">
           <p class="callout-title">Which Style?</p>
@@ -621,6 +625,7 @@
               <pxl-text x="500" y="590" text="Wave" size="27" weight="700" fill="#4ade80" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Switch the styles. <strong>Arrow:</strong> with <code>natural</code>, it swings out before its long segment. <strong>Speech Bubble:</strong> with <code>natural</code>, its corners poke out, and its tail crosses itself. <strong>Wave:</strong> <code>natural</code> covers the light line, the true sine, all but its two end segments; <code>centripetal</code> leaves it between the points.</p>
         </div>
 
 
@@ -720,6 +725,7 @@
               <pxl-text x="700" y="500" text="House" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> two values set the width and the height of every step. <strong>Right:</strong> Wall Height changes a single offset, and the whole roof moves with it.</p>
         </div>
 
 
@@ -836,6 +842,7 @@
               <pxl-text x="750" y="500" text="U-Turn" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Change Smooth: the heads turn with the ends of the curve. At 0, they point along the straight segments.</p>
         </div>
 
 
@@ -977,6 +984,7 @@
               <pxl-text x="ref.sec8Var5.value + 15" y="ref.sec8Var6.value" text="Center (x, y)" size="27" fill="#4ade80" font="monospace" align="left"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption">Rotate the polylines: each one turns around its dot, the center point. <strong>Top:</strong> it's the first point. <strong>Middle:</strong> it's halfway. <strong>Bottom:</strong> it's the last point.</p>
         </div>
 
 
@@ -1066,6 +1074,7 @@
               <pxl-text x="750" y="500" text="Spring" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> every point only moves up and down, but one after another, so the wave seems to travel. <strong>Right:</strong> all steps have the same width, so one value stretches the whole spring.</p>
         </div>
 
         <!-- ================================================================= -->
