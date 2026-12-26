@@ -7,7 +7,7 @@
 The three pages under "Canvas & Containers" in the sidebar. Each page teaches only what its element owns. A shape
 appears in a snippet only where it reads a value of that element or makes its effect visible. The stage page names the structure (stage,
 layers, shapes) once, in its lead, and opens with the coordinate system, then the size on the page.
-**Decided**: D1–D3 as proposed (§7). Stage sections 1–5 are built. **Next**: Stage sections 6–10 (§4), then Layer and Group.
+**Decided**: D1–D3 as proposed (§7). Stage sections 1–6 are built. **Next**: Stage sections 7–10 (§4), then Layer and Group.
 
 ---
 
@@ -51,7 +51,7 @@ pages will meet the same questions, so they get one rule.
 | 3 | **Tiny Stages:** icons, logos and sparklines next to text: thick strokes, widths in `em`, centered in a flex heading, `inline-block` in running text. Three tabs, each with its own snippet, controls and stage, because they are separate uses (one combined snippet was 44 lines long) | Font Size (in `em`) first in every tab, the stage follows; then Icon: nine line icons, animated only where the motion has a meaning, Icon Width, Stroke Width; Logo: nine animated logos at once, a click shows the code of one, Logo Width; Sparkline: nine small charts, live values move, finished data appears once, Sparkline Width |
 | 4 | **Pausing:** `paused`, a play button on the stage, `inert` (`design/done/2026-12-17_stage_paused_plan.md`) | Paused toggle; a turning square and a button on the stage |
 | 5 | **Setting the Time:** `t` on the stage: a still picture, start again, step; from JavaScript `stage.t = 3`. Callouts: clicks aren't undone, a time slider with many moving shapes (`design/done/2026-12-22_engine_hardening_plan.md` §6.1) | Time slider, Paused toggle, buttons "Start Again" and "Step"; a square on a path |
-| 6 | **Out of View:** `t` per stage, `alwaysrender`, `time()` for clocks | hands driven by `t` and by `time('s')` |
+| 6 | **Out of View:** `t` per stage, `alwaysrender`, `time()` for clocks | two clock hands, driven by `t` and by `time('s')`; toggle "Always Render" |
 | 7 | **Pointer:** `mouseX`, `mouseY` (the middle of the stage until a pointer comes), `isHovered` | a shape that follows the pointer; toggle "When the Pointer Leaves: Stay / Go Back" |
 | 8 | **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load` | Motion toggle, Shapes slider (page script) |
 | 9 | **Accessibility:** `role="img"`, `aria-label`, `aria-hidden`, data as HTML in a layer | snippet, no demo |

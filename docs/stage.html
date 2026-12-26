@@ -44,10 +44,10 @@
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="<mark id="sec1StageRatioCode">5 / 3</mark>"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Middle: Fixed, always at 300 --&gt;
-    &lt;pxl-circle x="500" y="300" r="80" fill="#ffedd566" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-circle x="500" y="300" r="100" fill="#ffedd566" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
 
     &lt;!-- Right: Centered, follows the height --&gt;
-    &lt;pxl-circle x="800" y="<mark id="sec1Circle2YCode" class="highlight-reactive">ref.main.height / 2</mark>" r="80" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-circle x="800" y="<mark id="sec1Circle2YCode" class="highlight-reactive">ref.main.height / 2</mark>" r="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -96,14 +96,14 @@
               <pxl-text x="985" y="ref.sec1Stage.height - 15" baseline="bottom" align="end" text="(1000, ${round(ref.sec1Stage.height * 10) / 10})" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
 
               <!-- Circle 1 (Orange): fixed y -->
-              <pxl-circle x="500" y="300" r="80" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+              <pxl-circle x="500" y="300" r="100" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
               <pxl-circle x="500" y="300" r="6" fill="#fb923c"></pxl-circle>
-              <pxl-text x="500" y="395" baseline="top" text="y = 300" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text x="500" y="450" text="y = 300" size="27" fill="#fdba74" font="monospace"></pxl-text>
 
               <!-- Circle 2 (Blue): y follows the height -->
-              <pxl-circle id="sec1Circle2" x="800" y="ref.sec1Stage.height / 2" r="80" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+              <pxl-circle id="sec1Circle2" x="800" y="ref.sec1Stage.height / 2" r="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
               <pxl-circle x="800" y="ref.sec1Circle2.y" r="6" fill="#60a5fa"></pxl-circle>
-              <pxl-text x="800" y="ref.sec1Circle2.y + 95" baseline="top" text="y = ${round(ref.sec1Circle2.y * 10) / 10}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="800" y="ref.sec1Circle2.y + 150" text="y = ${round(ref.sec1Circle2.y * 10) / 10}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
         </div>
@@ -135,7 +135,7 @@
       &lt;pxl-text text="Hello" x="700" y="200" size="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-text&gt;
 
       &lt;!-- Bottom Right: Line --&gt;
-      &lt;pxl-line x1="550" y1="400" x2="850" y2="400" strokewidth="20" stroke="#22c55e"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-line x1="550" y1="450" x2="850" y2="450" strokewidth="20" stroke="#22c55e"&gt;&lt;/pxl-line&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
 &lt;/div&gt;</code></pre>
@@ -153,7 +153,7 @@
     &lt;pxl-text text="Hello" x="700" y="200" size="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-text&gt;
 
     &lt;!-- Bottom Right: Line --&gt;
-    &lt;pxl-line x1="550" y1="400" x2="850" y2="400" strokewidth="20" stroke="#22c55e"&gt;&lt;/pxl-line&gt;
+    &lt;pxl-line x1="550" y1="450" x2="850" y2="450" strokewidth="20" stroke="#22c55e"&gt;&lt;/pxl-line&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -196,15 +196,15 @@
                 <pxl-line x1="250" y1="300" x2="400" y2="300" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
                 <pxl-circle x="250" y="300" r="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
                 <pxl-circle x="250" y="300" r="6" fill="#fb923c"></pxl-circle>
-                <pxl-text x="250" y="465" baseline="top" text="r = 150" size="27" fill="#fdba74" font="monospace"></pxl-text>
+                <pxl-text x="250" y="500" text="r = 150" size="27" fill="#fdba74" font="monospace"></pxl-text>
 
                 <!-- Text (Blue) -->
                 <pxl-text x="700" y="200" size="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" text="Hello"></pxl-text>
-                <pxl-text x="700" y="265" baseline="top" text="size = 100" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+                <pxl-text x="700" y="300" text="size = 100" size="27" fill="#93c5fd" font="monospace"></pxl-text>
 
                 <!-- Line (Green) -->
-                <pxl-line x1="550" y1="400" x2="850" y2="400" stroke="#22c55e" strokewidth="20"></pxl-line>
-                <pxl-text x="700" y="425" baseline="top" text="strokewidth = 20" size="27" fill="#86efac" font="monospace"></pxl-text>
+                <pxl-line x1="550" y1="450" x2="850" y2="450" stroke="#22c55e" strokewidth="20"></pxl-line>
+                <pxl-text x="700" y="500" text="strokewidth = 20" size="27" fill="#86efac" font="monospace"></pxl-text>
               </pxl-layer>
             </pxl-stage>
           </div>
@@ -971,16 +971,16 @@
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" paused="<mark id="sec4StagePausedCode">false</mark>"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Top: Square, turns with t --&gt;
-    &lt;pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+    &lt;pxl-rect x="500" y="200" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
       rotate="t * 45"&gt;
     &lt;/pxl-rect&gt;
 
     &lt;!-- Bottom: Button, toggles paused, still works on a paused stage --&gt;
     &lt;pxl-group id="button" pxl-on-click="ref.main.paused = !ref.main.paused"&gt;
-      &lt;pxl-rect x="500" y="530" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+      &lt;pxl-rect x="500" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
         fill="ref.button.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
       &lt;/pxl-rect&gt;
-      &lt;pxl-text x="500" y="530" size="27" fill="#1d4ed8"
+      &lt;pxl-text x="500" y="500" size="27" fill="#1d4ed8"
         text="${ref.main.paused ? 'Play' : 'Pause'}"&gt;
       &lt;/pxl-text&gt;
     &lt;/pxl-group&gt;
@@ -1016,14 +1016,14 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Square (Orange): turns with t -->
-              <pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4" rotate="t * 45"></pxl-rect>
-              <pxl-text x="500" y="440" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-rect x="500" y="200" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4" rotate="t * 45"></pxl-rect>
+              <pxl-text x="500" y="400" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Button (Blue): a group, so a click on the label counts too; toggles paused, lights up under the pointer -->
               <pxl-group id="sec4Button" pxl-on-click="ref.sec4Stage.paused = !ref.sec4Stage.paused">
-                <pxl-rect x="500" y="530" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+                <pxl-rect x="500" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
                   fill="ref.sec4Button.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
-                <pxl-text x="500" y="530" size="27" fill="#1d4ed8" text="${ref.sec4Stage.paused ? 'Play' : 'Pause'}"></pxl-text>
+                <pxl-text x="500" y="500" size="27" fill="#1d4ed8" text="${ref.sec4Stage.paused ? 'Play' : 'Pause'}"></pxl-text>
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
@@ -1058,24 +1058,24 @@
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" t="<mark id="sec5StageTCode">1.5</mark>" paused="<mark id="sec5StagePausedCode">true</mark>"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Top: Square, moves in once and turns with t --&gt;
-    &lt;pxl-rect y="230" w="150" h="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+    &lt;pxl-rect y="200" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
       x="lerp(150, 850, tween(3, 'inOut'))" rotate="t * 45"&gt;
     &lt;/pxl-rect&gt;
 
     &lt;!-- Bottom Left: Start Again, sets the time to 0 --&gt;
     &lt;pxl-group id="start" pxl-on-click="ref.main.t = 0"&gt;
-      &lt;pxl-rect x="350" y="530" w="260" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+      &lt;pxl-rect x="350" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
         fill="ref.start.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
       &lt;/pxl-rect&gt;
-      &lt;pxl-text x="350" y="530" size="27" fill="#1d4ed8" text="Start Again"&gt;&lt;/pxl-text&gt;
+      &lt;pxl-text x="350" y="500" size="27" fill="#1d4ed8" text="Start Again"&gt;&lt;/pxl-text&gt;
     &lt;/pxl-group&gt;
 
     &lt;!-- Bottom Right: Step, a tenth of a second forward --&gt;
     &lt;pxl-group id="step" pxl-on-click="ref.main.t += 0.1"&gt;
-      &lt;pxl-rect x="650" y="530" w="260" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+      &lt;pxl-rect x="650" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
         fill="ref.step.isHovered ? '#bfdbfe' : '#dbeafe66'"&gt;
       &lt;/pxl-rect&gt;
-      &lt;pxl-text x="650" y="530" size="27" fill="#1d4ed8" text="Step"&gt;&lt;/pxl-text&gt;
+      &lt;pxl-text x="650" y="500" size="27" fill="#1d4ed8" text="Step"&gt;&lt;/pxl-text&gt;
     &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -1114,23 +1114,23 @@
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Path of the square, with its start and end -->
-              <pxl-line x1="150" y1="230" x2="850" y2="230" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="150" y1="200" x2="850" y2="200" stroke="#fdba74" strokewidth="2" linedash="[5, 5]"></pxl-line>
 
               <!-- Square (Orange): moves in with tween(), turns with t -->
-              <pxl-rect y="230" w="150" h="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+              <pxl-rect y="200" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
                 x="lerp(150, 850, tween(3, 'inOut'))" rotate="t * 45"></pxl-rect>
-              <pxl-text x="500" y="420" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="500" y="400" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Buttons (Blue): groups, so a click on a label counts too -->
               <pxl-group id="sec5Button1" pxl-on-click="ref.sec5Stage.t = 0">
-                <pxl-rect x="350" y="530" w="260" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+                <pxl-rect x="350" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
                   fill="ref.sec5Button1.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
-                <pxl-text x="350" y="530" size="27" fill="#1d4ed8" text="Start Again"></pxl-text>
+                <pxl-text x="350" y="500" size="27" fill="#1d4ed8" text="Start Again"></pxl-text>
               </pxl-group>
               <pxl-group id="sec5Button2" pxl-on-click="ref.sec5Stage.t += 0.1">
-                <pxl-rect x="650" y="530" w="260" h="70" r="35" stroke="#3b82f6" strokewidth="4"
+                <pxl-rect x="650" y="500" w="200" h="70" r="35" stroke="#3b82f6" strokewidth="4"
                   fill="ref.sec5Button2.isHovered ? '#bfdbfe' : '#dbeafe66'"></pxl-rect>
-                <pxl-text x="650" y="530" size="27" fill="#1d4ed8" text="Step"></pxl-text>
+                <pxl-text x="650" y="500" size="27" fill="#1d4ed8" text="Step"></pxl-text>
               </pxl-group>
             </pxl-layer>
           </pxl-stage>
@@ -1146,6 +1146,96 @@
         <div class="callout-info">
           <p class="callout-title">Many Moving Shapes</p>
           <p class="callout-body">To go back, the stage replays every <code>tween()</code>, <code>ease()</code>, <code>follow()</code> and <code>spring()</code> from the start. A time slider stays smooth with a few dozen of them. Shapes that only use <code>t</code> don't count.</p>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 6: OUT OF VIEW                                            -->
+        <!-- ================================================================= -->
+        <h2>6. Out of View</h2>
+        <p>A stage rests while nothing of it is on screen: it draws nothing, and its time <code>t</code> stops. Every stage has its own <code>t</code>, which starts when the stage is first seen, so an entrance further down the page plays when the reader gets there.</p>
+        <p>In the demo below, both hands turn once a minute. The left hand follows <code>t</code> and starts at the top when the stage is first seen; the right hand is a clock. Remember the value of <code>t</code>, scroll until the stage is out of view, wait a few seconds, and come back: <code>t</code> goes on where it stopped, and the clock shows the real time. The toggle starts the left hand again.</p>
+        <ul>
+          <li><strong>Motion:</strong> use <code>t</code>. It goes on without a jump.</li>
+          <li><strong>Clocks and Countdowns:</strong> use <code>time()</code>, the clock of the device (<a href="animation.html#clock-time">Animation, section 3</a>). A countdown with <code>60 - t</code> stops while the stage is out of view.</li>
+          <li><strong>Always Render:</strong> with <code>alwaysrender</code>, a stage keeps running out of view, and its <code>t</code> starts when the page loads.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3" alwaysrender="<mark id="sec6StageAlwaysrenderCode">false</mark>"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Motion, stops while the stage is out of view --&gt;
+    &lt;pxl-line x="250" y="200" y2="-100" stroke="#f97316" strokewidth="4"
+      rotate="t * 6"&gt;
+    &lt;/pxl-line&gt;
+
+    &lt;!-- Right: Clock, always shows the real time --&gt;
+    &lt;pxl-line x="750" y="200" y2="-100" stroke="#3b82f6" strokewidth="4"
+      rotate="time('s') * 6"&gt;
+    &lt;/pxl-line&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6StageTab')">Stage</button>
+              </div>
+            </div>
+
+            <!-- Stage Tab -->
+            <div class="tab-content active" id="sec6StageTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Always Render <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn active" onclick="document.getElementById('sec6Stage').setAttribute('alwaysrender', 'false'); document.getElementById('sec6Stage').t = 0; document.getElementById('sec6Text1').setAttribute('text', 'Time in View'); pxlDocs.updateToggle(this, null, 'sec6StageAlwaysrenderCode', 'false');">false</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec6Stage').setAttribute('alwaysrender', 'true'); document.getElementById('sec6Stage').t = 0; document.getElementById('sec6Text1').setAttribute('text', 'Time Since Start'); pxlDocs.updateToggle(this, null, 'sec6StageAlwaysrenderCode', 'true');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 6 Stage: the toggle also sets t to 0 and changes the label: with true, t keeps running out of view -->
+          <pxl-stage id="sec6Stage" ratio="5 / 3" class="demo-stage" alwaysrender="false">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Left: Motion (Orange Scheme) -->
+              <pxl-circle x="250" y="200" r="150" fill="#ffedd566" stroke="#fdba74" strokewidth="2"></pxl-circle>
+              <pxl-line x1="250" y1="50" x2="250" y2="70" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="400" y1="200" x2="380" y2="200" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="250" y1="350" x2="250" y2="330" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x1="100" y1="200" x2="120" y2="200" stroke="#fdba74" strokewidth="2"></pxl-line>
+              <pxl-line x="250" y="200" y2="-100" stroke="#f97316" strokewidth="4" rotate="t * 6"></pxl-line>
+              <pxl-circle x="250" y="200" r="6" fill="#fb923c"></pxl-circle>
+              <pxl-text x="250" y="400" text="Motion" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="250" y="450" text="t = ${t.toFixed(1)}" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text id="sec6Text1" x="250" y="500" text="Time in View" size="27" fill="#fdba74" font="monospace"></pxl-text>
+
+              <!-- Right: Clock (Blue Scheme) -->
+              <pxl-circle x="750" y="200" r="150" fill="#dbeafe66" stroke="#93c5fd" strokewidth="2"></pxl-circle>
+              <pxl-line x1="750" y1="50" x2="750" y2="70" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="900" y1="200" x2="880" y2="200" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="750" y1="350" x2="750" y2="330" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x1="600" y1="200" x2="620" y2="200" stroke="#93c5fd" strokewidth="2"></pxl-line>
+              <pxl-line x="750" y="200" y2="-100" stroke="#3b82f6" strokewidth="4" rotate="time('s') * 6"></pxl-line>
+              <pxl-circle x="750" y="200" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-text x="750" y="400" text="Clock" size="27" weight="700" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="750" y="450" text="time('s') = ${floor(time('s'))}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-text x="750" y="500" text="Your Device's Clock" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+        </div>
+
+        <p>Out of view, <code>alwaysrender</code> uses computing time for a picture that nobody sees, so leave it out unless a scene must not stop. One use: two stages with the same motion that have to stay in step, although one of them is further down the page.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Background Tabs</p>
+          <p class="callout-body">In a tab in the background, the browser stops every stage, also one with <code>alwaysrender</code>. When the reader comes back, <code>t</code> goes on where it stopped, and <code>time()</code> is correct at once.</p>
         </div>
 
       </div>
