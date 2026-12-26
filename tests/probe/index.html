@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Clip 2</title><script src="/dist/pxl.min.js"></script></head>
+<body><div id="host" style="width: 500px"></div><script>
+const query = new URLSearchParams(location.search), out = { agent: navigator.userAgent, dpr: devicePixelRatio, scenes: {}, arcs: {}, repeat: {} };
+const mid = (c, x, y, w, h, dx = 0) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.lineTo(x - dx, y + h / 2); c.closePath(); c.clip(); };
+const CLIPS = {
+  none: () => {},
+  rect: (c, x, y, w, h) => { c.beginPath(); c.rect(x, y, w, h); c.clip(); },
+  polygon: (c, x, y, w, h) => mid(c, x, y, w, h),
+  'polygon, point outside': (c, x, y, w, h) => mid(c, x, y, w, h, 0.01),
+  'rect and a point': (c, x, y, w, h) => { c.beginPath(); c.rect(x, y, w, h); c.moveTo(x, y); c.lineTo(x, y); c.closePath(); c.clip(); },
+  'rect and an empty rect': (c, x, y, w, h) => { c.beginPath(); c.rect(x, y, w, h); c.rect(x, y, 0, 0); c.clip(); },
+  'rect and a rect far away': (c, x, y, w, h) => { c.beginPath(); c.rect(x, y, w, h); c.rect(-1000, -1000, 1, 1); c.clip(); },
+  'roundRect 0': (c, x, y, w, h) => { c.beginPath(); c.roundRect(x, y, w, h, 0); c.clip(); },
+  'Path2D rect': (c, x, y, w, h) => { const p = new Path2D(); p.rect(x, y, w, h); c.clip(p); }
+};
+const TEXT = '<pxl-text x="300" y="200" text="Kilo" size="90" fill="#0f172a" stroke="#0f172a" strokewidth="8" FX></pxl-text>';
+const ARROW = '<pxl-line x1="100" y1="300" x2="500" y2="380" stroke="#ef4444" strokewidth="12" arrowend="auto" FX></pxl-line>';
+const FILTER = 'filter="blur(3)"', BLEND = 'blend="multiply"';
+const SCENES = {
+  'text, filter': TEXT.replace('FX', FILTER), 'arrow, filter': ARROW.replace('FX', FILTER),
+  'both, filter': (TEXT + ARROW).replaceAll('FX', FILTER), 'both, blend': (TEXT + ARROW).replaceAll('FX', BLEND),
+  'arrow, blend': ARROW.replace('FX', BLEND), 'text, blend': TEXT.replace('FX', BLEND),
+  'circles, blend': [1, 2, 3, 4].map((i) => `<pxl-circle x="${i * 170}" y="${150 + i * 40}" r="60" fill="#fb923c" stroke="#0f172a" strokewidth="8" ${BLEND}></pxl-circle>`).join('')
+};
+const own = pxl.clipRect;
+let layer = null, scratch = 'none', direct = 'none', calls = [];
+pxl.clipRect = (c, ...box) => { const isLayer = c === layer._ctx; calls.push([isLayer ? 'layer' : 'scratch', ...box]); CLIPS[isLayer ? direct : scratch](c, ...box); };
+function show(html) { host.innerHTML = `<pxl-stage ratio="2 / 1" alwaysrender><pxl-layer>${html}</pxl-layer></pxl-stage>`; const stage = host.firstChild; stage.resize(); layer = stage.querySelector('pxl-layer'); return stage; }
+function draw(stage, s, d) { scratch = s; direct = d; calls = []; layer.isDirty = true; stage.render(1); return layer._ctx.getImageData(0, 0, layer._canvas.width, layer._canvas.height).data; }
+function diff(a, b, width) { const r = { n: 0, max: 0, box: [1e9, 1e9, -1, -1], some: [] }; for (let i = 0; i < a.length; i += 4) { let d = Math.abs(a[i + 3] - b[i + 3]); for (let c = 0; c < 3; c++) d = Math.max(d, Math.abs(a[i + c] * a[i + 3] - b[i + c] * b[i + 3]) / 255); r.max = Math.max(r.max, Math.round(d)); if (d <= 12) continue; const x = i / 4 % width, y = Math.floor(i / 4 / width); r.n++; r.box = [Math.min(r.box[0], x), Math.min(r.box[1], y), Math.max(r.box[2], x), Math.max(r.box[3], y)]; if (r.n % 5 === 1 && r.some.length < 6) r.some.push([x, y, a[i + 3], b[i + 3]]); } return r.n || r.max ? r : 0; }
+const host = document.getElementById('host');
+(async () => {
+  await new Promise((r) => setTimeout(r, 500));
+  for (const name in SCENES) {
+    const stage = show(SCENES[name]), width = layer._canvas.width;
+    draw(stage, 'none', 'none'); const plain = draw(stage, 'none', 'none'), result = out.scenes[name] = { again: diff(plain, draw(stage, 'none', 'none'), width) };
+    for (const clip in CLIPS) if (clip !== 'none') { result['scratch: ' + clip] = diff(plain, draw(stage, clip, 'none'), width); if (clip === 'polygon') result.calls = calls; if (/filter/.test(name)) result['layer: ' + clip] = diff(plain, draw(stage, 'none', clip), width); }
+    const p = draw(stage, 'polygon', 'polygon'); result['polygon again'] = diff(p, draw(stage, 'polygon', 'polygon'), width); result['polygon against rect'] = diff(p, draw(stage, 'rect', 'rect'), width);
+  }
+  for (const clip in CLIPS) { const r = []; for (const strokewidth of [1, 4, 20]) {
+    const stage = show(`<pxl-circle x="960" y="100" r="62" sweep="200" fill="#1d4ed8" stroke="#0f172a" strokewidth="${strokewidth}" blend="multiply"></pxl-circle>`), iso = pxl.isolation;
+    iso._ctx.clearRect(0, 0, 1e5, 1e5); draw(stage, clip, clip); const W = iso._ctx.canvas.width, w = iso._width, h = iso._y + iso._rowHeight, p = iso._ctx.getImageData(0, 0, W, iso._ctx.canvas.height).data; let n = 0;
+    for (let i = 0; i < p.length / 4; i++) if (p[4 * i + 3] && !(i % W < w && i < h * W)) n++;
+    r.push(n); iso._ctx.clearRect(0, 0, 1e5, 1e5); } out.arcs[clip] = r; }
+  document.title = 'done'; window.result = out;
+  if (query.has('report')) fetch(query.get('report'), { method: 'POST', mode: 'no-cors', body: JSON.stringify(out) });
+})();
+</script></body></html>
