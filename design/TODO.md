@@ -16,6 +16,11 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - Safari has `ctx.filter` only behind its "Canvas Filters" feature flag, off by default, so `filter` on a shape draws nothing extra for its visitors; filters on layers are CSS and work. `docs/filter.html` says so and points to layer filters; the engine warns once per page when a shape's filter meets a canvas without filters.
 - **Next**: decide whether `blur()` and `dropShadow()` on shapes get a fallback in Safari (the canvas shadow, or the layer's filter). Background: `design/done/2026-11-20_custom_shapes_plan.md` §5.3.
 
+## Dashed Arcs in Safari
+- **Status**: 🟢 **Decided** (wait for Apple, no workaround)
+- Safari on iOS 27 and macOS 27 ignores `linedash` on an open circle arc, e.g. `docs/circle.html` section 4: [WebKit bug 333223](https://bugs.webkit.org/show_bug.cgi?id=333223), fixed in WebKit's source on 2026-12-11, not in Safari 27.2.
+- **Next**: at the end of January 2027 and before the release, open `design/prototypes/2026-11-27_release_0_1/safari_dashed_arc.html` on the iPhone. No row says SOLID: remove this item. Still solid at the release: draw dashed circles with `ellipse()` in `traceArc()` (same pixels in Chrome).
+
 ## SVG Paths and Icons (`<pxl-path>`)
 - **Status**: 🟡 **Proposed**
 - **Plan**: `design/2026-09-30_path_element_plan.md`

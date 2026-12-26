@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- Safari 27 ignores the dashes when a path is one single arc() (WebKit bug 333223). Open on the iPhone through the dev
+     server: Safari is fixed when no row says SOLID and all six Kilopixel shapes are dashed. TODO "Dashed Arcs in Safari". -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dashed arcs</title>
+<script src="/dist/pxl.min.js"></script>
+<style>body{font:15px system-ui;margin:12px}canvas.t{width:100%;display:block;border:1px solid #ddd}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #ddd;padding:5px 3px}.bad{color:#c00;font-weight:bold}.ok{color:#080}h2{font-size:17px}</style></head><body>
+<h2>1. Drawn without Kilopixel</h2><div id="raw"></div>
+<h2>2. Drawn by Kilopixel</h2>
+<pxl-stage id="s" ratio="5 / 3" style="width:100%"><pxl-layer>
+<pxl-circle x="180" y="150" r="110" start="0" end="270" stroke="#3b82f6" strokewidth="4" linedash="15"></pxl-circle>
+<pxl-circle x="500" y="150" r="110" start="0" end="270" stroke="#3b82f6" strokewidth="4" linedash="[15, 15]"></pxl-circle>
+<pxl-circle x="820" y="150" r="110" stroke="#3b82f6" strokewidth="4" linedash="15"></pxl-circle>
+<pxl-ellipse x="180" y="450" rx="130" ry="90" start="0" end="270" stroke="#f97316" strokewidth="4" linedash="15"></pxl-ellipse>
+<pxl-circle x="500" y="450" r="110" start="0" end="270" closed="true" stroke="#f97316" strokewidth="4" linedash="15"></pxl-circle>
+<pxl-line x1="700" y1="450" x2="950" y2="450" stroke="#f97316" strokewidth="4" linedash="15"></pxl-line>
+</pxl-layer></pxl-stage>
+<p>Top: open arc 15 | open arc [15, 15] | full circle. Bottom: ellipse arc | closed arc | line. All six should be dashed.</p>
+<p id="ua"></p>
+<script>
+const E = Math.PI * 1.5;
+const ways = [
+  ['line', (c) => { c.moveTo(20, 100); c.lineTo(180, 100); }],
+  ['open arc, dash [15]', (c) => c.arc(100, 100, 75, 0, E), [15]],
+  ['open arc, dash [15, 15]', (c) => c.arc(100, 100, 75, 0, E)],
+  ['full circle', (c) => c.arc(100, 100, 75, 0, Math.PI * 2)],
+  ['ellipse(), open', (c) => c.ellipse(100, 100, 75, 75, 0, 0, E)],
+  ['moveTo, then arc', (c) => { c.moveTo(175, 100); c.arc(100, 100, 75, 0, E); }],
+  ['arc, then lineTo its end', (c) => { c.arc(100, 100, 75, 0, E); c.lineTo(100, 25); }],
+  ['arc, then moveTo', (c) => { c.arc(100, 100, 75, 0, E); c.moveTo(100, 25); }],
+  ['two half arcs', (c) => { c.arc(100, 100, 75, 0, E / 2); c.arc(100, 100, 75, E / 2, E); }],
+  ['Path2D', (c) => { const p = new Path2D(); p.arc(100, 100, 75, 0, E); return p; }],
+];
+// Gaps: walk along the path on a copy (the drawn canvas itself is never read, so Safari keeps it on the graphics card)
+function gaps(canvas, isLine) {
+  const k = document.createElement('canvas'); k.width = k.height = canvas.width;
+  const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(canvas, 0, 0);
+  const d = x.getImageData(0, 0, k.width, k.width).data, z = k.width / 200; let n = 0, was = true;
+  for (let i = 5; i < 995; i++) { const a = E * i / 1000;
+    const px = isLine ? 20 + 160 * i / 1000 : 100 + 75 * Math.cos(a), py = isLine ? 100 : 100 + 75 * Math.sin(a);
+    const on = d[(Math.round(py * z) * k.width + Math.round(px * z)) * 4 + 3] > 100; if (was && !on) n++; was = on; }
+  return n;
+}
+function run() {
+  const t = document.createElement('table');
+  for (const [name, path, dash] of ways) {
+    const r = t.insertRow(); r.insertCell().textContent = name;
+    for (const clip of [false, true]) {
+      const c = document.createElement('canvas'); c.width = c.height = 600; c.style.width = '64px';
+      const x = c.getContext('2d'); x.scale(3, 3);
+      if (clip) { x.beginPath(); x.rect(0, 0, 200, 200); x.clip(); }
+      x.lineWidth = 4; x.strokeStyle = '#3b82f6'; x.setLineDash(dash || [15, 15]);
+      x.beginPath(); const p = path(x); p ? x.stroke(p) : x.stroke();
+      const cell = r.insertCell(); cell.append(c);
+      setTimeout(() => { const n = gaps(c, name === 'line'), s = document.createElement('span'); s.className = n > 3 ? 'ok' : 'bad'; s.textContent = ' ' + n + (n > 3 ? ' gaps' : ' SOLID'); cell.append(s); }, 600);
+    }
+  }
+  document.getElementById('raw').append(t);
+}
+run(); document.getElementById('ua').textContent = navigator.userAgent;
+</script></body></html>
