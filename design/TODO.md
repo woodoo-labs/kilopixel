@@ -3,16 +3,17 @@
 Planned work only, one short item each; the plan holds the details. Rules: `design/README.md`; check: `node tools/check_plans.js`. Items have no numbers: other files name the plan, or an item without a plan by its title.
 
 - **Status words** (as in the plans): 💬 **Discussion** (ideas, nothing decided) · 🟡 **Proposed** (complete plan, waiting for a decision) · 🟢 **Decided** (agreed, not built yet).
+- **Order until 0.1**: 1. docs: Stage sections 6–10, Layer, Group · 2. decisions: shape filters in Safari, the grid redesign · 3. `<pxl-path>`, `<pxl-image>` · 4. docs: Transforms, Grid, References (with variables), Events (with dragging), the rest of Arrowheads · 5. `llms.txt`, the npm package, the release.
 
 ## Release 0.1: Scope
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-11-27_release_0_1_plan.md`
-- What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock, negative sweep: built; shape filters in Safari, release policy), B features (animation started by events, `maxfps`, play / pause, setting the time: built; `<pxl-path>`, `<pxl-image>`), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
+- What 0.1 needs: A decisions that would break pages later (text as a template and centered text, stage clock, negative sweep, engine hardening, `visible`: built; shape filters in Safari, release policy), B features (animation started by events, `maxfps`, play / pause, setting the time, scene checker: built; `<pxl-path>`, `<pxl-image>`), C release work (`llms.txt`, npm package, 9 docs pages, arrows page); D the rest after 0.1, parked in `design/ideas/`.
 - **Decided**: R1–R5 (plan §6). **Next**: the decision on shape filters in Safari.
 
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)
-- Safari has `ctx.filter` only behind its "Canvas Filters" feature flag, off by default, so `filter` on a shape draws nothing extra for its visitors; filters on layers are CSS and work. With the flag on, `tests/render.html` passes 56/56 on an iPhone (2026-11-22). `docs/filter.html` says so and points to layer filters; the engine warns once per page when a shape's filter meets a canvas without filters.
+- Safari has `ctx.filter` only behind its "Canvas Filters" feature flag, off by default, so `filter` on a shape draws nothing extra for its visitors; filters on layers are CSS and work. `docs/filter.html` says so and points to layer filters; the engine warns once per page when a shape's filter meets a canvas without filters.
 - **Next**: decide whether `blur()` and `dropShadow()` on shapes get a fallback in Safari (the canvas shadow, or the layer's filter). Background: `design/done/2026-11-20_custom_shapes_plan.md` §5.3.
 
 ## SVG Paths and Icons (`<pxl-path>`)
@@ -40,7 +41,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Docs: What the Engine Hardening Changed
 - **Status**: 🟢 **Decided** (the engine is built, the pages can be written)
 - **Plan**: `design/done/2026-12-22_engine_hardening_plan.md` (§11: the list, page by page)
-- The existing pages are up to date. Left: points for the Layer, Group, Events and Variables pages.
+- The existing pages are up to date. Left: points for the Layer, Group and Events pages and for the section on variables (References page).
 - **Next**: each point together with its page, before 0.1.
 
 ## Playback Rate and Reduced Motion

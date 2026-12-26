@@ -1,6 +1,6 @@
 # Release 0.1: Scope
 
-- **Status**: 🟢 **Decided** (2026-12-15, R1–R5 as recommended; A1–A3, A6, B1, B4 and B6 built; next: the decision on shape filters in Safari, A4)
+- **Status**: 🟢 **Decided** (2026-12-25, R1–R5 as recommended; A1–A3, A6–A8, B1 and B4–B7 built; next: the decision on shape filters in Safari, A4)
 - **Date**: 2026-11-27
 - **Related**: `design/TODO.md` (every item below keeps its own entry), `.claude/CLAUDE.md` ("Pre-release", "Commits"), `design/done/2026-11-02_string_literals_in_expressions_plan.md` (today's rules for text in attributes), `design/done/2026-10-01_tween_animation_plan.md`
 - **Prototype**: `design/prototypes/2026-11-27_release_0_1/text_survey.js` (counts every `text="…"` value and every attribute value with backticks in `docs/`, `examples/`, `tests/`; §4.1)
@@ -30,6 +30,8 @@ The rule for the scope follows from that:
 | A4 | shape filters in Safari (TODO item, no plan) | a fallback for `blur()` / `dropShadow()` on shapes, or a documented limit | 💬 |
 | A5 | Release policy | what changes on release day (R5, §6) | **decided 2026-11-27** (R5); applied on release day |
 | A6 | Stage clock | `t` counts from the stage's first draw, and a gap the stage didn't plan (out of view, hidden tab) adds at most 0.25 s, instead of counting from page load | **built 2026-12-04**: `design/done/2026-12-04_stage_clock_plan.md`; B1 and B5 build on it |
+| A7 | Engine hardening (`design/done/2026-12-22_engine_hardening_plan.md`) | a changed scene looks like the same HTML loaded fresh, no typo or late data stops a stage, filters and shadows several times faster; some of it changes what pages may rely on (D1–D7, D9 there) | **built 2026-12-25**; the docs of new pages come with C3 (§11 there) |
+| A8 | `visible` (D10 of the same plan) | `visible` shows and hides layers, groups and shapes and takes expressions; `hidden` is plain HTML | **built 2026-12-25** |
 
 A1 and A2 both change every label: decided together, they cost one migration of the pages instead of two.
 
@@ -43,6 +45,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 | B4 | `maxfps` and per-layer metrics (`design/done/2026-11-12_layer_throttling_plan.md`) | a heavy background layer needn't redraw 60 times per second; the monitor shows the effect per layer | added 2026-11-29; ✅ built 2026-11-29; its docs come with the Stage and Layer pages (C3) |
 | B5 | play, pause, stepping (`design/done/2026-12-20_settable_t_plan.md`) | pausing demos, debugging an animation frame by frame, reduced motion | added 2026-11-29; `paused` built 2026-12-17 (`design/done/2026-12-17_stage_paused_plan.md`); a settable `t` ✅ built 2026-12-23; its docs with the Stage page |
 | B6 | `smoothstyle="natural"` (`design/done/2026-11-11_polyline_smoothstyle_plan.md`) | curves from formulas and waves from few points draw cleanly; it only adds an attribute | moved here from D on 2026-12-15; ✅ built 2026-12-15 |
+| B7 | scene checker, `pxl.check.js` (`design/done/2026-12-20_scene_checker_plan.md`) | says in the console what is wrong in a scene (a typo in an attribute, a shape outside the stage), for people and for AI | ✅ built 2026-12-20, more rules 2026-12-25 |
 
 ### C. The Release Itself
 
@@ -50,7 +53,7 @@ A1 and A2 both change every label: decided together, they cost one migration of 
 |---|---|---|
 | C1 | `llms.txt` / `llms-full.txt` (TODO item, no plan) | generated from `reference/KILOPIXEL.md` by `build.js`; decided |
 | C2 | npm package (TODO "Distribution and More Framework Smoke Pages") | `exports`, `sideEffects`, typings; the smoke pages for Svelte and Lit with it |
-| C3 | Docs: the pages marked "soon" in the sidebar | Stage, Layer, Group; Transforms (one page for Center & Offset, Zoom & Scale, Rotate & Skew, R4; the sidebar gets one entry when it is written); Grid; Expressions, Referencing, Events, Animation (✅ written 2026-12-07): 9 pages, the largest part of 0.1. Events gets a section "Buttons": a label on top catches the clicks, the group with the handler as the fix (hover through `ref.<group>.isHovered`, the hand cursor for the whole group), `pointer-events: none` as the second way (KILOPIXEL.md §8.4, `examples/test55.html`); Group and Text link to it; and a section "Dragging" (TODO "Docs: Dragging Shapes") |
+| C3 | Docs: the pages marked "soon" in the sidebar | Stage, Layer, Group; Transforms (one page for Center & Offset, Zoom & Scale, Rotate & Skew, R4; the sidebar gets one entry when it is written); Grid; Expressions, References, Events, Animation (✅ written 2026-12-07): 9 pages, the largest part of 0.1. References gets a section "Variables" (`<pxl-var>`; no page of its own). Events gets a section "Buttons": a label on top catches the clicks, the group with the handler as the fix (hover through `ref.<group>.isHovered`, the hand cursor for the whole group), `pointer-events: none` as the second way (KILOPIXEL.md §8.4, `examples/test55.html`); Group and Text link to it; and a section "Dragging" (TODO "Docs: Dragging Shapes") |
 | C4 | arrows page (TODO "Arrowheads Docs Page") | Rules & Edge Cases written 2026-12-12; small heads and animated arrows open (TODO item) |
 | C5 | Text docs | the `docs/text.html` section on what `text` accepts, now for templates (A1); the former quoting convention is not needed (built with A1; the section with a demo comes with the Expressions page, C3) |
 
@@ -161,6 +164,7 @@ The handler only changes a variable (assignment works since 2026-11-27); every h
 
 Newest first, one line per change (CLAUDE.md "Plans and TODO").
 
+- 2026-12-25: A7 (engine hardening), A8 (`visible`) and B7 (scene checker) added, all built; C3: variables become a section of the References page.
 - 2026-12-15: C3: the Events page gets a section on dragging.
 - 2026-12-15: B6 `smoothstyle` moved here from D and built.
 - 2026-12-12: A3 built; C4: Rules & Edge Cases written.
