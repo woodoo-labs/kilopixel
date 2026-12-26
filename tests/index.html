@@ -1791,7 +1791,9 @@
             };
             isoRender(layer);
             const clipped = isoPixels(layer);
-            pxl.clipRect = () => {};
+            // Compared with a clip that holds the whole canvas, not with none: Safari smooths a letter's edges a little
+            // differently as soon as there is a clip like this one
+            pxl.clipRect = (ctx) => clipRect(ctx, -9, -9, ctx.canvas.width + 18, ctx.canvas.height + 18);
             isoRender(layer);
             const { count, largest } = isoDiff(clipped, isoPixels(layer));
             if (count > 0) throw new Error(`${count} pixels differ (largest ${largest})`);
