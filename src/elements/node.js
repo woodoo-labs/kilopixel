@@ -565,9 +565,10 @@ pxl.PxlNode = class PxlNode extends HTMLElement {
   }
 
   // Filter string with the helpers' px values scaled: by u for a layer's CSS filter (CSS pixels), by u × DPR for a
-  // shape's ctx.filter (bitmap pixels)
+  // shape's ctx.filter (bitmap pixels). A value that isn't a text (a number, a ref without a value) becomes one that the
+  // browser ignores, like any unknown filter.
   resolveFilter(filter, u) {
-    const filterStr = Array.isArray(filter) ? filter.join(' ') : filter;
+    const filterStr = Array.isArray(filter) ? filter.join(' ') : String(filter);
     if (this._lastFilterRaw !== filterStr || this._lastFilterU !== u) {
       this._lastFilterRaw = filterStr;
       this._lastFilterU = u;

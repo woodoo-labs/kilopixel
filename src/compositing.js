@@ -64,21 +64,26 @@ pxl.clipPolygon = function(ctx, x, y, width, height) {
   ctx.clip();
 };
 
-// Safari's canvas has ctx.filter only behind its "Canvas Filters" feature flag, off by default: a shape's filter is
-// then ignored (TODO "Shape Filters in Safari"). Checked once per page, at the first shape with a filter; the prototype is asked, because
-// assigning ctx.filter where it doesn't exist creates a plain property on that context.
+// Safari's canvas has ctx.filter only behind its "Canvas Filters" feature flag, off by default: the filter of a shape
+// or group is then ignored (TODO "Shape Filters in Safari"). The prototype is asked, because assigning ctx.filter where
+// it doesn't exist creates a plain property on that context.
+pxl.hasCanvasFilter = function(ctx) {
+  return 'filter' in Object.getPrototypeOf(ctx);
+};
+
+// Checked once per page, at the first shape or group with a filter
 pxl._canvasFilterChecked = false;
 
 pxl.checkCanvasFilter = function(ctx, node) {
   if (pxl._canvasFilterChecked) return;
   pxl._canvasFilterChecked = true;
-  if ('filter' in Object.getPrototypeOf(ctx)) return;
+  if (pxl.hasCanvasFilter(ctx)) return;
   console.warn(`[pxl] ${pxl.describe(node)} has a filter, but this browser's canvas ` +
-    'ignores filters on shapes (Safari: only with its "Canvas Filters" feature flag). A filter on a layer works everywhere.');
+    'ignores filters on shapes and groups (Safari: only with its "Canvas Filters" feature flag). A filter on a layer works everywhere.');
 };
 
-// How a shape's pixels combine with the layer: alpha, mask / blend, filter, shadow. An isolated shape (isolation.js)
-// applies it once, when its finished bitmap is drawn onto the layer.
+// How the pixels of a shape or group combine with the layer: alpha, mask / blend, filter, shadow. An isolated one
+// (isolation.js) applies it once, when its finished bitmap is drawn onto the layer.
 pxl.applyBlendState = function(ctx, values) {
   const { alpha, blend, mask } = values;
 

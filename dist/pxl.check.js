@@ -128,6 +128,19 @@
     checkValues(el, Class, unresolved, isEvaluated, add);
     if (el instanceof pxl.Layer) checkSpeed(el, add);
     if (el instanceof pxl.Shape) checkVisible(el, misnamed, add);
+    if (el instanceof pxl.EffectNode) checkMask(el, add);
+  }
+
+  // These masks show nothing where nothing is below. In a group they see only the group.
+  function checkMask(el, add) {
+    const { mask } = el.values;
+    if (!['source-in', 'source-atop', 'destination-in', 'destination-out'].includes(mask)) return;
+    const { parentContainer } = el;
+    if (parentContainer === null) return; // outside a layer: checkParent()
+    const siblings = parentContainer.childList;
+    if (siblings.slice(0, siblings.indexOf(el)).some((node) => node instanceof pxl.EffectNode)) return;
+    const place = parentContainer instanceof pxl.Layer ? 'layer' : 'group';
+    add('mask', `mask: "${mask}" shows nothing here, because nothing comes before it in its ${place}. A mask works only within its own group or layer.`);
   }
 
   // HTML's hidden hides whatever its text says, also "false" and an expression. Words such as "true" and "hidden" are fine.
@@ -352,11 +365,11 @@
           ? `${name}: "${short(source, 60)}" gives ${show(value)}, not a number.${hint}`
           : `${name}: ${show(value)} is not a number.${hint}`);
       }
-      // weight also takes any number, and a shape's blend the words of mask: both set the canvas's composite mode
+      // weight also takes any number, and the blend of a shape or group the words of mask: both set the canvas's composite mode
       const words = pxl.KEYWORDS[name];
       if (words && (isBuiltIn || name === 'blend') && typeof value === 'string' && !words.includes(value) &&
           !(name === 'weight' && Number(value) > 0) &&
-          !(name === 'blend' && el instanceof pxl.Shape && value !== 'none' && pxl.KEYWORDS.mask.includes(value))) {
+          !(name === 'blend' && el instanceof pxl.EffectNode && value !== 'none' && pxl.KEYWORDS.mask.includes(value))) {
         add(name, `${name}: "${short(value, 40)}" is not one of ${list(words)}.${didYouMean(value, words)}`);
       }
     }
@@ -427,22 +440,20 @@
       if (node instanceof pxl.Variable || node.isResting()) return;
       isMoving ||= node.animatedAttributeKeys.length > 0;
       isFollowing ||= node.reactiveAttributeKeys.length > 0;
-      if (node instanceof pxl.Shape) {
-        const { blend, mask, filter, shadowcolor } = node.values;
-        if (!['source-over', 'normal', 'none'].includes(blend) || !['none', 'source-over'].includes(mask)) mixed++;
-        if (isMoving) {
-          moving++;
-          first ??= node;
-        } else if (!isFollowing) {
-          still++;
-          if (filter !== 'none' || shadowcolor || node.needsIsolation()) costly++;
-        }
+      const { blend, mask, filter, shadowcolor } = node.values, isShape = node instanceof pxl.Shape;
+      if (!['source-over', 'normal', 'none'].includes(blend) || !['none', 'source-over'].includes(mask)) mixed++;
+      if (isMoving) {
+        if (isShape) moving++;
+        if (isShape) first ??= node;
+      } else if (!isFollowing) {
+        if (isShape) still++;
+        if (filter !== 'none' || shadowcolor || node.needsIsolation()) costly++;
       }
       for (const child of node.childList ?? []) count(child, isMoving, isFollowing);
     };
     for (const child of layer.childList) count(child, false, false);
     if (moving === 0 || mixed > 0 || (still < STILL && costly < COSTLY)) return;
-    const what = costly >= COSTLY ? `${costly} still shapes with a filter, shadow or blend` : `${still} still shapes`;
+    const what = costly >= COSTLY ? `${costly} still shapes or groups with a filter, shadow or blend` : `${still} still shapes`;
     const why = moving > 1 ? `${moving} moving ones, such as ${pxl.describe(first)}` : `${pxl.describe(first)}, which moves`;
     add('speed', `redraws ${what} in every frame, because of ${why}. Put what stands still into a layer of its own.`);
   }

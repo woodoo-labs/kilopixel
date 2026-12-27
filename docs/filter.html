@@ -57,8 +57,8 @@
         <p>To combine two or more filters, wrap them in a standard JavaScript array: <code>filter="[blur(10), contrast(150)]"</code>. Single filters do not require an array (e.g., <code>filter="blur(10)"</code>). The engine automatically separates array items with spaces in the generated CSS.</p>
 
         <div class="callout-info">
-          <p class="callout-title">Groups Do Not Support Filters</p>
-          <p class="callout-body">The <code>&lt;pxl-group&gt;</code> element is a lightweight container dedicated strictly to structural grouping and spatial transforms (<code>x</code>, <code>y</code>, <code>rotate</code>, <code>zoom</code>). It does not have a canvas buffer and does not support bitmap filtering. To filter multiple shapes together, wrap them in a <code>&lt;pxl-layer&gt;</code>.</p>
+          <p class="callout-title">Filter Some Shapes of a Layer Together</p>
+          <p class="callout-body">A filter on a <code>&lt;pxl-group&gt;</code> is applied once, to all shapes of the group as one picture. The other shapes of the layer stay unfiltered. A group uses the same canvas filter as a shape, so Safari ignores it.</p>
         </div>
 
         <div class="callout-info">

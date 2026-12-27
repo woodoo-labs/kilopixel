@@ -14,6 +14,42 @@
 
   window.wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+  // Runs fn while the canvas copies a part of another canvas like Safari on the iPhone does (seen in Safari 27): as the whole
+  // canvas behind a clip, so the shadow ends where the part ends, and whatever lies beside the part casts its shadow into
+  // it. A mask that erases first cuts off what lies outside the canvas, unless the part covers it. Safari has no canvas filter.
+  window.copyLikeSafari = (fn) => {
+    const { prototype } = CanvasRenderingContext2D, { drawImage } = prototype, filter = Object.getOwnPropertyDescriptor(prototype, 'filter');
+    const { hasCanvasFilter } = pxl;
+    prototype.drawImage = function(image, sx, sy, sw, sh, dx, dy, dw, dh) {
+      if (dw === undefined) return drawImage.apply(this, arguments);
+      const { e, f } = this.getTransform(), { width, height } = this.canvas;
+      if (pxl.ERASING_MASKS.has(this.globalCompositeOperation)) {
+        const left = Math.max(0, dx + e), top = Math.max(0, dy + f), w = Math.min(width, dx + e + dw) - left, h = Math.min(height, dy + f + dh) - top;
+        const isCovered = dx + e <= 0 && dy + f <= 0 && dx + e + dw >= width && dy + f + dh >= height;
+        if (isCovered || w <= 0 || h <= 0) return drawImage.apply(this, arguments);
+        return drawImage.call(this, image, sx + left - dx - e, sy + top - dy - f, w, h, left - e, top - f, w, h);
+      }
+      this.save();
+      this.beginPath();
+      this.rect(dx, dy, dw, dh);
+      this.clip();
+      drawImage.call(this, image, dx - sx, dy - sy);
+      this.restore();
+    };
+    // Not deleted: assigning ctx.filter would then create a property of the context, which stays there after the test
+    pxl.hasCanvasFilter = () => false;
+    Object.defineProperty(prototype, 'filter', { configurable: true, get: () => 'none', set() {} });
+    const restore = () => {
+      prototype.drawImage = drawImage;
+      pxl.hasCanvasFilter = hasCanvasFilter;
+      delete prototype.filter;
+      if (filter) Object.defineProperty(prototype, 'filter', filter);
+    };
+    let result;
+    try { result = fn(); } finally { if (!(result instanceof Promise)) restore(); }
+    return result instanceof Promise ? result.finally(restore) : result;
+  };
+
   // Tests registered after this call belong to the section (a heading row in the table)
   window.section = (name) => { currentSection = name; };
 

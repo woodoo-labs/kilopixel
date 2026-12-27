@@ -20,6 +20,7 @@ const files = [
   'src/elements/stage.js',
   'src/elements/node.js',
   'src/elements/layer.js',
+  'src/elements/effects.js',
   'src/elements/group.js',
   'src/elements/shape.js',
   'src/elements/shapes/arc.js',

@@ -1,6 +1,6 @@
 # Kilopixel — Language Reference
 
-> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~103KB minified | **Zero Dependencies** | **Zero Build Step for Users**
+> **Version**: 0.1.0 | **Status**: Pre-release (API may change, no backwards compatibility) | **Total Source**: ~107KB minified | **Zero Dependencies** | **Zero Build Step for Users**
 
 How to write Kilopixel: elements, attributes, expressions, interaction. Each fact is stated once; sections link each other. How the engine does it (source files, frame, reactivity, hit testing, drawing): `reference/ENGINE.md`. Docs pages also follow `docs/DOCS_STANDARDS.md`.
 
@@ -23,7 +23,7 @@ Kilopixel is a declarative, reactive animation engine for HTML5 Canvas built on 
 |---|---|
 | `<pxl-stage>` | the root: a box on the page, the unit system, the frame loop |
 | `<pxl-layer>` | its own `<canvas>`; composited with CSS (`alpha`, `blend`, `filter`) |
-| `<pxl-group>` | transforms its children together; nestable; draws into its layer |
+| `<pxl-group>` | transforms its children together, and with an effect draws them as one picture (§4); nestable; draws into its layer |
 | shapes | `<pxl-circle>`, `<pxl-ellipse>`, `<pxl-rect>`, `<pxl-line>`, `<pxl-polyline>`, `<pxl-text>`, `<pxl-grid>` |
 | `<pxl-var>` | a value others read (`ref.<id>.value`); draws nothing |
 
@@ -190,12 +190,26 @@ Users' guide: `docs/frameworks.html`. Every observed attribute (not the hyphenat
 
 - **Layers use CSS** on their canvas: `alpha` → `opacity`, `blend` → `mix-blend-mode` (`source-over` → `normal`, `lighter` → `plus-lighter`), `filter` → `filter`. The finished canvas is composited with the layers below and the page; shapes inside don't inherit these values. A value CSS doesn't know (`blend="xor"`) counts as the default. Changing them (animated, a property, a `ref`) doesn't redraw the layer's shapes.
 - **Shapes use the canvas context**, in this order after the transform: `alpha` multiplies `globalAlpha` (below 0 counts as 0); `mask` or `blend` set `globalCompositeOperation` (`mask` wins); `filter`; shadow (`shadowcolor`, `shadowblur`, `shadowx`, `shadowy`, only when `shadowcolor` is set). They affect how the shape combines with the shapes drawn before it in the same layer.
-- **Groups only transform:** no `alpha`, `blend`, `filter` or shadow. Use a layer, or set them on the shapes.
-- **`blend`** (layers and shapes) mixes colors (`screen`, `multiply`, `overlay`, `lighter`, …). **`mask`** (shapes only) is alpha compositing and clipping (`destination-in`, `destination-out`, `source-atop`, …): CSS `mix-blend-mode` has no such modes.
-- **Shadows** only on shapes. One shadow of a layer's whole silhouette: `filter="dropShadow(…)"` on the layer.
-- **Isolated shapes:** a shape that draws more than once (fill and stroke, arrowheads, several text lines, a grid's major lines and labels) and has `mask`, `blend`, `filter` or a visible shadow is drawn as one unit, like an SVG group: its own fill isn't masked away by its stroke, its stroke casts no shadow onto its fill. `alpha` stays per draw call, except on an arrow (§10). Its shadow and filter are right at the stage's edge too, also when part of the shape is outside (except in Firefox, which cuts off a `dropShadow()`, or a shadow together with a `filter`, of what is outside a canvas). An isolated grid, or a custom shape without `getBoundingBox()`, covers the whole layer.
-- **Cost of effects:** on a **layer**, `filter`, `blend` and `alpha` cost little. On a **shape**, a `filter`, or a shadow when the shape is isolated, costs the GPU several passes, however small the shape is. So:
-  - The same filter for a whole layer goes on the layer, not on each shape.
+- **A plain group only moves its shapes. A group with an effect becomes one picture:** its shapes are drawn together, and the effects of the group, the same eight as a shape's, apply to the finished picture. So overlapping shapes fade as one (`<pxl-group alpha="0.5">`), and the shadow is that of the whole silhouette.
+  - **Inside a plain group** a shape's `blend` mixes with everything drawn before it in the layer, as without the group. In a group with an effect it mixes only with the shapes of that group. An effect counts as soon as it is set, also with its default value (`alpha="1"`), so no color jumps at the end of a fade.
+  - **A `mask` always cuts only its own group:** `<pxl-group>` around a picture and the shape that cuts it leaves the rest of the layer alone. Several shapes that cut together: a group with `mask`.
+
+  ```html
+  <!-- The gradient shows only inside the two circles; the rest of the layer stays as it is -->
+  <pxl-group>
+    <pxl-rect x="500" y="300" w="600" h="400" fill="linear(45, ['orange', 'purple'])"></pxl-rect>
+    <pxl-group mask="destination-in">
+      <pxl-circle x="400" y="300" r="150" fill="black"></pxl-circle>
+      <pxl-circle x="600" y="300" r="150" fill="black"></pxl-circle>
+    </pxl-group>
+  </pxl-group>
+  ```
+
+- **`blend`** (layers, groups, shapes) mixes colors (`screen`, `multiply`, `overlay`, `lighter`, …). **`mask`** (groups and shapes) is alpha compositing and clipping (`destination-in`, `destination-out`, `source-atop`, …): CSS `mix-blend-mode` has no such modes.
+- **Shadows** on shapes and groups. One shadow of a layer's whole silhouette: `filter="dropShadow(…)"` on the layer.
+- **Isolated shapes:** a shape that draws more than once (fill and stroke, arrowheads, several text lines, a grid's major lines and labels) and has `mask`, `blend`, `filter` or a visible shadow is drawn as one unit, like an SVG group: its own fill isn't masked away by its stroke, its stroke casts no shadow onto its fill. `alpha` stays per draw call, except on an arrow (§10). Its shadow and filter are right at the stage's edge too, also when part of the shape is outside (except in Firefox, which cuts off a `dropShadow()`, or a shadow together with a `filter`, of what is outside a canvas). An isolated grid, or a custom shape without `getBoundingBox()`, covers the whole layer. All of this also holds for a group with an effect. A mask that erases what it doesn't cover (`destination-in`, `source-in`, `source-out`, `destination-atop`, `copy`) erases everything when nothing of the isolated shape or the group can be seen: outside the stage, `alpha="0"`, an empty group. `visible="false"` erases nothing.
+- **Cost of effects:** on a **layer**, `filter`, `blend` and `alpha` cost little. On a **shape**, a `filter`, or a shadow when the shape is isolated, costs the GPU several passes, however small the shape is. A **group** with an effect costs as much as one isolated shape with it, however many shapes are inside; a plain group costs nothing, and one at `alpha="0"` isn't drawn at all. So:
+  - The same filter for a whole layer goes on the layer, not on each shape; for some shapes of a layer, on a group around them.
   - Shapes that stand still get their own layer: a layer redraws all its shapes when one changes.
 
   On a laptop's built-in GPU at pixel ratio 2, about 30 small moving shapes with a blur, or with a stroke and a shadow, stay near 60 fps; 100 blurred ones drop to about 25. Without a GPU, effects cost far more (§13).
@@ -227,7 +241,7 @@ Any CSS color string, or the scope functions `rgb()`, `rgba()`, `hsl()`, `hsla()
 
 ### 5.3 Filters
 
-`filter` takes CSS filter strings written with the helpers, which add the units: `blur(radius)` and `dropShadow(x, y, blur, color = '#000')` in logical lengths (scaled by `u`); `brightness`, `contrast`, `invert`, `saturate`, `grayscale`, `sepia`, `opacity` in percent; `hueRotate(deg)`. Several filters: an array, `filter="[blur(2), dropShadow(0, 0, wave(2) * 15, 'red')]"`. Animated: any expression, `filter="blur(wave(2) * 10)"`. On a shape, `filter` uses the canvas's `ctx.filter`, which Safari has only behind its "Canvas Filters" feature flag, off by default: without it the shape is drawn unfiltered, and the console shows one warning per page, naming the first filtered shape (TODO "Shape Filters in Safari"). A layer's `filter` is CSS and works everywhere.
+`filter` takes CSS filter strings written with the helpers, which add the units: `blur(radius)` and `dropShadow(x, y, blur, color = '#000')` in logical lengths (scaled by `u`); `brightness`, `contrast`, `invert`, `saturate`, `grayscale`, `sepia`, `opacity` in percent; `hueRotate(deg)`. Several filters: an array, `filter="[blur(2), dropShadow(0, 0, wave(2) * 15, 'red')]"`. Animated: any expression, `filter="blur(wave(2) * 10)"`. On a shape or group, `filter` uses the canvas's `ctx.filter`, which Safari has only behind its "Canvas Filters" feature flag, off by default: without it the shape or group is drawn unfiltered, and the console shows one warning per page, naming the first one (TODO "Shape Filters in Safari"). A layer's `filter` is CSS and works everywhere.
 
 Every `px` value in the final string is multiplied by `u`, also in backticks (`` `blur(${t * 10}px)` ``): `px` means logical units. `%` and `deg` aren't scaled. Backticks are only needed for filters without a helper (`url(#svgFilter)`); there a missing unit makes the whole string invalid, and the browser ignores it silently.
 
@@ -271,7 +285,7 @@ The ten transform attributes (§2), `alpha` (`1`), `blend` (`'source-over'`), `f
 
 ### 6.3 `<pxl-group>`
 
-The ten transform attributes, `visible` (`true`), `hidden`, the handlers (§8.2); states `isHovered`, `isPressed` (§8.1). Transforms only (§4). `visible="false"` hides everything inside; what that means for the values: §3.6.
+The ten transform attributes, the effects with a shape's defaults (`alpha`, `blend`, `mask`, `filter`, `shadowcolor`, `shadowblur`, `shadowx`, `shadowy`, §4, §7), `visible` (`true`), `hidden`, the handlers (§8.2); states `isHovered`, `isPressed` (§8.1). Without an effect the group only transforms (§4). `visible="false"` hides everything inside; what that means for the values: §3.6.
 
 ## 7. Shapes: Common Attributes
 
@@ -461,7 +475,7 @@ Bounding box `{ left: -w·ax, right: w·(1 − ax), top: -h·ay, bottom: h·(1 �
 |---|---|---|
 | `text` | `''` | a template (§3.1), like the inside of a template literal: `${…}` inserts a value, `\n` breaks lines, `\\` and `\${` escape. As a property: literal (§3.7), only newline characters break lines |
 | `size` | `16` | font size, logical units |
-| `font` | `'sans-serif'` | font family, or several with commas as in CSS (`Press Start 2P, monospace`) |
+| `font` | `'sans-serif'` | font family, or several with commas as in CSS (`Press Start 2P, monospace`); `monospace` is Menlo where it is installed (Apple devices) |
 | `weight` | `'normal'` | `normal`, `bold`, `100`–`900` |
 | `fontstyle` | `'normal'` | `normal`, `italic`, `oblique` |
 | `align` | `'center'` | `center`, `start`, `end`, `left`, `right` |
@@ -567,8 +581,9 @@ A second script for development, after `pxl.min.js` and from the same version: i
 - **Values:** a number attribute that isn't a finite number, `alpha` above 1, angles that look like radians (`rotate="PI / 2"`), colors, `linedash`, `points`, gradient points and radii in the wrong unit, filters with units or an unknown name, text inside `<pxl-text>`. Text in an on/off attribute (`closed="no"`); `hidden="false"` and `hidden` with an expression (§3.5). On a stage: `ratio="16:9"`, `t="3s"`, `paused` or `alwaysrender` with other text than `true` and `false`.
 - **Expressions and handlers:** a time driver with `t` or milliseconds as its duration (`wave(t)`, `wave(2000)`), motion functions longer than 60 seconds, `tween()` and `ease()` with a number as the curve (`tween(0, 100, 2)`), `random()` with arguments or together with `t`; a handler that is a function or only its name (`pxl-on-click="start"`).
 - **Structure:** a shape outside a layer, a layer outside a stage, a `<pxl-var>` with `t` or `ref` outside a stage, an element inside a shape (`<pxl-circle />`: in HTML, `/>` closes nothing, so the next elements end up inside the circle).
+- **A mask with nothing to cut:** `source-in`, `source-atop`, `destination-in` or `destination-out` on the first shape of a group or layer (§4: it doesn't see what is outside its group).
 - **Never visible:** without an `id`, and only when the shape and everything around it stands still: no fill and no stroke, size 0, outside the stage.
-- **Speed:** a layer in which moving shapes redraw 200 still ones or more, or 20 with a filter or shadow, or isolated ones (§4): the still ones belong in a layer of their own. Not when a `blend` or `mask` needs them in the same layer, and shapes that only follow others don't count.
+- **Speed:** a layer in which moving shapes redraw 200 still ones or more, or 20 with a filter or shadow, or isolated ones, or groups with an effect (§4): the still ones belong in a layer of their own. Not when a `blend` or `mask` needs them in the same layer, and shapes that only follow others don't count.
 - **When:** after the load event, then for added and changed elements, at most once per second; the values of expressions after the stage has drawn, and in a stage out of view only while they are up to date. A property set from JavaScript (`el.r = …`) isn't noticed. Each mistake once, at most 50 messages.
 - It doesn't judge what a scene looks like; `getBoundingClientRect()` (§8.3) tells where a shape is, and `<pxl-stage paused t="3">` (§6.1) shows the same moment in every screenshot.
 

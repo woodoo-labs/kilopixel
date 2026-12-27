@@ -233,16 +233,21 @@
           const a = canvas.style[key] || usual, b = freshCanvas.style[key] || usual;
           if (a !== b) return `${name}: ${key} ${a}, fresh ${b}`;
         }
-        const p = pixels(canvas, 0), q = pixels(freshCanvas, 1);
-        let count = 0, most = 0;
-        for (let j = 0; j < p.length; j += 4) {
-          let levels = Math.abs(p[j + 3] - q[j + 3]);
-          for (let c = 0; c < 3; c++) levels = Math.max(levels, Math.abs(p[j + c] * p[j + 3] - q[j + c] * q[j + 3]) / 255);
-          if (levels > 24) { count++; most = Math.max(most, levels); }
-        }
-        if (count > 3) return `${name}: ${count} pixels differ, by up to ${Math.round(most)} of 255`;
+        const found = comparePixels(canvas, freshCanvas);
+        if (found) return `${name}: ${found}`;
       }
       return null;
+    }
+
+    function comparePixels(canvas, other, most = 3) {
+      const p = pixels(canvas, 0), q = pixels(other, 1);
+      let count = 0, largest = 0;
+      for (let j = 0; j < p.length; j += 4) {
+        let levels = Math.abs(p[j + 3] - q[j + 3]);
+        for (let c = 0; c < 3; c++) levels = Math.max(levels, Math.abs(p[j + c] * p[j + 3] - q[j + c] * q[j + 3]) / 255);
+        if (levels > 24) { count++; largest = Math.max(largest, levels); }
+      }
+      return count > most ? `${count} pixels differ, by up to ${Math.round(largest)} of 255` : null;
     }
 
     // --- The Test ---
@@ -365,6 +370,111 @@
       play(played, time, later);
       jumped.t = later;
       compare('on from there');
+    }
+
+    // --- Groups as One Picture ---
+
+    // A slow painter with the same rules and none of the engine's shortcuts: every group with an effect and every isolated
+    // shape gets a new canvas, with a margin wide enough for all that reaches into the stage. No boxes, no batches. The
+    // layer itself has no margin: the browser draws a curve's edge a little differently on a canvas of another size.
+    const MARGIN = 300;
+    const isOnePicture = (group) => Object.keys(pxl.EFFECT_DEFAULTS).some((name) => group.hasAttribute(name)) ||
+      [...group.children].some((child) => (child.values?.mask ?? 'none') !== 'none');
+
+    function paintSlowly(layer) {
+      const { width, height } = layer._canvas, u = layer.stage.unit, k = u * layer.dpr;
+      const newCanvas = (margin) => {
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.canvas.width = width + 2 * margin;
+        ctx.canvas.height = height + 2 * margin;
+        ctx.margin = margin;
+        return ctx;
+      };
+      const place = (ctx, node) => {
+        const m = node.getGlobalMatrix();
+        ctx.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k + ctx.margin, m[5] * k + ctx.margin);
+      };
+      const paint = (node, ctx) => {
+        if (node instanceof pxl.Variable || !node.isDrawn()) return;
+        const isGroup = node instanceof pxl.Group;
+        if (isGroup && !isOnePicture(node)) {
+          for (const child of node.children) paint(child, ctx);
+          return;
+        }
+        ctx.save();
+        if (isGroup || node.needsIsolation()) {
+          const own = newCanvas(MARGIN);
+          if (isGroup) {
+            for (const child of node.children) paint(child, own);
+          } else {
+            place(own, node);
+            node.draw(own);
+          }
+          ctx.resetTransform();
+          pxl.applyBlendState(ctx, node.values);
+          pxl.applyEffectState(ctx, u, node.values, node);
+          ctx.drawImage(own.canvas, ctx.margin - MARGIN, ctx.margin - MARGIN);
+        } else {
+          place(ctx, node);
+          pxl.applyBlendState(ctx, node.values);
+          pxl.applyEffectState(ctx, u, node.values, node);
+          node.draw(ctx);
+        }
+        ctx.restore();
+      };
+      const ctx = newCanvas(0);
+      for (const child of layer.children) paint(child, ctx);
+      return ctx.canvas;
+    }
+
+    // Many groups, most of them with effects, in up to five levels. Sizes stay moderate: the engine gives a huge
+    // box less room around the stage.
+    function createGroups(stage, count) {
+      for (let i = 0; i < count; i++) {
+        const group = document.createElement('pxl-group'), containers = [...stage.querySelectorAll('pxl-layer, pxl-group')];
+        const set = (names, share) => names.forEach((name) => { if (random() < share) group.setAttribute(name, valueFor(group, name)); });
+        group.id = `e${nextId++}`;
+        set(['x', 'y'], 0.3);
+        set(['rotate', 'skewx'], 0.15);
+        set(['alpha', 'blend', 'mask', 'filter'], 0.2);
+        if (random() < 0.3) set(['shadowcolor', 'shadowblur', 'shadowx', 'shadowy'], 0.8);
+        if (random() < 0.2) group.setAttribute('zoom', pick(['0.5', '0.8', '1.2']));
+        pick([...containers, ...containers.slice(-2)]).append(group);
+      }
+    }
+
+    async function compareWithSlowPainter(firstSeed, count) {
+      const { warn, error } = console, errors = [];
+      // A gradient on a size that isn't a number fails; every other failure in a drawing is a fault
+      console.warn = (...args) => { if (/skipped|keeps its last/.test(args[0]) && !/non-finite/.test(args[0])) errors.push(args[0]); };
+      console.error = (...args) => errors.push(args.join(' '));
+      host.className = '';
+      setWidth(host, 200);
+      seed = firstSeed;
+      try {
+        for (let scene = 0; scene < count; scene++) {
+          nextId = 0;
+          host.innerHTML = '<pxl-stage id="S" ratio="2" alwaysrender><pxl-var id="v0" value="30"></pxl-var><pxl-layer id="L0"></pxl-layer></pxl-stage>';
+          const stage = host.firstChild, layer = stage.querySelector('#L0');
+          createGroups(stage, 6);
+          for (let i = 0; i < 12; i++) {
+            const shape = createElement(pick(TAGS.filter((tag) => tag !== 'pxl-group')));
+            for (const name of ['zoom', 'scalex', 'scaley']) shape.removeAttribute(name);
+            pick([...stage.querySelectorAll('pxl-layer, pxl-group, pxl-group')]).append(shape);
+          }
+          if (random() < 0.1) pick([...stage.querySelectorAll('pxl-group')]).append(createElement('pxl-grid'));
+          stage.resize();
+          stage.render(random());
+          // The browser itself draws a curve's edge differently on a canvas of another size: up to 65 pixels, by up to 90
+          // of 255 (the faults that this test has found were 300 pixels and more)
+          const found = errors[0] ?? comparePixels(layer._canvas, paintSlowly(layer), 100);
+          if (found) throw new Error(`scene ${scene}: ${found}. ${host.innerHTML}`);
+          if (scene % 5 === 4) await wait(0);
+        }
+      } finally {
+        Object.assign(console, { warn, error });
+        host.replaceChildren();
+      }
     }
 
     // --- At Rest ---
@@ -582,6 +692,7 @@
       const first = Number(query.get('seed')), count = Number(query.get('scenes') || 100);
       test(`seed ${first}: ${count} scenes`, () => {
         if (query.has('jumps')) return compareJumps(first, count);
+        if (query.has('groups')) return compareWithSlowPainter(first, count);
         if (query.has('rest')) return compareAtRest(first, count, query.get('rest') || 'one');
         return compareScenes(first, count, query.has('fixed'));
       }, { timeout: 3600000 });
@@ -609,6 +720,19 @@
       section('A Jump in Time Looks Like Playing');
 
       test('scenes with motion: forward, back and on, seed 7 (20 scenes)', () => compareJumps(7, 20), TIMEOUT);
+
+      section('Groups with Effects Look Like Painted Slowly');
+
+      for (const first of [8, 9]) {
+        test(`nested groups with effects, seed ${first} (40 scenes)`, () => compareWithSlowPainter(first, 40), TIMEOUT);
+      }
+      for (const first of [327094763, 589706876]) {
+        test(`the same, copied like Safari, seed ${first} (20 scenes)`, () => copyLikeSafari(() => compareWithSlowPainter(first, 20)), TIMEOUT);
+      }
+
+      test('scenes that looked different on an iPhone', async () => {
+        for (const first of [1585927664, 2127702635, 162274846, 2033348150, 503179744, 2044822023, 801463210, 836586633]) await compareWithSlowPainter(first, 1);
+      }, TIMEOUT);
 
       section('At Rest, Nothing Is Out of Date');
 

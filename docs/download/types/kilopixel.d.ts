@@ -195,6 +195,14 @@ declare global {
     scaley?: PxlNumber | null;
     skewx?: PxlNumber | null;
     skewy?: PxlNumber | null;
+    alpha?: PxlNumber | null;
+    blend?: GlobalCompositeOperation | PxlExpression | null;
+    mask?: 'none' | GlobalCompositeOperation | PxlExpression | null;
+    filter?: string | readonly string[] | null;
+    shadowcolor?: PxlColor | null;
+    shadowblur?: PxlNumber | null;
+    shadowx?: PxlNumber | null;
+    shadowy?: PxlNumber | null;
     visible?: PxlBoolean | null;
     'pxl-on-click'?: string;
     'pxl-on-enter'?: string;
@@ -225,6 +233,22 @@ declare global {
     set skewx(value: PxlNumber | null | undefined);
     get skewy(): number;
     set skewy(value: PxlNumber | null | undefined);
+    get alpha(): number;
+    set alpha(value: PxlNumber | null | undefined);
+    get blend(): GlobalCompositeOperation;
+    set blend(value: GlobalCompositeOperation | PxlExpression | null | undefined);
+    get mask(): 'none' | GlobalCompositeOperation;
+    set mask(value: 'none' | GlobalCompositeOperation | PxlExpression | null | undefined);
+    get filter(): string | string[];
+    set filter(value: string | readonly string[] | null | undefined);
+    get shadowcolor(): string | PxlGradient | null;
+    set shadowcolor(value: PxlColor | null | undefined);
+    get shadowblur(): number;
+    set shadowblur(value: PxlNumber | null | undefined);
+    get shadowx(): number;
+    set shadowx(value: PxlNumber | null | undefined);
+    get shadowy(): number;
+    set shadowy(value: PxlNumber | null | undefined);
     get visible(): boolean;
     set visible(value: PxlBoolean | null | undefined);
   }

@@ -62,6 +62,9 @@ pxl.isSameValue = function(a, b) {
 // The ten transform attributes of layers, groups and shapes with their defaults, spread into each class's defaults
 pxl.TRANSFORM_DEFAULTS = { x: 0, y: 0, dx: 0, dy: 0, rotate: 0, zoom: 1, scalex: 1, scaley: 1, skewx: 0, skewy: 0 };
 
+// The effects of shapes and groups with their defaults, spread into both classes' defaults. A layer has three of them.
+pxl.EFFECT_DEFAULTS = { alpha: 1, blend: 'source-over', mask: 'none', filter: 'none', shadowcolor: null, shadowblur: 0, shadowx: 0, shadowy: 0 };
+
 // The keys of pxl.TRANSFORM_DEFAULTS, as comparisons: called for every changed value in the frame
 pxl.isSpatialKey = function(key) {
   return key === 'x' || key === 'y' || key === 'dx' || key === 'dy' ||

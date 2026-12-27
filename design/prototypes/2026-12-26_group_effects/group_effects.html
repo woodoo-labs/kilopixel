@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Groups drawn as one: prototype</title>
-<!-- Prototype of design/2026-12-26_group_effects_plan.md. It patches today's /dist/pxl.js in the browser: a group has the
+<!-- Prototype of design/done/2026-12-26_group_effects_plan.md. It patches the engine of commit 25ae7b7 in the browser: a group has the
      effects of a shape. Not covered: a group outside the stage whose shadow reaches in, batches, hit testing (unchanged).
      group_effects.html?measure writes the frame rates to the console. -->
 <style>
@@ -206,7 +206,7 @@ async function measure() {
 }
 
 window.ready = (async () => {
-  let source = await (await fetch('/dist/pxl.js')).text();
+  let source = await (await fetch('/@25ae7b7/dist/pxl.js')).text();
   for (const [today, trial] of PATCH) {
     if (source.split(today).length !== 2) { document.body.prepend('The engine has changed: the patch no longer fits.'); return; }
     source = source.replace(today, () => trial);

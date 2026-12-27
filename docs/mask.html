@@ -34,8 +34,9 @@
         <p class="lead">Use the <code>mask</code> attribute to perform boolean clipping operations (intersections, cutouts, and knockouts) between overlapping shapes.</p>
         
         <div class="callout-info">
-          <p class="callout-title">Shapes Only!</p>
-          <p class="callout-body">The <code>mask</code> attribute applies strictly to shapes (like <code>&lt;pxl-circle&gt;</code> or <code>&lt;pxl-rect&gt;</code>). Applying a mask to a <code>&lt;pxl-layer&gt;</code> will be ignored.</p>
+          <p class="callout-title">Shapes and Groups Only</p>
+          <p class="callout-body">The <code>mask</code> attribute applies to shapes (like <code>&lt;pxl-circle&gt;</code> or <code>&lt;pxl-rect&gt;</code>) and to <code>&lt;pxl-group&gt;</code>, whose shapes then mask together. On a <code>&lt;pxl-layer&gt;</code> it is ignored.</p>
+          <p class="callout-body">Inside a group, a mask affects only the shapes of this group. The rest of the layer stays as it is.</p>
         </div>
 
         <div class="callout-info">

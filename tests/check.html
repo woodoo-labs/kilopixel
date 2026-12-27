@@ -278,6 +278,12 @@
       '<pxl-star id="k2"> unknown attribute "radius". Use "r".'
     ]));
 
+    const circle = (id, mask) => `<pxl-circle id="${id}" x="500" y="300" r="50" fill="red" mask="${mask}"></pxl-circle>`, below = '<pxl-circle x="500" y="300" r="90" fill="blue"></pxl-circle>';
+    const masks = page(scene(circle('m1', 'source-atop') + `<pxl-group><pxl-var value="1"></pxl-var>${circle('m2', 'destination-in')}</pxl-group>` +
+      `<pxl-group>${below}${circle('m3', 'destination-in')}</pxl-group><pxl-group id="m4" mask="destination-out">${circle('m5', 'none')}${circle('m6', 'source-in')}</pxl-group>${circle('m7', 'xor')}`));
+    const maskHint = (tag, id, mask, place) => `<${tag} id="${id}"> mask: "${mask}" shows nothing here, because nothing comes before it in its ${place}. A mask works only within its own group or layer.`;
+    test('a mask with nothing below it in its group or layer', async () => expectSaid(await settled(masks), [maskHint('pxl-circle', 'm1', 'source-atop', 'layer'), maskHint('pxl-circle', 'm2', 'destination-in', 'group')]));
+
     section('Speed');
 
     const still = (count, attributes = '') => Array.from({ length: count }, (_, i) => `<pxl-circle x="${i % 100 * 10}" y="${i}" r="4" fill="blue" ${attributes}></pxl-circle>`).join('');
@@ -287,12 +293,18 @@
     const slow = page(layers(['p1', still(200) + MOVING], ['p2', still(20, 'shadowcolor="black" shadowblur="5"') + `<pxl-group dx="t">${still(2)}</pxl-group>`]));
     test('one moving shape redraws 200 still ones, or 20 with a shadow', async () => expectSaid(await settled(slow), [
       '<pxl-layer id="p1"> redraws 200 still shapes in every frame, because of <pxl-circle>, which moves. Put what stands still into a layer of its own.',
-      '<pxl-layer id="p2"> redraws 20 still shapes with a filter, shadow or blend in every frame, because of 2 moving ones, such as <pxl-circle>. Put what stands still into a layer of its own.'
+      '<pxl-layer id="p2"> redraws 20 still shapes or groups with a filter, shadow or blend in every frame, because of 2 moving ones, such as <pxl-circle>. Put what stands still into a layer of its own.'
     ]));
 
     const fast = page(layers(['p3', still(199) + MOVING], ['p4', still(300)], ['p5', still(300, 'dx="sin(t)"')], ['p6', still(300) + MOVING, 'rotate="t"'], ['p7', still(300, 'visible="false"') + MOVING], ['p8', still(300) + MOVING.replace('x=', 'visible="false" x=')],
       ['p9', still(300) + MOVING.replace('x=', 'blend="multiply" x=')], ['p10', still(300, 'dy="ref.main.mouseX"') + MOVING], ['p11', still(300) + '<pxl-circle r="9" fill="red" x="tween(5) * 90"></pxl-circle>'], ['p12', still(300) + MOVING, 'visible="false"']) + '<pxl-stage id="main"></pxl-stage>');
     test('nothing is said about: fewer shapes, only still or only moving ones, a moving layer, hidden shapes, blending, shapes that follow others, an entrance', async () => expectSaid(await settled(fast), []));
+
+    const still20 = `<pxl-group alpha="0.5" x="5">${still(2)}</pxl-group>`.repeat(20);
+    const slowGroups = page(layers(['p14', still20 + MOVING], ['p15', still20.replaceAll('alpha="0.5" ', '') + MOVING], ['p16', still20 + MOVING + '<pxl-group blend="multiply"></pxl-group>']));
+    test('groups with effects count as costly, plain ones don\'t; one that blends can\'t move to another layer', async () => expectSaid(await settled(slowGroups), [
+      '<pxl-layer id="p14"> redraws 20 still shapes or groups with a filter, shadow or blend in every frame, because of <pxl-circle>, which moves. Put what stands still into a layer of its own.'
+    ]));
 
     const growing = page(layers(['p13', still(150) + MOVING]));
     test('shapes that a script adds to a layer count, too', async () => {

@@ -13,6 +13,12 @@ pxl.Ellipse = class Ellipse extends pxl.ArcShape {
     return this.setBoundingBox(-rx, -ry, rx, ry);
   }
 
+  // A ring whose inner radii are the larger ones leaves the bounding box
+  getHitBox() {
+    const { rx, ry, irx, iry } = this.values, x = irx > rx ? irx : rx, y = iry > ry ? iry : ry;
+    return this.setBoundingBox(-x, -y, x, y);
+  }
+
   hasArrowheads() {
     const { rx, ry, irx, iry } = this.values;
     return this.isOpenArc(rx, ry, irx, iry) && super.hasArrowheads();

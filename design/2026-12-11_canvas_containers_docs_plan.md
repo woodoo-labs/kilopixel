@@ -39,7 +39,7 @@ pages will meet the same questions, so they get one rule.
 |---|---|---|
 | **Stage** | the coordinate system (width 1000, origin, height from `ratio`), the size on the page, the clock (`t`, out of view, `alwaysrender`), the pointer (`mouseX`, `mouseY`, `isHovered`), the performance monitor, accessibility | as readers of stage values, or to show the scaling |
 | **Layer** | its own canvas, stacking order, redrawing only on a change (moving shapes in their own layer), compositing with CSS (`alpha`, `blend`, `filter`), `visible`, `maxfps`, its own metrics | yes |
-| **Group** | moving children together, nesting, states and handlers for the whole group (a button with its label), transforms only (no `alpha`, `blend`, `filter`) | yes |
+| **Group** | moving children together, nesting, states and handlers for the whole group (a button with its label), effects on the group as one picture (`design/done/2026-12-26_group_effects_plan.md` §10) | yes |
 | **Transforms** (C3, one page) | the ten transform attributes, the same on layers, groups and shapes: center and offset, transform order | yes |
 
 ## 4. Stage Page
@@ -74,7 +74,8 @@ CSS: `alpha`, `blend`, `filter`, not inherited by the shapes; 4. Moving a whole 
 5. `visible`; 6. `maxfps` and when to use it (throttling plan §2); 7. Element Reference.
 
 **Group:** 1. Moving shapes together; 2. Nesting; 3. One button: handler and states on the group, so the label
-belongs to it (links to Events); 4. Transforms only: effects go on a layer or on the shapes; 5. `visible`;
+belongs to it (links to Events); 4. Effects: a plain group only moves its shapes, one with an effect becomes one picture; group
+or layer; several shapes that cut a picture; 5. `visible`;
 6. Element Reference.
 
 ## 6. Options Weighed

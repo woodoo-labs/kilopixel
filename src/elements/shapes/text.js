@@ -33,7 +33,6 @@ pxl.Text = class Text extends pxl.Shape {
     this._lines = [];
     this._totalChars = 0;
     this._startY = 0;
-    this._hasInk = false; // true only if the last draw() painted something (used by hitTest)
   }
 
   // Sets the context's text state and brings the three caches up to date, each rebuilt only when its inputs change:
@@ -59,7 +58,7 @@ pxl.Text = class Text extends pxl.Shape {
       this._lastFontGeneration !== pxl._fontGeneration
     ) {
       tier1Dirty = true;
-      this._cachedFontString = `${fontstyle} ${weight} ${size}px ${pxl.quoteFontNames(font)}`;
+      this._cachedFontString = `${fontstyle} ${weight} ${size}px ${pxl.canvasFontNames(font)}`;
       this._cachedLetterSpacingString = letterspacing + 'px';
 
       this._lastSize = size;
@@ -168,25 +167,13 @@ pxl.Text = class Text extends pxl.Shape {
   }
 
   draw(ctx) {
-    this._hasInk = false;
-    if (!this.layout(ctx)) return;
-    const { size, maxwidth, lineheight, reveal } = this.values;
-
-    // Typewriter reveal: 0 = nothing, 1 = everything
-    let charsRemaining = Infinity;
-    if (reveal !== null && reveal >= 0) {
-      charsRemaining = Math.floor(reveal * (this._totalChars + 1));
-      if (charsRemaining <= 0) return;
-    }
-
-    const hasFill = this.hasFill();
-    const hasStroke = this.isStroked();
-    if (!hasFill && !hasStroke) return;
+    if (!this.layout(ctx) || !this.hasInk()) return;
+    const { size, maxwidth, lineheight } = this.values;
+    const hasFill = this.hasFill(), hasStroke = this.isStroked();
+    let charsRemaining = this.countRevealed();
 
     if (hasFill) ctx.fillStyle = this.createGradient(ctx, this.values.fill, 0);
     if (hasStroke) this.applyStrokeState(ctx);
-
-    this._hasInk = true;
 
     const pxWidth = maxwidth > 0 ? maxwidth : undefined;
     for (let i = 0; i < this._lines.length; i++) {
@@ -213,6 +200,18 @@ pxl.Text = class Text extends pxl.Shape {
     }
   }
 
+  // Typewriter reveal: 0 = nothing, 1 = everything
+  countRevealed() {
+    const { reveal } = this.values;
+    return reveal !== null && reveal >= 0 ? Math.floor(reveal * (this._totalChars + 1)) : Infinity;
+  }
+
+  // Whether draw() paints something, once the text is laid out
+  hasInk() {
+    const { text } = this.values;
+    return text !== null && text !== undefined && text !== '' && this.countRevealed() > 0 && (this.hasFill() || this.isStroked());
+  }
+
   // Fill and stroke, or more than one line (one call per line). Decided from the attributes: the line count is only
   // known after the layout in draw(). A wrap width counts even if the text fits on one line.
   drawsMoreThanOnce() {
@@ -229,9 +228,9 @@ pxl.Text = class Text extends pxl.Shape {
     return this.boundingBox;
   }
 
-  // Glyphs can't be turned into a path, so the hit area is the bounding box from the last draw()
+  // Glyphs can't be turned into a path, so the hit area is the bounding box from the last layout
   hitTest(ctx) {
-    if (!this._hasInk) return; // nothing visible: empty text, reveal hides all, no fill and no stroke
+    if (!this.hasInk()) return; // nothing visible: empty text, reveal hides all, no fill and no stroke
 
     const b = this.boundingBox;
     const pad = this.isStroked() ? this.values.strokewidth / 2 : 0;
@@ -246,9 +245,16 @@ pxl.defineShape('pxl-text', pxl.Text);
 // =========================================================================
 // Without quotes, a font name with a word that starts with a digit (Press Start 2P, Source Sans 3) isn't valid CSS, and
 // the browser ignores the whole font string
-pxl.quoteFontNames = function(font) {
-  return String(font).split(',').map((name) => /^[^'"]*(^|\s)\d/.test(name.trim()) ? JSON.stringify(name.trim()) : name).join(',');
+pxl.canvasFontNames = function(font) {
+  return String(font).split(',').map((name) => {
+    if (name.trim() === 'monospace') return pxl.MONOSPACE;
+    return /^[^'"]*(^|\s)\d/.test(name.trim()) ? JSON.stringify(name.trim()) : name;
+  }).join(',');
 };
+
+// Safari chooses the font for monospace by the page's language, which a scratch canvas doesn't have: a text would change its
+// font as soon as its group gets an effect. By name it is the same everywhere; without Menlo the browser takes its own.
+pxl.MONOSPACE = 'Menlo, monospace';
 
 // Text measured before its web font arrived keeps the fallback font's widths until it is measured again. Safari sends
 // no loadingdone, and drops the listeners of document.fonts unless a reference keeps the object alive; "loading" on a

@@ -14,7 +14,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 ## Shape Filters in Safari
 - **Status**: 💬 **Discussion** (no plan yet)
 - Safari has `ctx.filter` only behind its "Canvas Filters" feature flag, off by default, so `filter` on a shape draws nothing extra for its visitors; filters on layers are CSS and work. `docs/filter.html` says so and points to layer filters; the engine warns once per page when a shape's filter meets a canvas without filters.
-- **Next**: decide whether `blur()` and `dropShadow()` on shapes get a fallback in Safari (the canvas shadow, or the layer's filter). Background: `design/done/2026-11-20_custom_shapes_plan.md` §5.3.
+- **Next**: decide whether `blur()` and `dropShadow()` on shapes get a fallback in Safari (the canvas shadow, or the layer's filter). When Safari turns canvas filters on, the clip around filtered shapes comes back there (`pxl.hasCanvasFilter()`): check that a translucent group with a shadow and a filter isn't opaque. Background: `design/done/2026-11-20_custom_shapes_plan.md` §5.3.
 
 ## Dashed Arcs in Safari
 - **Status**: 🟢 **Decided** (wait for Apple, no workaround)
@@ -36,13 +36,12 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-11_canvas_containers_docs_plan.md`
 - Each page teaches what its element owns; shapes in snippets only where they read the element's values or show its effect. Stage page: coordinate system, then size on the page; the lead names stage, layers, shapes once.
-- **Decided**: D1–D3 (plan §7). The Stage page is built. **Next**: Layer, then Group.
+- **Decided**: D1–D3 (plan §7). The Stage page is built. **Next**: Layer, then Group, which also gets the effects of a group (`design/done/2026-12-26_group_effects_plan.md` §10): the rule, group or layer, cutting a picture with several shapes, and how the pages on effects sort "Layer Level" and "Shape Level".
 
-## Groups Drawn as One (Effects on `<pxl-group>`)
-- **Status**: 🟢 **Decided**
-- **Plan**: `design/2026-12-26_group_effects_plan.md`
-- A group can't fade: `alpha` on each shape shows the shapes through each other. One rule: a group has the same effects as a shape (`alpha`, `blend`, `mask`, `filter`, shadow), and they apply to all its shapes together, as if they were one shape. With `mask`, several shapes can cut a picture.
-- **Decided**: D1–D7 (plan §7): a plain group only moves its shapes, a group with an effect becomes one picture. **Next**: build it, with batches, before the Group page is written.
+## Masks That Show Nothing Yet
+- **Status**: 🟡 **Proposed**
+- A circle with `r="0"`, or a text that is empty or not yet revealed, erases nothing as a mask that erases (`destination-in`, `source-in`, …) when it is drawn directly: the whole picture shows until the circle grows. With a stroke, in a group with the mask, or at `alpha="0"` it is right (`test.known()` in `tests/index.html`, "erasing masks").
+- **Next**: decide, then fix: such shapes go through the scratch canvas (one line in `Shape.needsIsolation()`, some GPU time for each).
 
 ## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
 - **Status**: 🟢 **Decided** (engine built; the docs are left, D5)

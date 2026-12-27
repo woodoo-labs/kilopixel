@@ -1,6 +1,6 @@
 # Groups Drawn as One (the Effects of a Shape on `<pxl-group>`)
 
-- **Status**: 🟢 **Decided** (2026-12-27, D1–D7 as proposed; next: build it, before the Group page)
+- **Status**: ✅ **Implemented** (2026-12-27, D1–D7 as proposed; the Group page is left)
 - **Size**: feature
 - **Related**: `design/2026-12-11_canvas_containers_docs_plan.md` (the Group page), `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/ideas/2026-09-29_pxl-clip_element_plan.md`, TODO "Shape Filters in Safari"
 - **Prototype**: `design/prototypes/2026-12-26_group_effects/` (`group_effects.html`: a patch on today's engine; `batches.html`: §5; `others.html`: §3)
@@ -9,7 +9,7 @@ A group can move its shapes together, but not fade them together. One rule: **a 
 apply to all its shapes together, as if they were one shape.** So a plain group only moves its shapes, and a group with an effect
 becomes one picture. Layers stay the different ones: each has a canvas of its own, and the browser applies its effects with CSS.
 A `mask` on a group also makes it possible to cut a picture with several shapes.
-**Decided**: D1–D7 as proposed (§7). **Next**: build it, before the Group page is written.
+**Built** with D1–D7 as proposed (§7, and "Built" at the end). **Next**: the Group page.
 
 ---
 
@@ -161,3 +161,15 @@ use of the parked `<pxl-clip>`; what stays open there is a cut hit area.
 
 Open, to decide with the Group page: how the pages on effects sort them, today "Layer Level" and "Shape Level". Idea: "On Each Shape" and
 "On a Group or Layer", because an effect on a group and on a layer usually looks the same.
+
+## Built (2026-12-27)
+
+- **Batches on every level**, not only for groups without another canvas inside (§6): each level of nesting has one scratch canvas, and its batches serve all groups of that level. 40 groups with isolated shapes inside need as many changes between canvases as one.
+- **The shared part** of shapes and groups is a class of its own, `pxl.EffectNode` (`src/elements/effects.js`); `needsOwnCanvas()` became `needsIsolation()`, as on shapes. Almost 5 KB minified instead of 1 to 2: the levels, boxes that reach outside the stage, and what Safari needs.
+- **Checked against a slow painter** without boxes and batches (`tests/fuzz.html`): more than 1000 random scenes with up to five levels. It found that an isolated text without content didn't erase with a mask that erases.
+- **Also fixed:** the isolated shape outside the stage (§8); a `filter` that isn't a text (`filter="5"`, a `ref` without a value) made a shape disappear for one frame, and on a layer it stopped the first frame of the whole stage. It is ignored now.
+- **Known, not fixed** (`test.known()`): a shape drawn directly that has nothing to paint (a circle with `r="0"`, a text that is empty or not yet revealed) erases nothing with such a mask, so the whole picture shows for a moment before a growing circle uncovers it.
+- **Found on the iPhone** (Safari 27.2) by the random scenes, 24 of 1395 looked different. Fixed: a translucent picture with a shadow and a filter was opaque (the clip for the filter, which Safari doesn't need); a neighbour on the scratch canvas showed its shadow in a copied part; a mask that erases left out the shadow of what lies outside the stage; `font="monospace"` changed its font in a group with an effect. The first two were older and concerned isolated shapes, too. The tests now copy pictures like Safari in every browser (`copyLikeSafari()`).
+- **Still different in Safari:** the third one inside another group with an effect; the smoothed edge of a rectangle with a gradient (one row of pixels); the shadow of a very thin line, which Safari itself draws as a block.
+- **Also found:** a ring with an inner radius larger than its outer one was cut off when isolated, in every browser.
+- **Speed:** 300 plain nested groups take as long as before. Laptop, pixel ratio 2, everything turning: 100 groups with `alpha` 60 fps, 30 with a shadow 51, 100 with an isolated shape inside 53, 100 with `alpha` in `alpha` 59. iPhone, pixel ratio 3: 60 fps in all eleven cases, also 100 groups with `alpha` in `alpha`, 100 with an isolated shape inside and 30 with three levels.

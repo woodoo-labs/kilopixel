@@ -5,7 +5,8 @@ Rules for the files in `tests/`, on top of `.claude/CLAUDE.md`. Which tests an e
 
 ## The Pages
 
-All on the shared `runner.js`:
+All on the shared `runner.js`. Its `copyLikeSafari(fn)` runs a test with a canvas that copies pictures like Safari does, so faults that only the
+iPhone would show appear in every browser:
 
 | Page | What |
 |---|---|

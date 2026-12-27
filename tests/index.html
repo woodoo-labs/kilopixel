@@ -1647,7 +1647,8 @@
        <pxl-grid step="50" major="4" stroke="#94a3b8" shadowcolor="#000" shadowblur="2"></pxl-grid>`,
       (layer) => {
         const calls = isoComposites(layer, () => isoRender(layer)), w = layer._canvas.width, h = layer._canvas.height;
-        const whole = calls.filter((c) => c[7] === w && c[8] === h).length;
+        // With room for what their shadows bring in from outside
+        const whole = calls.filter((c) => c[7] >= w && c[8] >= h && c[7] < w + 40).length;
         if (calls.length !== 2 || whole !== 2) throw new Error(`${calls.length} composites, ${whole} of the whole layer`);
       }));
 
@@ -1667,7 +1668,7 @@
         (layer) => {
           isoRender(layer);
           const isolation = pxl.isolation, canvas = isolation._ctx.canvas;
-          const width = isolation._width, height = isolation._y + isolation._rowHeight;
+          const width = isolation._width, height = isolation._height;
           const pixels = isolation._ctx.getImageData(0, 0, canvas.width, canvas.height).data;
           let inside = 0, outside = 0;
           for (let i = 0; i < pixels.length / 4; i++) {
@@ -1771,6 +1772,8 @@
       ['a blur and a mask that erases', false, isoRow(1, 'filter="blur(4)" mask="destination-in"')],
       ['a blur in a turned and zoomed group', true, `<pxl-group x="80" y="-60" rotate="12" zoom="1.2">${isoRow(4, 'filter="blur(5)"')}</pxl-group>`],
       ['a blur at the corner', true, `<pxl-group x="-200" y="-240">${isoRow(4, 'filter="blur(8)"')}</pxl-group>`],
+      ['a blur on a group', true, `<pxl-group rotate="5" filter="blur(6)">${isoRow(4, '')}</pxl-group>`],
+      ['a blur and a shadow on a group at the corner', true, `<pxl-group x="-200" y="-240" filter="blur(4)" shadowcolor="#1d4ed8" shadowx="30">${isoRow(4, '')}</pxl-group>`],
       ['a blur on a text and an arrow', true, `<pxl-text x="300" y="200" text="Kilo" size="90" fill="#0f172a" stroke="#0f172a" strokewidth="8" filter="blur(3)"></pxl-text>
         <pxl-line x1="100" y1="300" x2="500" y2="380" stroke="#ef4444" strokewidth="12" arrowend="auto" filter="blur(3)"></pxl-line>`],
       ['a unit without a known size', false, isoRow(4, 'filter="`blur(0.4em)`"')]
@@ -1791,7 +1794,9 @@
             isoRender(layer);
             const { count, largest } = isoDiff(clipped, isoPixels(layer));
             if (count > 0) throw new Error(`${count} pixels differ (largest ${largest})`);
-            if (clips !== (isClipped ? shapes : 0)) throw new Error(`${clips} clips for ${shapes} shapes`);
+            // A canvas that ignores filters (Safari) gets no clip
+            const expected = isClipped && 'filter' in CanvasRenderingContext2D.prototype ? shapes : 0;
+            if (clips !== expected) throw new Error(`${clips} clips for ${shapes} shapes, expected ${expected}`);
           } finally {
             pxl.clipRect = clipRect;
             pxl.clipPolygon = clipPolygon;
@@ -1826,34 +1831,84 @@
         }));
     }
 
-    // Safari cuts a copied part of a canvas off at the part's own edge, with its shadow. Here every copy is clipped like that.
+    // Safari cuts a copied part of a canvas off at the part's own edge, with its shadow, and shows the shadow of what lies beside
+    // the part (copyLikeSafari() in runner.js)
     const isoShadow = 'shadowcolor="#1d4ed8" shadowblur="20" shadowx="-45" shadowy="30"';
     for (const [name, html] of [
       ['one shape', isoRow(1, isoShadow)],
       ['five shapes', isoRow(5, isoShadow)],
       ['a different shadow on each shape', [0, 1, 2, 3].map((i) => isoRow(1, `shadowcolor="#1d4ed8" shadowblur="${i * 8}" shadowx="${40 - i * 25}" shadowy="${i * 12 - 20}"`, 70 + i * 110)).join('')],
       ['a shape with blend', isoRow(1, `${isoShadow} blend="multiply"`)],
+      ['shapes with and without a shadow', [0, 1, 2, 3, 4, 5].map((i) => isoRow(1, i % 2 ? isoShadow : 'blend="multiply"', 60 + i * 70)).join('')],
+      ['a group with nothing in it beside a shape', `<pxl-group ${isoShadow}><pxl-circle x="300" y="200" fill="red"></pxl-circle></pxl-group>${isoRow(1, 'blend="multiply"')}`],
       ['a text with two lines', `<pxl-text x="500" y="250" text="Kilo\\npixel" size="80" fill="#0f172a" ${isoShadow}></pxl-text>`],
       ['a turned and zoomed group', `<pxl-group x="80" y="-60" rotate="12" zoom="1.2">${isoRow(2, isoShadow)}</pxl-group>`],
+      ['a group', `<pxl-group ${isoShadow}>${isoRow(4, '')}</pxl-group>`],
+      ['a shape in a group with alpha', `<pxl-group x="30" alpha="0.5">${isoRow(3, isoShadow)}</pxl-group>`],
+      ['a group in a group, across the stage\'s edge', `<pxl-group x="-190" ${isoShadow}><pxl-group ${isoShadow}>${isoRow(3, '')}</pxl-group></pxl-group>`],
       ['a shape outside the stage', `<pxl-group x="-290">${isoRow(1, 'shadowcolor="#1d4ed8" shadowblur="10" shadowx="160"')}</pxl-group>`]
     ]) {
-      test(`shadow: nothing is cut off where a copied part ends (Safari): ${name}`, () => isoStage(html, (layer) => {
+      test(`shadow: nothing is cut off where a copied part ends, and nothing beside it shows its shadow (Safari): ${name}`, () => isoStage(html, (layer) => {
         isoRender(layer);
-        const usual = isoPixels(layer), ctx = layer._ctx, original = ctx.drawImage;
-        let copies = 0;
-        ctx.drawImage = function(...args) {
-          copies++;
-          this.save();
-          this.beginPath();
-          this.rect(...args.slice(5));
-          this.clip();
-          original.apply(this, args);
-          this.restore();
-        };
-        try { isoRender(layer); } finally { ctx.drawImage = original; }
+        const usual = isoPixels(layer), copies = copyLikeSafari(() => isoComposites(layer, () => isoRender(layer))).length;
         const { count, largest } = isoDiff(usual, isoPixels(layer)), ink = usual.filter((v, i) => i % 4 === 3 && v > 0).length;
-        if (count > 0 || copies === 0 || ink === 0) throw new Error(`${count} pixels cut off (largest ${largest}), ${copies} copies, ${ink} painted`);
+        if (count > 0 || copies === 0 || ink === 0) throw new Error(`${count} pixels differ (largest ${largest}), ${copies} copies, ${ink} painted`);
       }));
+    }
+
+    for (const mask of pxl.ERASING_MASKS) {
+      test(`shadow with mask="${mask}" at the stage's edge: what lies outside casts its shadow, too (Safari)`, () => isoStage(
+        `<pxl-rect x="500" y="250" w="800" h="400" fill="#fde68a"></pxl-rect><pxl-group x="10" y="20" mask="${mask}" shadowcolor="#1d4ed8" shadowx="60">
+           <pxl-circle r="90" fill="#fb923c"></pxl-circle></pxl-group>`,
+        (layer) => {
+          const usual = isoPixels(layer), copies = copyLikeSafari(() => isoComposites(layer, () => isoRender(layer))).length;
+          const { count, largest } = isoDiff(usual, isoPixels(layer));
+          if (count > 0 || copies !== 1) throw new Error(`${count} pixels differ (largest ${largest}), ${copies} copies`);
+        }));
+    }
+
+    for (const font of ['monospace', 'sans-serif', 'serif', 'system-ui']) {
+      test(`text: font="${font}" stays the same font when its group gets an effect (Safari)`, () => isoStage(
+        `<pxl-group><pxl-text x="500" y="250" text="Hxg 0.3" size="160" font="${font}" fill="#0f172a"></pxl-text></pxl-group>`,
+        (layer) => {
+          const usual = isoPixels(layer);
+          layer.firstElementChild.setAttribute('alpha', '0.999');
+          isoRender(layer);
+          // The edges of the letters are smoothed differently on a picture; another font moves whole letters
+          const ink = usual.filter((v, i) => i % 4 === 3 && v > 0).length, { count } = isoDiff(usual, isoPixels(layer), 128);
+          if (ink === 0 || count > ink / 100) throw new Error(`${count} of ${ink} painted pixels differ`);
+        }));
+    }
+
+    test('batches: shapes with the same shadow need no gap between them on the scratch canvas', () => isoStage(
+      isoRow(4, isoShadow).replace(/rotate="\d+"/g, ''),
+      (layer) => {
+        const calls = isoComposites(layer, () => isoRender(layer)).filter((call) => call[2] === 0); // the first row
+        const gaps = calls.slice(1).map(([, x], i) => x - calls[i][1] - calls[i][3]);
+        if (gaps.length === 0 || gaps.some((gap) => gap < 0 || gap > 1)) throw new Error(`gaps of ${gaps.join(', ')} pixels`);
+      }));
+
+    test('filter clip: none on a canvas that ignores filters: Safari draws a translucent picture with a shadow opaque behind it', () => isoStage(
+      `<pxl-rect x="300" y="250" w="100" h="100" fill="#fb923c" filter="blur(3)" alpha="0.5" ${isoShadow}></pxl-rect>
+       <pxl-group x="600" y="250" filter="blur(3)" alpha="0.5" ${isoShadow}><pxl-circle r="50" fill="#38bdf8"></pxl-circle></pxl-group>`,
+      (layer) => {
+        const { clipRect } = pxl, clips = () => {
+          let count = 0;
+          pxl.clipRect = (ctx, ...box) => { if (ctx === layer._ctx) count++; clipRect(ctx, ...box); };
+          try { isoRender(layer); } finally { pxl.clipRect = clipRect; }
+          return count;
+        };
+        const usual = clips(), without = copyLikeSafari(clips), expected = 'filter' in CanvasRenderingContext2D.prototype ? 2 : 0;
+        if (usual !== expected || without !== 0) throw new Error(`${usual} clips, expected ${expected}; ${without} without canvas filters`);
+      }));
+
+    for (const [tag, radii, x, y] of [['pxl-circle', 'r="30" ir="60"', 550, 250], ['pxl-ellipse', 'rx="30" ry="80" irx="60" iry="40"', 550, 250], ['pxl-ellipse', 'rx="80" ry="30" irx="40" iry="60"', 500, 300]]) {
+      test(`isolated box: a ring whose inner radius is the larger one is drawn and hit completely: ${tag} ${radii}`, () => isoStage(
+        `<pxl-group x="500" y="250" shadowcolor="none" blend="multiply"><${tag} id="ibRing" ${radii} fill="#1d4ed8"></${tag}></pxl-group>`,
+        (layer, ring) => {
+          const drawn = isoPixel(layer, x, y)[3], isHit = ring.mayContainPoint(x, y), box = ring.getBoundingBox().right;
+          if (drawn !== 255 || !isHit || box !== (ring.r ?? ring.rx)) throw new Error(`alpha ${drawn}, hit ${isHit}, bounding box to ${box}`);
+        }));
     }
 
     // Safari shows no such shadow: it cuts the copy off, and the room for the shadow would have to reach as far as the shape is away
@@ -1889,6 +1944,257 @@
           const calls = isoComposites(layer, () => isoRender(layer)).length, { count, largest } = isoDiff(direct, isoPixels(layer));
           if (calls !== 1 || count > 10) throw new Error(`direction ${direction}: ${calls} composites, ${count} pixels differ (largest ${largest})`);
         }
+      }));
+
+    // ===================================================================
+    // Groups with effects (design/done/2026-12-26_group_effects_plan.md)
+    // ===================================================================
+    // A plain group only moves its shapes. A group with an effect becomes one picture. tests/fuzz.html compares random
+    // scenes with a slow painter that knows only this rule.
+    section('Groups with effects');
+
+    const BACKDROP = '<pxl-rect x="500" y="250" w="620" h="180" fill="#fb923c"></pxl-rect><pxl-rect x="420" y="250" w="90" h="420" fill="#38bdf8"></pxl-rect>';
+    // Draws each content into the layer and returns its pixels
+    const isoDrawEach = (layer, contents) => contents.map((html) => {
+      layer.innerHTML = html;
+      isoRender(layer);
+      return isoPixels(layer);
+    });
+    const hasInk = (pixels) => pixels.some((v, i) => i % 4 === 3 && v > 0);
+    const expectSame = (a, b, what, most = 0, tolerance = 12, isEmptyFine = false) => {
+      const { count, largest } = isoDiff(a, b, tolerance), isEmpty = !isEmptyFine && !hasInk(a);
+      if (count > most || isEmpty) throw new Error(`${what}: ${count} pixels differ (largest ${largest})${isEmpty ? ', nothing is painted' : ''}`);
+    };
+
+    // One shape in a group with an effect looks like the shape with that effect, also at the stage's edge and outside of it.
+    // Firefox and Safari round the edges of a blurred shadow differently on a picture and on a path.
+    for (const effect of ['alpha="0.4"', 'blend="multiply"', 'blend="difference"', 'mask="source-in"', 'mask="source-atop"', 'mask="source-out"',
+      'mask="destination-in"', 'mask="destination-out"', 'mask="destination-atop"', 'mask="destination-over"', 'mask="xor"', 'mask="copy"', 'filter="blur(8)"',
+      'filter="brightness(60) hue-rotate(90deg)"', 'filter="dropShadow(24, 16, 6, \'#1d4ed8\')"', 'shadowcolor="#1d4ed8" shadowx="40" shadowy="30"',
+      'shadowcolor="#1d4ed8" shadowblur="20" shadowx="40" shadowy="30"', 'alpha="0.4" blend="multiply"', 'alpha="0.5" shadowcolor="#1d4ed8" shadowx="40"',
+      'mask="source-atop" shadowcolor="#1d4ed8" shadowx="40"', 'mask="destination-out" alpha="0.5"', 'filter="blur(4)" alpha="0.5" blend="screen"']) {
+      test(`group effects: ${effect} on a group looks like on its only shape`, () => isoStage('', (layer) => {
+        // At the last three positions a mask that erases may leave nothing
+        for (const [x, y] of [[250, 250], [500, 170], [20, 30], [990, 480], [-90, 250], [-3000, 250]]) {
+          const shape = (attributes) => `<pxl-rect x="${x}" y="${y}" w="160" h="120" fill="#4ade80" ${attributes}></pxl-rect>`;
+          const [single, group] = isoDrawEach(layer, [BACKDROP + shape(effect), `${BACKDROP}<pxl-group ${effect}>${shape('')}</pxl-group>`]);
+          expectSame(single, group, `at ${x}, ${y}`, 0, effect.includes('blur') || effect.includes('drop') ? 24 : 6, x !== 250 && y !== 170);
+        }
+      }));
+    }
+
+    test('group effects: overlapping shapes fade as one picture, also three groups deep', () => isoStage(
+      `<pxl-group alpha="0.5"><pxl-circle x="400" y="250" r="150" fill="#f00"></pxl-circle><pxl-circle x="550" y="250" r="150" fill="#00f"></pxl-circle></pxl-group>`,
+      (layer) => {
+        const shapes = layer.firstElementChild.innerHTML, [, , blue, alpha] = isoPixel(layer, 480, 250);
+        if (blue !== 255 || Math.abs(alpha - 128) > 1) throw new Error(`where they overlap: blue ${blue}, alpha ${alpha}`);
+        layer.innerHTML = `<pxl-group alpha="0.5"><pxl-group x="5" alpha="0.5"><pxl-group x="-5" alpha="0.5">${shapes}</pxl-group></pxl-group></pxl-group>`;
+        isoRender(layer);
+        const deep = isoPixel(layer, 480, 250);
+        if (Math.abs(deep[3] - 32) > 1 || deep[2] < 240) throw new Error(`three groups deep: ${rgba(deep)}`);
+      }));
+
+    // What is inside mixes with the layer in a plain group, in its own group as soon as an effect is set
+    const BLENDED = '<pxl-circle x="500" y="250" r="90" fill="#4ade80"></pxl-circle><pxl-circle x="600" y="250" r="90" fill="#a78bfa" blend="multiply"></pxl-circle>';
+    test('group effects: a blend inside a plain group mixes with everything below, as without the group', () => isoStage('', (layer) => {
+      const [without, plain, nested, withEffect] = isoDrawEach(layer, [BLENDED, `<pxl-group>${BLENDED}</pxl-group>`,
+        `<pxl-group><pxl-group visible="true">${BLENDED}</pxl-group></pxl-group>`, `<pxl-group alpha="1">${BLENDED}</pxl-group>`].map((html) => BACKDROP + html));
+      expectSame(without, plain, 'a plain group');
+      expectSame(without, nested, 'a plain group in another');
+      if (isoDiff(without, withEffect).count < 100) throw new Error('with an effect it still mixes with what is below the group');
+    }));
+
+    for (const [name, html] of [['a blend', BLENDED], ['a blend in a plain group', `<pxl-group>${BLENDED}</pxl-group>`], ['a mask', BLENDED.replace('blend="multiply"', 'mask="destination-in"')]]) {
+      test(`group effects: ${name} inside: no jump of the colors at the end of a fade`, () => isoStage('', (layer) => {
+        const [before, end] = isoDrawEach(layer, ['0.999', '1'].map((alpha) => `${BACKDROP}<pxl-group alpha="${alpha}">${html}</pxl-group>`));
+        expectSame(before, end, 'alpha 0.999 and 1', 0, 3);
+      }));
+    }
+
+    test('group effects: each effect counts as soon as it is set, also with its default value, until it is removed', () => isoStage(
+      `${BACKDROP}<pxl-group id="geSet">${BLENDED}</pxl-group>`,
+      (layer, group) => {
+        const plain = isoPixels(layer), wrong = [];
+        const isAlone = () => isoDiff(plain, isoPixels(layer)).count > 100;
+        for (const [name, value] of Object.entries(pxl.EFFECT_DEFAULTS)) {
+          // An attribute, an expression, a property; each time the layer has to be told, without a changed value
+          for (const [set, unset] of [
+            [() => group.setAttribute(name, value ?? 'none'), () => group.removeAttribute(name)],
+            [() => group.setAttribute(name, ''), () => group.removeAttribute(name)],
+            [() => { group[name] = value ?? 'none'; }, () => { group[name] = undefined; }]
+          ]) {
+            for (const [change, expected] of [[set, true], [unset, false]]) {
+              layer.isDirty = false;
+              change();
+              if (!layer.isDirty) wrong.push(`${name}: no redraw`);
+              isoRender(layer);
+              if (isAlone() !== expected) wrong.push(`${name}: ${expected ? 'not one picture' : 'still one picture'}`);
+            }
+          }
+        }
+        if (wrong.length > 0) throw new Error([...new Set(wrong)].join('; '));
+      }));
+
+    test('group effects: a mask in a plain group cuts only its own group, in a plain group further inside too', () => isoStage('', (layer) => {
+      const cut = `<pxl-rect x="800" y="250" w="300" h="300" fill="#4ade80"></pxl-rect><pxl-circle x="800" y="250" r="80" fill="#000" mask="destination-in"></pxl-circle>`;
+      const expected = BACKDROP + '<pxl-circle x="800" y="250" r="80" fill="#4ade80"></pxl-circle>';
+      const [a, b, c] = isoDrawEach(layer, [expected, `${BACKDROP}<pxl-group>${cut}</pxl-group>`, `${BACKDROP}<pxl-group><pxl-group>${cut}</pxl-group></pxl-group>`]);
+      expectSame(a, b, 'a group', 20);
+      expectSame(a, c, 'a group in a group', 20);
+    }));
+
+    // A mask that erases what it doesn't cover: covering nothing, it erases everything, in a group only that group
+    const NOTHING = [
+      ['a group at alpha 0', '<pxl-group alpha="0" M><pxl-rect x="500" y="250" w="100" h="100" fill="#000"></pxl-rect></pxl-group>'],
+      ['a group outside', '<pxl-group x="4000" M><pxl-rect w="100" h="100" fill="#000"></pxl-rect></pxl-group>'],
+      ['a group without shapes', '<pxl-group M></pxl-group>'],
+      ['a group whose shapes are hidden', '<pxl-group M><pxl-rect visible="false" x="500" y="250" w="100" h="100" fill="#000"></pxl-rect></pxl-group>'],
+      ['a shape outside', '<pxl-rect x="4000" w="100" h="100" fill="#000" M></pxl-rect>'],
+      ['a shape outside with fill and stroke', '<pxl-rect x="4000" w="100" h="100" fill="#000" stroke="#f00" strokewidth="4" M></pxl-rect>'],
+      ['an empty text with fill and stroke', '<pxl-text x="500" y="250" text="" fill="#000" stroke="#f00" M></pxl-text>'],
+      ['a circle without a radius', '<pxl-circle x="500" y="250" r="0" fill="#000" M></pxl-circle>', true],
+      ['an empty text', '<pxl-text x="500" y="250" text="" fill="#000" M></pxl-text>', true],
+      ['a text not yet revealed', '<pxl-text x="500" y="250" text="Hello" reveal="0" fill="#000" M></pxl-text>', true]
+    ];
+    for (const [name, html, isKnown] of NOTHING) {
+      (isKnown ? test.known : test)(`erasing masks: ${name} erases everything in its layer, and in a group only the group`, () => isoStage('', (layer) => {
+        for (const mask of pxl.ERASING_MASKS) {
+          const masked = html.replace('M>', `mask="${mask}">`);
+          const [all, inside] = isoDrawEach(layer, [BACKDROP + masked, `${BACKDROP}<pxl-group><pxl-circle x="800" y="100" r="80" fill="#0f0"></pxl-circle>${masked}</pxl-group>`]);
+          const left = all.filter((v, i) => i % 4 === 3 && v > 0).length;
+          if (left > 0) throw new Error(`${mask}: ${left} pixels are left`);
+          expectSame(isoDrawEach(layer, [BACKDROP])[0], inside, `${mask}, in a group`);
+        }
+      }));
+    }
+
+    test('erasing masks: what is hidden erases nothing, a shape and a group', () => isoStage('', (layer) => {
+      for (const mask of pxl.ERASING_MASKS) {
+        const [backdrop, shape, group] = isoDrawEach(layer, [BACKDROP, `${BACKDROP}<pxl-rect w="9" h="9" visible="false" mask="${mask}" fill="#000"></pxl-rect>`,
+          `${BACKDROP}<pxl-group visible="false" mask="${mask}"><pxl-rect w="9" h="9" fill="#000"></pxl-rect></pxl-group>`]);
+        expectSame(backdrop, shape, `${mask}, a shape`);
+        expectSame(backdrop, group, `${mask}, a group`);
+      }
+    }));
+
+    // The same group at the stage's top left corner and in its middle: what lies outside is still blurred, throws a shadow
+    // and is cut (Firefox cuts dropShadow() off itself, so there is none here)
+    for (const [name, open, inside, dx = 0] of [
+      ['a blur', '<pxl-group filter="blur(12)">', ''],
+      ['a shadow', '<pxl-group shadowcolor="#1d4ed8" shadowblur="20" shadowx="40" shadowy="30">', ''],
+      ['a shadow of a group that is all outside', '<pxl-group shadowcolor="#1d4ed8" shadowx="190">', '', -170],
+      ['a blur around shapes with a shadow', '<pxl-group filter="blur(8)">', 'shadowcolor="#1d4ed8" shadowx="40" shadowblur="6"'],
+      ['a shadow of shapes with a blur', '<pxl-group shadowcolor="#1d4ed8" shadowx="60" shadowy="40">', 'filter="blur(6)"'],
+      ['a shadow of shapes with a shadow, all outside', '<pxl-group shadowcolor="#1d4ed8" shadowx="150">', 'shadowcolor="#f00" shadowx="50"', -190],
+      ['a filter whose reach is not known', '<pxl-group filter="`blur(0.8em)`">', '']
+    ]) {
+      test(`stage's edge: ${name} on a group looks as in the middle`, () => isoStage(
+        `<pxl-group id="geEdge">${open}<pxl-rect w="160" h="120" fill="#fb923c" ${inside}></pxl-rect><pxl-rect x="30" y="40" w="90" h="90" fill="#4ade80" ${inside}></pxl-rect></pxl-group></pxl-group>`,
+        (layer, group) => {
+          const k = layer.stage.unit * layer.dpr, [atEdge, inMiddle] = [[0, 0], [500, 250]].map(([x, y]) => {
+            group.x = x + dx;
+            group.y = y;
+            isoRender(layer);
+            return layer._ctx.getImageData(x * k, y * k, 240 * k, 240 * k).data;
+          });
+          expectSame(inMiddle, atEdge, 'at the corner', 10);
+        }));
+    }
+
+    test('group effects: a group in a small stage looks the same after a large stage was drawn', () => isoStage(
+      `<pxl-group alpha="0.6"><pxl-group filter="blur(3)">${isoRow(3, 'blend="multiply"')}</pxl-group>${isoRow(3, 'mask="xor"', 400)}</pxl-group>`,
+      (small) => {
+        const before = isoPixels(small);
+        withStage(`<div style="width: 1400px"><pxl-stage ratio="1" alwaysrender><pxl-layer>${small.innerHTML}</pxl-layer></pxl-stage></div>`, (stage) => {
+          isoRender(stage.querySelector('pxl-layer'));
+          isoRender(small);
+          expectSame(before, isoPixels(small), 'the small stage', 10);
+        });
+      }));
+
+    test('group effects: as many canvas changes for 40 groups as for one, also with isolated shapes inside', () => isoStage('', (layer) => {
+      const groups = (n) => Array.from({ length: n }, (_, i) =>
+        `<pxl-group x="${40 + (i % 10) * 90}" y="${60 + Math.floor(i / 10) * 110}" alpha="0.5"><pxl-circle r="30" fill="#f00"></pxl-circle>` +
+        '<pxl-circle x="15" r="20" fill="#00f" stroke="#000" strokewidth="3" blend="multiply"></pxl-circle></pxl-group>').join('');
+      const { prototype } = CanvasRenderingContext2D, original = prototype.drawImage, changes = [1, 40].map((n) => {
+        layer.innerHTML = groups(n);
+        isoRender(layer);
+        // A change: copying from a canvas on which something was drawn since the last copy
+        let count = 0, canvas = null;
+        prototype.drawImage = function(...args) {
+          if (args[0] !== canvas) count++;
+          canvas = args[0];
+          return original.apply(this, args);
+        };
+        try { isoRender(layer); } finally { prototype.drawImage = original; }
+        return count;
+      });
+      if (changes.join() !== '2,2') throw new Error(`${changes[0]} for one group, ${changes[1]} for 40`);
+    }));
+
+    test('group effects: a shape that fails is reported once and leaves the others, inside and after the group', () => isoStage(
+      `<pxl-group alpha="0.5"><pxl-circle x="200" y="250" r="50" fill="#f00"></pxl-circle><test-iso-badge id="geFail" x="500" y="250" fill="#00f" filter="blur(2)"></test-iso-badge>
+         <pxl-circle x="800" y="250" r="50" fill="#f00"></pxl-circle></pxl-group><pxl-circle x="500" y="80" r="50" fill="#f00" stroke="#000" blend="multiply"></pxl-circle>`,
+      (layer, badge) => {
+        const outer = pxl.isolation;
+        badge.draw = () => { throw new Error('on purpose'); };
+        const errors = captureWarnings(() => { isoRender(layer); isoRender(layer); });
+        const alphas = [[200, 250], [500, 250], [800, 250], [500, 80]].map(([x, y]) => isoPixel(layer, x, y)[3]).join();
+        if (errors.length !== 1 || !errors[0].includes('geFail') || alphas !== '128,0,128,255' || pxl.isolation !== outer) throw new Error(`alphas ${alphas}, errors ${JSON.stringify(errors)}`);
+      }));
+
+    test('a filter that is no text (a number, a ref without a value) is ignored, on a shape, a group and a layer', () => isoStage('', (layer) => {
+      const circle = (x, attributes = '') => `<pxl-circle x="${x}" y="250" r="50" fill="#f00" ${attributes}></pxl-circle>`, wrong = [];
+      for (const bad of ['5', 't * 5', 'ref.nothing.x', 't > 0 ? null : 1']) {
+        layer.innerHTML = `${circle(200, `filter="${bad}"`)}<pxl-group filter="${bad}">${circle(400)}</pxl-group>
+          <pxl-group alpha="0.5"><pxl-group filter="${bad}">${circle(600)}</pxl-group></pxl-group><pxl-group alpha="0" filter="${bad}">${circle(800)}</pxl-group>`;
+        layer.setAttribute('filter', bad);
+        const warnings = captureWarnings(() => { isoRender(layer); isoRender(layer); });
+        const alphas = [200, 400, 600, 800].map((x) => isoPixel(layer, x, 250)[3]).join();
+        if (alphas !== '255,255,128,0' || warnings.length > 0) wrong.push(`${bad}: alphas ${alphas}, warnings ${JSON.stringify(warnings)}`);
+      }
+      if (wrong.length > 0) throw new Error(wrong.join('; '));
+    }));
+
+    test('group effects: clicks find the shapes of a group that is faded out, cut or drawn as one picture', () => isoStage(
+      `<pxl-group id="geClick"><pxl-circle id="geCircle" x="200" y="250" r="60" fill="#f00"></pxl-circle><pxl-text id="geText" x="600" y="250" text="Hello" size="90" fill="#000"></pxl-text></pxl-group>`,
+      (layer, group) => {
+        const wrong = [];
+        for (const [name, value] of [['alpha', '0.5'], ['alpha', '0'], ['mask', 'destination-in'], ['filter', 'blur(4)']]) {
+          // A new group each time: its text was never drawn
+          layer.replaceChildren(group.cloneNode(true));
+          layer.firstElementChild.setAttribute(name, value);
+          isoRender(layer);
+          const found = [[200, 250], [600, 250], [600, 400]].map(([x, y]) => layer.stage.interaction.findShapeAt(x, y)?.id ?? 'none').join();
+          if (found !== 'geCircle,geText,none') wrong.push(`${name}="${value}": ${found}`);
+        }
+        if (wrong.length > 0) throw new Error(wrong.join('; '));
+      }));
+
+    test('group effects: a faded-out group draws nothing, and its values stay up to date', () => isoStage(
+      '<pxl-group alpha="0"><test-iso-badge id="geOut" x="t * 100" fill="#f00"></test-iso-badge></pxl-group><pxl-circle id="geReads" x="ref.geOut.x" y="50" r="20" fill="#f00"></pxl-circle>',
+      (layer, badge) => {
+        let draws = 0;
+        badge.draw = () => { draws++; };
+        layer.isDirty = true;
+        layer.stage.render(3);
+        const { x } = el('geReads');
+        if (draws > 0 || x !== 300) throw new Error(`${draws} draws, x ${x}`);
+      }));
+
+    test('group effects: values that change every frame and shapes that come and go show in the next frame', () => isoStage(
+      '<pxl-group id="geLive" alpha="t / 10"><pxl-rect x="500" y="250" w="200" h="200" fill="#f00"></pxl-rect></pxl-group>',
+      (layer, group) => {
+        const alphaAt = (t, x = 500) => { layer.stage.render(t); return isoPixel(layer, x, 250)[3]; };
+        const seen = [alphaAt(2), alphaAt(5)];
+        group.insertAdjacentHTML('beforeend', '<pxl-rect x="800" y="250" w="100" h="100" fill="#f00"></pxl-rect>');
+        seen.push(alphaAt(5, 800));
+        group.lastElementChild.remove();
+        seen.push(alphaAt(5, 800));
+        group.removeAttribute('alpha');
+        layer.isDirty = true;
+        seen.push(alphaAt(5));
+        if (seen.join() !== '51,128,128,0,255') throw new Error(seen.join());
       }));
 
     // ===================================================================
@@ -2093,9 +2399,9 @@
 
     test('custom shapes: pxl.defineShape() refuses a key named like an engine field or method; an HTMLElement name works', () => {
       // The engine's lowercase names (camelCase ones can't collide: keys must be lowercase): a new shape's own fields
-      // without _, and the methods of pxl.Shape and pxl.PxlNode. A new lowercase field fails here until it is refused.
+      // without _, and the methods of pxl.Shape and its base classes. A new lowercase field fails here until it is refused.
       const names = new Set(Object.keys(document.createElement('pxl-circle')).filter((key) => key === key.toLowerCase() && !key.startsWith('_')));
-      for (const proto of [pxl.Shape.prototype, pxl.PxlNode.prototype]) {
+      for (const proto of [pxl.Shape.prototype, pxl.EffectNode.prototype, pxl.PxlNode.prototype]) {
         for (const key of Object.getOwnPropertyNames(proto)) if (key === key.toLowerCase()) names.add(key);
       }
       const wrong = [];

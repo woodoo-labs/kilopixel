@@ -34,8 +34,8 @@
         <p class="lead">Use native Canvas shadow attributes to cast dynamic shadows directly between overlapping shapes on a layer.</p>
         
         <div class="callout-info">
-          <p class="callout-title">Shapes Only!</p>
-          <p class="callout-body">The <code>shadowcolor</code>, <code>shadowblur</code>, <code>shadowx</code>, and <code>shadowy</code> attributes apply strictly to shapes. They cause shapes to cast shadows directly onto each other.</p>
+          <p class="callout-title">Shapes and Groups Only</p>
+          <p class="callout-body">The <code>shadowcolor</code>, <code>shadowblur</code>, <code>shadowx</code>, and <code>shadowy</code> attributes apply to shapes and groups. A shape casts its shadow directly onto the shapes below it. A <code>&lt;pxl-group&gt;</code> casts one shadow of all its shapes together.</p>
           <p class="callout-body"><strong>For Layers:</strong> To cast a unified silhouette shadow of an entire layer onto the stage or underlying layers, use the <code>filter="dropShadow(...)"</code> helper on a <code>&lt;pxl-layer&gt;</code> instead.</p>
         </div>
 

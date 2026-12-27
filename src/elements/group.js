@@ -1,23 +1,25 @@
-pxl.Group = class Group extends pxl.PxlNode {
-  // The pxl-on-* handlers are attributes without a value, so they aren't in defaults
-  static get observedAttributes() {
-    return [...super.observedAttributes, ...Object.keys(pxl.HANDLER_EVENTS)];
-  }
-
-  static defaults = { ...pxl.TRANSFORM_DEFAULTS, visible: true, hidden: false };
+// A plain group only moves its shapes. A group with an effect becomes one picture: its shapes are drawn together onto the
+// scratch canvas, and the effects apply to the finished picture (isolation.js; design/done/2026-12-26_group_effects_plan.md).
+pxl.Group = class Group extends pxl.EffectNode {
+  static defaults = { ...pxl.TRANSFORM_DEFAULTS, ...pxl.EFFECT_DEFAULTS, visible: true, hidden: false };
 
   constructor() {
     super();
-    // Runtime state written by the interaction engine: true while a shape inside the group is hovered or pressed,
-    // like :hover on a parent. Values (ref.<id>.isHovered), but not attributes
-    this.values.isHovered = false;
-    this.values.isPressed = false;
-
     this.childList = []; // groups and shapes
     this._isOrderDirty = false; // children were added or left: childList is collected anew in the next update
     this._leftCount = 0; // children that left and are still in childList
-    // pxl-on-* listeners by DOM event type (PxlNode.setHandler()): events from the shapes inside bubble up to them
-    this.handlers = pxl.createHandlers();
+    this._setEffects = null; // the names of the effects that are set, also with their default value (a Set, on first use)
+  }
+
+  // An effect counts as soon as it is set (needsIsolation()). Set to its default it changes no value, so the layer is told
+  // here.
+  setValue(name, value) {
+    super.setValue(name, value);
+    if (!(name in pxl.EFFECT_DEFAULTS)) return;
+    const effects = this._setEffects ??= new Set(), count = effects.size;
+    if (value === null) effects.delete(name);
+    else effects.add(name);
+    if (effects.size !== count) this.invalidateLayer();
   }
 
   // Called once per connect (PxlNode.connectedCallback); no includes() check, which made inserting n children quadratic
@@ -39,11 +41,6 @@ pxl.Group = class Group extends pxl.PxlNode {
     this._isOrderDirty = true;
     if (++this._leftCount * 2 > this.childList.length) this.collectChildren();
     this.parentLayer?.invalidate();
-  }
-
-  // The box around the visible shapes inside (PxlNode.pageRect())
-  getBoundingClientRect() {
-    return this.pageRect();
   }
 
   extendBounds(bounds) {
@@ -74,26 +71,107 @@ pxl.Group = class Group extends pxl.PxlNode {
     }
   }
 
-  // Adds the isolated shapes in here to the list, in drawing order (pxl.Isolation)
+  // --- One Picture ---
+
+  // Whether the group is drawn as one picture: for an effect that shows, and for a mask directly inside, which cuts only its
+  // own group. And for a blend inside as soon as an effect is set: if it counted only while alpha is below 1, the colors
+  // would jump at the end of a fade.
+  needsIsolation() {
+    if (this.values.alpha < 1 || this.hasCompositingState()) return true;
+    for (let i = 0; i < this.childList.length; i++) {
+      const mask = this.childList[i].values.mask;
+      if (mask !== undefined && mask !== 'none') return true; // undefined: a variable
+    }
+    return this._setEffects !== null && this._setEffects.size > 0 && this.hasBlendInside();
+  }
+
+  // Whether something inside mixes with what is below the group, also from within plain groups
+  hasBlendInside() {
+    for (let i = 0; i < this.childList.length; i++) {
+      const child = this.childList[i], blend = child.values.blend;
+      if (blend !== undefined && blend !== 'source-over') return true;
+      if (child.childList !== null && !child.needsIsolation() && child.hasBlendInside()) return true;
+    }
+    return false;
+  }
+
+  // Nothing to see, and nothing erased around it
+  isTransparent() {
+    return this.values.alpha <= 0 && !pxl.ERASING_MASKS.has(this.values.mask);
+  }
+
+  // Adds itself, or as a plain group the isolated shapes and groups in it, to the list, in drawing order (pxl.Isolation)
   collectIsolated(list) {
-    if (!this.isDrawn()) return;
+    if (!this.isDrawn() || this.isTransparent()) return;
+    if (this.needsIsolation()) list.push(this);
+    else this.collectInside(list);
+  }
+
+  collectInside(list) {
     for (let i = 0; i < this.childList.length; i++) this.childList[i].collectIsolated(list);
   }
 
-  // Draw phase, into the parent layer's canvas. Without a valid position nothing inside is drawn, but it is updated: others
-  // may read it.
+  // Writes the box of all that is drawn inside into pxl._deviceBox, as a shape does with its own. False: nothing to draw.
+  measureDeviceBox(k, canvas) {
+    const b = pxl._groupBox;
+    b[0] = b[1] = Infinity;
+    b[2] = b[3] = -Infinity;
+    const isKnown = this.extendInside(k, 0);
+    pxl._deviceBox.set(b);
+    return this.clampDeviceBox(k, canvas, isKnown);
+  }
+
+  // Extends pxl._groupBox by the shapes inside, with reach device pixels around them. False: a box isn't known. All are
+  // asked all the same, because it lays out the texts.
+  extendInside(k, reach) {
+    let isKnown = true;
+    for (let i = 0; i < this.childList.length; i++) {
+      if (!this.childList[i].extendGroupBox(k, reach)) isKnown = false;
+    }
+    return isKnown;
+  }
+
+  extendGroupBox(k, reach) {
+    if (!this.isDrawn()) return true;
+    const filterReach = this.reachOfFilter(k);
+    const isKnown = this.extendInside(k, reach + Math.max(0, filterReach) + this.reachOfShadow(k));
+    return isKnown && filterReach >= 0;
+  }
+
+  // Which clip the scratch canvas gets (pxl.clipPolygon())
+  mayStrokeArc() {
+    for (let i = 0; i < this.childList.length; i++) {
+      if (this.childList[i].mayStrokeArc()) return true;
+    }
+    return false;
+  }
+
+  // Draw phase, onto the parent layer's canvas or the picture of a group around it. Without a valid position nothing inside
+  // is drawn, but it is updated: others may read it.
   render(ctx, u) {
     if (!this.isDrawn()) return;
-
+    if (this.isTransparent()) {
+      // Faded out it costs no drawing. Its texts are laid out, because they can still be clicked.
+      this.extendInside(u * this.parentLayer.dpr, 0);
+      return;
+    }
+    if (this.needsIsolation()) {
+      pxl.isolation.render(this, ctx, u);
+      return;
+    }
     const hasTransform = pxl.hasTransform(this.values);
     if (hasTransform) {
       ctx.save();
       pxl.applyTransformState(ctx, this.values);
     }
+    this.renderInside(ctx, u);
+    if (hasTransform) ctx.restore();
+  }
+
+  renderInside(ctx, u) {
     for (let i = 0; i < this.childList.length; i++) {
       this.childList[i].render(ctx, u);
     }
-    if (hasTransform) ctx.restore();
   }
 };
 customElements.define('pxl-group', pxl.Group);

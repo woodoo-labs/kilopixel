@@ -192,7 +192,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
   // own canvas, because direction: inherit measures with the canvas's direction. Most shapes have nothing to prepare
   // and skip save() / restore().
   prepareShape(shape) {
-    if (shape.prepare === pxl.Shape.prototype.prepare) return true;
+    if (shape.prepare === pxl.EffectNode.prototype.prepare) return true;
     this._ctx.save();
     try {
       return shape.prepare(this._ctx);
@@ -322,7 +322,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
     return (this.isDirty || this._isCompositingDirty) && this.isInWindow(t);
   }
 
-  // Adds the isolated shapes of the layer to the list, in drawing order (pxl.Isolation)
+  // Adds the isolated shapes and groups of the layer to the list, in drawing order (pxl.Isolation)
   collectIsolated(list) {
     for (let i = 0; i < this.childList.length; i++) this.childList[i].collectIsolated(list);
   }
@@ -392,7 +392,7 @@ pxl.Layer = class Layer extends pxl.PxlNode {
 
     // Everything inside draws in logical units: the one scale by u for the whole layer
     // (design/done/2026-11-20_custom_shapes_plan.md §5.3, phase 2). u goes on for shadows and filters only.
-    pxl.isolation.startLayer();
+    pxl.isolation.startLayer(this._canvas);
     ctx.save();
     ctx.scale(u, u);
     if (pxl.hasTransform(this.values)) pxl.applyTransformState(ctx, this.values);

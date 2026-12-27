@@ -65,7 +65,7 @@ pxl.Grid = class Grid extends pxl.Shape {
     const hasFill = this.hasFill();
     if (labels && major > 0 && (hasFill || isStroked)) {
       ctx.fillStyle = hasFill ? this.createGradient(ctx, this.values.fill, 0) : ctx.strokeStyle;
-      ctx.font = `${labelsize}px monospace`;
+      ctx.font = `${labelsize}px ${pxl.MONOSPACE}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.letterSpacing = '0px';

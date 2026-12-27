@@ -48,5 +48,13 @@ pxl.Variable = class Variable extends pxl.PxlNode {
   render() {}
 
   collectIsolated() {}
+
+  extendGroupBox() {
+    return true;
+  }
+
+  mayStrokeArc() {
+    return false;
+  }
 };
 customElements.define('pxl-var', pxl.Variable);

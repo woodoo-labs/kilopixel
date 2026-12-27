@@ -198,10 +198,10 @@
       if (seen.length !== 1 || !seen[0].includes("'skewy'")) throw new Error(`warnings: ${seen.join(' | ')}`);
     });
 
-    table('quoteFontNames: only names with a word that starts with a digit get quotes', [
+    table('canvasFontNames: only names with a word that starts with a digit get quotes; monospace is Menlo where there is one', [
       ['Arial', 'Arial'], ['Press Start 2P', '"Press Start 2P"'], ['Source Sans 3, sans-serif', '"Source Sans 3", sans-serif'],
-      ["'Press Start 2P', monospace", "'Press Start 2P', monospace"], ['"Exo 2"', '"Exo 2"'], ['Baloo2, Exo 2', 'Baloo2,"Exo 2"'], [3, '"3"']
-    ], ([input, expected]) => [pxl.quoteFontNames(input), expected]);
+      ["'Press Start 2P', monospace", "'Press Start 2P',Menlo, monospace"], ['monospace', 'Menlo, monospace'], ['ui-monospace', 'ui-monospace'], ['"Exo 2"', '"Exo 2"'], ['Baloo2, Exo 2', 'Baloo2,"Exo 2"'], [3, '"3"']
+    ], ([input, expected]) => [pxl.canvasFontNames(input), expected]);
 
     // ===================================================================
     // Compiler: quoted text in expressions is text, not code
@@ -709,7 +709,7 @@
       ['pxl-polyline', `${SHAPE} points closed smooth smoothstyle mode ${ARROWS}`],
       ['pxl-text', `${SHAPE} text size font align baseline weight fontstyle maxwidth direction wrap lineheight letterspacing reveal`],
       ['pxl-grid', `${SHAPE} step major labels labelsize`],
-      ['pxl-group', `${COMMON} visible hidden pxl-on-click pxl-on-enter pxl-on-leave pxl-on-down pxl-on-up pxl-on-move id`],
+      ['pxl-group', `${COMMON} alpha blend mask filter shadowcolor shadowblur shadowx shadowy visible hidden pxl-on-click pxl-on-enter pxl-on-leave pxl-on-down pxl-on-up pxl-on-move id`],
       ['pxl-layer', `${COMMON} alpha blend filter visible hidden maxfps id`],
       ['pxl-var', 'value id']
     ], ([tag, names]) => [customElements.get(tag).observedAttributes.slice().sort(), names.split(' ').sort()], ([tag]) => tag);
