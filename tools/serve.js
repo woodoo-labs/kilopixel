@@ -2,10 +2,12 @@
 // Usage: node tools/serve.js  → serves the repo root on http://localhost:8124 (/ redirects to /docs/)
 // /@<commit>/<path> serves the same page on the engine built at that commit, e.g. /@HEAD/examples/test57.html
 // (tools/compare.html shows both side by side).
+// /phone is the test page for a phone in the same network (tools/phone/).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
+const phone = require('./phone/receive.js');
 
 const PORT = 8124;
 const root = path.resolve(__dirname, '..');
@@ -16,7 +18,9 @@ const types = {
 };
 
 http.createServer((req, res) => {
-  let urlPath = decodeURIComponent(req.url.split('?')[0]);
+  const [rawPath, query = ''] = req.url.split('?');
+  let urlPath = decodeURIComponent(rawPath);
+  if (phone.handle(req, res, urlPath, query)) return;
   // Redirect (not rewrite) so relative links in the docs resolve against /docs/
   if (urlPath === '/') { res.writeHead(302, { Location: '/docs/' }); res.end(); return; }
   // /@<commit>/<path>: the file on disk, but the engine bundle (pxl.js, pxl.min.js) as built at that commit. Relative
@@ -42,7 +46,12 @@ http.createServer((req, res) => {
 
   fs.readFile(filePath, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
-    res.writeHead(200, { 'Content-Type': types[path.extname(filePath)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    const extension = path.extname(filePath);
+    if (extension === '.html' && phone.isUnderTest(query)) data = phone.withHook(data.toString('utf8'));
+    res.writeHead(200, { 'Content-Type': types[extension] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(data);
   });
-}).listen(PORT, () => console.log(`Serving ${root} on http://localhost:${PORT}`));
+}).listen(PORT, () => {
+  console.log(`Serving ${root} on http://localhost:${PORT}`);
+  console.log(`Phone test page: ${phone.addresses(PORT).join(' or ') || 'no network'}`);
+});

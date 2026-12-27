@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilopixel Phone Test</title>
+<!-- Always the same address on the phone, http://<laptop>:8124/phone: shows the test that tools/phone/show.js set, and sends
+     pictures, answers, screenshots and values back (receive.js). -->
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; height: 100dvh; font: 16px/1.4 system-ui, sans-serif; color: #1e293b; background: #f1f5f9; }
+  button, .file { flex: 1; padding: 11px 4px; border: 0; border-radius: 8px; background: #cbd5e1; color: #1e293b; font: 600 15px system-ui, sans-serif; text-align: center; }
+  button:disabled { opacity: 0.5; }
+
+  header { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px; font-size: 14px; }
+  #title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  #status { color: #64748b; white-space: nowrap; }
+
+  #card { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+  #card h1 { margin: 0; font-size: 26px; }
+  #card p { margin: 0 0 12px; color: #475569; }
+  #start { flex: none; align-self: center; min-width: 200px; padding: 14px 24px; font-size: 17px; }
+  #start.is-new { background: #2563eb; color: #fff; }
+
+  iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
+
+  footer { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  #question { margin: 0 0 8px; }
+  #note { width: 100%; height: 40px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; resize: none; }
+  .buttons { display: flex; gap: 8px; margin-top: 8px; }
+  #right { background: #16a34a; color: #fff; }
+  #wrong { background: #dc2626; color: #fff; }
+  #screenshots { position: absolute; width: 1px; height: 1px; opacity: 0; }
+</style>
+</head>
+<body>
+<header><span id="title">Kilopixel Phone Test</span><span id="status"></span></header>
+
+<main id="card">
+  <h1 id="cardTitle">No test right now</h1>
+  <p id="cardText">The next one appears here by itself.</p>
+  <button id="start" hidden></button>
+</main>
+
+<iframe id="frame" title="The current test" hidden></iframe>
+
+<footer id="answer" hidden>
+  <p id="question"></p>
+  <textarea id="note" placeholder="Note (optional)"></textarea>
+  <div class="buttons">
+    <button id="right">Looks right</button>
+    <button id="wrong">Not right</button>
+    <label class="file">Send screenshot<input id="screenshots" type="file" accept="image/*" multiple></label>
+  </div>
+</footer>
+
+<script>
+const LOOK_EVERY = 2000; // ms: how fast a new test appears
+const MAX_STAGES = 20; // pictures per test
+const MAX_RESUMES = 3;
+const SENT = { pictures: 'Pictures', answer: 'Answer', screenshot: 'Screenshot', data: 'Result' };
+
+const $ = (id) => document.getElementById(id), frame = $('frame');
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const time = (at, more) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', ...more });
+const say = (text) => { $('status').textContent = text; };
+
+let version = null; // of this page
+let test = null;
+let run = null; // a new word for every start, so two runs of a test can't be mixed up; null: nothing runs
+
+// --- The Card: Ready, Done, No Test ---
+
+function showCard(title, text, button, isNew) {
+  run = null;
+  sessionStorage.removeItem('run');
+  $('cardTitle').textContent = title;
+  $('cardText').textContent = text;
+  $('start').textContent = button;
+  $('start').classList.toggle('is-new', isNew);
+  $('start').hidden = false;
+  $('card').hidden = false;
+  $('answer').hidden = frame.hidden = true;
+  frame.removeAttribute('src'); // a hidden test doesn't go on running
+}
+
+function showReady() {
+  const text = test.question ? 'The page opens, and you answer one question about it.'
+    : 'It runs by itself. Keep the page open and the screen on until it says Done.';
+  showCard(test.title, text, 'Start test', true);
+}
+
+function showDone(at) {
+  showCard('Done ✓', `"${test.title}" was sent at ${time(at)}. There is nothing more to do, the next test appears here by itself.`, 'Run again', false);
+}
+
+// --- The Test ---
+
+function start(name) {
+  run = name;
+  $('card').hidden = true;
+  frame.hidden = false;
+  $('answer').hidden = !test.question;
+  $('question').textContent = test.question;
+  $('note').value = '';
+  $('right').disabled = $('wrong').disabled = true; // until the pictures are taken: that scrolls the page
+  say('Loading …');
+  frame.src = `${test.url}${test.url.includes('?') ? '&' : '?'}phone=${test.id}-${name}`;
+}
+
+$('start').onclick = () => {
+  const name = Math.random().toString(36).slice(2, 6);
+  sessionStorage.setItem('run', JSON.stringify({ test: test.id, name, resumes: 0 }));
+  start(name);
+};
+
+// Safari loads a page again that needed too much memory: the same run goes on, tests/all.html then continues where it was
+function resume() {
+  const stored = JSON.parse(sessionStorage.getItem('run'));
+  if (stored?.test !== test.id || stored.resumes >= MAX_RESUMES) return false;
+  sessionStorage.setItem('run', JSON.stringify({ ...stored, resumes: stored.resumes + 1 }));
+  start(stored.name);
+  return true;
+}
+
+frame.onload = async () => {
+  if (run === null || !frame.hasAttribute('src')) return;
+  const thisRun = run, isOver = () => run !== thisRun;
+  if (test.stage > 0) await showStage(test.stage - 1, isOver);
+  if (isOver()) return;
+
+  // The picture of a test with --data would disturb its measurement
+  if (test.data) {
+    say('Running …');
+    let data, problem;
+    try { data = await valueOf(test.data, isOver); } catch (error) { problem = String(error); }
+    if (!isOver() && await send('data', { data, problem })) showDone(Date.now());
+    return;
+  }
+
+  await frame.contentDocument.fonts.ready;
+  await wait(1200); // pages that create their stages late, entrances
+  if (isOver()) return;
+  say('Taking pictures …');
+  let pictures = [], problem;
+  try { pictures = await takePictures(); } catch (error) { problem = String(error); }
+  if (isOver()) return;
+  const isSent = await send('pictures', { pictures, problem });
+  $('right').disabled = $('wrong').disabled = false;
+  if (isSent && !test.question) showDone(Date.now());
+};
+
+// Jumps to a stage and frames it; a page may create its stages late
+async function showStage(index, isOver) {
+  for (const end = Date.now() + 8000; Date.now() < end && !isOver(); await wait(100)) {
+    const stage = frame.contentDocument.querySelectorAll('pxl-stage')[index];
+    if (stage === undefined) continue;
+    stage.style.outline = '4px solid #dc2626';
+    stage.scrollIntoView({ block: 'center', behavior: 'instant' });
+    return;
+  }
+}
+
+// The value of an expression in the test's page, as soon as it has one
+async function valueOf(expression, isOver) {
+  while (!isOver()) {
+    const value = await frame.contentWindow.eval(expression);
+    if (value) return value;
+    await wait(1000);
+  }
+}
+
+// One picture per stage, the pixels this browser drew. The browser itself puts the layers' canvases on top of each other,
+// so that is repeated here with their opacity and blend mode. Not with a layer's CSS filter: Safari's canvas has none.
+async function takePictures() {
+  const { contentWindow: win, contentDocument: doc } = frame, x = win.scrollX, y = win.scrollY, pictures = [];
+  const stages = [...doc.querySelectorAll('pxl-stage')].slice(0, MAX_STAGES);
+  for (const [i, stage] of stages.entries()) {
+    if (stages.length > 1) {
+      stage.scrollIntoView({ block: 'center', behavior: 'instant' }); // a stage out of view doesn't draw
+      await wait(200);
+    }
+    const canvases = [...stage.querySelectorAll('pxl-layer')].map((layer) => layer._canvas).filter(Boolean);
+    if (canvases.length === 0 || canvases[0].width === 0 || canvases[0].height === 0) continue;
+    const picture = document.createElement('canvas'), ctx = picture.getContext('2d'), filtersLeftOut = [];
+    const width = picture.width = canvases[0].width, height = picture.height = canvases[0].height;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, width, height);
+    for (const canvas of canvases) {
+      const css = win.getComputedStyle(canvas);
+      if (css.display === 'none' || css.visibility === 'hidden') continue;
+      if (css.filter !== 'none') filtersLeftOut.push(css.filter);
+      ctx.globalAlpha = Number(css.opacity);
+      ctx.globalCompositeOperation = { normal: 'source-over', 'plus-lighter': 'lighter' }[css.mixBlendMode] ?? css.mixBlendMode;
+      ctx.drawImage(canvas, 0, 0, width, height);
+    }
+    pictures.push({ kind: 'stage', name: stage.id || `stage ${i + 1}`, width, height, filtersLeftOut, url: picture.toDataURL('image/png') });
+  }
+  win.scrollTo(x, y);
+  return pictures;
+}
+
+// --- Sending ---
+
+async function send(kind, more) {
+  say('Sending …');
+  const message = {
+    test: test.id, run, kind, title: test.title, url: test.url, question: test.question, asksForData: test.data !== '',
+    width: innerWidth, height: innerHeight, pixelRatio: devicePixelRatio, agent: navigator.userAgent,
+    log: frame.contentWindow?.phoneLog ?? [], pictures: [], ...more
+  };
+  try {
+    const response = await fetch('/phone/result', { method: 'POST', body: JSON.stringify(message) });
+    say(response.ok ? `${SENT[kind]} sent ✓ ${time(Date.now(), { second: '2-digit' })}` : `Not sent: ${await response.text()}`);
+    return response.ok;
+  } catch {
+    say('Not sent: no connection');
+    return false;
+  }
+}
+
+async function answer(verdict) {
+  $('right').disabled = $('wrong').disabled = true;
+  if (await send('answer', { verdict, note: $('note').value.trim() })) showDone(Date.now());
+  $('right').disabled = $('wrong').disabled = false;
+}
+$('right').onclick = () => answer('looks right');
+$('wrong').onclick = () => answer('not right');
+
+$('screenshots').onchange = async () => {
+  const pictures = await Promise.all([...$('screenshots').files].map((file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ kind: 'screenshot', name: file.name, url: reader.result });
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  })));
+  $('screenshots').value = '';
+  if (pictures.length > 0) await send('screenshot', { pictures, note: $('note').value.trim() });
+};
+
+// --- The Next Test ---
+
+async function look() {
+  if (document.hidden) return;
+  let next;
+  try { next = await (await fetch('/phone/current')).json(); } catch { say('No connection'); return; }
+  if (version !== null && version !== next.version) { location.reload(); return; } // a newer version of this page
+  version = next.version;
+  if (['', 'No connection'].includes($('status').textContent)) say('Connected');
+  if (next.id === undefined || next.id === test?.id) return;
+  test = next;
+  $('title').textContent = test.title;
+  if (resume()) return; // first: a test that is done can be running again
+  if (test.doneAt !== null) showDone(test.doneAt);
+  else showReady();
+}
+setInterval(look, LOOK_EVERY);
+document.addEventListener('visibilitychange', look);
+look();
+</script>
+</body>
+</html>
