@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>blend and mask inside a group: other tools</title>
+<!-- For design/2026-12-26_group_effects_plan.md, §3: two circles in a group on a yellow background, drawn by CSS, SVG and other canvas
+     frameworks. The second circle has blend "multiply" (as the first one) or cuts with "destination-out". Below: their own
+     mask features in a plain group. Loads the frameworks from a CDN, so it needs internet. -->
+<style>
+  body { margin: 0; padding: 10px; font: 14px system-ui, sans-serif; background: #fff; }
+  .row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; } .row b { width: 170px; }
+  .cell { position: relative; width: 300px; height: 200px; isolation: isolate; overflow: hidden; } .cell canvas { display: block; }
+  .bg { position: absolute; left: 10px; top: 10px; width: 280px; height: 180px; background: #ffd54a; }
+  .c { position: absolute; width: 120px; height: 120px; border-radius: 50%; top: -60px; mix-blend-mode: multiply; }
+</style></head><body>
+<div class="row"><b></b><div style="width:300px">blend inside, plain group</div><div style="width:300px">blend inside, group alpha 0.5</div><div style="width:300px">mask inside, plain group</div><div style="width:300px">mask inside, group alpha 0.5</div></div>
+<div id="out"></div>
+<script src="https://cdn.jsdelivr.net/npm/konva@10.14.0/konva.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fabric@7.4.0/dist/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/paper@0.17.1/dist/paper-full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/easeljs@1.0.2/lib/easeljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leafer-ui@2.3.6/dist/web.min.js"></script>
+<script>
+const BG = '#ffd54a', ONE = '#4ac0ff', TWO = '#ff6fa0', W = 300, H = 200;
+const canvas = (cell) => { const c = document.createElement('canvas'); c.width = W; c.height = H; cell.append(c); return c; };
+// kind: 'blend' | 'mask'; alpha: 1 = not set
+const css = (transform) => (cell, kind, alpha) => {
+  if (kind === 'mask') return 'none';
+  const at = transform ? 'transform:translate(150px,100px)' : 'left:150px;top:100px';
+  cell.innerHTML = `<div class="bg"></div><div style="position:absolute;${at};${alpha < 1 ? `opacity:${alpha}` : ''}"><div class="c" style="left:-95px;background:${ONE}"></div><div class="c" style="left:-25px;background:${TWO}"></div></div>`;
+};
+const konva = (isolated) => (cell, kind, alpha) => {
+  const stage = new Konva.Stage({ container: cell, width: W, height: H }), layer = new Konva.Layer(); stage.add(layer);
+  layer.add(new Konva.Rect({ x: 10, y: 10, width: 280, height: 180, fill: BG }));
+  const g = new Konva.Group({ x: 150, y: 100, ...(alpha < 1 ? { opacity: alpha } : {}), ...(isolated ? { isolated: true } : {}) }); layer.add(g);
+  g.add(new Konva.Circle({ x: -35, radius: 60, fill: ONE, globalCompositeOperation: kind === 'blend' ? 'multiply' : 'source-over' }));
+  g.add(new Konva.Circle({ x: 35, radius: 60, fill: TWO, globalCompositeOperation: kind === 'blend' ? 'multiply' : 'destination-out' })); layer.draw();
+};
+const fab = (caching) => (cell, kind, alpha) => {
+  const c = new fabric.StaticCanvas(canvas(cell), { width: W, height: H, enableRetinaScaling: false }), o = { originX: 'center', originY: 'center', strokeWidth: 0 };
+  c.add(new fabric.Rect({ ...o, left: 150, top: 100, width: 280, height: 180, fill: BG }));
+  c.add(new fabric.Group([new fabric.Circle({ ...o, left: 115, top: 100, radius: 60, fill: ONE, globalCompositeOperation: kind === 'blend' ? 'multiply' : 'source-over' }),
+    new fabric.Circle({ ...o, left: 185, top: 100, radius: 60, fill: TWO, globalCompositeOperation: kind === 'blend' ? 'multiply' : 'destination-out' })], { ...(alpha < 1 ? { opacity: alpha } : {}), ...(caching ? {} : { objectCaching: false }) }));
+  c.renderAll();
+};
+const ROWS = {
+  'CSS, group with left/top': css(false),
+  'CSS, group with transform': css(true),
+  'SVG, <g transform>': (cell, kind, alpha) => { if (kind === 'mask') return 'none'; cell.innerHTML = `<svg width="${W}" height="${H}"><rect x="10" y="10" width="280" height="180" fill="${BG}"/><g transform="translate(150 100)" ${alpha < 1 ? `opacity="${alpha}"` : ''}><circle cx="-35" r="60" fill="${ONE}" style="mix-blend-mode:multiply"/><circle cx="35" r="60" fill="${TWO}" style="mix-blend-mode:multiply"/></g></svg>`; },
+  'Konva': konva(false), 'Konva, isolated: true': konva(true),
+  'Fabric': fab(true), 'Fabric, no caching': fab(false),
+  'PixiJS': async (cell, kind, alpha) => {
+    const app = new PIXI.Application(); await app.init({ width: W, height: H, background: '#ffffff', preserveDrawingBuffer: true, antialias: true, autoStart: false, preference: 'webgl' }); cell.append(app.canvas);
+    app.stage.addChild(new PIXI.Graphics().rect(10, 10, 280, 180).fill(BG));
+    const g = new PIXI.Container(); g.position.set(150, 100); if (alpha < 1) g.alpha = alpha; app.stage.addChild(g);
+    const a = new PIXI.Graphics().circle(-35, 0, 60).fill(ONE), b = new PIXI.Graphics().circle(35, 0, 60).fill(TWO); g.addChild(a, b);
+    if (kind === 'blend') a.blendMode = b.blendMode = 'multiply'; else b.blendMode = 'erase'; app.render();
+  },
+  'Paper.js': (cell, kind, alpha) => {
+    const scope = new paper.PaperScope(); scope.setup(canvas(cell)); scope.activate();
+    new scope.Path.Rectangle({ point: [10, 10], size: [280, 180], fillColor: BG });
+    const a = new scope.Path.Circle({ center: [-35, 0], radius: 60, fillColor: ONE }), b = new scope.Path.Circle({ center: [35, 0], radius: 60, fillColor: TWO }), g = new scope.Group([a, b]);
+    g.applyMatrix = false; g.translate([150, 100]); if (alpha < 1) g.opacity = alpha;
+    if (kind === 'blend') a.blendMode = b.blendMode = 'multiply'; else b.blendMode = 'destination-out'; scope.view.update(true);
+  },
+  'EaselJS (CreateJS)': (cell, kind, alpha) => {
+    const s = new createjs.Stage(canvas(cell)), make = (x, c) => { const o = new createjs.Shape(); o.graphics.beginFill(c).drawCircle(x, 0, 60); return o; };
+    const r = new createjs.Shape(); r.graphics.beginFill(BG).drawRect(10, 10, 280, 180); s.addChild(r);
+    const g = new createjs.Container(), a = make(-35, ONE), b = make(35, TWO); g.x = 150; g.y = 100; if (alpha < 1) g.alpha = alpha; g.addChild(a, b); s.addChild(g);
+    if (kind === 'blend') a.compositeOperation = b.compositeOperation = 'multiply'; else b.compositeOperation = 'destination-out'; s.update();
+  },
+  'LeaferJS': (cell, kind, alpha) => {
+    const L = window.LeaferUI, box = document.createElement('div'); box.style.cssText = `width:${W}px;height:${H}px`; cell.append(box);
+    const l = new L.Leafer({ view: box, width: W, height: H, pixelRatio: 1 }); l.add(new L.Rect({ x: 10, y: 10, width: 280, height: 180, fill: BG }));
+    const g = new L.Group({ x: 150, y: 100, ...(alpha < 1 ? { opacity: alpha } : {}) }); l.add(g);
+    g.add(new L.Ellipse({ x: -95, y: -60, width: 120, height: 120, fill: ONE, ...(kind === 'blend' ? { blendMode: 'multiply' } : {}) })); g.add(new L.Ellipse({ x: -25, y: -60, width: 120, height: 120, fill: TWO, blendMode: kind === 'blend' ? 'multiply' : 'destination-out' }));
+  },
+};
+const OWN_MASKS = {
+  'Paper.js clipMask': (cell) => { const scope = new paper.PaperScope(); scope.setup(canvas(cell)); scope.activate();
+    new scope.Path.Rectangle({ point: [10, 10], size: [280, 180], fillColor: BG });
+    const b = new scope.Path.Circle({ center: [185, 100], radius: 60 }), a = new scope.Path.Circle({ center: [115, 100], radius: 60, fillColor: ONE }); b.clipMask = true; new scope.Group([b, a]); scope.view.update(true); },
+  'LeaferJS mask': (cell) => leafer(cell, { mask: true }, true),
+  'LeaferJS eraser': (cell) => leafer(cell, { eraser: true }, false),
+  'PixiJS mask on the group': async (cell) => { const app = new PIXI.Application(); await app.init({ width: W, height: H, background: '#ffffff', preserveDrawingBuffer: true, autoStart: false, preference: 'webgl' }); cell.append(app.canvas);
+    app.stage.addChild(new PIXI.Graphics().rect(10, 10, 280, 180).fill(BG)); const g = new PIXI.Container(), b = new PIXI.Graphics().circle(185, 100, 60).fill(TWO); g.addChild(new PIXI.Graphics().circle(115, 100, 60).fill(ONE), b); g.mask = b; app.stage.addChild(g); app.render(); },
+};
+function leafer(cell, more, first) { const L = window.LeaferUI, box = document.createElement('div'); box.style.cssText = 'width:300px;height:200px'; cell.append(box);
+  const l = new L.Leafer({ view: box, width: W, height: H, pixelRatio: 1 }); l.add(new L.Rect({ x: 10, y: 10, width: 280, height: 180, fill: BG })); const g = new L.Group({ x: 150, y: 100 }); l.add(g);
+  const a = new L.Ellipse({ x: -95, y: -60, width: 120, height: 120, fill: ONE }), b = new L.Ellipse({ x: -25, y: -60, width: 120, height: 120, fill: TWO, ...more }); for (const e of first ? [b, a] : [a, b]) g.add(e); }
+window.done = (async () => {
+  const cells = [];
+  for (const [name, make] of Object.entries({ ...ROWS, ...OWN_MASKS })) {
+    const row = document.createElement('div'); row.className = 'row'; row.innerHTML = `<b></b>`; row.firstChild.textContent = name; out.append(row);
+    for (const [kind, alpha] of OWN_MASKS[name] ? [['mask', 1]] : [['blend', 1], ['blend', 0.5], ['mask', 1], ['mask', 0.5]]) {
+      const cell = document.createElement('div'); cell.className = 'cell'; row.append(cell); let state;
+      try { state = await make(cell, kind, alpha); } catch (e) { state = 'error: ' + e.message; }
+      const r = cell.getBoundingClientRect(); cells.push({ name, kind, alpha, state, x: r.left + scrollX, y: r.top + scrollY }); if (state) cell.textContent = state;
+    }
+  }
+  await new Promise((r) => setTimeout(r, 1500)); return cells;
+})();
+</script></body></html>

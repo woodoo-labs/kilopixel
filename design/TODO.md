@@ -39,10 +39,10 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Decided**: D1–D3 (plan §7). The Stage page is built. **Next**: Layer, then Group.
 
 ## Groups Drawn as One (Effects on `<pxl-group>`)
-- **Status**: 🟡 **Proposed**
+- **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-26_group_effects_plan.md`
 - A group can't fade: `alpha` on each shape shows the shapes through each other. One rule: a group has the same effects as a shape (`alpha`, `blend`, `mask`, `filter`, shadow), and they apply to all its shapes together, as if they were one shape. With `mask`, several shapes can cut a picture.
-- **Next**: decide D1–D7 (plan §7), before the Group page is written.
+- **Decided**: D1–D7 (plan §7): a plain group only moves its shapes, a group with an effect becomes one picture. **Next**: build it, with batches, before the Group page is written.
 
 ## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
 - **Status**: 🟢 **Decided** (engine built; the docs are left, D5)

@@ -1,14 +1,15 @@
 # Groups Drawn as One (the Effects of a Shape on `<pxl-group>`)
 
-- **Status**: 🟡 **Proposed** (2026-12-27, a prototype works; D1–D7 are open)
+- **Status**: 🟢 **Decided** (2026-12-27, D1–D7 as proposed; next: build it, before the Group page)
 - **Size**: feature
 - **Related**: `design/2026-12-11_canvas_containers_docs_plan.md` (the Group page), `design/done/2026-11-01_isolated_shape_compositing_plan.md`, `design/ideas/2026-09-29_pxl-clip_element_plan.md`, TODO "Shape Filters in Safari"
-- **Prototype**: `design/prototypes/2026-12-26_group_effects/` (`group_effects.html`: a patch on today's engine; `batches.html`: §5)
+- **Prototype**: `design/prototypes/2026-12-26_group_effects/` (`group_effects.html`: a patch on today's engine; `batches.html`: §5; `others.html`: §3)
 
 A group can move its shapes together, but not fade them together. One rule: **a group has the same effects as a shape, and they
-apply to all its shapes together, as if they were one shape.** Layers stay the different ones: each has a canvas of its own, and
-the browser applies its effects with CSS. A `mask` on a group also makes it possible to cut a picture with several shapes.
-Next: decide D1–D7, before the Group page is written.
+apply to all its shapes together, as if they were one shape.** So a plain group only moves its shapes, and a group with an effect
+becomes one picture. Layers stay the different ones: each has a canvas of its own, and the browser applies its effects with CSS.
+A `mask` on a group also makes it possible to cut a picture with several shapes.
+**Decided**: D1–D7 as proposed (§7). **Next**: build it, before the Group page is written.
 
 ---
 
@@ -42,16 +43,31 @@ Next: decide D1–D7, before the Group page is written.
 - **No `maxfps`:** a group has no canvas that is kept, so it can't be redrawn separately.
 - **No filter for what is behind a group** (`backdrop-filter` in CSS): that is a different feature.
 
-Others: Konva has the same as a switch ([isolated groups](https://konvajs.org/docs/groups_and_layers/Isolated_Groups.html)); CSS and SVG draw an element with opacity, filter or mask together first.
-
 ## 3. `blend` and `mask` on the Shapes Inside
 
-Today both act on everything drawn before in the layer. Drawn together first, they can act only in the group. So the question
-is when a group is drawn that way.
+**For authors, two sentences: "A plain group only moves its shapes. A group with an effect becomes one picture."** A shape inside
+can't mix with what is below a finished picture, so the rest follows:
 
+- **`blend` in a plain group mixes with everything below, as today (D2);** in a group with an effect, only with the shapes of the group.
 - **`mask` always cuts only its own group (D3).** Otherwise a mask meant for a picture in a group also erases the background of the layer. No page has a mask in a group. The price: a mask alone in a plain group cuts nothing around it; `mask` on that group does.
-- **`blend` in a plain group mixes with everything below, as today (D2).** A group that only moves shapes doesn't change their colors: 14 shapes in `examples/test48.html` and `examples/test55.html` rely on it. As soon as an effect is **set** on the group, `blend` inside mixes only in the group.
-- **Set, not acting:** with "while `alpha` is below 1", as in CSS and SVG, the colors would jump when a fade ends at 1. An attribute that is there counts, whatever its value, so the picture is the same at `alpha` 1 and 0.999.
+- **An effect counts as soon as it is set,** whatever its value. With "while `alpha` is below 1", as in CSS and SVG, the colors would jump when a fade ends at 1.
+
+**Not "every group is one picture", although that is even simpler:** a group often only turns or moves a single shape (44 of 287
+groups in `docs/` and `examples/` contain exactly one), and `blend` on it would do nothing. It would also change
+`examples/test48.html` and `examples/test55.html` (14 shapes).
+
+What others do, compared by their pixels (`others.html`, 2026-12-27):
+
+| | Plain group | Group with `alpha` 0.5 |
+|---|---|---|
+| SVG, Paper.js, LeaferJS | mixes with the background | one picture |
+| CSS | mixes; with `transform` one picture | one picture |
+| Konva, PixiJS, EaselJS | mixes with the background | each shape fades alone; Konva has a switch, `isolated` |
+| Fabric | one picture | one picture |
+
+D2 is the rule of SVG: opacity, filters, blending and masks isolate a group, 2D transforms must not
+([Compositing and Blending](https://www.w3.org/TR/compositing-1/), 3.3). D3 is how the mask features of Paper.js, LeaferJS and PixiJS work: they
+leave the background alone. Only the raw canvas mode `destination-out` cuts through a plain group there.
 
 ## 4. Groups Against Layers
 
@@ -108,7 +124,9 @@ Estimate: 120 to 170 lines, 1 to 2 KB minified.
 
 ## 7. Decisions
 
-| # | Decision | Options | Proposed |
+Decided 2026-12-27, all as proposed.
+
+| # | Decision | Options | Decided |
 |---|---|---|---|
 | D1 | Which attributes | only `alpha` / the three a layer has / **all effects of a shape** | all: one rule without exceptions, and the engine can use what it has for shapes |
 | D2 | `blend` inside a group | always only in the group / only while an effect acts, as in CSS / **only in the group as soon as an effect is set** | the last: plain groups change nothing, and no fade ends with a jump (§3) |
@@ -140,3 +158,6 @@ Estimate: 120 to 170 lines, 1 to 2 KB minified.
 `reference/KILOPIXEL.md` §4 and §6.3, `reference/ENGINE.md` §6; the pages on filter (its callout "Groups Do Not Support Filters" goes), shadow, blend and mask
 each get a sentence on groups; the Group page gets the rule, the choice between group and layer (§4), and cutting a picture with several shapes. That was the main
 use of the parked `<pxl-clip>`; what stays open there is a cut hit area.
+
+Open, to decide with the Group page: how the pages on effects sort them, today "Layer Level" and "Shape Level". Idea: "On Each Shape" and
+"On a Group or Layer", because an effect on a group and on a layer usually looks the same.
