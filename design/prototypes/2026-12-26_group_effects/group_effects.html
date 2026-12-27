@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groups drawn as one: prototype</title>
+<!-- Prototype of design/2026-12-26_group_effects_plan.md. It patches today's /dist/pxl.js in the browser: a group has the
+     effects of a shape. Not covered: a group outside the stage whose shadow reaches in, batches, hit testing (unchanged).
+     group_effects.html?measure writes the frame rates to the console. -->
+<style>
+  body { margin: 0 auto; padding: 16px; max-width: 1000px; font: 17px/1.6 system-ui, sans-serif; color: #334155; }
+  pxl-stage { border: 1px solid #e2e8f0; border-radius: 8px; }
+  input[type=range] { width: 100%; }
+  button { font: inherit; padding: 8px 16px; }
+  td, th { padding: 4px 12px 4px 0; text-align: right; }
+</style>
+</head>
+<body>
+<h1>Groups drawn as one</h1>
+<p>A group has the same effects as a shape. They apply to all its shapes together. Left: the effect on every shape, as today. Right: on the group.</p>
+<h2>1. alpha</h2>
+<label>Alpha <input type="range" min="0" max="1" step="0.01" value="0.5" oninput="document.getElementById('a').value = +this.value"></label>
+<div id="s1"></div>
+<h2>2. shadowcolor</h2>
+<div id="s2"></div>
+<h2>3. filter</h2>
+<p>Safari ignores filters on shapes, so probably on groups as well.</p>
+<div id="s3"></div>
+<h2>4. blend</h2>
+<div id="s4"></div>
+<h2>5. mask</h2>
+<p>Three circles cut the stripes. On every circle, only the part where all three overlap is left. The lines behind stay, because a mask cuts only its own group.</p>
+<div id="s5"></div>
+<h2>6. blend on the shapes inside</h2>
+<p>Left: a plain group, its circles mix with the yellow bar behind. Right: the group has an effect (alpha), so they mix only with each other.</p>
+<div id="s6"></div>
+<h2>7. Groups inside groups</h2>
+<div id="s7"></div>
+<h2>8. Speed</h2>
+<p>Turning groups of three shapes, each with the effect. It takes about 20 seconds.</p>
+<button id="go">Measure</button>
+<div id="box"></div>
+<table id="out"></table>
+
+<script>
+const PATCH = [
+  ["static defaults = { ...pxl.TRANSFORM_DEFAULTS, visible: true, hidden: false };",
+   "static defaults = { ...pxl.TRANSFORM_DEFAULTS, alpha: 1, blend: 'source-over', mask: 'none', filter: 'none', shadowcolor: null, shadowblur: 0, shadowx: 0, shadowy: 0, visible: true, hidden: false };"],
+  ["  render(ctx, u) {\n    if (!this.isDrawn()) return;\n\n    const hasTransform", `
+  static EFFECTS = new Set(['alpha', 'blend', 'mask', 'filter', 'shadowcolor', 'shadowblur', 'shadowx', 'shadowy']);
+
+  // Remembers which effects are set (null: removed), also with the default value
+  setValue(name, value) {
+    super.setValue(name, value);
+    if (!pxl.Group.EFFECTS.has(name)) return;
+    (this.setEffects ??= new Set())[value === null ? 'delete' : 'add'](name);
+    this.invalidateLayer(); // also when the value stays the same
+  }
+
+  hasShadow() {
+    return pxl.Shape.prototype.hasShadow.call(this);
+  }
+
+  // How far shadow and filter reach, in device pixels; -1: not known
+  reachOfEffects(k) {
+    const { filter } = this.values, reach = filter === 'none' ? 0 : pxl.filterReach(this.resolveFilter(filter, k));
+    return reach < 0 ? -1 : reach + pxl.Shape.prototype.reachOfShadow.call(this, k);
+  }
+
+  // Whether the shapes are drawn together first: with an effect that shows, for a mask inside, and for a blend inside
+  // as soon as an effect is set (so nothing jumps when a fade ends at 1)
+  needsOwnCanvas() {
+    const { alpha, blend, mask, filter } = this.values;
+    if (alpha < 1 || blend !== 'source-over' || mask !== 'none' || filter !== 'none' || this.hasShadow()) return true;
+    if (this.childList.some(({ values }) => (values.mask ?? 'none') !== 'none')) return true;
+    return this.setEffects !== undefined && this.setEffects.size > 0 && this.hasBlendInside();
+  }
+
+  hasBlendInside() {
+    return this.childList.some((child) => (child.values.blend ?? 'source-over') !== 'source-over' || (child instanceof pxl.Group && child.hasBlendInside()));
+  }
+
+  // Extends a box (device pixels) by all that is painted inside, shadows and filters included. False: not known
+  extendPaintBox(box, k, canvas) {
+    for (const child of this.childList) {
+      if (child instanceof pxl.Variable || !child.isDrawn()) continue;
+      if (child instanceof pxl.Group) {
+        const inner = [Infinity, Infinity, -Infinity, -Infinity], reach = child.reachOfEffects(k);
+        if (!child.extendPaintBox(inner, k, canvas) || reach < 0) return false;
+        pxl.trialJoin(box, inner, reach);
+      } else {
+        const reach = child.values.filter === 'none' ? 0 : child.reachOfFilter(k);
+        if (!child.hasBoxBeforeDraw() || reach < 0) return false;
+        if (this.parentLayer.prepareShape(child) && child.measureDeviceBox(k, canvas)) pxl.trialJoin(box, pxl._deviceBox, reach + child.reachOfShadow(k));
+      }
+    }
+    return true;
+  }
+
+  render(ctx, u) {
+    if (!this.isDrawn()) return;
+    if (this.needsOwnCanvas()) this.renderAsOne(ctx, u);
+    else this.renderChildren(ctx, u);
+  }
+
+  renderAsOne(ctx, u) {
+    const { alpha, mask, filter } = this.values, k = u * this.parentLayer.dpr, W = ctx.canvas.width, H = ctx.canvas.height;
+    const isErasing = pxl.ERASING_MASKS.has(mask); // such a mask acts also where the group paints nothing
+    if (alpha <= 0 && !isErasing) return;
+    let box = [Infinity, Infinity, -Infinity, -Infinity];
+    if (!this.extendPaintBox(box, k, ctx.canvas)) box = [0, 0, W, H];
+    let x = Math.max(0, Math.floor(box[0])), y = Math.max(0, Math.floor(box[1]));
+    let w = Math.min(W, Math.ceil(box[2])) - x, h = Math.min(H, Math.ceil(box[3])) - y;
+    if (!(w > 0 && h > 0)) {
+      if (!isErasing) return;
+      x = y = 0;
+      w = h = 1;
+    }
+    // With room for the shadow, as for an isolated shape: Safari cuts a shadow off where the copied part ends
+    pxl._deviceBox.set([x, y, x + w, y + h]);
+    pxl.Shape.prototype.measureCopyBox.call(this, k, ctx.canvas);
+    const copy = pxl._copyBox;
+    x = copy[0];
+    y = copy[1];
+    w = copy[2] - x;
+    h = copy[3] - y;
+    const depth = pxl.trialDepth = (pxl.trialDepth ?? 0) + 1, canvases = pxl.trialCanvases ??= [];
+    const own = canvases[depth] = pxl.isolation.fit(canvases[depth] ?? null, W, H);
+    own.setTransform(1, 0, 0, 1, 0, 0);
+    own.clearRect(x, y, w, h);
+    own.save();
+    own.setTransform(ctx.getTransform());
+    this.renderChildren(own, u);
+    own.restore();
+    pxl.trialDepth--;
+
+    // The same as for an isolated shape (pxl.Isolation.render())
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    pxl.applyBlendState(ctx, this.values);
+    const reach = filter === 'none' || isErasing ? -1 : this.reachOfEffects(k);
+    if (reach >= 0) pxl.clipRect(ctx, x - reach, y - reach, w + 2 * reach, h + 2 * reach);
+    pxl.applyEffectState(ctx, u, this.values, this);
+    ctx.drawImage(own.canvas, x, y, w, h, x, y, w, h);
+    ctx.restore();
+  }
+
+  renderChildren(ctx, u) {
+    const hasTransform`]
+];
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const LINES = [...Array(9)].map((_, i) => `<pxl-line x2="1000" y1="${40 + i * 65}" y2="${40 + i * 65}" stroke="#cbd5e1" strokewidth="6"></pxl-line>`).join('');
+const stage = (inner) => `<pxl-stage ratio="5 / 3"><pxl-layer>${LINES}${inner}</pxl-layer></pxl-stage>`;
+const button = (x, y, onGroup, onShapes, label) => `<pxl-group x="${x}" y="${y}" ${onGroup}>
+  <pxl-rect w="300" h="110" r="24" fill="#3b82f6" stroke="#1e3a8a" strokewidth="10" ${onShapes}></pxl-rect>
+  <pxl-circle x="-150" r="45" fill="#f97316" ${onShapes}></pxl-circle>
+  <pxl-text x="25" size="40" text="Send" fill="#fff" ${onShapes}></pxl-text></pxl-group>
+  <pxl-text x="${x}" y="${y + 135}" size="30" text="${label}" fill="#64748b"></pxl-text>`;
+const pair = (effect) => button(270, 250, '', effect, 'On every shape') + button(740, 250, effect, '', 'On the group');
+const label = (x, text) => `<pxl-text x="${x}" y="560" size="30" text="${text}" fill="#64748b"></pxl-text>`;
+const three = (r, effect, colors) => [[-0.68, 0.45], [0.68, 0.45], [0, -0.68]].map(([x, y], i) => `<pxl-circle x="${x * r}" y="${y * r}" r="${r}" fill="${colors[i]}" ${effect}></pxl-circle>`).join('');
+const stripes = (x, cut) => `<pxl-group x="${x}" y="280">${['#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7'].map((c, i) =>
+  `<pxl-rect x="${-160 + i * 80}" w="81" h="420" fill="${c}"></pxl-rect>`).join('')}${cut}</pxl-group>`;
+const BAR = '<pxl-rect x="500" y="250" w="1000" h="90" fill="#facc15"></pxl-rect>', BLACK = ['#000', '#000', '#000'], RGB = ['#f87171', '#4ade80', '#60a5fa'];
+
+function fill() {
+  s1.innerHTML = stage(`<pxl-var id="a" value="0.5"></pxl-var>${pair('alpha="ref.a.value"')}`);
+  s2.innerHTML = stage(pair('shadowcolor="#0009" shadowy="14" shadowblur="32"'));
+  s3.innerHTML = stage(pair(`filter="dropShadow(0, 14, 16, '#0009')"`));
+  s4.innerHTML = stage(BAR + pair('blend="multiply"'));
+  s5.innerHTML = stage(stripes(250, three(110, 'mask="destination-in"', BLACK)) + label(250, 'On every shape') +
+    stripes(750, `<pxl-group zoom="0.9 + wave(4) * 0.12" mask="destination-in">${three(110, '', BLACK)}</pxl-group>`) + label(750, 'On the group'));
+  s6.innerHTML = stage(BAR + `<pxl-group x="250" y="260">${three(110, 'blend="multiply"', RGB)}</pxl-group>${label(250, 'Plain group')}
+    <pxl-group x="750" y="260" alpha="0.7 + wave(4) * 0.3">${three(110, 'blend="multiply"', RGB)}</pxl-group>${label(750, 'Group with alpha')}`);
+  s7.innerHTML = stage(`<pxl-group x="500" y="290" alpha="0.6 + wave(4) * 0.4"><pxl-rect w="700" h="400" r="30" fill="#0f172a"></pxl-rect>
+    ${button(0, -40, 'alpha="0.6"', '', '')}</pxl-group>`);
+}
+
+const EFFECTS = { none: '', alpha: 'alpha="0.5"', blend: 'blend="multiply"', filter: `filter="dropShadow(0, 4, 6, '#0008')"`, shadow: 'shadowcolor="#0008" shadowy="4" shadowblur="12"' };
+async function measure() {
+  const rows = [], examples = document.querySelectorAll('pxl-stage');
+  examples.forEach((example) => { example.hidden = true; }); // their motion would count too
+  for (const n of [10, 30, 100]) {
+    const row = [n];
+    for (const effect of Object.values(EFFECTS)) {
+      box.innerHTML = `<pxl-stage ratio="5 / 3"><pxl-layer>${[...Array(n)].map((_, i) => `<pxl-group x="${60 + i % 10 * 95}" y="${40 + Math.floor(i / 10) * 55}" rotate="wave(3) * 20" ${effect}>
+        <pxl-rect w="80" h="40" r="8" fill="hsl(${i * 7}, 70, 60)" stroke="#334155" strokewidth="2"></pxl-rect><pxl-circle x="-25" r="8" fill="#fff"></pxl-circle>
+        <pxl-text x="8" size="16" text="No ${i}" fill="#fff"></pxl-text></pxl-group>`).join('')}</pxl-layer></pxl-stage>`;
+      box.scrollIntoView({ block: 'center' });
+      await wait(500);
+      let frames = 0, isRunning = true;
+      const start = performance.now(), count = () => { if (isRunning) { frames++; requestAnimationFrame(count); } };
+      requestAnimationFrame(count);
+      await wait(1200);
+      isRunning = false;
+      row.push(Math.round(frames * 1000 / (performance.now() - start)));
+    }
+    rows.push(row);
+  }
+  box.innerHTML = '';
+  examples.forEach((example) => { example.hidden = false; });
+  out.innerHTML = `<tr><th>Groups</th>${Object.keys(EFFECTS).map((e) => `<th>${e}</th>`).join('')}</tr>` + rows.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('') +
+    `<tr><td colspan="6">frames per second, pixel ratio ${devicePixelRatio}</td></tr>`;
+  return rows;
+}
+
+window.ready = (async () => {
+  let source = await (await fetch('/dist/pxl.js')).text();
+  for (const [today, trial] of PATCH) {
+    if (source.split(today).length !== 2) { document.body.prepend('The engine has changed: the patch no longer fits.'); return; }
+    source = source.replace(today, () => trial);
+  }
+  source = source.replace(/$/, () => "\npxl.trialJoin = (box, b, reach) => { box[0] = Math.min(box[0], b[0] - reach); box[1] = Math.min(box[1], b[1] - reach); box[2] = Math.max(box[2], b[2] + reach); box[3] = Math.max(box[3], b[3] + reach); };");
+  const script = document.createElement('script');
+  script.textContent = source;
+  document.head.append(script);
+  fill();
+  go.onclick = measure;
+  if (location.search === '?measure') console.warn(navigator.userAgent.match(/(Firefox|Chrome|Safari)\/[\d.]+/)[0] + ' ' + JSON.stringify(await measure()));
+})();
+</script>
+</body>
+</html>

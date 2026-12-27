@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groups drawn as one: batches</title>
+<!-- Measurement for design/2026-12-26_group_effects_plan.md, plain canvas code without Kilopixel. n small groups with
+     alpha 0.5, on a layer canvas of 2000 x 1200. One by one: draw a group on the second canvas, copy it, next. Batch:
+     draw all side by side, then copy each. Switched in turn, so a laptop that gets warm slows both. -->
+<style> body { margin: 0; padding: 16px; font: 17px/1.6 system-ui, sans-serif; } canvas { width: 100%; max-width: 1000px; display: block; } td, th { padding: 4px 12px 4px 0; text-align: right; } </style>
+</head>
+<body>
+<button id="go">Measure (15 seconds)</button>
+<canvas id="layer" width="2000" height="1200"></canvas>
+<table id="out"></table>
+<script>
+const ctx = layer.getContext('2d'), second = document.createElement('canvas');
+second.width = 2000; second.height = 1200;
+const own = second.getContext('2d'), W = 190, H = 110;
+function drawGroup(c, x, y, i, time) {
+  c.save(); c.translate(x + W / 2, y + H / 2); c.rotate(Math.sin(time / 500) * 0.35);
+  c.fillStyle = `hsl(${i * 7}, 70%, 60%)`; c.strokeStyle = '#334155'; c.lineWidth = 4;
+  c.beginPath(); c.roundRect(-70, -35, 140, 70, 16); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(-45, 0, 14, 0, 7); c.fill();
+  c.font = '30px sans-serif'; c.fillText('No ' + i, -20, 10); c.restore();
+}
+const place = (i) => [(i % 10) * 200, Math.floor(i / 10) * 118];
+function frame(kind, n, time) {
+  ctx.clearRect(0, 0, 2000, 1200);
+  if (kind === 'direct') { for (let i = 0; i < n; i++) drawGroup(ctx, ...place(i), i, time); return; }
+  ctx.globalAlpha = 0.5;
+  if (kind === 'batch') { own.clearRect(0, 0, 2000, 1200); for (let i = 0; i < n; i++) drawGroup(own, ...place(i), i, time); }
+  for (let i = 0; i < n; i++) {
+    const [x, y] = place(i);
+    if (kind === 'one by one') { own.clearRect(0, 0, W, H); drawGroup(own, 0, 0, i, time); ctx.drawImage(second, 0, 0, W, H, x, y, W, H); }
+    else ctx.drawImage(second, x, y, W, H, x, y, W, H);
+  }
+  ctx.globalAlpha = 1;
+}
+const run = (kind, n) => new Promise((done) => {
+  let frames = 0, start = 0;
+  const step = (now) => { if (!start) start = now; frame(kind, n, now); if (now - start > 700) done(Math.round(frames * 1000 / (now - start))); else { frames++; requestAnimationFrame(step); } };
+  requestAnimationFrame(step);
+});
+async function measure() {
+  const rows = [];
+  for (const n of [30, 100]) for (let round = 0; round < 3; round++) rows.push([n, await run('direct', n), await run('one by one', n), await run('batch', n)]);
+  out.innerHTML = '<tr><th>Groups</th><th>direct</th><th>one by one</th><th>batch</th></tr>' + rows.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('');
+  return rows;
+}
+go.onclick = measure;
+</script>
+</body>
+</html>
