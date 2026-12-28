@@ -38,11 +38,6 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - Each page teaches what its element owns; shapes in snippets only where they read the element's values or show its effect. Stage page: coordinate system, then size on the page; the lead names stage, layers, shapes once.
 - **Decided**: D1–D3 (plan §7). The Stage page is built. **Next**: Layer, then Group, which also gets the effects of a group (`design/done/2026-12-26_group_effects_plan.md` §10): the rule, group or layer, cutting a picture with several shapes, and how the pages on effects sort "Layer Level" and "Shape Level".
 
-## Masks That Show Nothing Yet
-- **Status**: 🟡 **Proposed**
-- A circle with `r="0"`, or a text that is empty or not yet revealed, erases nothing as a mask that erases (`destination-in`, `source-in`, …) when it is drawn directly: the whole picture shows until the circle grows. With a stroke, in a group with the mask, or at `alpha="0"` it is right (`test.known()` in `tests/index.html`, "erasing masks").
-- **Next**: decide, then fix: such shapes go through the scratch canvas (one line in `Shape.needsIsolation()`, some GPU time for each).
-
 ## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
 - **Status**: 🟢 **Decided** (engine built; the docs are left, D5)
 - **Plan**: `design/done/2026-11-12_layer_throttling_plan.md`

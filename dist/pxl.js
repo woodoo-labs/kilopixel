@@ -4891,9 +4891,12 @@ pxl.Shape = class Shape extends pxl.EffectNode {
   // alpha is the exception for arrows: a head is filled over the end of its shaft (so no seam shows between them),
   // and a translucent arrow would show that overlap darker (design/done/2026-11-16_negative_sweep_arrowheads_plan.md
   // §2.2). alpha is read first, so an opaque shape pays one comparison.
+  // A mask that erases does it only where something is drawn: a circle that hasn't grown yet, or an empty text, would leave
+  // the whole picture. An empty scratch canvas erases it.
   needsIsolation() {
-    const alpha = this.values.alpha;
+    const { alpha, mask } = this.values;
     if (alpha < 1 && alpha > 0 && this.hasArrowheads()) return true;
+    if (pxl.ERASING_MASKS.has(mask)) return true;
     return this.hasCompositingState() && this.drawsMoreThanOnce();
   }
 

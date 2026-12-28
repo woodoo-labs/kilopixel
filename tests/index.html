@@ -2052,12 +2052,17 @@
       ['a shape outside', '<pxl-rect x="4000" w="100" h="100" fill="#000" M></pxl-rect>'],
       ['a shape outside with fill and stroke', '<pxl-rect x="4000" w="100" h="100" fill="#000" stroke="#f00" strokewidth="4" M></pxl-rect>'],
       ['an empty text with fill and stroke', '<pxl-text x="500" y="250" text="" fill="#000" stroke="#f00" M></pxl-text>'],
-      ['a circle without a radius', '<pxl-circle x="500" y="250" r="0" fill="#000" M></pxl-circle>', true],
-      ['an empty text', '<pxl-text x="500" y="250" text="" fill="#000" M></pxl-text>', true],
-      ['a text not yet revealed', '<pxl-text x="500" y="250" text="Hello" reveal="0" fill="#000" M></pxl-text>', true]
+      ['a circle without a radius', '<pxl-circle x="500" y="250" r="0" fill="#000" M></pxl-circle>'],
+      ['an ellipse without a radius', '<pxl-ellipse x="500" y="250" rx="0" ry="80" fill="#000" M></pxl-ellipse>'],
+      ['a rect without a width', '<pxl-rect x="500" y="250" w="0" h="100" fill="#000" M></pxl-rect>'],
+      ['a polyline without points', '<pxl-polyline points="" fill="#000" M></pxl-polyline>'],
+      ['a line without a stroke', '<pxl-line x1="100" y1="100" x2="800" y2="400" M></pxl-line>'],
+      ['a circle without a fill', '<pxl-circle x="500" y="250" r="80" M></pxl-circle>'],
+      ['an empty text', '<pxl-text x="500" y="250" text="" fill="#000" M></pxl-text>'],
+      ['a text not yet revealed', '<pxl-text x="500" y="250" text="Hello" reveal="0" fill="#000" M></pxl-text>']
     ];
-    for (const [name, html, isKnown] of NOTHING) {
-      (isKnown ? test.known : test)(`erasing masks: ${name} erases everything in its layer, and in a group only the group`, () => isoStage('', (layer) => {
+    for (const [name, html] of NOTHING) {
+      test(`erasing masks: ${name} erases everything in its layer, and in a group only the group`, () => isoStage('', (layer) => {
         for (const mask of pxl.ERASING_MASKS) {
           const masked = html.replace('M>', `mask="${mask}">`);
           const [all, inside] = isoDrawEach(layer, [BACKDROP + masked, `${BACKDROP}<pxl-group><pxl-circle x="800" y="100" r="80" fill="#0f0"></pxl-circle>${masked}</pxl-group>`]);
