@@ -31,32 +31,33 @@
     <main class="docs-content">
       <div class="docs-inner">
         <h1>Shadow</h1>
-        <p class="lead">Use native Canvas shadow attributes to cast dynamic shadows directly between overlapping shapes on a layer.</p>
+        <p class="lead">A shadow (<code>shadowcolor</code>) follows the outline of a shape or of a whole group. Softness (<code>shadowblur</code>) and offset (<code>shadowx</code>, <code>shadowy</code>) are plain numbers, and every value can be animated.</p>
         
         <div class="callout-info">
-          <p class="callout-title">Shapes and Groups Only</p>
-          <p class="callout-body">The <code>shadowcolor</code>, <code>shadowblur</code>, <code>shadowx</code>, and <code>shadowy</code> attributes apply to shapes and groups. A shape casts its shadow directly onto the shapes below it. A <code>&lt;pxl-group&gt;</code> casts one shadow of all its shapes together.</p>
-          <p class="callout-body"><strong>For Layers:</strong> To cast a unified silhouette shadow of an entire layer onto the stage or underlying layers, use the <code>filter="dropShadow(...)"</code> helper on a <code>&lt;pxl-layer&gt;</code> instead.</p>
+          <p class="callout-title">Shapes and Groups Only, Not for Layers</p>
+          <p class="callout-body">On a <code>&lt;pxl-layer&gt;</code>, the four shadow attributes have no effect. To give everything in a layer one shadow, set <code>filter="dropShadow(...)"</code> on the layer instead (<a href="filter.html">Filter</a>).</p>
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 1: SHAPE SHADOWS -->
+        <!-- SECTION 1: COLOR, BLUR, AND OFFSET -->
         <!-- ================================================================= -->
-        <h2>1. Shape Shadows (Native)</h2>
-        <p>Shape shadows use the canvas shadow settings, so where shapes overlap, the upper shape casts its shadow onto the shape below it.</p>
+        <h2>1. Color, Blur, and Offset</h2>
+        <p>A shape casts a shadow when it has a <code>shadowcolor</code> and a blur or an offset. With the color alone, the shadow stays hidden behind the shape.</p>
+        <ul>
+          <li><strong>Color:</strong> <code>shadowcolor</code> takes any color. A translucent one looks most natural, because what is below the shadow shows through.</li>
+          <li><strong>Blur:</strong> with <code>shadowblur="0"</code> the shadow has a sharp edge. The larger the value, the softer the edge.</li>
+          <li><strong>Offset:</strong> <code>shadowx</code> moves the shadow to the right and <code>shadowy</code> moves it down. Negative values move it to the left and up.</li>
+        </ul>
+        <p>Rotating or zooming a shape doesn't change the direction, the offset, or the blur of its shadow, as if the light stayed in the same place. This is different from CSS, where a <code>box-shadow</code> turns with its element.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Left: Rect, below the shadow --&gt;
-    &lt;pxl-rect x="350" y="300" fill="#ffedd566" stroke="#f97316" strokewidth="4"
-      w="400" h="300"&gt;
+    &lt;!-- Rect, casts a shadow --&gt;
+    &lt;pxl-rect x="500" y="300" fill="darkorange"
+      w="300" h="200" r="20"
+      shadowcolor="hsla(<mark id="sec1RectHueCode">220</mark>, 100, 25, <mark id="sec1RectOpacityCode">0.6</mark>)" shadowblur="<mark id="sec1RectShadowblurCode">25</mark>"
+      shadowx="<mark id="sec1RectShadowxCode">40</mark>" shadowy="<mark id="sec1RectShadowyCode">40</mark>" rotate="<mark id="sec1RectRotateCode">0</mark>"&gt;
     &lt;/pxl-rect&gt;
-
-    &lt;!-- Right: Circle, casts the shadow --&gt;
-    &lt;pxl-circle x="650" y="300" r="150" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
-      shadowcolor="hsla(<mark id="sec1HueCode">220</mark>, 100, 15, 0.7)" shadowblur="<mark id="sec1ShadowblurCode">15</mark>"
-      shadowx="<mark id="sec1OffsetShadowxCode">-30</mark>" shadowy="<mark id="sec1OffsetShadowyCode">20</mark>"&gt;
-    &lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -65,57 +66,481 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1CircleTab')">Circle</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1RectTab')">Rect</button>
               </div>
             </div>
 
-            <div class="tab-content active" id="sec1CircleTab">
+            <div class="tab-content active" id="sec1RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Shadow Hue <span class="indicator-dot"></span></span> <span id="sec1HueVal">220</span></label>
-                  <input type="range" min="0" max="360" step="1" value="220" autocomplete="off" oninput="document.getElementById('sec1Circle').setAttribute('shadowcolor', 'hsla(' + this.value + ', 100, 15, 0.7)'); document.getElementById('sec1HueVal').innerText = this.value; document.getElementById('sec1HueCode').innerText = this.value;" data-mark="sec1HueCode">
+                  <label><span>Shadow Hue</span> <span id="sec1Var1Val">220</span></label>
+                  <input id="sec1Var1Input" type="range" min="0" max="360" step="5" value="220" autocomplete="off"
+                    oninput="document.getElementById('sec1Var1').setAttribute('value', this.value); document.getElementById('sec1Var1Val').innerText = this.value; document.getElementById('sec1RectHueCode').innerText = this.value;" data-mark="sec1RectHueCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Shadow Blur</span> <span id="sec1ShadowblurVal">15</span></label>
-                  <input type="range" min="0" max="100" step="1" value="15" autocomplete="off" oninput="document.getElementById('sec1Circle').setAttribute('shadowblur', this.value); document.getElementById('sec1ShadowblurVal').innerText = this.value; document.getElementById('sec1ShadowblurCode').innerText = this.value;" data-mark="sec1ShadowblurCode">
+                  <label><span>Shadow Opacity</span> <span id="sec1Var2Val">0.6</span></label>
+                  <input id="sec1Var2Input" type="range" min="0" max="1" step="0.05" value="0.6" autocomplete="off"
+                    oninput="document.getElementById('sec1Var2').setAttribute('value', this.value); document.getElementById('sec1Var2Val').innerText = this.value; document.getElementById('sec1RectOpacityCode').innerText = this.value;" data-mark="sec1RectOpacityCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Shadow X</span> <span id="sec1OffsetShadowxVal">-30</span></label>
-                  <input type="range" min="-100" max="100" step="1" value="-30" autocomplete="off" oninput="document.getElementById('sec1Circle').setAttribute('shadowx', this.value); document.getElementById('sec1OffsetShadowxVal').innerText = this.value; document.getElementById('sec1OffsetShadowxCode').innerText = this.value;" data-mark="sec1OffsetShadowxCode">
+                  <label><span>Shadow Blur</span> <span id="sec1RectShadowblurVal">25</span></label>
+                  <input id="sec1RectShadowblurInput" type="range" min="0" max="100" step="5" value="25" autocomplete="off"
+                    oninput="document.getElementById('sec1Rect').setAttribute('shadowblur', this.value); document.getElementById('sec1RectShadowblurVal').innerText = this.value; document.getElementById('sec1RectShadowblurCode').innerText = this.value;" data-mark="sec1RectShadowblurCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Shadow Y</span> <span id="sec1OffsetShadowyVal">20</span></label>
-                  <input type="range" min="-100" max="100" step="1" value="20" autocomplete="off" oninput="document.getElementById('sec1Circle').setAttribute('shadowy', this.value); document.getElementById('sec1OffsetShadowyVal').innerText = this.value; document.getElementById('sec1OffsetShadowyCode').innerText = this.value;" data-mark="sec1OffsetShadowyCode">
+                  <label><span>Shadow X</span> <span id="sec1RectShadowxVal">40</span></label>
+                  <input id="sec1RectShadowxInput" type="range" min="-100" max="100" step="5" value="40" autocomplete="off"
+                    oninput="document.getElementById('sec1Rect').setAttribute('shadowx', this.value); document.getElementById('sec1RectShadowxVal').innerText = this.value; document.getElementById('sec1RectShadowxCode').innerText = this.value;" data-mark="sec1RectShadowxCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Shadow Y</span> <span id="sec1RectShadowyVal">40</span></label>
+                  <input id="sec1RectShadowyInput" type="range" min="-100" max="100" step="5" value="40" autocomplete="off"
+                    oninput="document.getElementById('sec1Rect').setAttribute('shadowy', this.value); document.getElementById('sec1RectShadowyVal').innerText = this.value; document.getElementById('sec1RectShadowyCode').innerText = this.value;" data-mark="sec1RectShadowyCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec1RectRotateVal">0°</span></label>
+                  <input id="sec1RectRotateInput" type="range" min="-180" max="180" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec1Rect').setAttribute('rotate', this.value); document.getElementById('sec1RectRotateVal').innerText = this.value + '°'; document.getElementById('sec1RectRotateCode').innerText = this.value;" data-mark="sec1RectRotateCode">
                 </div>
               </div>
             </div>
           </div>
 
           <pxl-stage ratio="5 / 3" class="demo-stage">
-            <!-- BACKGROUND PATTERN & GUIDES -->
-            <pxl-layer id="sec1BgLayer">
+            <pxl-layer>
+              <!-- Var1, Var2: shadow color (hue, opacity) -->
+              <pxl-var id="sec1Var1" value="220"></pxl-var>
+              <pxl-var id="sec1Var2" value="0.6"></pxl-var>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
-            </pxl-layer>
 
-            <!-- SHAPES LAYER -->
-            <pxl-layer>
-              <!-- Bottom Shape -->
-              <pxl-rect id="sec1Rect" x="350" y="300" w="400" h="300" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
-              
-              <!-- Top Shape with Shadow -->
-              <pxl-circle id="sec1Circle" x="650" y="300" r="150" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4" shadowcolor="hsla(220, 100, 15, 0.7)" shadowblur="15" shadowx="-30" shadowy="20"></pxl-circle>
-            </pxl-layer>
-
-            <!-- FOREGROUND LABELS -->
-            <pxl-layer>
-              <pxl-text x="350" y="500" text="Bottom Shape" size="27" weight="bold" font="monospace" fill="#fb923c"></pxl-text>
-              <pxl-text x="350" y="550" text="(Receives Shadow)" size="27" font="monospace" fill="#fb923c"></pxl-text>
-              
-              <pxl-text x="650" y="500" text="Top Shape" size="27" weight="bold" font="monospace" fill="#60a5fa"></pxl-text>
-              <pxl-text x="650" y="550" text="(Casts Shadow)" size="27" font="monospace" fill="#60a5fa"></pxl-text>
+              <pxl-rect id="sec1Rect" x="500" y="300" fill="darkorange" w="300" h="200" r="20"
+                shadowcolor="hsla(ref.sec1Var1.value, 100, 25, ref.sec1Var2.value)" shadowblur="25" shadowx="40" shadowy="40" rotate="0"></pxl-rect>
             </pxl-layer>
           </pxl-stage>
-          <p class="demo-caption">The shadow of the blue circle falls on the orange rectangle below it. Shadow X and Shadow Y move the shadow, Shadow Blur softens its edge.</p>
+          <p class="demo-caption">Move Rotation: the rectangle turns, but its shadow still falls in the same direction. With Shadow Blur, Shadow X, and Shadow Y at 0, the shadow is hidden behind the rectangle.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 2: FILL, OUTLINE, AND TEXT -->
+        <!-- ================================================================= -->
+        <h2>2. Fill, Outline, and Text</h2>
+        <p>The shadow follows everything a shape draws:</p>
+        <ul>
+          <li><strong>Fill and Outline:</strong> both cast one shadow together. The outline casts none onto the fill.</li>
+          <li><strong>Outline Only:</strong> without a <code>fill</code>, only the outline casts a shadow. If it is dashed, every dash casts its own.</li>
+          <li><strong>Translucent Fill:</strong> it casts a lighter shadow, and this shadow shows through the fill.</li>
+          <li><strong>Text:</strong> the letters cast the shadow, not the box around them.</li>
+        </ul>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Circle, fill and outline --&gt;
+    &lt;pxl-circle x="250" y="300" r="150" stroke="orangered"
+      shadowcolor="#0f172a99" shadowx="25" shadowy="25"
+      fill="hsla(33, 100, 50, <mark id="sec2CircleFillCode">0.4</mark>)" strokewidth="<mark id="sec2CircleStrokewidthCode">15</mark>"
+      linedash="[40, <mark id="sec2CircleLinedashCode">0</mark>]" shadowblur="<mark id="sec2CircleShadowblurCode">5</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Text, the letters cast the shadow --&gt;
+    &lt;pxl-text x="750" y="300" font="Arial" weight="700" stroke="mediumblue"
+      text="Text"
+      shadowcolor="#0f172a99" shadowx="25" shadowy="25"
+      fill="hsla(210, 100, 56, <mark id="sec2TextFillCode">0.4</mark>)" strokewidth="<mark id="sec2TextStrokewidthCode">6</mark>" size="<mark id="sec2TextSizeCode">190</mark>" shadowblur="<mark id="sec2TextShadowblurCode">5</mark>"&gt;
+    &lt;/pxl-text&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2CircleTab')">Circle</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2TextTab')">Text</button>
+              </div>
+            </div>
+
+            <!-- Circle Tab -->
+            <div class="tab-content active" id="sec2CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Fill Opacity <span class="indicator-dot"></span></span> <span id="sec2CircleFillVal">0.4</span></label>
+                  <input id="sec2CircleFillInput" type="range" min="0" max="1" step="0.05" value="0.4" autocomplete="off"
+                    oninput="document.getElementById('sec2Circle').setAttribute('fill', 'hsla(33, 100, 50, ' + this.value + ')'); document.getElementById('sec2CircleFillVal').innerText = this.value; document.getElementById('sec2CircleFillCode').innerText = this.value;" data-mark="sec2CircleFillCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Stroke Width</span> <span id="sec2CircleStrokewidthVal">15</span></label>
+                  <input id="sec2CircleStrokewidthInput" type="range" min="0" max="50" step="5" value="15" autocomplete="off"
+                    oninput="document.getElementById('sec2Circle').setAttribute('strokewidth', this.value); document.getElementById('sec2CircleStrokewidthVal').innerText = this.value; document.getElementById('sec2CircleStrokewidthCode').innerText = this.value;" data-mark="sec2CircleStrokewidthCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Gap Length</span> <span id="sec2CircleLinedashVal">0</span></label>
+                  <input id="sec2CircleLinedashInput" type="range" min="0" max="60" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec2Circle').setAttribute('linedash', '[40, ' + this.value + ']'); document.getElementById('sec2CircleLinedashVal').innerText = this.value; document.getElementById('sec2CircleLinedashCode').innerText = this.value;" data-mark="sec2CircleLinedashCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Shadow Blur</span> <span id="sec2CircleShadowblurVal">5</span></label>
+                  <input id="sec2CircleShadowblurInput" type="range" min="0" max="50" step="5" value="5" autocomplete="off"
+                    oninput="document.getElementById('sec2Circle').setAttribute('shadowblur', this.value); document.getElementById('sec2CircleShadowblurVal').innerText = this.value; document.getElementById('sec2CircleShadowblurCode').innerText = this.value;" data-mark="sec2CircleShadowblurCode">
+                </div>
+              </div>
+            </div>
+
+            <!-- Text Tab -->
+            <div class="tab-content" id="sec2TextTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Fill Opacity <span class="indicator-dot"></span></span> <span id="sec2TextFillVal">0.4</span></label>
+                  <input id="sec2TextFillInput" type="range" min="0" max="1" step="0.05" value="0.4" autocomplete="off"
+                    oninput="document.getElementById('sec2Text').setAttribute('fill', 'hsla(210, 100, 56, ' + this.value + ')'); document.getElementById('sec2TextFillVal').innerText = this.value; document.getElementById('sec2TextFillCode').innerText = this.value;" data-mark="sec2TextFillCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Stroke Width</span> <span id="sec2TextStrokewidthVal">6</span></label>
+                  <input id="sec2TextStrokewidthInput" type="range" min="0" max="10" step="1" value="6" autocomplete="off"
+                    oninput="document.getElementById('sec2Text').setAttribute('strokewidth', this.value); document.getElementById('sec2TextStrokewidthVal').innerText = this.value; document.getElementById('sec2TextStrokewidthCode').innerText = this.value;" data-mark="sec2TextStrokewidthCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Font Size</span> <span id="sec2TextSizeVal">190</span></label>
+                  <input id="sec2TextSizeInput" type="range" min="50" max="200" step="5" value="190" autocomplete="off"
+                    oninput="document.getElementById('sec2Text').setAttribute('size', this.value); document.getElementById('sec2TextSizeVal').innerText = this.value; document.getElementById('sec2TextSizeCode').innerText = this.value;" data-mark="sec2TextSizeCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Shadow Blur</span> <span id="sec2TextShadowblurVal">5</span></label>
+                  <input id="sec2TextShadowblurInput" type="range" min="0" max="50" step="5" value="5" autocomplete="off"
+                    oninput="document.getElementById('sec2Text').setAttribute('shadowblur', this.value); document.getElementById('sec2TextShadowblurVal').innerText = this.value; document.getElementById('sec2TextShadowblurCode').innerText = this.value;" data-mark="sec2TextShadowblurCode">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- LEFT: Fill and outline -->
+              <pxl-circle id="sec2Circle" x="250" y="300" r="150" stroke="orangered" shadowcolor="#0f172a99" shadowx="25" shadowy="25"
+                fill="hsla(33, 100, 50, 0.4)" strokewidth="15" linedash="[40, 0]" shadowblur="5"></pxl-circle>
+
+              <!-- RIGHT: Text -->
+              <pxl-text id="sec2Text" x="750" y="300" text="Text" font="Arial" weight="700" stroke="mediumblue" shadowcolor="#0f172a99" shadowx="25" shadowy="25"
+                fill="hsla(210, 100, 56, 0.4)" strokewidth="6" size="190" shadowblur="5"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> move Fill Opacity to 0, and only the outline still casts a shadow. Then move Gap Length, and every dash casts its own. <strong>Right:</strong> move Fill Opacity to 1, and fill and outline cast one even shadow.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: GLOW -->
+        <!-- ================================================================= -->
+        <h2>3. Glow</h2>
+        <p>A shadow with a bright color, a blur, and no offset looks like light around the shape. It needs a dark background: on a light one, it looks like a colored shadow, not like light.</p>
+        <p>For a neon look, draw the shape itself in a very light tint of the same color. To make the glow pulse, animate the blur, for example with <code>shadowblur="20 + wave(2) * 40"</code> (<a href="animation.html">Animation</a>).</p>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Background, dark --&gt;
+    &lt;pxl-rect x="0" y="0" w="1000" h="600" anchor="top-left" fill="#0f172a"&gt;&lt;/pxl-rect&gt;
+
+    &lt;!-- Left: Circle, a glowing ring --&gt;
+    &lt;pxl-circle x="250" y="300" r="150"
+      stroke="hsl(<mark id="sec3CircleHueCode">300</mark>, 100, 85)" strokewidth="<mark id="sec3CircleStrokewidthCode">10</mark>"
+      shadowcolor="hsla(<mark id="sec3CircleShadowHueCode">300</mark>, 100, 60, <mark id="sec3CircleShadowOpacityCode">1</mark>)" shadowblur="<mark id="sec3CircleShadowblurCode">40</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Text, glowing letters --&gt;
+    &lt;pxl-text x="750" y="300" font="Inter" weight="700"
+      text="Neon"
+      fill="hsl(<mark id="sec3TextHueCode">190</mark>, 100, 85)" size="<mark id="sec3TextSizeCode">150</mark>"
+      shadowcolor="hsla(<mark id="sec3TextShadowHueCode">190</mark>, 100, 60, <mark id="sec3TextShadowOpacityCode">1</mark>)" shadowblur="<mark id="sec3TextShadowblurCode">40</mark>"&gt;
+    &lt;/pxl-text&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3CircleTab')">Circle</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3TextTab')">Text</button>
+              </div>
+            </div>
+
+            <!-- Circle Tab -->
+            <div class="tab-content active" id="sec3CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Glow Hue</span> <span id="sec3Var1Val">300</span></label>
+                  <input id="sec3Var1Input" type="range" min="0" max="360" step="5" value="300" autocomplete="off"
+                    oninput="document.getElementById('sec3Var1').setAttribute('value', this.value); document.getElementById('sec3Var1Val').innerText = this.value; document.getElementById('sec3CircleHueCode').innerText = this.value; document.getElementById('sec3CircleShadowHueCode').innerText = this.value;" data-mark="sec3CircleHueCode, sec3CircleShadowHueCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Stroke Width</span> <span id="sec3CircleStrokewidthVal">10</span></label>
+                  <input id="sec3CircleStrokewidthInput" type="range" min="0" max="50" step="5" value="10" autocomplete="off"
+                    oninput="document.getElementById('sec3Circle').setAttribute('strokewidth', this.value); document.getElementById('sec3CircleStrokewidthVal').innerText = this.value; document.getElementById('sec3CircleStrokewidthCode').innerText = this.value;" data-mark="sec3CircleStrokewidthCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Glow Opacity</span> <span id="sec3Var2Val">1</span></label>
+                  <input id="sec3Var2Input" type="range" min="0" max="1" step="0.05" value="1" autocomplete="off"
+                    oninput="document.getElementById('sec3Var2').setAttribute('value', this.value); document.getElementById('sec3Var2Val').innerText = this.value; document.getElementById('sec3CircleShadowOpacityCode').innerText = this.value;" data-mark="sec3CircleShadowOpacityCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Glow Blur <span class="indicator-dot"></span></span> <span id="sec3CircleShadowblurVal">40</span></label>
+                  <input id="sec3CircleShadowblurInput" type="range" min="0" max="100" step="5" value="40" autocomplete="off"
+                    oninput="document.getElementById('sec3Circle').setAttribute('shadowblur', this.value); document.getElementById('sec3CircleShadowblurVal').innerText = this.value; document.getElementById('sec3CircleShadowblurCode').innerText = this.value;" data-mark="sec3CircleShadowblurCode">
+                </div>
+              </div>
+            </div>
+
+            <!-- Text Tab -->
+            <div class="tab-content" id="sec3TextTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Glow Hue</span> <span id="sec3Var3Val">190</span></label>
+                  <input id="sec3Var3Input" type="range" min="0" max="360" step="5" value="190" autocomplete="off"
+                    oninput="document.getElementById('sec3Var3').setAttribute('value', this.value); document.getElementById('sec3Var3Val').innerText = this.value; document.getElementById('sec3TextHueCode').innerText = this.value; document.getElementById('sec3TextShadowHueCode').innerText = this.value;" data-mark="sec3TextHueCode, sec3TextShadowHueCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Font Size</span> <span id="sec3TextSizeVal">150</span></label>
+                  <input id="sec3TextSizeInput" type="range" min="50" max="170" step="5" value="150" autocomplete="off"
+                    oninput="document.getElementById('sec3Text').setAttribute('size', this.value); document.getElementById('sec3TextSizeVal').innerText = this.value; document.getElementById('sec3TextSizeCode').innerText = this.value;" data-mark="sec3TextSizeCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Glow Opacity</span> <span id="sec3Var4Val">1</span></label>
+                  <input id="sec3Var4Input" type="range" min="0" max="1" step="0.05" value="1" autocomplete="off"
+                    oninput="document.getElementById('sec3Var4').setAttribute('value', this.value); document.getElementById('sec3Var4Val').innerText = this.value; document.getElementById('sec3TextShadowOpacityCode').innerText = this.value;" data-mark="sec3TextShadowOpacityCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Glow Blur <span class="indicator-dot"></span></span> <span id="sec3TextShadowblurVal">40</span></label>
+                  <input id="sec3TextShadowblurInput" type="range" min="0" max="100" step="5" value="40" autocomplete="off"
+                    oninput="document.getElementById('sec3Text').setAttribute('shadowblur', this.value); document.getElementById('sec3TextShadowblurVal').innerText = this.value; document.getElementById('sec3TextShadowblurCode').innerText = this.value;" data-mark="sec3TextShadowblurCode">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <!-- Var1, Var2: glow of the circle (hue, opacity) -->
+              <pxl-var id="sec3Var1" value="300"></pxl-var>
+              <pxl-var id="sec3Var2" value="1"></pxl-var>
+              <!-- Var3, Var4: glow of the text (hue, opacity) -->
+              <pxl-var id="sec3Var3" value="190"></pxl-var>
+              <pxl-var id="sec3Var4" value="1"></pxl-var>
+
+              <!-- Dark background -->
+              <pxl-rect x="0" y="0" w="1000" h="600" anchor="top-left" fill="#0f172a"></pxl-rect>
+
+              <!-- LEFT: Glowing ring -->
+              <pxl-circle id="sec3Circle" x="250" y="300" r="150" stroke="hsl(ref.sec3Var1.value, 100, 85)" strokewidth="10"
+                shadowcolor="hsla(ref.sec3Var1.value, 100, 60, ref.sec3Var2.value)" shadowblur="40"></pxl-circle>
+
+              <!-- RIGHT: Glowing letters -->
+              <pxl-text id="sec3Text" x="750" y="300" text="Neon" font="Inter" weight="700" fill="hsl(ref.sec3Var3.value, 100, 85)" size="150"
+                shadowcolor="hsla(ref.sec3Var3.value, 100, 60, ref.sec3Var4.value)" shadowblur="40"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Move Glow Blur: a small value gives a bright, narrow edge of light, a large one a wide and faint glow. At 0 the glow is gone, because the shadow is hidden behind the shape.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 4: ONE SHADOW FOR SEVERAL SHAPES -->
+        <!-- ================================================================= -->
+        <h2>4. One Shadow for Several Shapes</h2>
+        <p>Where several shapes overlap, the result depends on where the shadow is set:</p>
+        <ul>
+          <li><strong>On Each Shape:</strong> every shape casts its own shadow, also onto the shapes below it.</li>
+          <li><strong>On a Group:</strong> all shapes inside cast one shadow together, and none onto each other.</li>
+        </ul>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Each Shape, every circle casts its own shadow --&gt;
+    &lt;pxl-circle x="200" y="300" r="120" fill="darkorange"
+      shadowcolor="#0f172a99" shadowblur="<mark id="sec4Circle1ShadowblurCode">20</mark>" shadowx="<mark id="sec4Circle1ShadowxCode">-25</mark>" shadowy="<mark id="sec4Circle1ShadowyCode">25</mark>"&gt;
+    &lt;/pxl-circle&gt;
+    &lt;pxl-circle x="300" y="300" r="120" fill="dodgerblue"
+      shadowcolor="#0f172a99" shadowblur="<mark id="sec4Circle2ShadowblurCode">20</mark>" shadowx="<mark id="sec4Circle2ShadowxCode">-25</mark>" shadowy="<mark id="sec4Circle2ShadowyCode">25</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Group, the circles cast one shadow --&gt;
+    &lt;pxl-group shadowcolor="#0f172a99" shadowblur="<mark id="sec4GroupShadowblurCode">20</mark>" shadowx="<mark id="sec4GroupShadowxCode">-25</mark>" shadowy="<mark id="sec4GroupShadowyCode">25</mark>"&gt;
+      &lt;pxl-circle x="700" y="300" r="120" fill="darkorange"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="800" y="300" r="120" fill="dodgerblue"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4ShadowTab')">Shadow</button>
+              </div>
+            </div>
+
+            <div class="tab-content active" id="sec4ShadowTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Shadow Blur</span> <span id="sec4ShadowblurVal">20</span></label>
+                  <input id="sec4ShadowblurInput" type="range" min="0" max="50" step="1" value="20" autocomplete="off" data-mark="sec4Circle1ShadowblurCode, sec4Circle2ShadowblurCode, sec4GroupShadowblurCode"
+                    oninput="
+                      document.getElementById('sec4Circle1').setAttribute('shadowblur', this.value);
+                      document.getElementById('sec4Circle2').setAttribute('shadowblur', this.value);
+                      document.getElementById('sec4Group').setAttribute('shadowblur', this.value);
+                      document.getElementById('sec4ShadowblurVal').innerText = this.value;
+                      document.getElementById('sec4Circle1ShadowblurCode').innerText = this.value;
+                      document.getElementById('sec4Circle2ShadowblurCode').innerText = this.value;
+                      document.getElementById('sec4GroupShadowblurCode').innerText = this.value;
+                    ">
+                </div>
+                <div class="control-group">
+                  <label><span>Shadow X</span> <span id="sec4ShadowxVal">-25</span></label>
+                  <input id="sec4ShadowxInput" type="range" min="-50" max="50" step="1" value="-25" autocomplete="off" data-mark="sec4Circle1ShadowxCode, sec4Circle2ShadowxCode, sec4GroupShadowxCode"
+                    oninput="
+                      document.getElementById('sec4Circle1').setAttribute('shadowx', this.value);
+                      document.getElementById('sec4Circle2').setAttribute('shadowx', this.value);
+                      document.getElementById('sec4Group').setAttribute('shadowx', this.value);
+                      document.getElementById('sec4ShadowxVal').innerText = this.value;
+                      document.getElementById('sec4Circle1ShadowxCode').innerText = this.value;
+                      document.getElementById('sec4Circle2ShadowxCode').innerText = this.value;
+                      document.getElementById('sec4GroupShadowxCode').innerText = this.value;
+                    ">
+                </div>
+                <div class="control-group">
+                  <label><span>Shadow Y</span> <span id="sec4ShadowyVal">25</span></label>
+                  <input id="sec4ShadowyInput" type="range" min="-50" max="50" step="1" value="25" autocomplete="off" data-mark="sec4Circle1ShadowyCode, sec4Circle2ShadowyCode, sec4GroupShadowyCode"
+                    oninput="
+                      document.getElementById('sec4Circle1').setAttribute('shadowy', this.value);
+                      document.getElementById('sec4Circle2').setAttribute('shadowy', this.value);
+                      document.getElementById('sec4Group').setAttribute('shadowy', this.value);
+                      document.getElementById('sec4ShadowyVal').innerText = this.value;
+                      document.getElementById('sec4Circle1ShadowyCode').innerText = this.value;
+                      document.getElementById('sec4Circle2ShadowyCode').innerText = this.value;
+                      document.getElementById('sec4GroupShadowyCode').innerText = this.value;
+                    ">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage">
+            <!-- GRID & LABELS -->
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+              <pxl-text x="250" y="50" text="ON EACH SHAPE" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="ON A GROUP" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+            </pxl-layer>
+
+            <pxl-layer>
+              <!-- LEFT: Shadow on each shape -->
+              <pxl-circle id="sec4Circle1" x="200" y="300" r="120" fill="darkorange" shadowcolor="#0f172a99" shadowblur="20" shadowx="-25" shadowy="25"></pxl-circle>
+              <pxl-circle id="sec4Circle2" x="300" y="300" r="120" fill="dodgerblue" shadowcolor="#0f172a99" shadowblur="20" shadowx="-25" shadowy="25"></pxl-circle>
+
+              <!-- RIGHT: Shadow on the group -->
+              <pxl-group id="sec4Group" shadowcolor="#0f172a99" shadowblur="20" shadowx="-25" shadowy="25">
+                <pxl-circle x="700" y="300" r="120" fill="darkorange"></pxl-circle>
+                <pxl-circle x="800" y="300" r="120" fill="dodgerblue"></pxl-circle>
+              </pxl-group>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">With Shadow X below 0: <strong>Left:</strong> the blue circle casts a shadow onto the orange one. <strong>Right:</strong> the group casts one shadow, and none falls onto the orange circle.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 5: WITH ALPHA AND BLEND -->
+        <!-- ================================================================= -->
+        <h2>5. With Alpha and Blend</h2>
+        <p>Opacity also changes the shadow. The result depends on where <code>alpha</code> is set:</p>
+        <ul>
+          <li><strong>On Each Shape:</strong> every shape and every shadow becomes translucent on its own. So the shadows show through the shapes.</li>
+          <li><strong>On a Group:</strong> the shapes and their shadows become one picture first, which then becomes translucent as a whole. So the shadows stay behind the shapes.</li>
+        </ul>
+        <p>Blend modes (<a href="blend.html">Alpha &amp; Blend</a>) follow the same rule, depending on where <code>blend</code> is set. A mode that only makes colors lighter, such as <code>screen</code> or <code>lighten</code>, hides a dark shadow in both cases.</p>
+        <p>Every circle has its own shadow here. Only <code>alpha</code> is set on the group.</p>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Each Shape, alpha on every circle --&gt;
+    &lt;pxl-circle x="200" y="300" r="120" fill="darkorange"
+      shadowcolor="#0f172a99" shadowblur="<mark id="sec5Circle1ShadowblurCode">20</mark>" shadowx="<mark id="sec5Circle1ShadowxCode">25</mark>" shadowy="<mark id="sec5Circle1ShadowyCode">25</mark>"
+      alpha="<mark id="sec5Circle1AlphaCode">0.5</mark>"&gt;
+    &lt;/pxl-circle&gt;
+    &lt;pxl-circle x="300" y="300" r="120" fill="dodgerblue"
+      shadowcolor="#0f172a99" shadowblur="<mark id="sec5Circle2ShadowblurCode">20</mark>" shadowx="<mark id="sec5Circle2ShadowxCode">25</mark>" shadowy="<mark id="sec5Circle2ShadowyCode">25</mark>"
+      alpha="<mark id="sec5Circle2AlphaCode">0.5</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Group, alpha on the group --&gt;
+    &lt;pxl-group alpha="<mark id="sec5GroupAlphaCode">0.5</mark>"&gt;
+      &lt;pxl-circle x="700" y="300" r="120" fill="darkorange"
+        shadowcolor="#0f172a99" shadowblur="<mark id="sec5Circle3ShadowblurCode">20</mark>" shadowx="<mark id="sec5Circle3ShadowxCode">25</mark>" shadowy="<mark id="sec5Circle3ShadowyCode">25</mark>"&gt;
+      &lt;/pxl-circle&gt;
+      &lt;pxl-circle x="800" y="300" r="120" fill="dodgerblue"
+        shadowcolor="#0f172a99" shadowblur="<mark id="sec5Circle4ShadowblurCode">20</mark>" shadowx="<mark id="sec5Circle4ShadowxCode">25</mark>" shadowy="<mark id="sec5Circle4ShadowyCode">25</mark>"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5EffectsTab')">Effects</button>
+              </div>
+            </div>
+
+            <div class="tab-content active" id="sec5EffectsTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Shadow Blur</span> <span id="sec5ShadowblurVal">20</span></label>
+                  <input id="sec5ShadowblurInput" type="range" min="0" max="50" step="5" value="20" autocomplete="off" data-mark="sec5Circle1ShadowblurCode, sec5Circle2ShadowblurCode, sec5Circle3ShadowblurCode, sec5Circle4ShadowblurCode"
+                    oninput="['sec5Circle1', 'sec5Circle2', 'sec5Circle3', 'sec5Circle4'].forEach(id => { document.getElementById(id).setAttribute('shadowblur', this.value); document.getElementById(id + 'ShadowblurCode').innerText = this.value; }); document.getElementById('sec5ShadowblurVal').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Shadow X</span> <span id="sec5ShadowxVal">25</span></label>
+                  <input id="sec5ShadowxInput" type="range" min="-50" max="50" step="5" value="25" autocomplete="off" data-mark="sec5Circle1ShadowxCode, sec5Circle2ShadowxCode, sec5Circle3ShadowxCode, sec5Circle4ShadowxCode"
+                    oninput="['sec5Circle1', 'sec5Circle2', 'sec5Circle3', 'sec5Circle4'].forEach(id => { document.getElementById(id).setAttribute('shadowx', this.value); document.getElementById(id + 'ShadowxCode').innerText = this.value; }); document.getElementById('sec5ShadowxVal').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Shadow Y</span> <span id="sec5ShadowyVal">25</span></label>
+                  <input id="sec5ShadowyInput" type="range" min="-50" max="50" step="5" value="25" autocomplete="off" data-mark="sec5Circle1ShadowyCode, sec5Circle2ShadowyCode, sec5Circle3ShadowyCode, sec5Circle4ShadowyCode"
+                    oninput="['sec5Circle1', 'sec5Circle2', 'sec5Circle3', 'sec5Circle4'].forEach(id => { document.getElementById(id).setAttribute('shadowy', this.value); document.getElementById(id + 'ShadowyCode').innerText = this.value; }); document.getElementById('sec5ShadowyVal').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Alpha <span class="indicator-dot"></span></span> <span id="sec5AlphaVal">0.5</span></label>
+                  <input id="sec5AlphaInput" type="range" min="0" max="1" step="0.05" value="0.5" autocomplete="off" data-mark="sec5Circle1AlphaCode, sec5Circle2AlphaCode, sec5GroupAlphaCode"
+                    oninput="['sec5Circle1', 'sec5Circle2', 'sec5Group'].forEach(id => { document.getElementById(id).setAttribute('alpha', this.value); document.getElementById(id + 'AlphaCode').innerText = this.value; }); document.getElementById('sec5AlphaVal').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage bg-checker">
+            <pxl-layer>
+              <!-- LEFT: Alpha on each shape -->
+              <pxl-circle id="sec5Circle1" x="200" y="300" r="120" fill="darkorange" shadowcolor="#0f172a99" shadowblur="20" shadowx="25" shadowy="25" alpha="0.5"></pxl-circle>
+              <pxl-circle id="sec5Circle2" x="300" y="300" r="120" fill="dodgerblue" shadowcolor="#0f172a99" shadowblur="20" shadowx="25" shadowy="25" alpha="0.5"></pxl-circle>
+
+              <!-- RIGHT: Alpha on the group, a shadow on each shape -->
+              <pxl-group id="sec5Group" alpha="0.5">
+                <pxl-circle id="sec5Circle3" x="700" y="300" r="120" fill="darkorange" shadowcolor="#0f172a99" shadowblur="20" shadowx="25" shadowy="25"></pxl-circle>
+                <pxl-circle id="sec5Circle4" x="800" y="300" r="120" fill="dodgerblue" shadowcolor="#0f172a99" shadowblur="20" shadowx="25" shadowy="25"></pxl-circle>
+              </pxl-group>
+            </pxl-layer>
+
+            <!-- LABELS -->
+            <pxl-layer>
+              <pxl-text x="250" y="50" text="ON EACH SHAPE" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="ON A GROUP" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">With Alpha below 1: <strong>Left:</strong> the shadows show through the circles. <strong>Right:</strong> every circle still covers its own shadow.</p>
         </div>
 
       </div>

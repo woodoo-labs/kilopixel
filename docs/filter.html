@@ -31,12 +31,12 @@
     <main class="docs-content">
       <div class="docs-inner">
         <h1>Filter</h1>
-        <p class="lead">Filters (<code>filter</code>) apply blurs, drop shadows, and color adjustments such as brightness, contrast, and saturation to shapes and layers. Several filters can be chained in an array, and every value can be animated.</p>
+        <p class="lead">Filters (<code>filter</code>) apply blurs, drop shadows, and color adjustments such as brightness, contrast, and saturation to shapes, groups, and layers. Several filters can be chained in an array, and every value can be animated.</p>
 
         <div class="callout-info">
-          <p class="callout-title">Safari Ignores Filters on Shapes</p>
-          <p class="callout-body">In Safari, and in other browsers on the iPhone and iPad, a <code>filter</code> on a shape has no effect: the shape is drawn without it. A filter on a layer works in every browser. If the effect matters, put the shape in a <code>&lt;pxl-layer&gt;</code> of its own and set the filter there.</p>
-          <p class="callout-body"><strong>For Shadows:</strong> <code>shadowcolor</code>, <code>shadowblur</code>, <code>shadowx</code>, and <code>shadowy</code> work on shapes in every browser.</p>
+          <p class="callout-title">Safari Ignores Filters on Shapes and Groups</p>
+          <p class="callout-body">In Safari, and in other browsers on the iPhone and iPad, a <code>filter</code> on a shape or a group has no effect: everything is drawn without it, and Kilopixel logs one warning in the console. A filter on a layer works in every browser. If the effect matters, put the shapes in a <code>&lt;pxl-layer&gt;</code> of their own and set the filter there.</p>
+          <p class="callout-body"><strong>For Shadows:</strong> <code>shadowcolor</code>, <code>shadowblur</code>, <code>shadowx</code>, and <code>shadowy</code> work on shapes and groups in every browser.</p>
         </div>
 
         <div class="callout-info">
@@ -49,17 +49,12 @@
         <!-- SECTION 1: FILTER PLAYGROUND -->
         <!-- ================================================================= -->
         <h2>1. Filter Playground</h2>
-        <p>Filters work on two levels:</p>
+        <p>What a filter changes depends on where <code>filter</code> is set:</p>
         <ul>
-          <li><strong>Layer Level:</strong> Applied to the layer canvas via CSS (<code>canvas.style.filter</code>). The entire composition is flattened and filtered together, producing one drop shadow or blur for all shapes together. Supported in every current desktop and mobile browser.</li>
-          <li><strong>Shape Level:</strong> Applied directly to the Canvas 2D context (<code>ctx.filter</code>) during the shape's draw pass. This filters only that specific shape, leaving other shapes crisp and unfiltered. Supported in Chrome, Firefox, and Edge. Safari has it only behind its <em>Canvas Filters</em> feature flag, which is off by default; Kilopixel then logs one warning in the console.</li>
+          <li><strong>On a Shape:</strong> only this shape is filtered, the others stay as they are.</li>
+          <li><strong>On a Group or Layer:</strong> all shapes inside are filtered together as one picture. They cast one shadow, for example. With a group, the other shapes of the layer stay as they are.</li>
         </ul>
         <p>To combine two or more filters, wrap them in a standard JavaScript array: <code>filter="[blur(10), contrast(150)]"</code>. Single filters do not require an array (e.g., <code>filter="blur(10)"</code>). The engine automatically separates array items with spaces in the generated CSS.</p>
-
-        <div class="callout-info">
-          <p class="callout-title">Filter Some Shapes of a Layer Together</p>
-          <p class="callout-body">A filter on a <code>&lt;pxl-group&gt;</code> is applied once, to all shapes of the group as one picture. The other shapes of the layer stay unfiltered. A group uses the same canvas filter as a shape, so Safari ignores it.</p>
-        </div>
 
         <div class="callout-info">
           <p class="callout-title">Filter the Layer, Not Each Shape</p>
@@ -69,19 +64,19 @@
 
         <!-- Declarative Code Block Above Container -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;!-- Left: Layer Filter, all shapes filtered together --&gt;
-  &lt;pxl-layer filter="<span id="sec1FilterAttr">[hueRotate(<mark id="sec1Filter1Code">0</mark>), saturate(<mark id="sec1Filter2Code">100</mark>), grayscale(<mark id="sec1Filter3Code">0</mark>)]</span>"&gt;
-    &lt;pxl-rect x="250" y="250" w="300" h="300" r="50" fill="#3b82f6"&gt;&lt;/pxl-rect&gt;
+  &lt;!-- Left: Shape Filter, only the rect is filtered --&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-rect x="250" y="250" fill="#3b82f6"
+      w="300" h="300" r="50"
+      filter="<span id="sec1ShapeFilterAttr">[hueRotate(<mark id="sec1Filter1bCode">0</mark>), saturate(<mark id="sec1Filter2bCode">100</mark>), grayscale(<mark id="sec1Filter3bCode">0</mark>)]</span>"&gt;
+    &lt;/pxl-rect&gt;
     &lt;pxl-circle x="150" y="150" r="75" fill="#f97316" stroke="#ea580c" strokewidth="4"&gt;&lt;/pxl-circle&gt;
     &lt;pxl-circle x="300" y="300" r="50" fill="#22c55e" stroke="#16a34a" strokewidth="4"&gt;&lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 
-  &lt;!-- Right: Shape Filter, only the rect is filtered --&gt;
-  &lt;pxl-layer&gt;
-    &lt;pxl-rect x="750" y="250" fill="#3b82f6"
-      w="300" h="300" r="50"
-      filter="<span id="sec1ShapeFilterAttr">[hueRotate(<mark id="sec1Filter1bCode">0</mark>), saturate(<mark id="sec1Filter2bCode">100</mark>), grayscale(<mark id="sec1Filter3bCode">0</mark>)]</span>"&gt;
-    &lt;/pxl-rect&gt;
+  &lt;!-- Right: Layer Filter, all shapes filtered together --&gt;
+  &lt;pxl-layer filter="<span id="sec1FilterAttr">[hueRotate(<mark id="sec1Filter1Code">0</mark>), saturate(<mark id="sec1Filter2Code">100</mark>), grayscale(<mark id="sec1Filter3Code">0</mark>)]</span>"&gt;
+    &lt;pxl-rect x="750" y="250" w="300" h="300" r="50" fill="#3b82f6"&gt;&lt;/pxl-rect&gt;
     &lt;pxl-circle x="650" y="150" r="75" fill="#f97316" stroke="#ea580c" strokewidth="4"&gt;&lt;/pxl-circle&gt;
     &lt;pxl-circle x="800" y="300" r="50" fill="#22c55e" stroke="#16a34a" strokewidth="4"&gt;&lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
@@ -191,41 +186,41 @@
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
               <!-- Column Titles -->
-              <pxl-text x="250" y="50" text="LAYER LEVEL" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
-              <pxl-text x="750" y="50" text="SHAPE LEVEL" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="250" y="50" text="ON A SHAPE" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="ON A LAYER" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
 
               <!-- Divider Line -->
               <pxl-line x1="500" y1="0" x2="500" y2="2000" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
             </pxl-layer>
 
-            <!-- LEFT: Layer Level Filter (All 3 shapes filtered together via CSS) -->
-            <pxl-layer id="sec1Layer" filter="[hueRotate(0), saturate(100), grayscale(0)]">
-              <!-- Shapes -->
-              <pxl-rect x="250" y="250" w="300" h="300" r="50" fill="#3b82f6"></pxl-rect>
+            <!-- LEFT: Filter on the blue rect -->
+            <pxl-layer>
+              <!-- Blue Rect (Filtered) -->
+              <pxl-rect id="sec1Shape" filter="[hueRotate(0), saturate(100), grayscale(0)]"
+                x="250" y="250" w="300" h="300" r="50" fill="#3b82f6"></pxl-rect>
+              <!-- Circles (Unfiltered) -->
               <pxl-circle x="150" y="150" r="75" fill="#f97316" stroke="#ea580c" strokewidth="4"></pxl-circle>
               <pxl-circle x="300" y="300" r="50" fill="#22c55e" stroke="#16a34a" strokewidth="4"></pxl-circle>
             </pxl-layer>
 
-            <!-- RIGHT: Shape Level Filter (Only blue rect filtered via Canvas 2D) -->
-            <pxl-layer>
-              <!-- Blue Rect (Filtered) -->
-              <pxl-rect id="sec1Shape" filter="[hueRotate(0), saturate(100), grayscale(0)]"
-                x="750" y="250" w="300" h="300" r="50" fill="#3b82f6"></pxl-rect>
-              <!-- Circles (Unfiltered) -->
+            <!-- RIGHT: Filter on the layer -->
+            <pxl-layer id="sec1Layer" filter="[hueRotate(0), saturate(100), grayscale(0)]">
+              <!-- Shapes -->
+              <pxl-rect x="750" y="250" w="300" h="300" r="50" fill="#3b82f6"></pxl-rect>
               <pxl-circle x="650" y="150" r="75" fill="#f97316" stroke="#ea580c" strokewidth="4"></pxl-circle>
               <pxl-circle x="800" y="300" r="50" fill="#22c55e" stroke="#16a34a" strokewidth="4"></pxl-circle>
             </pxl-layer>
 
             <!-- Foreground Layer: Footers -->
             <pxl-layer>
-              <pxl-text x="250" y="500" text="Entire composition" size="27" font="monospace" fill="#64748b"></pxl-text>
-              <pxl-text x="250" y="550" text="filtered together" size="27" font="monospace" fill="#64748b"></pxl-text>
+              <pxl-text x="250" y="500" text="Only the blue rect" size="27" font="monospace" fill="#64748b"></pxl-text>
+              <pxl-text x="250" y="550" text="is filtered" size="27" font="monospace" fill="#64748b"></pxl-text>
               
-              <pxl-text x="750" y="500" text="Only blue rect" size="27" font="monospace" fill="#64748b"></pxl-text>
-              <pxl-text x="750" y="550" text="is filtered" size="27" font="monospace" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="500" text="All three shapes" size="27" font="monospace" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="550" text="are filtered together" size="27" font="monospace" fill="#64748b"></pxl-text>
             </pxl-layer>
           </pxl-stage>
-          <p class="demo-caption">Open the Shadow tab and move Shadow X. <strong>Left:</strong> the three shapes cast one shadow together. <strong>Right:</strong> only the blue rectangle casts a shadow. In Safari, the right side stays as it is.</p>
+          <p class="demo-caption">Open the Shadow tab and move Shadow X. <strong>Left:</strong> only the blue rectangle casts a shadow. <strong>Right:</strong> the three shapes cast one shadow together. In Safari, the left side stays as it is.</p>
         </div>
 
         <!-- ================================================================= -->

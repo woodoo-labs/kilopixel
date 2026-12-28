@@ -31,29 +31,35 @@
     <main class="docs-content">
       <div class="docs-inner">
         <h1>Alpha &amp; Blend</h1>
-        <p class="lead">Opacity (<code>alpha</code>) makes shapes and layers transparent, and blend modes (<code>blend</code>) mix their colors with what is drawn below them, for light effects and overlays. Both attributes work differently on a layer than on a shape.</p>
+        <p class="lead">Opacity (<code>alpha</code>) makes shapes transparent, and blend modes (<code>blend</code>) mix their colors with what is drawn below them, for light effects and overlays. Both attributes work on shapes, groups, and layers.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Each Shape, or All Together?</p>
+          <p class="callout-body"><strong>On a Shape:</strong> an effect changes only this shape.</p>
+          <p class="callout-body"><strong>On a Group or Layer:</strong> all shapes inside are drawn together first. Then the effect is applied once to the finished picture, as if it were a single shape.</p>
+        </div>
 
         <!-- ================================================================= -->
         <!-- SECTION 1: ALPHA (OPACITY) -->
         <!-- ================================================================= -->
         <h2>1. Alpha (Opacity)</h2>
-        <p>Transparency works on two levels:</p>
+        <p>An <code>alpha</code> of <code>1</code> is solid, <code>0</code> is invisible. Where shapes overlap, the result depends on where <code>alpha</code> is set:</p>
         <ul>
-          <li><strong>Layer Level:</strong> When <code>alpha</code> is applied to a <code>&lt;pxl-layer&gt;</code>, the shapes inside are drawn normally (blocking each other opaquely). Then, the entire flattened canvas element is made translucent via the CSS <code>opacity</code> property.</li>
-          <li><strong>Shape Level:</strong> When <code>alpha</code> is applied directly to a <code>&lt;pxl-circle&gt;</code>, it maps to the Canvas <code>globalAlpha</code> property. The shapes become translucent during the draw loop, causing them to bleed through each other where they overlap.</li>
+          <li><strong>On Each Shape:</strong> every shape is translucent on its own, so the shapes behind it show through.</li>
+          <li><strong>On a Group or Layer:</strong> all shapes fade together, for example a button with its label. A shape in front still hides the ones behind it.</li>
         </ul>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;!-- Left: Layer Alpha, the circles fade as one --&gt;
-  &lt;pxl-layer alpha="<mark id="sec1LayerAlphaCode">0.5</mark>"&gt;
-    &lt;pxl-circle x="200" y="300" r="150" fill="darkorange"&gt;&lt;/pxl-circle&gt;
-    &lt;pxl-circle x="300" y="300" r="150" fill="dodgerblue"&gt;&lt;/pxl-circle&gt;
-  &lt;/pxl-layer&gt;
-
-  &lt;!-- Right: Shape Alpha, each circle fades on its own --&gt;
   &lt;pxl-layer&gt;
-    &lt;pxl-circle x="700" y="300" r="150" fill="darkorange" alpha="<mark id="sec1Shape1AlphaCode">0.5</mark>"&gt;&lt;/pxl-circle&gt;
-    &lt;pxl-circle x="800" y="300" r="150" fill="dodgerblue" alpha="<mark id="sec1Shape2AlphaCode">0.5</mark>"&gt;&lt;/pxl-circle&gt;
+    &lt;!-- Left: Each Shape, every circle fades on its own --&gt;
+    &lt;pxl-circle x="200" y="300" r="150" fill="darkorange" alpha="<mark id="sec1Circle1AlphaCode">0.5</mark>"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-circle x="300" y="300" r="150" fill="dodgerblue" alpha="<mark id="sec1Circle2AlphaCode">0.5</mark>"&gt;&lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Group, the circles fade as one --&gt;
+    &lt;pxl-group alpha="<mark id="sec1GroupAlphaCode">0.5</mark>"&gt;
+      &lt;pxl-circle x="700" y="300" r="150" fill="darkorange"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="800" y="300" r="150" fill="dodgerblue"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -72,15 +78,15 @@
               <div class="playground-sliders">
                 <div class="control-group">
                   <label><span>Alpha <span class="indicator-dot"></span></span> <span id="sec1AlphaVal">0.5</span></label>
-                  <input type="range" min="0" max="1" step="0.05" value="0.5" autocomplete="off" data-mark="sec1LayerAlphaCode, sec1Shape1AlphaCode, sec1Shape2AlphaCode"
+                  <input id="sec1AlphaInput" type="range" min="0" max="1" step="0.05" value="0.5" autocomplete="off" data-mark="sec1Circle1AlphaCode, sec1Circle2AlphaCode, sec1GroupAlphaCode"
                     oninput="
-                      document.getElementById('sec1Layer').setAttribute('alpha', this.value);
-                      document.getElementById('sec1Shape1').setAttribute('alpha', this.value);
-                      document.getElementById('sec1Shape2').setAttribute('alpha', this.value);
+                      document.getElementById('sec1Circle1').setAttribute('alpha', this.value);
+                      document.getElementById('sec1Circle2').setAttribute('alpha', this.value);
+                      document.getElementById('sec1Group').setAttribute('alpha', this.value);
                       document.getElementById('sec1AlphaVal').innerText = this.value;
-                      document.getElementById('sec1LayerAlphaCode').innerText = this.value;
-                      document.getElementById('sec1Shape1AlphaCode').innerText = this.value;
-                      document.getElementById('sec1Shape2AlphaCode').innerText = this.value;
+                      document.getElementById('sec1Circle1AlphaCode').innerText = this.value;
+                      document.getElementById('sec1Circle2AlphaCode').innerText = this.value;
+                      document.getElementById('sec1GroupAlphaCode').innerText = this.value;
                     ">
                 </div>
               </div>
@@ -88,74 +94,65 @@
           </div>
 
           <pxl-stage ratio="5 / 3" class="demo-stage bg-checker">
-            <!-- Background Grid (To make transparency obvious) -->
+            <!-- LABELS -->
             <pxl-layer>
-              <!-- Column Titles -->
-              <pxl-text x="250" y="50" text="LAYER LEVEL" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
-              <pxl-text x="750" y="50" text="SHAPE LEVEL" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
-
-              
-              <!-- Divider Line -->
-              <pxl-line x1="500" y1="0" x2="500" y2="2000" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="250" y="50" text="ON EACH SHAPE" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="ON A GROUP" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
             </pxl-layer>
 
-            <!-- LEFT: Alpha applied to the Layer -->
-            <pxl-layer id="sec1Layer" alpha="0.5">
-              <pxl-circle x="200" y="300" r="150" fill="darkorange"></pxl-circle>
-              <pxl-circle x="300" y="300" r="150" fill="dodgerblue"></pxl-circle>
-            </pxl-layer>
-
-            <!-- RIGHT: Alpha applied to Shapes -->
             <pxl-layer>
-              <pxl-circle id="sec1Shape1" x="700" y="300" r="150" fill="darkorange" alpha="0.5"></pxl-circle>
-              <pxl-circle id="sec1Shape2" x="800" y="300" r="150" fill="dodgerblue" alpha="0.5"></pxl-circle>
-            </pxl-layer>
+              <!-- LEFT: Alpha on each shape -->
+              <pxl-circle id="sec1Circle1" x="200" y="300" r="150" fill="darkorange" alpha="0.5"></pxl-circle>
+              <pxl-circle id="sec1Circle2" x="300" y="300" r="150" fill="dodgerblue" alpha="0.5"></pxl-circle>
 
-            <!-- FOREGROUND LABELS -->
-            <pxl-layer>
-              <pxl-text x="250" y="500" text="Entire layer" size="27" font="monospace" fill="#64748b"></pxl-text>
-              <pxl-text x="250" y="550" text="becomes translucent" size="27" font="monospace" fill="#64748b"></pxl-text>
-              
-              <pxl-text x="750" y="500" text="Individual shapes" size="27" font="monospace" fill="#64748b"></pxl-text>
-              <pxl-text x="750" y="550" text="become translucent" size="27" font="monospace" fill="#64748b"></pxl-text>
+              <!-- RIGHT: Alpha on the group -->
+              <pxl-group id="sec1Group" alpha="0.5">
+                <pxl-circle x="700" y="300" r="150" fill="darkorange"></pxl-circle>
+                <pxl-circle x="800" y="300" r="150" fill="dodgerblue"></pxl-circle>
+              </pxl-group>
             </pxl-layer>
           </pxl-stage>
-          <p class="demo-caption">With Alpha below 1: <strong>Left:</strong> the blue circle still hides the orange one behind it. <strong>Right:</strong> the orange circle shows through the blue one.</p>
+          <p class="demo-caption">With Alpha below 1: <strong>Left:</strong> the orange circle shows through the blue one. <strong>Right:</strong> the blue circle still hides the orange one behind it.</p>
         </div>
 
         <!-- ================================================================= -->
         <!-- SECTION 2: BLEND MODES -->
         <!-- ================================================================= -->
         <h2>2. Blend Modes</h2>
-        <p>In Kilopixel, you can apply any of the 16 standard CSS/Canvas color mix modes using the <code>blend</code> attribute. Just like alpha transparency, the behavior depends entirely on whether you apply it to a layer or a shape:</p>
+        <p>With <code>blend</code>, colors mix with what is already drawn below, in one of 16 modes. What they mix with depends on where <code>blend</code> is set:</p>
         <ul>
-          <li><strong>Layer Level:</strong> When <code>blend</code> is applied to a <code>&lt;pxl-layer&gt;</code>, the browser blends the entire flattened layer against the layers and CSS backgrounds behind it.</li>
-          <li><strong>Shape Level:</strong> When <code>blend</code> is applied to a shape (e.g., a <code>&lt;pxl-circle&gt;</code>), it strictly blends against the other shapes already drawn onto that specific layer's isolated canvas buffer, completely ignoring the background.</li>
+          <li><strong>On Each Shape:</strong> every shape mixes with everything below it in its layer, so also with the other shapes.</li>
+          <li><strong>On a Group:</strong> all shapes together mix with everything below the group in its layer, but not with each other.</li>
+          <li><strong>On a Layer:</strong> the whole layer mixes with all layers below it, and with the page behind the stage.</li>
         </ul>
 
-        <!-- Declarative HTML markup above stage -->
+        <div class="callout-info">
+          <p class="callout-title">Is the Background in Another Layer?</p>
+          <p class="callout-body">A shape or a group mixes only with what is in its own layer. A layer mixes with the layers below it. So if the background is in a layer of its own, set <code>blend</code> on the <code>&lt;pxl-layer&gt;</code> that holds the shapes, not on the shapes.</p>
+        </div>
+
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;!-- Background, gradient behind the circles --&gt;
   &lt;pxl-layer&gt;
+    &lt;!-- Background, gradient behind the circles --&gt;
     &lt;pxl-rect x="0" y="0"
       w="1000" h="600" anchor="top-left"
       fill="linear(90, [<mark id="sec2BgC1Code">0.4</mark>, '#f9a8d4', 0.5, '#fde047', <mark id="sec2BgC3Code">0.6</mark>, '#67e8f9'])"&gt;
     &lt;/pxl-rect&gt;
-  &lt;/pxl-layer&gt;
 
-  &lt;!-- Left: Layer Blend, mixes with the background --&gt;
-  &lt;pxl-layer blend="<mark id="sec2LayerBlendCode">multiply</mark>"&gt;
-    &lt;pxl-circle fill="darkorange" x="200" y="<mark id="sec2CircleYL1Code">300</mark>" r="<mark id="sec2CircleRL1Code">150</mark>"&gt;&lt;/pxl-circle&gt;
-    &lt;pxl-circle fill="dodgerblue" x="300" y="<mark id="sec2CircleYL2Code">300</mark>" r="<mark id="sec2CircleRL2Code">150</mark>"&gt;&lt;/pxl-circle&gt;
-  &lt;/pxl-layer&gt;
-
-  &lt;!-- Right: Shape Blend, mixes only within its layer --&gt;
-  &lt;pxl-layer&gt;
-    &lt;pxl-circle fill="darkorange" x="700" y="<mark id="sec2CircleYR1Code">300</mark>" r="<mark id="sec2CircleRR1Code">150</mark>"&gt;&lt;/pxl-circle&gt;
-    &lt;pxl-circle fill="dodgerblue"
-      x="800" y="<mark id="sec2CircleYR2Code">300</mark>" r="<mark id="sec2CircleRR2Code">150</mark>"
-      blend="<mark id="sec2ShapeBlendCode">multiply</mark>"&gt;
+    &lt;!-- Left: Each Shape, mixes with all that is below it --&gt;
+    &lt;pxl-circle fill="darkorange"
+      x="200" y="<mark id="sec2Circle1YCode">300</mark>" r="<mark id="sec2Circle1RCode">150</mark>" blend="<mark id="sec2Circle1BlendCode">multiply</mark>"&gt;
     &lt;/pxl-circle&gt;
+    &lt;pxl-circle fill="dodgerblue"
+      x="300" y="<mark id="sec2Circle2YCode">300</mark>" r="<mark id="sec2Circle2RCode">150</mark>" blend="<mark id="sec2Circle2BlendCode">multiply</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Group, the circles mix as one --&gt;
+    &lt;pxl-group blend="<mark id="sec2GroupBlendCode">multiply</mark>"&gt;
+      &lt;pxl-circle fill="darkorange" x="700" y="<mark id="sec2Circle3YCode">300</mark>" r="<mark id="sec2Circle3RCode">150</mark>"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle fill="dodgerblue" x="800" y="<mark id="sec2Circle4YCode">300</mark>" r="<mark id="sec2Circle4RCode">150</mark>"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -192,12 +189,12 @@
                 <div class="control-group">
                   <label><span>Center Y</span> <span id="sec2Var3Val">300</span></label>
                   <input id="sec2Var3Input" type="range" min="100" max="500" step="10" value="300" autocomplete="off"
-                    oninput="document.getElementById('sec2Var3').setAttribute('value', this.value); document.getElementById('sec2Var3Val').innerText = this.value; ['sec2CircleYL1Code', 'sec2CircleYL2Code', 'sec2CircleYR1Code', 'sec2CircleYR2Code'].forEach(id => document.getElementById(id).innerText = this.value);" data-mark="sec2CircleYL1Code, sec2CircleYL2Code, sec2CircleYR1Code, sec2CircleYR2Code">
+                    oninput="document.getElementById('sec2Var3').setAttribute('value', this.value); document.getElementById('sec2Var3Val').innerText = this.value; ['sec2Circle1YCode', 'sec2Circle2YCode', 'sec2Circle3YCode', 'sec2Circle4YCode'].forEach(id => document.getElementById(id).innerText = this.value);" data-mark="sec2Circle1YCode, sec2Circle2YCode, sec2Circle3YCode, sec2Circle4YCode">
                 </div>
                 <div class="control-group">
                   <label><span>Radius</span> <span id="sec2Var4Val">150</span></label>
-                  <input id="sec2Var4Input" type="range" min="50" max="250" step="10" value="150" autocomplete="off"
-                    oninput="document.getElementById('sec2Var4').setAttribute('value', this.value); document.getElementById('sec2Var4Val').innerText = this.value; ['sec2CircleRL1Code', 'sec2CircleRL2Code', 'sec2CircleRR1Code', 'sec2CircleRR2Code'].forEach(id => document.getElementById(id).innerText = this.value);" data-mark="sec2CircleRL1Code, sec2CircleRL2Code, sec2CircleRR1Code, sec2CircleRR2Code">
+                  <input id="sec2Var4Input" type="range" min="50" max="200" step="10" value="150" autocomplete="off"
+                    oninput="document.getElementById('sec2Var4').setAttribute('value', this.value); document.getElementById('sec2Var4Val').innerText = this.value; ['sec2Circle1RCode', 'sec2Circle2RCode', 'sec2Circle3RCode', 'sec2Circle4RCode'].forEach(id => document.getElementById(id).innerText = this.value);" data-mark="sec2Circle1RCode, sec2Circle2RCode, sec2Circle3RCode, sec2Circle4RCode">
                 </div>
               </div>
             </div>
@@ -206,7 +203,8 @@
               <div class="playground-sliders">
                 <div class="control-group">
                   <label><span>Blend Mode <span class="indicator-dot"></span></span></label>
-                  <select id="sec2BlendSelect" autocomplete="off" data-mark="sec2LayerBlendCode, sec2ShapeBlendCode" onchange="document.getElementById('sec2Layer').setAttribute('blend', this.value); document.getElementById('sec2CircleR2').setAttribute('blend', this.value); document.getElementById('sec2LayerBlendCode').innerText = this.value; document.getElementById('sec2ShapeBlendCode').innerText = this.value;">
+                  <select id="sec2BlendSelect" autocomplete="off" data-mark="sec2Circle1BlendCode, sec2Circle2BlendCode, sec2GroupBlendCode"
+                    onchange="['sec2Circle1', 'sec2Circle2', 'sec2Group'].forEach(id => { document.getElementById(id).setAttribute('blend', this.value); document.getElementById(id + 'BlendCode').innerText = this.value; });">
                     <option value="normal">normal (no blend)</option>
                     <option value="multiply" selected>multiply</option>
                     <option value="screen">screen</option>
@@ -231,46 +229,35 @@
           </div>
 
           <pxl-stage ratio="5 / 3" class="demo-stage">
-            <!-- BACKGROUND LAYER -->
-            <pxl-layer id="sec2BgLayer">
-              <!-- State Variables -->
+            <pxl-layer>
               <!-- Var1, Var2: background gradient, first and last color stop position; Var3, Var4: circles, center y and radius -->
               <pxl-var id="sec2Var1" value="0.4"></pxl-var>
               <pxl-var id="sec2Var2" value="0.6"></pxl-var>
               <pxl-var id="sec2Var3" value="300"></pxl-var>
               <pxl-var id="sec2Var4" value="150"></pxl-var>
 
-              <pxl-rect id="sec2BgRect" fill="linear(90, [ref.sec2Var1.value, '#f9a8d4', 0.5, '#fde047', ref.sec2Var2.value, '#67e8f9'])" x="0" y="0" w="1000" h="600" anchor="top-left"></pxl-rect>
+              <!-- BACKGROUND -->
+              <pxl-rect x="0" y="0" w="1000" h="600" anchor="top-left" fill="linear(90, [ref.sec2Var1.value, '#f9a8d4', 0.5, '#fde047', ref.sec2Var2.value, '#67e8f9'])"></pxl-rect>
+
+              <!-- LEFT: Blend on each shape -->
+              <pxl-circle id="sec2Circle1" fill="darkorange" blend="multiply" x="200" y="ref.sec2Var3.value" r="ref.sec2Var4.value"></pxl-circle>
+              <pxl-circle id="sec2Circle2" fill="dodgerblue" blend="multiply" x="300" y="ref.sec2Var3.value" r="ref.sec2Var4.value"></pxl-circle>
+
+              <!-- RIGHT: Blend on the group -->
+              <pxl-group id="sec2Group" blend="multiply">
+                <pxl-circle fill="darkorange" x="700" y="ref.sec2Var3.value" r="ref.sec2Var4.value"></pxl-circle>
+                <pxl-circle fill="dodgerblue" x="800" y="ref.sec2Var3.value" r="ref.sec2Var4.value"></pxl-circle>
+              </pxl-group>
             </pxl-layer>
 
-            <!-- LEFT: Blend applied to the Layer (Blends against the Background Layer!) -->
-            <pxl-layer id="sec2Layer" blend="multiply">
-              <pxl-circle id="sec2CircleL1" fill="darkorange" x="200" y="ref.sec2Var3.value" r="ref.sec2Var4.value"></pxl-circle>
-              <pxl-circle id="sec2CircleL2" fill="dodgerblue" x="300" y="ref.sec2Var3.value" r="ref.sec2Var4.value"></pxl-circle>
-            </pxl-layer>
-
-            <!-- RIGHT: Blend applied to the Shapes (Blends against each other, but NOT the Background Layer!) -->
-            <pxl-layer id="sec2ShapeLayer">
-              <pxl-circle id="sec2CircleR1" fill="darkorange" x="700" y="ref.sec2Var3.value" r="ref.sec2Var4.value"></pxl-circle>
-              <pxl-circle id="sec2CircleR2" fill="dodgerblue" blend="multiply" x="800" y="ref.sec2Var3.value" r="ref.sec2Var4.value"></pxl-circle>
-            </pxl-layer>
-
-            <!-- FOREGROUND GUIDES -->
+            <!-- LABELS -->
             <pxl-layer>
-              <pxl-text x="250" y="50" text="LAYER LEVEL" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
-              <pxl-text x="750" y="50" text="SHAPE LEVEL" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
-              
-              <!-- Bottom Captions -->
-              <pxl-text x="250" y="500" text="Entire layer" size="27" font="monospace" fill="#64748b"></pxl-text>
-              <pxl-text x="250" y="550" text="blends with background" size="27" font="monospace" fill="#64748b"></pxl-text>
-              
-              <pxl-text x="750" y="500" text="Only the two shapes" size="27" font="monospace" fill="#64748b"></pxl-text>
-              <pxl-text x="750" y="550" text="blend with each other" size="27" font="monospace" fill="#64748b"></pxl-text>
-
-              <pxl-line x1="500" y1="0" x2="500" y2="2000" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="250" y="50" text="ON EACH SHAPE" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="ON A GROUP" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
             </pxl-layer>
           </pxl-stage>
-          <p class="demo-caption">Choose another Blend Mode. <strong>Left:</strong> the circles mix with the background, but not with each other. <strong>Right:</strong> the blue circle mixes with the orange one, but not with the background.</p>
+          <p class="demo-caption">Choose another Blend Mode. <strong>Left:</strong> the circles mix with the background and with each other. <strong>Right:</strong> they mix only with the background.</p>
         </div>
 
         <!-- ================================================================= -->
