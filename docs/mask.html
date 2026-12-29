@@ -31,37 +31,47 @@
     <main class="docs-content">
       <div class="docs-inner">
         <h1>Mask</h1>
-        <p class="lead">Use the <code>mask</code> attribute to perform boolean clipping operations (intersections, cutouts, and knockouts) between overlapping shapes.</p>
+        <p class="lead">With <code>mask</code>, a shape cuts what was drawn before it: it keeps only what is inside the shape, or it cuts a hole. The mask can be animated like any other shape.</p>
         
         <div class="callout-info">
-          <p class="callout-title">Shapes and Groups Only</p>
-          <p class="callout-body">The <code>mask</code> attribute applies to shapes (like <code>&lt;pxl-circle&gt;</code> or <code>&lt;pxl-rect&gt;</code>) and to <code>&lt;pxl-group&gt;</code>, whose shapes then mask together. On a <code>&lt;pxl-layer&gt;</code> it is ignored.</p>
-          <p class="callout-body">Inside a group, a mask affects only the shapes of this group. The rest of the layer stays as it is.</p>
-        </div>
-
-        <div class="callout-info">
-          <p class="callout-title">Fill and Stroke Mask as One</p>
-          <p class="callout-body">A shape with both a <code>fill</code> and a <code>stroke</code> is masked as a whole: its stroke is never masked against its own fill. The same holds for its arrowheads and for the lines of a multi-line text.</p>
+          <p class="callout-title">Shapes and Groups Only, Not for Layers</p>
+          <p class="callout-body">On a <code>&lt;pxl-layer&gt;</code>, <code>mask</code> has no effect. To cut everything in a layer, set <code>mask</code> on its last shape instead.</p>
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 1: BOOLEAN OPERATIONS -->
+        <!-- SECTION 1: KEEP OR CUT OUT -->
         <!-- ================================================================= -->
-        <h2>1. Boolean Operations</h2>
-        <p>In Kilopixel, boolean clipping involves <strong>destination shapes</strong> (what is already drawn on the layer) and a <strong>source shape</strong> (what is about to be drawn). By changing the <code>mask</code> mode on the source shape, you dictate how it intersects with the underlying shapes.</p>
+        <h2 id="keep-or-cut-out">1. Keep or Cut Out</h2>
+        <p>There are eight modes (<a href="#all-mask-modes">section 7</a>), but two of them are enough for almost everything. A shape with one of these two isn't drawn itself, it cuts what was drawn before it:</p>
+        <ul>
+          <li><strong>Keep:</strong> with <code>destination-in</code>, only what is inside the shape stays.</li>
+          <li><strong>Cut Out:</strong> with <code>destination-out</code>, the shape cuts a hole.</li>
+        </ul>
+        <p>Give the shape any solid <code>fill</code>, its color doesn't matter. The <code>&lt;pxl-group&gt;</code> around each picture limits the mask to this picture.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Left: Rect, the destination --&gt;
-    &lt;pxl-rect w="400" h="300" fill="#ffedd5" stroke="#f97316" strokewidth="4"
-      x="<mark id="sec1RectXCode">350</mark>" y="<mark id="sec1RectYCode">300</mark>" rotate="<mark id="sec1RectRotateCode">0</mark>" alpha="<mark id="sec1RectAlphaCode">1</mark>"&gt;
-    &lt;/pxl-rect&gt;
+    &lt;!-- Left: Keep, only what is inside the circle stays --&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="250" y="300" w="400" h="400"
+        fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle x="350" y="380" r="80" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="250" y="<mark id="sec1Circle1YCode">300</mark>" r="<mark id="sec1Circle1RCode">150</mark>" fill="black"
+        mask="destination-in"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
 
-    &lt;!-- Right: Ellipse, the source with the mask --&gt;
-    &lt;pxl-ellipse rx="200" ry="150" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"
-      x="<mark id="sec1EllipseXCode">650</mark>" y="<mark id="sec1EllipseYCode">300</mark>" rotate="<mark id="sec1EllipseRotateCode">0</mark>" alpha="<mark id="sec1EllipseAlphaCode">1</mark>"
-      mask="<mark id="sec1MaskCode">xor</mark>"&gt;
-    &lt;/pxl-ellipse&gt;
+    &lt;!-- Right: Cut Out, the circle cuts a hole --&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="750" y="300" w="400" h="400"
+        fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle x="850" y="380" r="80" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="750" y="<mark id="sec1Circle2YCode">300</mark>" r="<mark id="sec1Circle2RCode">150</mark>" fill="black"
+        mask="destination-out"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -70,71 +80,641 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec1RectTab')">Rect</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec1EllipseTab')">Ellipse</button>
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1MaskTab')">Mask</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1CircleTab')">Circle</button>
+              </div>
+            </div>
+
+            <div class="tab-content active" id="sec1CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Center Y</span> <span id="sec1YVal">300</span></label>
+                  <input id="sec1YInput" type="range" min="100" max="500" step="10" value="300" autocomplete="off" data-mark="sec1Circle1YCode, sec1Circle2YCode"
+                    oninput="['sec1Circle1', 'sec1Circle2'].forEach(id => { document.getElementById(id).setAttribute('y', this.value); document.getElementById(id + 'YCode').innerText = this.value; }); document.getElementById('sec1YVal').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Radius <span class="indicator-dot"></span></span> <span id="sec1RVal">150</span></label>
+                  <input id="sec1RInput" type="range" min="0" max="300" step="10" value="150" autocomplete="off" data-mark="sec1Circle1RCode, sec1Circle2RCode"
+                    oninput="['sec1Circle1', 'sec1Circle2'].forEach(id => { document.getElementById(id).setAttribute('r', this.value); document.getElementById(id + 'RCode').innerText = this.value; }); document.getElementById('sec1RVal').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage bg-checker">
+            <pxl-layer>
+              <!-- LEFT: Keep -->
+              <pxl-group>
+                <pxl-rect x="250" y="300" w="400" h="400" fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"></pxl-rect>
+                <pxl-circle x="350" y="380" r="80" fill="#fde047"></pxl-circle>
+                <pxl-circle id="sec1Circle1" x="250" y="300" r="150" fill="black" mask="destination-in"></pxl-circle>
+              </pxl-group>
+
+              <!-- RIGHT: Cut out -->
+              <pxl-group>
+                <pxl-rect x="750" y="300" w="400" h="400" fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"></pxl-rect>
+                <pxl-circle x="850" y="380" r="80" fill="#fde047"></pxl-circle>
+                <pxl-circle id="sec1Circle2" x="750" y="300" r="150" fill="black" mask="destination-out"></pxl-circle>
+              </pxl-group>
+            </pxl-layer>
+
+            <!-- LABELS -->
+            <pxl-layer>
+              <pxl-text x="250" y="50" text="KEEP" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="CUT OUT" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Move Radius. <strong>Left:</strong> only the part of the picture inside the circle stays. <strong>Right:</strong> this part is cut out.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 2: CUT ONLY WHAT YOU WANT -->
+        <!-- ================================================================= -->
+        <h2 id="cut-only-what-you-want">2. Cut Only What You Want</h2>
+        <p>A mask can also cut shapes you didn't think of. A <code>&lt;pxl-group&gt;</code> around the picture and its mask protects them:</p>
+        <ul>
+          <li><strong>Without a Group:</strong> the mask cuts everything that was drawn before it in its layer. Shapes drawn after it stay whole.</li>
+          <li><strong>In a Group:</strong> the mask cuts only the shapes of this group. The rest of the layer stays as it is.</li>
+        </ul>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Without a Group, the mask also cuts the bar --&gt;
+    &lt;pxl-rect x="250" y="300" w="440" h="60" r="30" fill="mediumseagreen"&gt;&lt;/pxl-rect&gt;
+    &lt;pxl-rect x="250" y="300" w="300" h="300"
+      fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"&gt;
+    &lt;/pxl-rect&gt;
+    &lt;pxl-circle x="325" y="360" r="60" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-circle x="250" y="300" r="<mark id="sec2Circle1RCode">120</mark>" fill="black"
+      mask="<mark id="sec2Circle1MaskCode">destination-out</mark>"&gt;
+    &lt;/pxl-circle&gt;
+
+    &lt;!-- Right: Bar Outside the Group, the mask cuts only the picture --&gt;
+    &lt;pxl-rect x="750" y="300" w="440" h="60" r="30" fill="mediumseagreen"&gt;&lt;/pxl-rect&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="750" y="300" w="300" h="300"
+        fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle x="825" y="360" r="60" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="750" y="300" r="<mark id="sec2Circle2RCode">120</mark>" fill="black"
+        mask="<mark id="sec2Circle2MaskCode">destination-out</mark>"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2CircleTab')">Circle</button>
+              </div>
+            </div>
+
+            <div class="tab-content active" id="sec2CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Radius</span> <span id="sec2RVal">120</span></label>
+                  <input id="sec2RInput" type="range" min="50" max="200" step="10" value="120" autocomplete="off" data-mark="sec2Circle1RCode, sec2Circle2RCode"
+                    oninput="['sec2Circle1', 'sec2Circle2'].forEach(id => { document.getElementById(id).setAttribute('r', this.value); document.getElementById(id + 'RCode').innerText = this.value; }); document.getElementById('sec2RVal').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Mask <span class="indicator-dot"></span></span></label>
+                  <select id="sec2MaskSelect" autocomplete="off" data-mark="sec2Circle1MaskCode, sec2Circle2MaskCode"
+                    onchange="['sec2Circle1', 'sec2Circle2'].forEach(id => { document.getElementById(id).setAttribute('mask', this.value); document.getElementById(id + 'MaskCode').innerText = this.value; });">
+                    <option value="destination-in">destination-in (keep)</option>
+                    <option value="destination-out" selected>destination-out (cut out)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage bg-checker">
+            <pxl-layer>
+              <!-- LEFT: Without a group -->
+              <pxl-rect x="250" y="300" w="440" h="60" r="30" fill="mediumseagreen"></pxl-rect>
+              <pxl-rect x="250" y="300" w="300" h="300" fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"></pxl-rect>
+              <pxl-circle x="325" y="360" r="60" fill="#fde047"></pxl-circle>
+              <pxl-circle id="sec2Circle1" x="250" y="300" r="120" fill="black" mask="destination-out"></pxl-circle>
+
+              <!-- RIGHT: Bar outside the group -->
+              <pxl-rect x="750" y="300" w="440" h="60" r="30" fill="mediumseagreen"></pxl-rect>
+              <pxl-group>
+                <pxl-rect x="750" y="300" w="300" h="300" fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"></pxl-rect>
+                <pxl-circle x="825" y="360" r="60" fill="#fde047"></pxl-circle>
+                <pxl-circle id="sec2Circle2" x="750" y="300" r="120" fill="black" mask="destination-out"></pxl-circle>
+              </pxl-group>
+            </pxl-layer>
+
+            <!-- LABELS -->
+            <pxl-layer>
+              <pxl-text x="250" y="50" text="WITHOUT A GROUP" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="BAR OUTSIDE THE GROUP" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> the mask also cuts the green bar. <strong>Right:</strong> the bar isn't part of the group, so it stays whole. With destination-out, you see it through the hole.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: SOFT MASKS -->
+        <!-- ================================================================= -->
+        <h2>3. Soft Masks</h2>
+        <p>Only the opacity of a mask counts, not its color. Where the mask is translucent, the picture becomes translucent too. With <code>destination-out</code>, <code>fill="rgba(0, 0, 0, 0.6)"</code> cuts a translucent hole.</p>
+        <p>A gradient from a solid color to <code>transparent</code> fades the picture out:</p>
+        <ul>
+          <li><strong>Linear Gradient:</strong> <code>linear()</code> fades it out toward one side.</li>
+          <li><strong>Radial Gradient:</strong> <code>radial()</code> fades it out all around.</li>
+        </ul>
+        <p>The number before the second <code>'black'</code> says where the fade starts: <code>0</code> is the start of the gradient, <code>1</code> its end. More about gradients: <a href="linear.html">Linear Gradient</a> and <a href="radial.html">Radial Gradient</a>.</p>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Linear Gradient, the picture fades out toward one side --&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="250" y="300" w="400" h="400"
+        fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle x="350" y="380" r="80" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-rect x="250" y="300" w="400" h="400"
+        fill="linear(<mark id="sec3RectAngleCode">90</mark>, [0, 'black', <mark id="sec3RectFadeCode">0.5</mark>, 'black', 1, 'transparent'])"
+        mask="destination-in"&gt;
+      &lt;/pxl-rect&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Right: Radial Gradient, the picture fades out all around --&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="750" y="300" w="400" h="400"
+        fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle x="850" y="380" r="80" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="750" y="300" r="<mark id="sec3CircleRCode">200</mark>"
+        fill="radial([<mark id="sec3CircleFillRCode">200</mark>], [0, 'black', <mark id="sec3CircleFadeCode">0.5</mark>, 'black', 1, 'transparent'])"
+        mask="destination-in"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3RectTab')">Rect</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3CircleTab')">Circle</button>
               </div>
             </div>
 
             <!-- RECT TAB -->
-            <div class="tab-content" id="sec1RectTab">
+            <div class="tab-content active" id="sec3RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Center X</span> <span id="sec1RectXVal">350</span></label>
-                  <input type="range" min="100" max="900" step="10" value="350" autocomplete="off" oninput="document.getElementById('sec1Rect').setAttribute('x', this.value); document.getElementById('sec1RectXVal').innerText = this.value; document.getElementById('sec1RectXCode').innerText = this.value;" data-mark="sec1RectXCode">
+                  <label><span>Gradient Angle</span> <span id="sec3Var1Val">90</span></label>
+                  <input id="sec3Var1Input" type="range" min="0" max="360" step="5" value="90" autocomplete="off" data-mark="sec3RectAngleCode"
+                    oninput="document.getElementById('sec3Var1').setAttribute('value', this.value); document.getElementById('sec3Var1Val').innerText = this.value; document.getElementById('sec3RectAngleCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Center Y</span> <span id="sec1RectYVal">300</span></label>
-                  <input type="range" min="100" max="500" step="10" value="300" autocomplete="off" oninput="document.getElementById('sec1Rect').setAttribute('y', this.value); document.getElementById('sec1RectYVal').innerText = this.value; document.getElementById('sec1RectYCode').innerText = this.value;" data-mark="sec1RectYCode">
-                </div>
-                <div class="control-group">
-                  <label><span>Rotation</span> <span id="sec1RectRotateVal">0</span></label>
-                  <input type="range" min="-180" max="180" step="5" value="0" autocomplete="off" oninput="document.getElementById('sec1Rect').setAttribute('rotate', this.value); document.getElementById('sec1RectRotateVal').innerText = this.value; document.getElementById('sec1RectRotateCode').innerText = this.value;" data-mark="sec1RectRotateCode">
-                </div>
-                <div class="control-group">
-                  <label><span>Alpha</span> <span id="sec1RectAlphaVal">1</span></label>
-                  <input type="range" min="0" max="1" step="0.05" value="1" autocomplete="off" oninput="document.getElementById('sec1Rect').setAttribute('alpha', this.value); document.getElementById('sec1RectAlphaVal').innerText = this.value; document.getElementById('sec1RectAlphaCode').innerText = this.value;" data-mark="sec1RectAlphaCode">
+                  <label><span>Fade Start <span class="indicator-dot"></span></span> <span id="sec3Var2Val">0.5</span></label>
+                  <input id="sec3Var2Input" type="range" min="0" max="1" step="0.05" value="0.5" autocomplete="off" data-mark="sec3RectFadeCode"
+                    oninput="document.getElementById('sec3Var2').setAttribute('value', this.value); document.getElementById('sec3Var2Val').innerText = this.value; document.getElementById('sec3RectFadeCode').innerText = this.value;">
                 </div>
               </div>
             </div>
 
-            <!-- ELLIPSE TAB -->
-            <div class="tab-content" id="sec1EllipseTab">
+            <!-- CIRCLE TAB -->
+            <div class="tab-content" id="sec3CircleTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Center X</span> <span id="sec1EllipseXVal">650</span></label>
-                  <input type="range" min="100" max="900" step="10" value="650" autocomplete="off" oninput="document.getElementById('sec1Ellipse').setAttribute('x', this.value); document.getElementById('sec1EllipseXVal').innerText = this.value; document.getElementById('sec1EllipseXCode').innerText = this.value;" data-mark="sec1EllipseXCode">
+                  <label><span>Radius</span> <span id="sec3CircleRVal">200</span></label>
+                  <input id="sec3CircleRInput" type="range" min="50" max="200" step="10" value="200" autocomplete="off" data-mark="sec3CircleRCode, sec3CircleFillRCode"
+                    oninput="document.getElementById('sec3Circle').setAttribute('r', this.value); document.getElementById('sec3CircleRVal').innerText = this.value; document.getElementById('sec3CircleRCode').innerText = this.value; document.getElementById('sec3CircleFillRCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Center Y</span> <span id="sec1EllipseYVal">300</span></label>
-                  <input type="range" min="100" max="500" step="10" value="300" autocomplete="off" oninput="document.getElementById('sec1Ellipse').setAttribute('y', this.value); document.getElementById('sec1EllipseYVal').innerText = this.value; document.getElementById('sec1EllipseYCode').innerText = this.value;" data-mark="sec1EllipseYCode">
+                  <label><span>Fade Start <span class="indicator-dot"></span></span> <span id="sec3Var3Val">0.5</span></label>
+                  <input id="sec3Var3Input" type="range" min="0" max="1" step="0.05" value="0.5" autocomplete="off" data-mark="sec3CircleFadeCode"
+                    oninput="document.getElementById('sec3Var3').setAttribute('value', this.value); document.getElementById('sec3Var3Val').innerText = this.value; document.getElementById('sec3CircleFadeCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage bg-checker">
+            <pxl-layer>
+              <!-- Slider values: angle and fade start of the rect, fade start of the circle -->
+              <pxl-var id="sec3Var1" value="90"></pxl-var>
+              <pxl-var id="sec3Var2" value="0.5"></pxl-var>
+              <pxl-var id="sec3Var3" value="0.5"></pxl-var>
+
+              <!-- LEFT: Linear gradient -->
+              <pxl-group>
+                <pxl-rect x="250" y="300" w="400" h="400" fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"></pxl-rect>
+                <pxl-circle x="350" y="380" r="80" fill="#fde047"></pxl-circle>
+                <pxl-rect id="sec3Rect" x="250" y="300" w="400" h="400" mask="destination-in"
+                  fill="linear(ref.sec3Var1.value, [0, 'black', ref.sec3Var2.value, 'black', 1, 'transparent'])"></pxl-rect>
+              </pxl-group>
+
+              <!-- RIGHT: Radial gradient -->
+              <pxl-group>
+                <pxl-rect x="750" y="300" w="400" h="400" fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"></pxl-rect>
+                <pxl-circle x="850" y="380" r="80" fill="#fde047"></pxl-circle>
+                <pxl-circle id="sec3Circle" x="750" y="300" r="200" mask="destination-in"
+                  fill="radial([ref.sec3Circle.r], [0, 'black', ref.sec3Var3.value, 'black', 1, 'transparent'])"></pxl-circle>
+              </pxl-group>
+            </pxl-layer>
+
+            <!-- LABELS -->
+            <pxl-layer>
+              <pxl-text x="250" y="50" text="LINEAR GRADIENT" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="RADIAL GRADIENT" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Move Fade Start: at 0, the whole picture fades. At 1, nothing fades, and the edge is sharp. <strong>Left:</strong> Gradient Angle chooses which side fades out. <strong>Right:</strong> with a smaller Radius, less of the picture stays.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 4: SEVERAL SHAPES -->
+        <!-- ================================================================= -->
+        <h2>4. Several Shapes</h2>
+        <p>A mask can consist of several shapes: a circle and a rect make a keyhole. What stays depends on where you set <code>mask</code>:</p>
+        <ul>
+          <li><strong>On Each Shape:</strong> the shapes cut one after the other. With <code>destination-in</code>, only what is inside all of them stays.</li>
+          <li><strong>On a Group:</strong> the shapes of the group cut together, like one shape. With <code>destination-in</code>, everything inside at least one of them stays.</li>
+        </ul>
+        <p>So with a group, a mask can have any form. For <code>destination-out</code> it makes no difference: both ways cut out every shape.</p>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Mask on Each Shape, what is inside both shapes stays --&gt;
+    &lt;pxl-rect x="250" y="300" w="300" h="380" fill="#b45309"
+      stroke="#92400e" strokewidth="50"&gt;
+    &lt;/pxl-rect&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="250" y="300" w="300" h="400" fill="skyblue"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-circle x="295" y="210" r="35" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-ellipse x="190" y="480" rx="200" ry="120" fill="mediumseagreen"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-circle x="250" y="<mark id="sec4Circle1YCode">250</mark>" r="<mark id="sec4Circle1RCode">80</mark>" fill="black"
+        mask="destination-in"&gt;
+      &lt;/pxl-circle&gt;
+      &lt;pxl-rect x="250" y="350" w="<mark id="sec4Rect1WCode">80</mark>" h="<mark id="sec4Rect1HCode">200</mark>" fill="black"
+        mask="destination-in"&gt;
+      &lt;/pxl-rect&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Right: Mask on a Group, circle and rect cut like one keyhole --&gt;
+    &lt;pxl-rect x="750" y="300" w="300" h="380" fill="#b45309"
+      stroke="#92400e" strokewidth="50"&gt;
+    &lt;/pxl-rect&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="750" y="300" w="300" h="400" fill="skyblue"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-circle x="795" y="210" r="35" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-ellipse x="690" y="480" rx="200" ry="120" fill="mediumseagreen"&gt;&lt;/pxl-ellipse&gt;
+      &lt;pxl-group mask="destination-in"&gt;
+        &lt;pxl-circle x="750" y="<mark id="sec4Circle2YCode">250</mark>" r="<mark id="sec4Circle2RCode">80</mark>" fill="black"&gt;&lt;/pxl-circle&gt;
+        &lt;pxl-rect x="750" y="350" w="<mark id="sec4Rect2WCode">80</mark>" h="<mark id="sec4Rect2HCode">200</mark>" fill="black"&gt;&lt;/pxl-rect&gt;
+      &lt;/pxl-group&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4CircleTab')">Circle</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec4RectTab')">Rect</button>
+              </div>
+            </div>
+
+            <!-- CIRCLE TAB -->
+            <div class="tab-content active" id="sec4CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Center Y</span> <span id="sec4CircleYVal">250</span></label>
+                  <input id="sec4CircleYInput" type="range" min="230" max="300" step="10" value="250" autocomplete="off" data-mark="sec4Circle1YCode, sec4Circle2YCode"
+                    oninput="['sec4Circle1', 'sec4Circle2'].forEach(id => { document.getElementById(id).setAttribute('y', this.value); document.getElementById(id + 'YCode').innerText = this.value; }); document.getElementById('sec4CircleYVal').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Rotation</span> <span id="sec1EllipseRotateVal">0</span></label>
-                  <input type="range" min="-180" max="180" step="5" value="0" autocomplete="off" oninput="document.getElementById('sec1Ellipse').setAttribute('rotate', this.value); document.getElementById('sec1EllipseRotateVal').innerText = this.value; document.getElementById('sec1EllipseRotateCode').innerText = this.value;" data-mark="sec1EllipseRotateCode">
-                </div>
-                <div class="control-group">
-                  <label><span>Alpha</span> <span id="sec1EllipseAlphaVal">1</span></label>
-                  <input type="range" min="0" max="1" step="0.05" value="1" autocomplete="off" oninput="document.getElementById('sec1Ellipse').setAttribute('alpha', this.value); document.getElementById('sec1EllipseAlphaVal').innerText = this.value; document.getElementById('sec1EllipseAlphaCode').innerText = this.value;" data-mark="sec1EllipseAlphaCode">
+                  <label><span>Radius <span class="indicator-dot"></span></span> <span id="sec4CircleRVal">80</span></label>
+                  <input id="sec4CircleRInput" type="range" min="50" max="90" step="10" value="80" autocomplete="off" data-mark="sec4Circle1RCode, sec4Circle2RCode"
+                    oninput="['sec4Circle1', 'sec4Circle2'].forEach(id => { document.getElementById(id).setAttribute('r', this.value); document.getElementById(id + 'RCode').innerText = this.value; }); document.getElementById('sec4CircleRVal').innerText = this.value;">
                 </div>
               </div>
             </div>
 
-            <!-- MASK TAB -->
-            <div class="tab-content active" id="sec1MaskTab">
+            <!-- RECT TAB -->
+            <div class="tab-content" id="sec4RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Mask <span class="indicator-dot"></span></span></label>
-                  <select id="sec1MaskSelect" autocomplete="off" onchange="document.getElementById('sec1Ellipse').setAttribute('mask', this.value); document.getElementById('sec1MaskCode').innerText = this.value;" data-mark="sec1MaskCode">
-                    <option value="source-over">source-over (no mask)</option>
-                    <option value="source-in">source-in</option>
-                    <option value="source-out">source-out</option>
-                    <option value="source-atop">source-atop</option>
-                    <option value="destination-over">destination-over</option>
-                    <option value="destination-in">destination-in</option>
-                    <option value="destination-out">destination-out</option>
-                    <option value="destination-atop">destination-atop</option>
-                    <option value="xor" selected>xor</option>
+                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec4RectWVal">80</span></label>
+                  <input id="sec4RectWInput" type="range" min="40" max="160" step="10" value="80" autocomplete="off" data-mark="sec4Rect1WCode, sec4Rect2WCode"
+                    oninput="['sec4Rect1', 'sec4Rect2'].forEach(id => { document.getElementById(id).setAttribute('w', this.value); document.getElementById(id + 'WCode').innerText = this.value; }); document.getElementById('sec4RectWVal').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Height</span> <span id="sec4RectHVal">200</span></label>
+                  <input id="sec4RectHInput" type="range" min="100" max="220" step="20" value="200" autocomplete="off" data-mark="sec4Rect1HCode, sec4Rect2HCode"
+                    oninput="['sec4Rect1', 'sec4Rect2'].forEach(id => { document.getElementById(id).setAttribute('h', this.value); document.getElementById(id + 'HCode').innerText = this.value; }); document.getElementById('sec4RectHVal').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage bg-checker">
+            <pxl-layer>
+              <!-- LEFT: Mask on each shape -->
+              <pxl-rect x="250" y="300" w="300" h="380" fill="#b45309" stroke="#92400e" strokewidth="50"></pxl-rect>
+              <pxl-group>
+                <pxl-rect x="250" y="300" w="300" h="400" fill="skyblue"></pxl-rect>
+                <pxl-circle x="295" y="210" r="35" fill="#fde047"></pxl-circle>
+                <pxl-ellipse x="190" y="480" rx="200" ry="120" fill="mediumseagreen"></pxl-ellipse>
+                <pxl-circle id="sec4Circle1" x="250" y="250" r="80" fill="black" mask="destination-in"></pxl-circle>
+                <pxl-rect id="sec4Rect1" x="250" y="350" w="80" h="200" fill="black" mask="destination-in"></pxl-rect>
+              </pxl-group>
+
+              <!-- RIGHT: Mask on a group -->
+              <pxl-rect x="750" y="300" w="300" h="380" fill="#b45309" stroke="#92400e" strokewidth="50"></pxl-rect>
+              <pxl-group>
+                <pxl-rect x="750" y="300" w="300" h="400" fill="skyblue"></pxl-rect>
+                <pxl-circle x="795" y="210" r="35" fill="#fde047"></pxl-circle>
+                <pxl-ellipse x="690" y="480" rx="200" ry="120" fill="mediumseagreen"></pxl-ellipse>
+                <pxl-group mask="destination-in">
+                  <pxl-circle id="sec4Circle2" x="750" y="250" r="80" fill="black"></pxl-circle>
+                  <pxl-rect id="sec4Rect2" x="750" y="350" w="80" h="200" fill="black"></pxl-rect>
+                </pxl-group>
+              </pxl-group>
+            </pxl-layer>
+
+            <!-- OUTLINES OF THE LEFT MASK & LABELS -->
+            <pxl-layer>
+              <pxl-circle x="250" y="ref.sec4Circle1.y" r="ref.sec4Circle1.r" stroke="#fef3c7" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="250" y="350" w="ref.sec4Rect1.w" h="ref.sec4Rect1.h" stroke="#fef3c7" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-text x="250" y="50" text="MASK ON EACH SHAPE" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="MASK ON A GROUP" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption"><strong>Left:</strong> only the part inside both shapes stays. The dashed lines show the shapes. <strong>Right:</strong> circle and rect cut together, and you see the landscape through the keyhole.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 5: MASKS WITH OUTLINES -->
+        <!-- ================================================================= -->
+        <h2 id="masks-with-outlines">5. Masks with Outlines</h2>
+        <p>The outline of a shape masks, too:</p>
+        <ul>
+          <li><strong>Outline Only:</strong> with a <code>stroke</code> and no <code>fill</code>, only the line masks.</li>
+          <li><strong>Fill and Outline:</strong> both mask together. Half of the line lies outside the shape, so the mask gets larger.</li>
+        </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">Fill and Stroke Mask as One</p>
+          <p class="callout-body">A shape with both a <code>fill</code> and a <code>stroke</code> is masked as a whole: its stroke is never masked against its own fill. The same holds for its arrowheads and for the lines of a multi-line text.</p>
+        </div>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Outline Only, the mask is a ring --&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="250" y="300" w="400" h="400"
+        fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle x="350" y="380" r="80" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="250" y="300" r="<mark id="sec5Circle1RCode">120</mark>"
+        stroke="black" strokewidth="<mark id="sec5Circle1StrokewidthCode">60</mark>" mask="<mark id="sec5Circle1MaskCode">destination-in</mark>"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Right: Fill and Outline, both mask together --&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="750" y="300" w="400" h="400"
+        fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle x="850" y="380" r="80" fill="#fde047"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="750" y="300" r="<mark id="sec5Circle2RCode">120</mark>" fill="black"
+        stroke="black" strokewidth="<mark id="sec5Circle2StrokewidthCode">60</mark>" mask="<mark id="sec5Circle2MaskCode">destination-in</mark>"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5CircleTab')">Circle</button>
+              </div>
+            </div>
+
+            <div class="tab-content active" id="sec5CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Radius</span> <span id="sec5RVal">120</span></label>
+                  <input id="sec5RInput" type="range" min="60" max="140" step="10" value="120" autocomplete="off" data-mark="sec5Circle1RCode, sec5Circle2RCode"
+                    oninput="['sec5Circle1', 'sec5Circle2'].forEach(id => { document.getElementById(id).setAttribute('r', this.value); document.getElementById(id + 'RCode').innerText = this.value; }); document.getElementById('sec5RVal').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Stroke Width <span class="indicator-dot"></span></span> <span id="sec5StrokewidthVal">60</span></label>
+                  <input id="sec5StrokewidthInput" type="range" min="10" max="120" step="10" value="60" autocomplete="off" data-mark="sec5Circle1StrokewidthCode, sec5Circle2StrokewidthCode"
+                    oninput="['sec5Circle1', 'sec5Circle2'].forEach(id => { document.getElementById(id).setAttribute('strokewidth', this.value); document.getElementById(id + 'StrokewidthCode').innerText = this.value; }); document.getElementById('sec5StrokewidthVal').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Mask</span></label>
+                  <select id="sec5MaskSelect" autocomplete="off" data-mark="sec5Circle1MaskCode, sec5Circle2MaskCode"
+                    onchange="['sec5Circle1', 'sec5Circle2'].forEach(id => { document.getElementById(id).setAttribute('mask', this.value); document.getElementById(id + 'MaskCode').innerText = this.value; });">
+                    <option value="destination-in" selected>destination-in (keep)</option>
+                    <option value="destination-out">destination-out (cut out)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage bg-checker">
+            <pxl-layer>
+              <!-- LEFT: Outline only -->
+              <pxl-group>
+                <pxl-rect x="250" y="300" w="400" h="400" fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"></pxl-rect>
+                <pxl-circle x="350" y="380" r="80" fill="#fde047"></pxl-circle>
+                <pxl-circle id="sec5Circle1" x="250" y="300" r="120" stroke="black" strokewidth="60" mask="destination-in"></pxl-circle>
+              </pxl-group>
+
+              <!-- RIGHT: Fill and outline -->
+              <pxl-group>
+                <pxl-rect x="750" y="300" w="400" h="400" fill="linear(90, ['#4c1d95', '#db2777', '#fb923c'])"></pxl-rect>
+                <pxl-circle x="850" y="380" r="80" fill="#fde047"></pxl-circle>
+                <pxl-circle id="sec5Circle2" x="750" y="300" r="120" fill="black" stroke="black" strokewidth="60" mask="destination-in"></pxl-circle>
+              </pxl-group>
+            </pxl-layer>
+
+            <!-- RADIUS OF THE CIRCLES & LABELS -->
+            <pxl-layer>
+              <pxl-circle x="250" y="300" r="ref.sec5Circle1.r" stroke="white" strokewidth="3"></pxl-circle>
+              <pxl-circle x="250" y="300" r="ref.sec5Circle1.r" stroke="#64748b" strokewidth="3" linedash="[8, 8]"></pxl-circle>
+              <pxl-circle x="750" y="300" r="ref.sec5Circle2.r" stroke="white" strokewidth="3"></pxl-circle>
+              <pxl-circle x="750" y="300" r="ref.sec5Circle2.r" stroke="#64748b" strokewidth="3" linedash="[8, 8]"></pxl-circle>
+              <pxl-text x="250" y="50" text="OUTLINE ONLY" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="FILL AND OUTLINE" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">The dashed line shows the Radius. <strong>Left:</strong> the mask is a ring, as wide as Stroke Width. <strong>Right:</strong> the mask is a disc that reaches to the outer edge of the outline.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 6: PAINT ON A SHAPE -->
+        <!-- ================================================================= -->
+        <h2 id="paint-on-a-shape">6. Paint on a Shape</h2>
+        <p>With <code>source-atop</code>, a shape is drawn only where there is already something. So you can paint on a shape: stripes on a ball, a shadow on a planet or a light on a button.</p>
+        <p>This mask doesn't cut the ball, it cuts the stripes. They are in a group, so one <code>mask</code> is enough for all of them. If there is more behind the ball, put the ball and its stripes in a <code>&lt;pxl-group&gt;</code> of their own. Then the stripes are painted only on the ball.</p>
+        <p>An outline of the ball is painted over, too. To keep it free, draw it last, as a shape of its own.</p>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Without a Mask, the stripes stick out --&gt;
+    &lt;pxl-circle x="250" y="300" r="150" fill="#fb923c"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-group x="250" y="300" rotate="<mark id="sec6Group1RotateCode">30</mark>"&gt;
+      &lt;pxl-rect x="-100" y="0" w="<mark id="sec6Rect1WCode">40</mark>" h="360" fill="#3b82f6"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="0" y="0" w="<mark id="sec6Rect2WCode">40</mark>" h="360" fill="#3b82f6"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="100" y="0" w="<mark id="sec6Rect3WCode">40</mark>" h="360" fill="#3b82f6"&gt;&lt;/pxl-rect&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Right: source-atop, the stripes are only on the ball --&gt;
+    &lt;pxl-circle x="750" y="300" r="150" fill="#fb923c"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-group x="750" y="300" rotate="<mark id="sec6Group2RotateCode">30</mark>" mask="source-atop"&gt;
+      &lt;pxl-rect x="-100" y="0" w="<mark id="sec6Rect4WCode">40</mark>" h="360" fill="#3b82f6"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="0" y="0" w="<mark id="sec6Rect5WCode">40</mark>" h="360" fill="#3b82f6"&gt;&lt;/pxl-rect&gt;
+      &lt;pxl-rect x="100" y="0" w="<mark id="sec6Rect6WCode">40</mark>" h="360" fill="#3b82f6"&gt;&lt;/pxl-rect&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6StripesTab')">Stripes</button>
+              </div>
+            </div>
+
+            <div class="tab-content active" id="sec6StripesTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec6RotateVal">30</span></label>
+                  <input id="sec6RotateInput" type="range" min="0" max="180" step="5" value="30" autocomplete="off" data-mark="sec6Group1RotateCode, sec6Group2RotateCode"
+                    oninput="['sec6Group1', 'sec6Group2'].forEach(id => { document.getElementById(id).setAttribute('rotate', this.value); document.getElementById(id + 'RotateCode').innerText = this.value; }); document.getElementById('sec6RotateVal').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Stripe Width</span> <span id="sec6WVal">40</span></label>
+                  <input id="sec6WInput" type="range" min="10" max="80" step="5" value="40" autocomplete="off" data-mark="sec6Rect1WCode, sec6Rect2WCode, sec6Rect3WCode, sec6Rect4WCode, sec6Rect5WCode, sec6Rect6WCode"
+                    oninput="['sec6Rect1', 'sec6Rect2', 'sec6Rect3', 'sec6Rect4', 'sec6Rect5', 'sec6Rect6'].forEach(id => { document.getElementById(id).setAttribute('w', this.value); document.getElementById(id + 'WCode').innerText = this.value; }); document.getElementById('sec6WVal').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <!-- LEFT: Without a mask -->
+              <pxl-circle x="250" y="300" r="150" fill="#fb923c"></pxl-circle>
+              <pxl-group id="sec6Group1" x="250" y="300" rotate="30">
+                <pxl-rect id="sec6Rect1" x="-100" y="0" w="40" h="360" fill="#3b82f6"></pxl-rect>
+                <pxl-rect id="sec6Rect2" x="0" y="0" w="40" h="360" fill="#3b82f6"></pxl-rect>
+                <pxl-rect id="sec6Rect3" x="100" y="0" w="40" h="360" fill="#3b82f6"></pxl-rect>
+              </pxl-group>
+
+              <!-- RIGHT: source-atop -->
+              <pxl-circle x="750" y="300" r="150" fill="#fb923c"></pxl-circle>
+              <pxl-group id="sec6Group2" x="750" y="300" rotate="30" mask="source-atop">
+                <pxl-rect id="sec6Rect4" x="-100" y="0" w="40" h="360" fill="#3b82f6"></pxl-rect>
+                <pxl-rect id="sec6Rect5" x="0" y="0" w="40" h="360" fill="#3b82f6"></pxl-rect>
+                <pxl-rect id="sec6Rect6" x="100" y="0" w="40" h="360" fill="#3b82f6"></pxl-rect>
+              </pxl-group>
+            </pxl-layer>
+
+            <!-- LABELS -->
+            <pxl-layer>
+              <pxl-text x="250" y="50" text="WITHOUT A MASK" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="750" y="50" text="SOURCE-ATOP" size="27" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-line x1="500" y1="0" x2="500" y2="600" stroke="#64748b" strokewidth="2" linedash="[5, 5]"></pxl-line>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Turn the stripes with Rotation. <strong>Left:</strong> they stick out of the ball. <strong>Right:</strong> they stay on the ball at every angle.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 7: ALL MASK MODES -->
+        <!-- ================================================================= -->
+        <h2 id="all-mask-modes">7. All Mask Modes</h2>
+        <p>Here is every mode with the same two shapes. The orange rect is drawn first, then the blue circle, which has the <code>mask</code>. In the names, <strong>destination</strong> is what is already there, and <strong>source</strong> is the shape with the mask:</p>
+        <ul>
+          <li><code>destination-in</code>: the rect stays only inside the circle (<a href="#keep-or-cut-out">section 1</a>).</li>
+          <li><code>destination-out</code>: the circle cuts a hole in the rect (<a href="#keep-or-cut-out">section 1</a>).</li>
+          <li><code>source-atop</code>: the circle is drawn only on the rect (<a href="#paint-on-a-shape">section 6</a>).</li>
+          <li><code>destination-over</code>: the circle is drawn behind the rect.</li>
+          <li><code>source-in</code>: only the overlap stays, in the color of the circle.</li>
+          <li><code>source-out</code>: only the part of the circle outside the rect stays.</li>
+          <li><code>destination-atop</code>: the circle is drawn behind the rect, and the rect stays only inside the circle.</li>
+          <li><code>xor</code>: both shapes stay, without their overlap.</li>
+        </ul>
+        <p>Fill and outline of a shape count together (<a href="#masks-with-outlines">section 5</a>). Each pair is in a <code>&lt;pxl-group&gt;</code>. Without it, a mask could also cut the other pairs (<a href="#cut-only-what-you-want">section 2</a>).</p>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top Left: destination-in, the same for the other seven modes --&gt;
+    &lt;pxl-group&gt;
+      &lt;pxl-rect x="95" y="150" w="120" h="120"
+        fill="<mark id="sec7RectFillCode">#fb923c</mark>" stroke="<mark id="sec7RectStrokeCode">none</mark>" strokewidth="10"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle x="95" y="150" dx="<mark id="sec7CircleDxCode">60</mark>" r="<mark id="sec7CircleRCode">50</mark>"
+        fill="<mark id="sec7CircleFillCode">#3b82f6</mark>" stroke="<mark id="sec7CircleStrokeCode">none</mark>" strokewidth="10"
+        mask="destination-in"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec7CircleTab')">Circle</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec7ShapesTab')">Shapes</button>
+              </div>
+            </div>
+
+            <!-- CIRCLE TAB -->
+            <div class="tab-content active" id="sec7CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Offset X <span class="indicator-dot"></span></span> <span id="sec7Var1Val">60</span></label>
+                  <input id="sec7Var1Input" type="range" min="0" max="90" step="5" value="60" autocomplete="off" data-mark="sec7CircleDxCode"
+                    oninput="document.getElementById('sec7Var1').setAttribute('value', this.value); document.getElementById('sec7CircleDxCode').innerText = this.value; document.getElementById('sec7Var1Val').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Radius</span> <span id="sec7Var2Val">50</span></label>
+                  <input id="sec7Var2Input" type="range" min="25" max="60" step="5" value="50" autocomplete="off" data-mark="sec7CircleRCode"
+                    oninput="document.getElementById('sec7Var2').setAttribute('value', this.value); document.getElementById('sec7CircleRCode').innerText = this.value; document.getElementById('sec7Var2Val').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- SHAPES TAB -->
+            <div class="tab-content" id="sec7ShapesTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Look <span class="indicator-dot"></span></span></label>
+                  <select id="sec7LookSelect" autocomplete="off" data-mark="sec7RectFillCode, sec7RectStrokeCode, sec7CircleFillCode, sec7CircleStrokeCode"
+                    onchange="this.value.split(' ').forEach((color, i) => { document.getElementById('sec7Var' + (i + 3)).setAttribute('value', color); document.getElementById(this.dataset.mark.split(', ')[i]).innerText = color; });">
+                    <option value="#fb923c none #3b82f6 none" selected>Fill</option>
+                    <option value="#fed7aa #ea580c #bfdbfe #2563eb">Fill and Outline</option>
+                    <option value="none #ea580c none #2563eb">Outline</option>
                   </select>
                 </div>
               </div>
@@ -142,33 +722,83 @@
           </div>
 
           <pxl-stage ratio="5 / 3" class="demo-stage">
-            <!-- BACKGROUND PATTERN & GUIDES -->
-            <pxl-layer id="sec1BgLayer">
-              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
-              <!-- Ghost Outlines (Background) -->
-              <pxl-rect x="ref.sec1Rect.x" y="ref.sec1Rect.y" w="400" h="300" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]" fill="none" rotate="ref.sec1Rect.rotate" alpha="ref.sec1Rect.alpha"></pxl-rect>
-              <pxl-ellipse x="ref.sec1Ellipse.x" y="ref.sec1Ellipse.y" rx="200" ry="150" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]" fill="none" rotate="ref.sec1Ellipse.rotate" alpha="ref.sec1Ellipse.alpha"></pxl-ellipse>
+            <!-- Var1: offset of the circles, Var2: their radius, Var3 and Var4: fill and stroke of the rects, Var5 and Var6: of the circles -->
+            <pxl-var id="sec7Var1" value="60"></pxl-var>
+            <pxl-var id="sec7Var2" value="50"></pxl-var>
+            <pxl-var id="sec7Var3" value="#fb923c"></pxl-var>
+            <pxl-var id="sec7Var4" value="none"></pxl-var>
+            <pxl-var id="sec7Var5" value="#3b82f6"></pxl-var>
+            <pxl-var id="sec7Var6" value="none"></pxl-var>
+
+            <!-- GHOST OUTLINES -->
+            <pxl-layer>
+              <pxl-rect x="95" y="150" w="120" h="120" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="95" y="150" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="345" y="150" w="120" h="120" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="345" y="150" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="595" y="150" w="120" h="120" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="595" y="150" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="845" y="150" w="120" h="120" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="845" y="150" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="95" y="400" w="120" h="120" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="95" y="400" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="345" y="400" w="120" h="120" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="345" y="400" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="595" y="400" w="120" h="120" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="595" y="400" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
+              <pxl-rect x="845" y="400" w="120" h="120" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-rect>
+              <pxl-circle x="845" y="400" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-circle>
             </pxl-layer>
 
-            <!-- MASKING LAYER -->
+            <!-- THE EIGHT MODES -->
             <pxl-layer>
-              <!-- The Destination Shapes -->
-              <pxl-rect id="sec1Rect" x="350" y="300" w="400" h="300" fill="#ffedd5" stroke="#f97316" strokewidth="4" rotate="0" alpha="1"></pxl-rect>
-              <!-- Source -->
-              <pxl-ellipse id="sec1Ellipse" x="650" y="300" rx="200" ry="150" fill="#dbeafe" stroke="#3b82f6" strokewidth="4" rotate="0" alpha="1" mask="xor"></pxl-ellipse>
+              <pxl-group>
+                <pxl-rect x="95" y="150" w="120" h="120" fill="ref.sec7Var3.value" stroke="ref.sec7Var4.value" strokewidth="10"></pxl-rect>
+                <pxl-circle x="95" y="150" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" fill="ref.sec7Var5.value" stroke="ref.sec7Var6.value" strokewidth="10" mask="destination-in"></pxl-circle>
+              </pxl-group>
+              <pxl-group>
+                <pxl-rect x="345" y="150" w="120" h="120" fill="ref.sec7Var3.value" stroke="ref.sec7Var4.value" strokewidth="10"></pxl-rect>
+                <pxl-circle x="345" y="150" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" fill="ref.sec7Var5.value" stroke="ref.sec7Var6.value" strokewidth="10" mask="destination-out"></pxl-circle>
+              </pxl-group>
+              <pxl-group>
+                <pxl-rect x="595" y="150" w="120" h="120" fill="ref.sec7Var3.value" stroke="ref.sec7Var4.value" strokewidth="10"></pxl-rect>
+                <pxl-circle x="595" y="150" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" fill="ref.sec7Var5.value" stroke="ref.sec7Var6.value" strokewidth="10" mask="source-atop"></pxl-circle>
+              </pxl-group>
+              <pxl-group>
+                <pxl-rect x="845" y="150" w="120" h="120" fill="ref.sec7Var3.value" stroke="ref.sec7Var4.value" strokewidth="10"></pxl-rect>
+                <pxl-circle x="845" y="150" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" fill="ref.sec7Var5.value" stroke="ref.sec7Var6.value" strokewidth="10" mask="destination-over"></pxl-circle>
+              </pxl-group>
+              <pxl-group>
+                <pxl-rect x="95" y="400" w="120" h="120" fill="ref.sec7Var3.value" stroke="ref.sec7Var4.value" strokewidth="10"></pxl-rect>
+                <pxl-circle x="95" y="400" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" fill="ref.sec7Var5.value" stroke="ref.sec7Var6.value" strokewidth="10" mask="source-in"></pxl-circle>
+              </pxl-group>
+              <pxl-group>
+                <pxl-rect x="345" y="400" w="120" h="120" fill="ref.sec7Var3.value" stroke="ref.sec7Var4.value" strokewidth="10"></pxl-rect>
+                <pxl-circle x="345" y="400" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" fill="ref.sec7Var5.value" stroke="ref.sec7Var6.value" strokewidth="10" mask="source-out"></pxl-circle>
+              </pxl-group>
+              <pxl-group>
+                <pxl-rect x="595" y="400" w="120" h="120" fill="ref.sec7Var3.value" stroke="ref.sec7Var4.value" strokewidth="10"></pxl-rect>
+                <pxl-circle x="595" y="400" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" fill="ref.sec7Var5.value" stroke="ref.sec7Var6.value" strokewidth="10" mask="destination-atop"></pxl-circle>
+              </pxl-group>
+              <pxl-group>
+                <pxl-rect x="845" y="400" w="120" h="120" fill="ref.sec7Var3.value" stroke="ref.sec7Var4.value" strokewidth="10"></pxl-rect>
+                <pxl-circle x="845" y="400" dx="ref.sec7Var1.value" r="ref.sec7Var2.value" fill="ref.sec7Var5.value" stroke="ref.sec7Var6.value" strokewidth="10" mask="xor"></pxl-circle>
+              </pxl-group>
             </pxl-layer>
 
-            <!-- FOREGROUND LABELS -->
+            <!-- LABELS -->
             <pxl-layer>
-              <!-- Labels -->
-              <pxl-text x="350" y="500" text="Destination Shapes" size="27" weight="bold" font="monospace" fill="#fb923c"></pxl-text>
-              <pxl-text x="350" y="550" text="(Orange Rect)" size="27" font="monospace" fill="#fb923c"></pxl-text>
-              
-              <pxl-text x="650" y="500" text="Source Shape" size="27" weight="bold" font="monospace" fill="#60a5fa"></pxl-text>
-              <pxl-text x="650" y="550" text="(Blue Ellipse)" size="27" font="monospace" fill="#60a5fa"></pxl-text>
+              <pxl-text x="125" y="250" text="destination-in" size="23" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="375" y="250" text="destination-out" size="23" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="625" y="250" text="source-atop" size="23" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="875" y="250" text="destination-over" size="23" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="125" y="500" text="source-in" size="23" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="375" y="500" text="source-out" size="23" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="625" y="500" text="destination-atop" size="23" font="monospace" weight="700" fill="#64748b"></pxl-text>
+              <pxl-text x="875" y="500" text="xor" size="23" font="monospace" weight="700" fill="#64748b"></pxl-text>
             </pxl-layer>
           </pxl-stage>
-          <p class="demo-caption">Choose another Mask. The dashed lines show the full outlines of both shapes, the colors what is left of them.</p>
+          <p class="demo-caption">Move Offset X and compare the modes. The dashed lines show the parts that are cut away.</p>
         </div>
 
       </div>

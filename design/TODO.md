@@ -36,7 +36,7 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - **Status**: 🟢 **Decided**
 - **Plan**: `design/2026-12-11_canvas_containers_docs_plan.md`
 - Each page teaches what its element owns; shapes in snippets only where they read the element's values or show its effect. Stage page: coordinate system, then size on the page; the lead names stage, layers, shapes once.
-- **Decided**: D1–D3 (plan §7). Pages on effects have no "Layer Level" and "Shape Level": they compare each shape with a group (or layer) right above the example. **Built**: Stage, Alpha & Blend, Filter, Shadow. **Next**: Mask (cutting a picture with several shapes), Layer, then Group, which also gets the effects of a group (`design/done/2026-12-26_group_effects_plan.md` §10): the rule, group or layer.
+- **Decided**: D1–D3 (plan §7). Pages on effects have no "Layer Level" and "Shape Level": they compare each shape with a group (or layer) right above the example. **Built**: Stage, Alpha & Blend, Filter, Shadow, Mask. **Next**: Layer, then Group, which also gets the effects of a group (`design/done/2026-12-26_group_effects_plan.md` §10): the rule, group or layer.
 
 ## Layer Throttling (`maxfps`) and Per-Layer Metrics: Docs
 - **Status**: 🟢 **Decided** (engine built; the docs are left, D5)
