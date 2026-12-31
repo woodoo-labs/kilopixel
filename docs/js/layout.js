@@ -4,7 +4,7 @@ class DocsHeader extends HTMLElement {
     this.innerHTML = `
       <header class="header">
         <a href="index.html" class="header-logo">
-          <h1>KILOPIXEL</h1>
+          <span class="logo-name">KILOPIXEL</span>
           <span class="badge">DOCS</span>
         </a>
         <button id="mobile-menu-btn" aria-label="Toggle Menu">

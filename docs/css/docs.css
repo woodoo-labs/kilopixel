@@ -24,6 +24,7 @@
 /* The page itself scrolls, so browsers keep the scroll position on reload */
 html {
   overflow-anchor: none;
+  scroll-padding-top: 88px; /* a linked heading stops below the fixed header */
 }
 
 body {
@@ -166,7 +167,7 @@ docs-sidebar {
   text-decoration: none;
 }
 
-.header-logo h1 { 
+.header-logo .logo-name { 
   margin: 0; 
   font-size: 1.25rem; 
   font-weight: 600; 

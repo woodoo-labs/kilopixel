@@ -36,7 +36,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 1: COORDINATE SYSTEM                                      -->
         <!-- ================================================================= -->
-        <h2>1. Coordinate System</h2>
+        <h2 id="coordinate-system">1. Coordinate System</h2>
         <p><strong>Every stage is 1000 wide,</strong> whatever its size on the page. The origin <code>(0, 0)</code> is the top-left corner: x grows to the right and y grows downward, as in CSS. Positions and sizes are plain numbers without units: <code>x="500"</code>, not <code>x="500px"</code>, and <code>x="500"</code> is always the horizontal center.</p>
         <p>The height follows from the aspect ratio (<code>ratio</code>): it is <code>1000 / ratio</code>. The default <code>16 / 9</code> gives a height of 562.5, <code>5 / 3</code> gives 600, and <code>1 / 1</code> gives 1000. Write the ratio as a division, like the CSS <code>aspect-ratio</code>, or as one number: <code>ratio="2"</code> is the same as <code>2 / 1</code>.</p>
         <p>To read the height, give the stage an <code>id</code> and write <code>ref.&lt;id&gt;.height</code>: <code>y="ref.main.height / 2"</code> is the vertical center, <code>y="ref.main.height"</code> the bottom edge. Ids count for the whole page, so a shape can also read a shape in another stage: <code>x="ref.slider.x"</code>.</p>
@@ -114,10 +114,10 @@
         <!-- ================================================================= -->
         <!-- SECTION 2: SIZE ON THE PAGE                                       -->
         <!-- ================================================================= -->
-        <h2>2. Size on the Page</h2>
+        <h2 id="size-on-the-page">2. Size on the Page</h2>
         <p>A stage is as wide as its parent element, and its height follows from its <code>ratio</code>. To change its size, set a CSS width on its parent or on the stage itself, also inline: <code>&lt;pxl-stage style="width: 600px"&gt;</code>. The whole drawing scales with the stage, lines and text included, and the numbers in the markup stay the same.</p>
         <p>Divided by 10, a number is a percentage of the stage's width: a radius (<code>r</code>) of 150 is always 15 % of the width, and a <code>strokewidth</code> of 20 is 2 %.</p>
-        <p>In JavaScript, set <code>stage.style.width</code> instead of replacing the whole <code>style</code> attribute: it also holds the stage's aspect ratio. Some parents, such as a wrapper centered in a flex container, take their width from their content and need a width of their own: see <a href="installation.html">Installation</a>, section 2.</p>
+        <p>In JavaScript, set <code>stage.style.width</code> instead of replacing the whole <code>style</code> attribute: it also holds the stage's aspect ratio. Some parents, such as a wrapper centered in a flex container, take their width from their content and need a width of their own: see <a href="installation.html#stage-size">Installation, section 2</a>.</p>
 
         <div class="callout-info">
           <p class="callout-title">Background and Border From CSS</p>
@@ -965,7 +965,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 4: PAUSING                                                -->
         <!-- ================================================================= -->
-        <h2>4. Pausing</h2>
+        <h2 id="pausing">4. Pausing</h2>
         <p>Set <code>paused</code> on a stage to stop it, like a paused video: its time <code>t</code> stops, and nothing on it moves. Remove the attribute or set it to <code>false</code>, and the stage goes on where it stopped. A page that shows several busy stages at once, such as a gallery, can pause all but the one the reader looks at.</p>
         <p>A paused stage still reacts to the pointer and draws every change. So a shape on the stage can be its play button: <code>pxl-on-click="ref.main.paused = !ref.main.paused"</code> pauses the stage with the id <code>main</code>, and the next click plays it. From JavaScript, <code>stage.paused = true</code> does the same as the attribute. To turn off the pointer as well, add the HTML attribute <code>inert</code>: <code>&lt;pxl-stage paused inert&gt;</code>.</p>
 
@@ -1018,7 +1018,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 5: SETTING THE TIME                                       -->
         <!-- ================================================================= -->
-        <h2>5. Setting the Time</h2>
+        <h2 id="setting-the-time">5. Setting the Time</h2>
         <p>The attribute <code>t</code> moves a stage to a time in seconds, like the slider of a video. The stage shows the picture that playing to this time shows, also for shapes that move with <code>tween()</code> or <code>spring()</code>. A playing stage goes on from there, and a paused one stays there.</p>
         <ul>
           <li><strong>Still Picture:</strong> <code>&lt;pxl-stage paused t="3"&gt;</code> shows the scene as it is after 3 seconds.</li>
@@ -1091,7 +1091,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 6: OUT OF VIEW                                            -->
         <!-- ================================================================= -->
-        <h2>6. Out of View</h2>
+        <h2 id="out-of-view">6. Out of View</h2>
         <p>A stage rests while nothing of it is on screen: it draws nothing, and its time <code>t</code> stops. Every stage has its own <code>t</code>, which starts when the stage is first seen, so an entrance further down the page plays when the reader gets there. What other stages read from it stays current.</p>
         <ul>
           <li><strong>Motion:</strong> use <code>t</code>. It goes on without a jump.</li>
@@ -1180,14 +1180,14 @@
         <!-- ================================================================= -->
         <!-- SECTION 7: POINTER                                                -->
         <!-- ================================================================= -->
-        <h2>7. Pointer</h2>
+        <h2 id="pointer">7. Pointer</h2>
         <p>A stage knows where the pointer is: the mouse, a finger or a pen. Give the stage an <code>id</code>, and every shape on it can read the position, here with the id <code>main</code>: <code>ref.main.mouseX</code> and <code>ref.main.mouseY</code>. They are measured like <code>x</code> and <code>y</code>, at any size of the stage.</p>
         <p>You can calculate with the position: <code>ref.main.mouseX + 100</code> keeps a shape 100 to the right of the pointer, like a tooltip, so a finger doesn't cover it.</p>
         <ul>
           <li><strong>Before a Pointer Comes:</strong> they give the middle of the stage.</li>
           <li><strong>After It Leaves:</strong> they keep the last position.</li>
-          <li><strong>Gliding:</strong> <code>x="follow(ref.main.mouseX)"</code> lets a shape glide to the pointer instead of jumping (<a href="animation.html">Animation</a>, section 5).</li>
-          <li><strong>In a Moved, Rotated or Zoomed Group:</strong> the numbers don't fit there, because they are measured on the stage. <code>toLocal()</code> converts them (<a href="mapping.html">Coordinate Mapping</a>, section 2). The same goes for a layer.</li>
+          <li><strong>Gliding:</strong> <code>x="follow(ref.main.mouseX)"</code> lets a shape glide to the pointer instead of jumping (<a href="animation.html#moving-to-a-target">Animation, section 5</a>).</li>
+          <li><strong>In a Moved, Rotated or Zoomed Group:</strong> the numbers don't fit there, because they are measured on the stage. <code>toLocal()</code> converts them (<a href="mapping.html#moving-layer">Coordinate Mapping, section 2</a>). The same goes for a layer.</li>
           <li><strong>Over the Stage:</strong> like shapes and groups, the stage has <code>isHovered</code>: <code>ref.main.isHovered</code> is <code>true</code> while the pointer is over it (<a href="visible.html">Visibility</a> has an example with a circle).</li>
         </ul>
 
@@ -1247,7 +1247,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 8: PERFORMANCE MONITOR                                    -->
         <!-- ================================================================= -->
-        <h2>8. Performance Monitor</h2>
+        <h2 id="performance-monitor">8. Performance Monitor</h2>
         <p>A stage measures how much work it has. Four values show it, measured over the last second and updated once per second. A text on the stage can read them, here with the id <code>main</code>:</p>
         <ul>
           <li><strong>Frames per Second:</strong> <code>ref.main.fps</code> counts how often the picture changed. Smooth motion reaches the rate of the screen, often 60. A still picture shows 0, because nothing has to be drawn.</li>
@@ -1337,7 +1337,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 9: ACCESSIBILITY                                          -->
         <!-- ================================================================= -->
-        <h2>9. Accessibility</h2>
+        <h2 id="accessibility">9. Accessibility</h2>
         <p>A screen reader reads a page aloud, for example to blind visitors. It can't see what a stage draws, not even the words of a <code>&lt;pxl-text&gt;</code>. Two standard HTML attributes on the stage help:</p>
         <ul>
           <li><strong>Describe a Picture:</strong> <code>role="img"</code> says that the stage is a picture, and <code>aria-label="…"</code> says in words what it shows. Always write both. The label gives the message, not the look: "Sales doubled from spring to summer", not "Two blue bars".</li>
@@ -1399,7 +1399,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Shape of the stage, such as <code>ratio="5 / 3"</code>. The width always counts 1000, so the ratio sets the height: 600 at <code>5 / 3</code>. See section 1.
+                  Shape of the stage, such as <code>ratio="5 / 3"</code>. The width always counts 1000, so the ratio sets the height: 600 at <code>5 / 3</code>. See <a href="#coordinate-system">section 1</a>.
                 </div>
               </div>
 
@@ -1412,7 +1412,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  When <code>true</code>, the time <code>t</code> stops and nothing moves. The stage still reacts to the pointer and draws every change. From JavaScript: <code>stage.paused = true</code>. See section 4.
+                  When <code>true</code>, the time <code>t</code> stops and nothing moves. The stage still reacts to the pointer and draws every change. From JavaScript: <code>stage.paused = true</code>. See <a href="#pausing">section 4</a>.
                 </div>
               </div>
 
@@ -1425,7 +1425,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Moves the stage to this time in seconds, whenever the value changes. With <code>paused</code>, it shows a still picture. From JavaScript, <code>stage.t = 0</code> plays the scene again from the start, and <code>stage.t</code> is the current time. See section 5.
+                  Moves the stage to this time in seconds, whenever the value changes. With <code>paused</code>, it shows a still picture. From JavaScript, <code>stage.t = 0</code> plays the scene again from the start, and <code>stage.t</code> is the current time. See <a href="#setting-the-time">section 5</a>.
                 </div>
               </div>
 
@@ -1438,7 +1438,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  When <code>true</code>, the stage keeps running while it is out of view. See section 6.
+                  When <code>true</code>, the stage keeps running while it is out of view. See <a href="#out-of-view">section 6</a>.
                 </div>
               </div>
 
@@ -1463,7 +1463,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Set the size on the page, the background and the border. Without CSS, a stage is as wide as its parent. See section 2.
+                  Set the size on the page, the background and the border. Without CSS, a stage is as wide as its parent. See <a href="#size-on-the-page">section 2</a>.
                 </div>
               </div>
 
@@ -1475,7 +1475,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Takes the stage off the page and stops it, whatever the value is. A stage has no <code>visible</code>. See section 6.
+                  Takes the stage off the page and stops it, whatever the value is. A stage has no <code>visible</code>. See <a href="#out-of-view">section 6</a>.
                 </div>
               </div>
 
@@ -1487,7 +1487,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Turns off the pointer for the whole stage. See section 4.
+                  Turns off the pointer for the whole stage. See <a href="#pausing">section 4</a>.
                 </div>
               </div>
 
@@ -1499,7 +1499,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Describe the stage to screen readers or hide it from them. See section 9.
+                  Describe the stage to screen readers or hide it from them. See <a href="#accessibility">section 9</a>.
                 </div>
               </div>
             </div>
@@ -1529,7 +1529,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  1000 divided by the ratio: 600 at <code>5 / 3</code>. See section 1.
+                  1000 divided by the ratio: 600 at <code>5 / 3</code>. See <a href="#coordinate-system">section 1</a>.
                 </div>
               </div>
 
@@ -1542,7 +1542,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Position of the pointer, measured like <code>x</code> and <code>y</code>. The middle of the stage before a pointer comes, and the last position after it leaves. See section 7.
+                  Position of the pointer, measured like <code>x</code> and <code>y</code>. The middle of the stage before a pointer comes, and the last position after it leaves. See <a href="#pointer">section 7</a>.
                 </div>
               </div>
 
@@ -1554,7 +1554,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  <code>true</code> while the pointer is over the stage. See section 7.
+                  <code>true</code> while the pointer is over the stage. See <a href="#pointer">section 7</a>.
                 </div>
               </div>
 
@@ -1567,7 +1567,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  <code>true</code> while the stage is paused with the attribute. A handler can also set it: <code>ref.main.paused = !ref.main.paused</code>. See section 4.
+                  <code>true</code> while the stage is paused with the attribute. A handler can also set it: <code>ref.main.paused = !ref.main.paused</code>. See <a href="#pausing">section 4</a>.
                 </div>
               </div>
 
@@ -1579,7 +1579,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  The current time in seconds. A handler can read and set it: <code>ref.main.t = 0</code>. In all other attributes, write only <code>t</code>. See section 5.
+                  The current time in seconds. A handler can read and set it: <code>ref.main.t = 0</code>. In all other attributes, write only <code>t</code>. See <a href="#setting-the-time">section 5</a>.
                 </div>
               </div>
 
@@ -1592,7 +1592,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  How often the picture changed in the last second. See section 8.
+                  How often the picture changed in the last second. See <a href="#performance-monitor">section 8</a>.
                 </div>
               </div>
 

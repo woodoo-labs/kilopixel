@@ -296,7 +296,7 @@
           <li><strong>Map:</strong> <code>map(v, inMin, inMax, outMin, outMax)</code> converts a value from one range to another: <code>map(40, 0, 100, 250, 750)</code> places 40 of 100 on a scale from 250 to 750, at 450. A reversed output range counts down.</li>
           <li><strong>Lerp:</strong> short for linear interpolation. <code>lerp(a, b, f)</code> is the value a fraction <code>f</code> of the way from <code>a</code> to <code>b</code>: 0 gives <code>a</code>, 1 gives <code>b</code>, 0.5 the middle. With one <code>lerp()</code> for <code>x</code> and one for <code>y</code>, it finds a point between two points.</li>
         </ul>
-        <p>In the demo, the input comes from the time and from sliders. In a real scene it usually comes from somewhere else, such as the pointer or another element; references, later on this page, show how.</p>
+        <p>In the demo, the input comes from the time and from sliders. In a real scene it usually comes from somewhere else, such as the pointer or another element; references show how (<a href="#when-expressions-run">section 6</a>).</p>
 
         <div class="callout-info">
           <p class="callout-title">Only clamp() Stops</p>
@@ -651,7 +651,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 6: WHEN EXPRESSIONS RUN                                   -->
         <!-- ================================================================= -->
-        <h2>6. When Expressions Run</h2>
+        <h2 id="when-expressions-run">6. When Expressions Run</h2>
         <p>Kilopixel decides when an expression runs from what it reads; nothing extra is written:</p>
         <ul>
           <li><strong>Static:</strong> no <code>t</code> and no <code>ref.*</code>. Runs once when the value is set, and again only when the attribute changes. <code>x="random() * 1000"</code> gives every element its own place, which it keeps.</li>

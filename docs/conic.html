@@ -39,9 +39,9 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 1: CONIC GRADIENT (1-VALUE MODE) -->
+        <!-- SECTION 1: AROUND THE CENTER -->
         <!-- ================================================================= -->
-        <h2>1. Conic Gradient (1-Value Mode)</h2>
+        <h2>1. Around the Center</h2>
         <p>The 1-value mode is the simplest form of the conic gradient. In this mode, the origin is automatically locked to the shape's bounding box center <code>(0.5, 0.5)</code>.</p>
 
         <div class="callout-info">
@@ -55,7 +55,7 @@
   &lt;pxl-layer&gt;
     &lt;!-- Rect, conic gradient around its center --&gt;
     &lt;pxl-rect x="500" y="300"
-      w="<mark id="sec1ex1RectWCode">400</mark>" h="<mark id="sec1ex1RectHCode">250</mark>"
+      w="<mark id="sec1ex1RectWCode">500</mark>" h="<mark id="sec1ex1RectHCode">200</mark>"
       rotate="<mark id="sec1ex1RectRotateCode">0</mark>"
       fill="conic(<mark id="sec1ex1GradAngleCode">0</mark>, ['#f8fafc', '#475569'])"&gt;
     &lt;/pxl-rect&gt;
@@ -76,13 +76,13 @@
             <div class="tab-content" id="sec1ex1RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec1ex1RectWVal">400</span></label>
-                  <input type="range" min="100" max="800" step="10" value="400" autocomplete="off"
+                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec1ex1RectWVal">500</span></label>
+                  <input type="range" min="100" max="800" step="10" value="500" autocomplete="off"
                     oninput="document.getElementById('sec1ex1Rect').setAttribute('w', this.value); document.getElementById('sec1ex1RectWVal').innerText = this.value; document.getElementById('sec1ex1RectWCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Height</span> <span id="sec1ex1RectHVal">250</span></label>
-                  <input type="range" min="50" max="500" step="10" value="250" autocomplete="off"
+                  <label><span>Height</span> <span id="sec1ex1RectHVal">200</span></label>
+                  <input type="range" min="50" max="500" step="10" value="200" autocomplete="off"
                     oninput="document.getElementById('sec1ex1Rect').setAttribute('h', this.value); document.getElementById('sec1ex1RectHVal').innerText = this.value; document.getElementById('sec1ex1RectHCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
@@ -113,11 +113,7 @@
 
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-              <!-- Top-Left HUD Info -->
-              <pxl-text x="30" y="30" text="Center = (0.5, 0.5)" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              <pxl-text x="30" y="65" text="startAngle = ${ref.sec1ex1Var1.value}°" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              
-              <pxl-rect id="sec1ex1Rect" x="500" y="300" w="400" h="250" rotate="0" fill="conic(ref.sec1ex1Var1.value, ['#f8fafc', '#475569'])"></pxl-rect>
+              <pxl-rect id="sec1ex1Rect" x="500" y="300" w="500" h="200" rotate="0" fill="conic(ref.sec1ex1Var1.value, ['#f8fafc', '#475569'])"></pxl-rect>
 
               <!-- Overlay Group locked to Rect -->
               <pxl-group x="ref.sec1ex1Rect.x" y="ref.sec1ex1Rect.y" rotate="ref.sec1ex1Rect.rotate">
@@ -158,9 +154,9 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 2: CONIC GRADIENT (3-VALUE MODE) -->
+        <!-- SECTION 2: MOVE THE CENTER -->
         <!-- ================================================================= -->
-        <h2>2. Conic Gradient (3-Value Mode)</h2>
+        <h2>2. Move the Center</h2>
         <p>The 3-value mode allows you to position the center of rotation anywhere within (or beyond) the shape's bounding box by specifying <strong>Center</strong> <code>[cx, cy]</code> alongside the <strong>Start Angle</strong>.</p>
 
         <div class="callout-info">
@@ -174,7 +170,7 @@
   &lt;pxl-layer&gt;
     &lt;!-- Rect, conic gradient around a set center --&gt;
     &lt;pxl-rect x="500" y="300"
-      w="<mark id="sec2ex1RectWCode">400</mark>" h="<mark id="sec2ex1RectHCode">250</mark>"
+      w="<mark id="sec2ex1RectWCode">500</mark>" h="<mark id="sec2ex1RectHCode">200</mark>"
       rotate="<mark id="sec2ex1RectRotateCode">0</mark>"
       fill="conic([<mark id="sec2ex1GradAngleCode">45</mark>, <mark id="sec2ex1GradCxCode">0.3</mark>, <mark id="sec2ex1GradCyCode">0.3</mark>], ['#f8fafc', '#475569'])"&gt;
     &lt;/pxl-rect&gt;
@@ -195,13 +191,13 @@
             <div class="tab-content" id="sec2ex1RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec2ex1RectWVal">400</span></label>
-                  <input type="range" min="100" max="800" step="10" value="400" autocomplete="off"
+                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec2ex1RectWVal">500</span></label>
+                  <input type="range" min="100" max="800" step="10" value="500" autocomplete="off"
                     oninput="document.getElementById('sec2ex1Rect').setAttribute('w', this.value); document.getElementById('sec2ex1RectWVal').innerText = this.value; document.getElementById('sec2ex1RectWCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Height</span> <span id="sec2ex1RectHVal">250</span></label>
-                  <input type="range" min="50" max="500" step="10" value="250" autocomplete="off"
+                  <label><span>Height</span> <span id="sec2ex1RectHVal">200</span></label>
+                  <input type="range" min="50" max="500" step="10" value="200" autocomplete="off"
                     oninput="document.getElementById('sec2ex1Rect').setAttribute('h', this.value); document.getElementById('sec2ex1RectHVal').innerText = this.value; document.getElementById('sec2ex1RectHCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
@@ -248,11 +244,7 @@
 
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-              <!-- Top-Left HUD Info -->
-              <pxl-text x="30" y="30" text="Center = (${ref.sec2ex1Var2.value}, ${ref.sec2ex1Var3.value})" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              <pxl-text x="30" y="65" text="startAngle = ${ref.sec2ex1Var1.value}°" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              
-              <pxl-rect id="sec2ex1Rect" x="500" y="300" w="400" h="250" rotate="0" fill="conic([ref.sec2ex1Var1.value, ref.sec2ex1Var2.value, ref.sec2ex1Var3.value], ['#f8fafc', '#475569'])"></pxl-rect>
+              <pxl-rect id="sec2ex1Rect" x="500" y="300" w="500" h="200" rotate="0" fill="conic([ref.sec2ex1Var1.value, ref.sec2ex1Var2.value, ref.sec2ex1Var3.value], ['#f8fafc', '#475569'])"></pxl-rect>
 
               <!-- Overlay Group locked to Rect -->
               <pxl-group x="ref.sec2ex1Rect.x" y="ref.sec2ex1Rect.y" rotate="ref.sec2ex1Rect.rotate">
@@ -303,6 +295,114 @@
             </pxl-layer>
           </pxl-stage>
           <p class="demo-caption">Move the pink dot with Gradient cx and Gradient cy: the colors turn around it. The arrow shows where the gradient begins and ends.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: ON EVERY SHAPE -->
+        <!-- ================================================================= -->
+        <h2>3. On Every Shape</h2>
+        <p>A gradient works the same way on every shape, also on text. When the last color is the same as the first, the circle closes without an edge.</p>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Ellipse, first and last color the same --&gt;
+    &lt;pxl-ellipse x="150" y="300"
+      rx="100" ry="200" rotate="<mark id="sec3EllipseRotateCode">0</mark>"
+      fill="conic(<mark id="sec3EllipseAngleCode">0</mark>, ['darkorange', 'gold', 'crimson', 'darkorange'])"&gt;
+    &lt;/pxl-ellipse&gt;
+
+    &lt;!-- Middle: Rect, hard edge at 0.5 --&gt;
+    &lt;pxl-rect x="500" y="300" r="20"
+      w="300" h="200" rotate="<mark id="sec3RectRotateCode">0</mark>"
+      fill="conic(<mark id="sec3RectAngleCode">45</mark>, [0.5, '#3b82f6', 0.5, '#93c5fd'])"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Right: Text, gradient on text --&gt;
+    &lt;pxl-text x="850" y="300" font="Inter" size="150" weight="800"
+      text="pxl" rotate="<mark id="sec3TextRotateCode">0</mark>"
+      fill="conic(<mark id="sec3TextAngleCode">0</mark>, ['#8b5cf6', '#ec4899', '#f59e0b', '#8b5cf6'])"&gt;
+    &lt;/pxl-text&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3EllipseTab')">Ellipse</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3RectTab')">Rect</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3TextTab')">Text</button>
+              </div>
+            </div>
+
+            <!-- Ellipse Tab -->
+            <div class="tab-content active" id="sec3EllipseTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Rotation</span> <span id="sec3EllipseRotateVal">0°</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec3Ellipse').setAttribute('rotate', this.value); document.getElementById('sec3EllipseRotateVal').innerText = this.value + '°'; document.getElementById('sec3EllipseRotateCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Gradient Start Angle <span class="indicator-dot"></span></span> <span id="sec3Var1Val">0°</span></label>
+                  <input type="range" id="sec3Var1Input" min="0" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec3Var1').setAttribute('value', this.value); document.getElementById('sec3Var1Val').innerText = this.value + '°'; document.getElementById('sec3EllipseAngleCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Rect Tab -->
+            <div class="tab-content" id="sec3RectTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Rotation</span> <span id="sec3RectRotateVal">0°</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec3Rect').setAttribute('rotate', this.value); document.getElementById('sec3RectRotateVal').innerText = this.value + '°'; document.getElementById('sec3RectRotateCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Gradient Start Angle <span class="indicator-dot"></span></span> <span id="sec3Var2Val">45°</span></label>
+                  <input type="range" id="sec3Var2Input" min="0" max="360" step="5" value="45" autocomplete="off"
+                    oninput="document.getElementById('sec3Var2').setAttribute('value', this.value); document.getElementById('sec3Var2Val').innerText = this.value + '°'; document.getElementById('sec3RectAngleCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Text Tab -->
+            <div class="tab-content" id="sec3TextTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Rotation</span> <span id="sec3TextRotateVal">0°</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec3Text').setAttribute('rotate', this.value); document.getElementById('sec3TextRotateVal').innerText = this.value + '°'; document.getElementById('sec3TextRotateCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Gradient Start Angle <span class="indicator-dot"></span></span> <span id="sec3Var3Val">0°</span></label>
+                  <input type="range" id="sec3Var3Input" min="0" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec3Var3').setAttribute('value', this.value); document.getElementById('sec3Var3Val').innerText = this.value + '°'; document.getElementById('sec3TextAngleCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec3Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <!-- Var1, Var2, Var3: gradient start angle of the ellipse, the rect and the text -->
+              <pxl-var id="sec3Var1" value="0"></pxl-var>
+              <pxl-var id="sec3Var2" value="45"></pxl-var>
+              <pxl-var id="sec3Var3" value="0"></pxl-var>
+
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <pxl-ellipse id="sec3Ellipse" x="150" y="300" rx="100" ry="200" rotate="0"
+                fill="conic(ref.sec3Var1.value, ['darkorange', 'gold', 'crimson', 'darkorange'])"></pxl-ellipse>
+              <pxl-rect id="sec3Rect" x="500" y="300" r="20" w="300" h="200" rotate="0"
+                fill="conic(ref.sec3Var2.value, [0.5, '#3b82f6', 0.5, '#93c5fd'])"></pxl-rect>
+              <pxl-text id="sec3Text" x="850" y="300" font="Inter" size="150" weight="800" text="pxl" rotate="0"
+                fill="conic(ref.sec3Var3.value, ['#8b5cf6', '#ec4899', '#f59e0b', '#8b5cf6'])"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Rotate the shapes: each gradient turns with its shape. <strong>Middle:</strong> two colors at the same offset make a hard edge.</p>
         </div>
 
       </div>

@@ -494,7 +494,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 5: SMOOTH STYLE                                           -->
         <!-- ================================================================= -->
-        <h2>5. Smooth Style</h2>
+        <h2 id="smooth-style">5. Smooth Style</h2>
         <p><code>smoothstyle</code> chooses how the curve bends between the points. The default, <code>centripetal</code>, suits points you place yourself or measure: the curve stays close to the straight path, also where the spacing changes. <code>natural</code> is for points calculated at equal steps, such as a formula or values at a fixed rate: it bends without steps, so a wave from a few points looks clean.</p>
         <p>Each point moves the whole <code>natural</code> curve a little, and next to a short segment it swings out past the points. <code>centripetal</code> gathers its bend at the points instead.</p>
 
@@ -634,7 +634,7 @@
         <!-- ================================================================= -->
         <h2>6. Relative Mode</h2>
         <p>With <code>mode="relative"</code>, every point after the first is an offset from the point before it: <code>100,0</code> means 100 to the right, <code>0,-100</code> means 100 up. Only the first point is a position on the stage.</p>
-        <p>Because each point builds on the one before, changing one offset moves every point after it: in the house, the wall height <code>0,-150</code> lifts the whole roof, and the left wall, the closing segment, follows on its own. Repeated steps can share one value: every step of the staircase uses <code>ref.stepWidth.value</code> and <code>ref.stepHeight.value</code>, so two variables resize the whole staircase. To move a whole polyline, use <code>x</code> and <code>y</code> (see Center Point below).</p>
+        <p>Because each point builds on the one before, changing one offset moves every point after it: in the house, the wall height <code>0,-150</code> lifts the whole roof, and the left wall, the closing segment, follows on its own. Repeated steps can share one value: every step of the staircase uses <code>ref.stepWidth.value</code> and <code>ref.stepHeight.value</code>, so two variables resize the whole staircase. To move a whole polyline, use <code>x</code> and <code>y</code> (<a href="#center-point">section 8</a>).</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
@@ -849,7 +849,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 8: CENTER POINT                                           -->
         <!-- ================================================================= -->
-        <h2>8. Center Point</h2>
+        <h2 id="center-point">8. Center Point</h2>
         <p>A polyline rotates and scales around its center point (<code>x</code>, <code>y</code>). Because its points are measured from the center point, where the center sits along the polyline decides how it turns: around its first point, its middle, or its last point.</p>
 
         <div class="callout-info">
@@ -993,7 +993,7 @@
         <!-- ================================================================= -->
         <h2>9. Animated Points</h2>
         <p>Every x and every y value can animate on its own, with <code>t</code>, the time in seconds, or with a time driver like <code>wave(2)</code>. Values can also follow a variable, and a variable can animate itself, so several points can share one animation. See <a href="animation.html">Animation</a> for all time drivers.</p>
-        <p>The wave's <code>phase</code> variable is <code>t * 3</code>, and each point adds its own offset (<code>+ 0.8</code>, <code>+ 1.6</code>, …): the points rise and fall one after another, so the wave travels along the polyline. Nine points, 50 apart, hold one full wave. They are calculated at equal steps, so <code>smoothstyle="natural"</code> bends them into a clean sine (see Smooth Style above). <code>y="300"</code> moves the whole wave down, so the points only hold the swing. The spring uses <code>mode="relative"</code>: every step is the same offset <code>ref.step.value</code>, so animating that one variable stretches and compresses the whole spring.</p>
+        <p>The wave's <code>phase</code> variable is <code>t * 3</code>, and each point adds its own offset (<code>+ 0.8</code>, <code>+ 1.6</code>, …): the points rise and fall one after another, so the wave travels along the polyline. Nine points, 50 apart, hold one full wave. They are calculated at equal steps, so <code>smoothstyle="natural"</code> bends them into a clean sine (<a href="#smooth-style">section 5</a>). <code>y="300"</code> moves the whole wave down, so the points only hold the swing. The spring uses <code>mode="relative"</code>: every step is the same offset <code>ref.step.value</code>, so animating that one variable stretches and compresses the whole spring.</p>
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;

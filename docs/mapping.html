@@ -37,7 +37,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 1: MOVING TARGET                                          -->
         <!-- ================================================================= -->
-        <h2>1. Moving Target</h2>
+        <h2 id="moving-target">1. Moving Target</h2>
         <p>A shape's <code>x</code> and <code>y</code> count from the center of its layer. In a layer with a different center or rotation, the same numbers mean a different point. Below, the target sits in layer 1, which is rotated by &minus;10°, and the crosshair in layer 2. The crosshair should hit the target:</p>
         <ul>
           <li><strong>Plain Reference:</strong> <code>ref.target.x</code> returns 150, counted from the center of layer 1. The crosshair uses this 150 from the center of layer 2. It moves along with the target, but misses it. When layer 1 rotates, the number stays the same, so the crosshair doesn't move at all.</li>
@@ -158,7 +158,7 @@
         <!-- ================================================================= -->
         <!-- SECTION 2: MOVING LAYER                                           -->
         <!-- ================================================================= -->
-        <h2>2. Moving Layer</h2>
+        <h2 id="moving-layer">2. Moving Layer</h2>
         <p>Even when the target stands still, the crosshair may have to update: when the crosshair's layer moves, it needs a new <code>x</code> and <code>y</code> to stay on the target:</p>
         <ul>
           <li><strong>Plain Reference:</strong> <code>ref.target.x</code> and <code>ref.target.y</code> stay at 100 and 150, because they don't depend on layer 2. The crosshair is carried along by its layer.</li>
@@ -283,7 +283,7 @@
           <li><strong>Center:</strong> <code>'x'</code> and <code>'y'</code> return the center. Use them for rings and orbits around it.</li>
           <li><strong>Total Position:</strong> <code>'tx'</code> and <code>'ty'</code> return where the shape is drawn (center + offset). Use them to hit the drawn shape or to connect a line to it.</li>
         </ul>
-        <p>The plain references <code>ref.target.tx</code> and <code>ref.target.ty</code> also return the total position, but counted from the center of layer 1: 300 and 100 instead of the mapped &minus;200 and &minus;200. With them, the crosshair misses, as in sections 1 and 2.</p>
+        <p>The plain references <code>ref.target.tx</code> and <code>ref.target.ty</code> also return the total position, but counted from the center of layer 1: 300 and 100 instead of the mapped &minus;200 and &minus;200. With them, the crosshair misses, as in sections <a href="#moving-target">1</a> and <a href="#moving-layer">2</a>.</p>
         <p>The offset alone can be mapped as well: <code>'dx'</code> and <code>'dy'</code> return it turned into the crosshair's space.</p>
 
         <!-- Declarative HTML markup above stage -->
@@ -406,7 +406,7 @@
         <!-- SECTION 4: ROTATION                                               -->
         <!-- ================================================================= -->
         <h2>4. Rotation</h2>
-        <p>A shape's rotation (<code>rotate</code>) turns it inside its parent. When the parent group and layer are rotated as well, the rotations add up: the pointer below has <code>rotate="40"</code>, its group 30 and its layer 20, so it is drawn at 90 degrees. The needle and the crosshair sit in another layer and copy the pointer's rotation. The crosshair turns around the pointer's center and aims at its tip. Its position is always mapped, as in section 1; Mapping Mode changes only the rotation:</p>
+        <p>A shape's rotation (<code>rotate</code>) turns it inside its parent. When the parent group and layer are rotated as well, the rotations add up: the pointer below has <code>rotate="40"</code>, its group 30 and its layer 20, so it is drawn at 90 degrees. The needle and the crosshair sit in another layer and copy the pointer's rotation. The crosshair turns around the pointer's center and aims at its tip. Its position is always mapped, as in <a href="#moving-target">section 1</a>; Mapping Mode changes only the rotation:</p>
         <ul>
           <li><strong>Plain Reference:</strong> <code>ref.pointer.rotate</code> returns only the pointer's own 40. The needle points in another direction, and the crosshair misses the tip.</li>
           <li><strong>Mapped Reference:</strong> <code>toLocal(ref.pointer, 'rotate')</code> returns the total rotation in degrees, seen from the reading shape's space: 90. The needle points the same way as the pointer, and the crosshair hits the tip.</li>
@@ -595,7 +595,7 @@
         <!-- SECTION 5: ZOOM                                                   -->
         <!-- ================================================================= -->
         <h2>5. Zoom</h2>
-        <p>A shape's uniform scale (<code>zoom</code>) resizes it inside its parent. When the parent layer is zoomed as well, the factors multiply: the target below has <code>zoom="1.2"</code> and its layer 2, so it is drawn 2 × 1.2 = 2.4 times its size. The crosshair sits in another layer and copies the target's zoom, so that its lines end exactly at the target's edge. Its position is always mapped, as in section 1; Mapping Mode changes only the zoom:</p>
+        <p>A shape's uniform scale (<code>zoom</code>) resizes it inside its parent. When the parent layer is zoomed as well, the factors multiply: the target below has <code>zoom="1.2"</code> and its layer 2, so it is drawn 2 × 1.2 = 2.4 times its size. The crosshair sits in another layer and copies the target's zoom, so that its lines end exactly at the target's edge. Its position is always mapped, as in <a href="#moving-target">section 1</a>; Mapping Mode changes only the zoom:</p>
         <ul>
           <li><strong>Plain Reference:</strong> <code>ref.target.zoom</code> returns only the target's own 1.2. The zoom of the layer is missing, so the crosshair has the wrong size: here it is too small.</li>
           <li><strong>Mapped Reference:</strong> <code>toLocal(ref.target, 'zoom')</code> returns the total zoom, seen from the crosshair's space: 2.4. The crosshair fits the target at any zoom.</li>
@@ -714,7 +714,7 @@
         <!-- SECTION 6: COPYING A WHOLE FRAME                                  -->
         <!-- ================================================================= -->
         <h2>6. Copying a Whole Frame</h2>
-        <p>Rotation and zoom are enough as long as nothing along the way is stretched, skewed or mirrored. Below, the target is turned by 30 degrees inside a layer with <code>scalex="1.6"</code>. This makes it lean, although no element sets a skew. The crosshair sits in another layer and should fit the target exactly: its lines end at the target's edges. Its position is always mapped, as in section 1; Mapping Mode changes the other four values:</p>
+        <p>Rotation and zoom are enough as long as nothing along the way is stretched, skewed or mirrored. Below, the target is turned by 30 degrees inside a layer with <code>scalex="1.6"</code>. This makes it lean, although no element sets a skew. The crosshair sits in another layer and should fit the target exactly: its lines end at the target's edges. Its position is always mapped, as in <a href="#moving-target">section 1</a>; Mapping Mode changes the other four values:</p>
         <ul>
           <li><strong>Plain Reference:</strong> <code>ref.target.rotate</code> returns 30, and the other values are the target's own defaults: no skew and a scale of 1. The stretched layer is missing, so the crosshair has the wrong direction and shape.</li>
           <li><strong>Mapped Reference:</strong> <code>toLocal()</code> returns the values of the target as it is drawn. The crosshair fits, however the layer is stretched and the target is turned.</li>

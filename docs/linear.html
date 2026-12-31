@@ -36,7 +36,8 @@
         <p>All three gradient types (<code>linear()</code>, <code>radial()</code>, and <code>conic()</code>) build on two concepts: the bounding box and the <code>colorsArray</code>.</p>
 
         <div class="callout-info" id="secBoundingBox">
-          <p class="callout-body"><strong>Bounding Box:</strong> In Kilopixel, all gradients are mapped to an element's invisible bounding box. The top-left corner of any shape is always exactly <code>(0, 0)</code>, and the bottom-right is <code>(1, 1)</code>. This guarantees that if you move, scale, or stretch your shape, the gradient stretches with it.</p>
+          <p class="callout-title">Bounding Box</p>
+          <p class="callout-body">In Kilopixel, all gradients are mapped to an element's invisible bounding box. The top-left corner of any shape is always exactly <code>(0, 0)</code>, and the bottom-right is <code>(1, 1)</code>. This guarantees that if you move, scale, or stretch your shape, the gradient stretches with it.</p>
           <p class="callout-body">In the diagrams below, the <span class="text-accent">blue coordinates</span> represent the fixed corners of the shape's invisible 0-to-1 bounding box space.</p>
 
           <pxl-stage ratio="5 / 2" class="diagram-stage">
@@ -72,7 +73,8 @@
         </div>
 
         <div class="callout-info" id="secColorsArray">
-          <p class="callout-body"><strong>colorsArray:</strong> All gradients in Kilopixel share a common parameter called <code>colorsArray</code> to define their colors. You can provide this array in two ways:</p>
+          <p class="callout-title">colorsArray</p>
+          <p class="callout-body">All gradients in Kilopixel share a common parameter called <code>colorsArray</code> to define their colors. You can provide this array in two ways:</p>
           <ul>
             <li><strong>Colors Only:</strong> Pass an array of just colors (e.g. <code>['red', 'yellow', 'blue']</code>). Kilopixel will automatically space them out evenly from 0 to 1.</li>
             <li><strong>Color Stops:</strong> Pass an array alternating between numeric offsets (0 to 1) and colors for precise control (e.g. <code>[0, 'red', 0.8, 'blue']</code>). Offsets outside 0 to 1 are clamped, so an animated stop that overshoots stays at the end.</li>
@@ -86,9 +88,9 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 1: LINEAR GRADIENTS (ANGLE MODE) -->
+        <!-- SECTION 1: BY ANGLE -->
         <!-- ================================================================= -->
-        <h2>1. Linear Gradient (Angle Mode)</h2>
+        <h2>1. By Angle</h2>
         <p>In Angle Mode, you provide a single number representing the angle in degrees (0 to 360). Kilopixel draws the gradient at that angle through the center of the shape and makes it just long enough to reach the farthest corners.</p>
         <p>The angle on the screen stays the same, even if the bounding box of the shape is a very wide rectangle.</p>
 
@@ -227,138 +229,10 @@
           <p class="demo-caption">The pink arrow is the line of the gradient. Turn it with Gradient Angle: it's always just long enough for the dashed lines to touch the outermost corners. The two offsets are positions along the arrow.</p>
         </div>
 
-        <!-- 1.2 On Every Shape -->
-        <h3>On Every Shape</h3>
-        <p>The angle mode works the same way on every shape.</p>
-
-        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
-  &lt;pxl-layer&gt;
-    &lt;!-- Left: Ellipse, three colors --&gt;
-    &lt;pxl-ellipse x="150" y="300"
-      rx="<mark id="sec1ex2EllipseRxCode">100</mark>" ry="<mark id="sec1ex2EllipseRyCode">200</mark>" rotate="<mark id="sec1ex2EllipseRotateCode">0</mark>"
-      fill="linear(<mark id="sec1ex2EllipseAngleCode">45</mark>, ['darkorange', 'gold', 'crimson'])"&gt;
-    &lt;/pxl-ellipse&gt;
-      
-    &lt;!-- Middle: Rect, hard color split --&gt;
-    &lt;pxl-rect x="500" y="300" r="20"
-      w="<mark id="sec1ex2RectWCode">300</mark>" h="<mark id="sec1ex2RectHCode">200</mark>" rotate="<mark id="sec1ex2RectRotateCode">0</mark>"
-      fill="linear(<mark id="sec1ex2RectAngleCode">135</mark>, [0, '#3b82f6', 0.5, '#3b82f6', 0.501, '#93c5fd', 1, '#93c5fd'])"&gt;
-    &lt;/pxl-rect&gt;
-
-    &lt;!-- Right: Text, gradient on text --&gt;
-    &lt;pxl-text x="850" y="300" font="Inter"
-      text="pxl"
-      size="<mark id="sec1ex2TextSizeCode">150</mark>" weight="<mark id="sec1ex2TextWeightCode">800</mark>" rotate="<mark id="sec1ex2TextRotateCode">0</mark>"
-      fill="linear(<mark id="sec1ex2TextAngleCode">45</mark>, ['#8b5cf6', '#ec4899', '#f59e0b'])"&gt;
-    &lt;/pxl-text&gt;
-  &lt;/pxl-layer&gt;
-&lt;/pxl-stage&gt;</code></pre>
-
-        <div class="demo-container">
-          <div class="demo-controls">
-            <div class="demo-controls-header">
-              <h3 class="demo-controls-title">Controls</h3>
-              <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1ex2EllipseTab')">Ellipse</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec1ex2RectTab')">Rect</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec1ex2TextTab')">Text</button>
-              </div>
-            </div>
-
-            <!-- Ellipse Tab -->
-            <div class="tab-content active" id="sec1ex2EllipseTab">
-              <div class="playground-sliders">
-                <div class="control-group">
-                  <label><span>Radius X</span> <span id="sec1ex2EllipseRxVal">100</span></label>
-                  <input type="range" min="20" max="150" step="5" value="100" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Ellipse').setAttribute('rx', this.value); document.getElementById('sec1ex2EllipseRxVal').innerText = this.value; document.getElementById('sec1ex2EllipseRxCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Radius Y</span> <span id="sec1ex2EllipseRyVal">200</span></label>
-                  <input type="range" min="20" max="250" step="5" value="200" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Ellipse').setAttribute('ry', this.value); document.getElementById('sec1ex2EllipseRyVal').innerText = this.value; document.getElementById('sec1ex2EllipseRyCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Rotation</span> <span id="sec1ex2EllipseRotateVal">0°</span></label>
-                  <input type="range" min="0" max="360" step="5" value="0" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Ellipse').setAttribute('rotate', this.value); document.getElementById('sec1ex2EllipseRotateVal').innerText = this.value + '°'; document.getElementById('sec1ex2EllipseRotateCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient Angle</span> <span id="sec1ex2EllipseAngleVal">45°</span></label>
-                  <input type="range" min="0" max="360" step="5" value="45" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Ellipse').setAttribute('fill', `linear(${this.value}, ['darkorange', 'gold', 'crimson'])`); document.getElementById('sec1ex2EllipseAngleVal').innerText = this.value + '°'; document.getElementById('sec1ex2EllipseAngleCode').innerText = this.value;">
-                </div>
-              </div>
-            </div>
-
-            <!-- Rect Tab -->
-            <div class="tab-content" id="sec1ex2RectTab">
-              <div class="playground-sliders">
-                <div class="control-group">
-                  <label><span>Width</span> <span id="sec1ex2RectWVal">300</span></label>
-                  <input type="range" min="50" max="500" step="10" value="300" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Rect').setAttribute('w', this.value); document.getElementById('sec1ex2RectWVal').innerText = this.value; document.getElementById('sec1ex2RectWCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Height</span> <span id="sec1ex2RectHVal">200</span></label>
-                  <input type="range" min="50" max="500" step="10" value="200" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Rect').setAttribute('h', this.value); document.getElementById('sec1ex2RectHVal').innerText = this.value; document.getElementById('sec1ex2RectHCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Rotation</span> <span id="sec1ex2RectRotateVal">0°</span></label>
-                  <input type="range" min="0" max="360" step="5" value="0" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Rect').setAttribute('rotate', this.value); document.getElementById('sec1ex2RectRotateVal').innerText = this.value + '°'; document.getElementById('sec1ex2RectRotateCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient Angle</span> <span id="sec1ex2RectAngleVal">135°</span></label>
-                  <input type="range" min="0" max="360" step="5" value="135" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Rect').setAttribute('fill', `linear(${this.value}, [0, '#3b82f6', 0.5, '#3b82f6', 0.501, '#93c5fd', 1, '#93c5fd'])`); document.getElementById('sec1ex2RectAngleVal').innerText = this.value + '°'; document.getElementById('sec1ex2RectAngleCode').innerText = this.value;">
-                </div>
-              </div>
-            </div>
-
-            <!-- Text Tab -->
-            <div class="tab-content" id="sec1ex2TextTab">
-              <div class="playground-sliders">
-                <div class="control-group">
-                  <label><span>Font Size</span> <span id="sec1ex2TextSizeVal">150</span></label>
-                  <input type="range" min="50" max="350" step="5" value="150" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Text').setAttribute('size', this.value); document.getElementById('sec1ex2TextSizeVal').innerText = this.value; document.getElementById('sec1ex2TextSizeCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Font Weight</span> <span id="sec1ex2TextWeightVal">800</span></label>
-                  <input type="range" min="100" max="900" step="100" value="800" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Text').setAttribute('weight', this.value); document.getElementById('sec1ex2TextWeightVal').innerText = this.value; document.getElementById('sec1ex2TextWeightCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Rotation</span> <span id="sec1ex2TextRotateVal">0°</span></label>
-                  <input type="range" min="0" max="360" step="5" value="0" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Text').setAttribute('rotate', this.value); document.getElementById('sec1ex2TextRotateVal').innerText = this.value + '°'; document.getElementById('sec1ex2TextRotateCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient Angle</span> <span id="sec1ex2TextAngleVal">45°</span></label>
-                  <input type="range" min="0" max="360" step="5" value="45" autocomplete="off"
-                    oninput="document.getElementById('sec1ex2Text').setAttribute('fill', `linear(${this.value}, ['#8b5cf6', '#ec4899', '#f59e0b'])`); document.getElementById('sec1ex2TextAngleVal').innerText = this.value + '°'; document.getElementById('sec1ex2TextAngleCode').innerText = this.value;">
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <pxl-stage id="sec1ex2Stage" ratio="5 / 3" class="demo-stage">
-            <pxl-layer>
-              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
-              <pxl-ellipse id="sec1ex2Ellipse" x="150" y="300" rx="100" ry="200" rotate="0" fill="linear(45, ['darkorange', 'gold', 'crimson'])"></pxl-ellipse>
-              <pxl-rect id="sec1ex2Rect" x="500" y="300" w="300" h="200" r="20" rotate="0" fill="linear(135, [0, '#3b82f6', 0.5, '#3b82f6', 0.501, '#93c5fd', 1, '#93c5fd'])"></pxl-rect>
-              <pxl-text id="sec1ex2Text" x="850" y="300" size="150" weight="800" font="Inter" rotate="0" text="pxl" fill="linear(45, ['#8b5cf6', '#ec4899', '#f59e0b'])"></pxl-text>
-            </pxl-layer>
-          </pxl-stage>
-          <p class="demo-caption">Change the size and the rotation of the shapes: each gradient keeps its angle relative to its shape.</p>
-        </div>
-
         <!-- ================================================================= -->
-        <!-- SECTION 2: LINEAR GRADIENTS (VECTOR MODE) -->
+        <!-- SECTION 2: BY TWO POINTS -->
         <!-- ================================================================= -->
-        <h2>2. Linear Gradient (Vector Mode)</h2>
+        <h2>2. By Two Points</h2>
         <p>In Vector Mode, instead of providing an angle, you provide an array of four normalized coordinates: <code>[x0, y0, x1, y1]</code>. These coordinates are mapped proportionally to the shape's bounding box. <code>[0, 0]</code> represents the top-left corner, and <code>[1, 1]</code> represents the bottom-right corner.</p>
         
         <div class="callout-info">
@@ -500,31 +374,30 @@
           <p class="demo-caption">The pink arrow runs from (<code>x0</code>, <code>y0</code>) to (<code>x1</code>, <code>y1</code>). The blue box is the space from 0 to 1, whatever the size of the shape.</p>
         </div>
 
-        <!-- 2.2 On Every Shape -->
-        <h3>On Every Shape</h3>
-        <p>Because vector mode uses coordinates from 0 to 1, it adapts to any shape size.</p>
+        <!-- ================================================================= -->
+        <!-- SECTION 3: ON EVERY SHAPE -->
+        <!-- ================================================================= -->
+        <h2>3. On Every Shape</h2>
+        <p>A gradient works the same way on every shape, also on text.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Left: Ellipse, three colors --&gt;
+    &lt;!-- Left: Ellipse, evenly spaced colors --&gt;
     &lt;pxl-ellipse x="150" y="300"
-      rx="<mark id="sec2ex2EllipseRxCode">100</mark>" ry="<mark id="sec2ex2EllipseRyCode">200</mark>"
-      fill="linear([<mark id="sec2ex2EllipseX0Code">0.25</mark>, <mark id="sec2ex2EllipseY0Code">0.25</mark>, <mark id="sec2ex2EllipseX1Code">0.75</mark>, <mark id="sec2ex2EllipseY1Code">0.75</mark>], ['darkorange', 'gold', 'crimson'])"
-      rotate="<mark id="sec2ex2EllipseRotateCode">0</mark>"&gt;
+      rx="100" ry="200" rotate="<mark id="sec3EllipseRotateCode">0</mark>"
+      fill="linear(<mark id="sec3EllipseAngleCode">45</mark>, ['darkorange', 'gold', 'crimson'])"&gt;
     &lt;/pxl-ellipse&gt;
-      
-    &lt;!-- Middle: Rect, hard color split --&gt;
-    &lt;pxl-rect x="500" y="300"
-      r="20" w="<mark id="sec2ex2RectWCode">300</mark>" h="<mark id="sec2ex2RectHCode">200</mark>"
-      fill="linear([<mark id="sec2ex2RectX0Code">0</mark>, <mark id="sec2ex2RectY0Code">0.5</mark>, <mark id="sec2ex2RectX1Code">0.5</mark>, <mark id="sec2ex2RectY1Code">0.5</mark>], [0, '#3b82f6', 0.5, '#3b82f6', 0.501, '#93c5fd', 1, '#93c5fd'])"
-      rotate="<mark id="sec2ex2RectRotateCode">0</mark>"&gt;
+
+    &lt;!-- Middle: Rect, hard edge at 0.5 --&gt;
+    &lt;pxl-rect x="500" y="300" r="20"
+      w="300" h="200" rotate="<mark id="sec3RectRotateCode">0</mark>"
+      fill="linear(<mark id="sec3RectAngleCode">135</mark>, [0.5, '#3b82f6', 0.5, '#93c5fd'])"&gt;
     &lt;/pxl-rect&gt;
 
     &lt;!-- Right: Text, gradient on text --&gt;
-    &lt;pxl-text x="850" y="300" font="Inter"
-      text="pxl"
-      size="<mark id="sec2ex2TextSizeCode">150</mark>" weight="<mark id="sec2ex2TextWeightCode">800</mark>"
-      fill="linear([<mark id="sec2ex2TextX0Code">0</mark>, <mark id="sec2ex2TextY0Code">0.4</mark>, <mark id="sec2ex2TextX1Code">0</mark>, <mark id="sec2ex2TextY1Code">0.6</mark>], ['#8b5cf6', '#ec4899', '#f59e0b'])" rotate="<mark id="sec2ex2TextRotateCode">0</mark>"&gt;
+    &lt;pxl-text x="850" y="300" font="Inter" size="150" weight="800"
+      text="pxl" rotate="<mark id="sec3TextRotateCode">0</mark>"
+      fill="linear(<mark id="sec3TextAngleCode">45</mark>, ['#8b5cf6', '#ec4899', '#f59e0b'])"&gt;
     &lt;/pxl-text&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -534,168 +407,79 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2ex2EllipseTab')">Ellipse</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2ex2RectTab')">Rect</button>
-                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec2ex2TextTab')">Text</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3EllipseTab')">Ellipse</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3RectTab')">Rect</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec3TextTab')">Text</button>
               </div>
             </div>
 
             <!-- Ellipse Tab -->
-            <div class="tab-content active" id="sec2ex2EllipseTab">
+            <div class="tab-content active" id="sec3EllipseTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Radius X</span> <span id="sec2ex2EllipseRxVal">100</span></label>
-                  <input type="range" min="20" max="150" step="5" value="100" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Ellipse').setAttribute('rx', this.value); document.getElementById('sec2ex2EllipseRxVal').innerText = this.value; document.getElementById('sec2ex2EllipseRxCode').innerText = this.value;">
+                  <label><span>Rotation</span> <span id="sec3EllipseRotateVal">0°</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec3Ellipse').setAttribute('rotate', this.value); document.getElementById('sec3EllipseRotateVal').innerText = this.value + '°'; document.getElementById('sec3EllipseRotateCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Radius Y</span> <span id="sec2ex2EllipseRyVal">200</span></label>
-                  <input type="range" min="20" max="250" step="5" value="200" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Ellipse').setAttribute('ry', this.value); document.getElementById('sec2ex2EllipseRyVal').innerText = this.value; document.getElementById('sec2ex2EllipseRyCode').innerText = this.value;">
-                </div>
-                
-                <div class="control-group">
-                  <label><span>Gradient x0</span> <span id="sec2ex2Var1Val">0.25</span></label>
-                  <input type="range" id="sec2ex2Var1Input" min="-0.5" max="1.5" step="0.05" value="0.25" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var1').setAttribute('value', this.value); document.getElementById('sec2ex2Var1Val').innerText = this.value; document.getElementById('sec2ex2EllipseX0Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient y0</span> <span id="sec2ex2Var2Val">0.25</span></label>
-                  <input type="range" id="sec2ex2Var2Input" min="-0.5" max="1.5" step="0.05" value="0.25" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var2').setAttribute('value', this.value); document.getElementById('sec2ex2Var2Val').innerText = this.value; document.getElementById('sec2ex2EllipseY0Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient x1</span> <span id="sec2ex2Var3Val">0.75</span></label>
-                  <input type="range" id="sec2ex2Var3Input" min="-0.5" max="1.5" step="0.05" value="0.75" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var3').setAttribute('value', this.value); document.getElementById('sec2ex2Var3Val').innerText = this.value; document.getElementById('sec2ex2EllipseX1Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient y1</span> <span id="sec2ex2Var4Val">0.75</span></label>
-                  <input type="range" id="sec2ex2Var4Input" min="-0.5" max="1.5" step="0.05" value="0.75" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var4').setAttribute('value', this.value); document.getElementById('sec2ex2Var4Val').innerText = this.value; document.getElementById('sec2ex2EllipseY1Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Rotation</span> <span id="sec2ex2EllipseRotateVal">0°</span></label>
-                  <input type="range" min="0" max="360" step="5" value="0" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Ellipse').setAttribute('rotate', this.value); document.getElementById('sec2ex2EllipseRotateVal').innerText = this.value + '°'; document.getElementById('sec2ex2EllipseRotateCode').innerText = this.value;">
+                  <label><span>Gradient Angle <span class="indicator-dot"></span></span> <span id="sec3Var1Val">45°</span></label>
+                  <input type="range" id="sec3Var1Input" min="0" max="360" step="5" value="45" autocomplete="off"
+                    oninput="document.getElementById('sec3Var1').setAttribute('value', this.value); document.getElementById('sec3Var1Val').innerText = this.value + '°'; document.getElementById('sec3EllipseAngleCode').innerText = this.value;">
                 </div>
               </div>
             </div>
 
             <!-- Rect Tab -->
-            <div class="tab-content" id="sec2ex2RectTab">
+            <div class="tab-content" id="sec3RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Width</span> <span id="sec2ex2RectWVal">300</span></label>
-                  <input type="range" min="50" max="500" step="10" value="300" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Rect').setAttribute('w', this.value); document.getElementById('sec2ex2RectWVal').innerText = this.value; document.getElementById('sec2ex2RectWCode').innerText = this.value;">
+                  <label><span>Rotation</span> <span id="sec3RectRotateVal">0°</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec3Rect').setAttribute('rotate', this.value); document.getElementById('sec3RectRotateVal').innerText = this.value + '°'; document.getElementById('sec3RectRotateCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Height</span> <span id="sec2ex2RectHVal">200</span></label>
-                  <input type="range" min="50" max="500" step="10" value="200" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Rect').setAttribute('h', this.value); document.getElementById('sec2ex2RectHVal').innerText = this.value; document.getElementById('sec2ex2RectHCode').innerText = this.value;">
-                </div>
-                
-                <div class="control-group">
-                  <label><span>Gradient x0</span> <span id="sec2ex2Var5Val">0</span></label>
-                  <input type="range" id="sec2ex2Var5Input" min="-0.5" max="1.5" step="0.1" value="0" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var5').setAttribute('value', this.value); document.getElementById('sec2ex2Var5Val').innerText = this.value; document.getElementById('sec2ex2RectX0Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient y0</span> <span id="sec2ex2Var6Val">0.5</span></label>
-                  <input type="range" id="sec2ex2Var6Input" min="-0.5" max="1.5" step="0.1" value="0.5" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var6').setAttribute('value', this.value); document.getElementById('sec2ex2Var6Val').innerText = this.value; document.getElementById('sec2ex2RectY0Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient x1</span> <span id="sec2ex2Var7Val">0.5</span></label>
-                  <input type="range" id="sec2ex2Var7Input" min="-0.5" max="1.5" step="0.1" value="0.5" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var7').setAttribute('value', this.value); document.getElementById('sec2ex2Var7Val').innerText = this.value; document.getElementById('sec2ex2RectX1Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient y1</span> <span id="sec2ex2Var8Val">0.5</span></label>
-                  <input type="range" id="sec2ex2Var8Input" min="-0.5" max="1.5" step="0.1" value="0.5" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var8').setAttribute('value', this.value); document.getElementById('sec2ex2Var8Val').innerText = this.value; document.getElementById('sec2ex2RectY1Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Rotation</span> <span id="sec2ex2RectRotateVal">0°</span></label>
-                  <input type="range" min="0" max="360" step="5" value="0" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Rect').setAttribute('rotate', this.value); document.getElementById('sec2ex2RectRotateVal').innerText = this.value + '°'; document.getElementById('sec2ex2RectRotateCode').innerText = this.value;">
+                  <label><span>Gradient Angle <span class="indicator-dot"></span></span> <span id="sec3Var2Val">135°</span></label>
+                  <input type="range" id="sec3Var2Input" min="0" max="360" step="5" value="135" autocomplete="off"
+                    oninput="document.getElementById('sec3Var2').setAttribute('value', this.value); document.getElementById('sec3Var2Val').innerText = this.value + '°'; document.getElementById('sec3RectAngleCode').innerText = this.value;">
                 </div>
               </div>
             </div>
 
             <!-- Text Tab -->
-            <div class="tab-content" id="sec2ex2TextTab">
+            <div class="tab-content" id="sec3TextTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Font Size</span> <span id="sec2ex2TextSizeVal">150</span></label>
-                  <input type="range" min="50" max="350" step="5" value="150" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Text').setAttribute('size', this.value); document.getElementById('sec2ex2TextSizeVal').innerText = this.value; document.getElementById('sec2ex2TextSizeCode').innerText = this.value;">
+                  <label><span>Rotation</span> <span id="sec3TextRotateVal">0°</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec3Text').setAttribute('rotate', this.value); document.getElementById('sec3TextRotateVal').innerText = this.value + '°'; document.getElementById('sec3TextRotateCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Font Weight</span> <span id="sec2ex2TextWeightVal">800</span></label>
-                  <input type="range" min="100" max="900" step="100" value="800" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Text').setAttribute('weight', this.value); document.getElementById('sec2ex2TextWeightVal').innerText = this.value; document.getElementById('sec2ex2TextWeightCode').innerText = this.value;">
-                </div>
-                
-                <div class="control-group">
-                  <label><span>Gradient x0</span> <span id="sec2ex2Var9Val">0</span></label>
-                  <input type="range" id="sec2ex2Var9Input" min="-0.5" max="1.5" step="0.1" value="0" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var9').setAttribute('value', this.value); document.getElementById('sec2ex2Var9Val').innerText = this.value; document.getElementById('sec2ex2TextX0Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient y0</span> <span id="sec2ex2Var10Val">0.4</span></label>
-                  <input type="range" id="sec2ex2Var10Input" min="-0.5" max="1.5" step="0.1" value="0.4" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var10').setAttribute('value', this.value); document.getElementById('sec2ex2Var10Val').innerText = this.value; document.getElementById('sec2ex2TextY0Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient x1</span> <span id="sec2ex2Var11Val">0</span></label>
-                  <input type="range" id="sec2ex2Var11Input" min="-0.5" max="1.5" step="0.1" value="0" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var11').setAttribute('value', this.value); document.getElementById('sec2ex2Var11Val').innerText = this.value; document.getElementById('sec2ex2TextX1Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Gradient y1</span> <span id="sec2ex2Var12Val">0.6</span></label>
-                  <input type="range" id="sec2ex2Var12Input" min="-0.5" max="1.5" step="0.1" value="0.6" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Var12').setAttribute('value', this.value); document.getElementById('sec2ex2Var12Val').innerText = this.value; document.getElementById('sec2ex2TextY1Code').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Rotation</span> <span id="sec2ex2TextRotateVal">0°</span></label>
-                  <input type="range" min="0" max="360" step="5" value="0" autocomplete="off"
-                    oninput="document.getElementById('sec2ex2Text').setAttribute('rotate', this.value); document.getElementById('sec2ex2TextRotateVal').innerText = this.value + '°'; document.getElementById('sec2ex2TextRotateCode').innerText = this.value;">
+                  <label><span>Gradient Angle <span class="indicator-dot"></span></span> <span id="sec3Var3Val">45°</span></label>
+                  <input type="range" id="sec3Var3Input" min="0" max="360" step="5" value="45" autocomplete="off"
+                    oninput="document.getElementById('sec3Var3').setAttribute('value', this.value); document.getElementById('sec3Var3Val').innerText = this.value + '°'; document.getElementById('sec3TextAngleCode').innerText = this.value;">
                 </div>
               </div>
             </div>
           </div>
 
-          <pxl-stage id="sec2ex2Stage" ratio="5 / 3" class="demo-stage">
+          <pxl-stage id="sec3Stage" ratio="5 / 3" class="demo-stage">
             <pxl-layer>
-              <!-- Ellipse Gradient Vars -->
-              <!-- Var1–Var4: ellipse gradient vector (x0, y0, x1, y1); Var5–Var8: rectangle gradient vector; Var9–Var12: text gradient vector -->
-              <pxl-var id="sec2ex2Var1" value="0.25"></pxl-var>
-              <pxl-var id="sec2ex2Var2" value="0.25"></pxl-var>
-              <pxl-var id="sec2ex2Var3" value="0.75"></pxl-var>
-              <pxl-var id="sec2ex2Var4" value="0.75"></pxl-var>
-
-              <!-- Rect Gradient Vars -->
-              <pxl-var id="sec2ex2Var5" value="0"></pxl-var>
-              <pxl-var id="sec2ex2Var6" value="0.5"></pxl-var>
-              <pxl-var id="sec2ex2Var7" value="0.5"></pxl-var>
-              <pxl-var id="sec2ex2Var8" value="0.5"></pxl-var>
-
-              <!-- Text Gradient Vars -->
-              <pxl-var id="sec2ex2Var9" value="0"></pxl-var>
-              <pxl-var id="sec2ex2Var10" value="0.4"></pxl-var>
-              <pxl-var id="sec2ex2Var11" value="0"></pxl-var>
-              <pxl-var id="sec2ex2Var12" value="0.6"></pxl-var>
+              <!-- Var1, Var2, Var3: gradient angle of the ellipse, the rect and the text -->
+              <pxl-var id="sec3Var1" value="45"></pxl-var>
+              <pxl-var id="sec3Var2" value="135"></pxl-var>
+              <pxl-var id="sec3Var3" value="45"></pxl-var>
 
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-              <pxl-ellipse id="sec2ex2Ellipse" x="150" y="300" rx="100" ry="200" rotate="0" fill="linear([ref.sec2ex2Var1.value, ref.sec2ex2Var2.value, ref.sec2ex2Var3.value, ref.sec2ex2Var4.value], ['darkorange', 'gold', 'crimson'])"></pxl-ellipse>
-              <pxl-rect id="sec2ex2Rect" x="500" y="300" w="300" h="200" r="20" rotate="0" fill="linear([ref.sec2ex2Var5.value, ref.sec2ex2Var6.value, ref.sec2ex2Var7.value, ref.sec2ex2Var8.value], [0, '#3b82f6', 0.5, '#3b82f6', 0.501, '#93c5fd', 1, '#93c5fd'])"></pxl-rect>
-              <pxl-text id="sec2ex2Text" x="850" y="300" size="150" weight="800" font="Inter" rotate="0" text="pxl" fill="linear([ref.sec2ex2Var9.value, ref.sec2ex2Var10.value, ref.sec2ex2Var11.value, ref.sec2ex2Var12.value], ['#8b5cf6', '#ec4899', '#f59e0b'])"></pxl-text>
+              <pxl-ellipse id="sec3Ellipse" x="150" y="300" rx="100" ry="200" rotate="0"
+                fill="linear(ref.sec3Var1.value, ['darkorange', 'gold', 'crimson'])"></pxl-ellipse>
+              <pxl-rect id="sec3Rect" x="500" y="300" r="20" w="300" h="200" rotate="0"
+                fill="linear(ref.sec3Var2.value, [0.5, '#3b82f6', 0.5, '#93c5fd'])"></pxl-rect>
+              <pxl-text id="sec3Text" x="850" y="300" font="Inter" size="150" weight="800" text="pxl" rotate="0"
+                fill="linear(ref.sec3Var3.value, ['#8b5cf6', '#ec4899', '#f59e0b'])"></pxl-text>
             </pxl-layer>
           </pxl-stage>
-          <p class="demo-caption">Change the size and the rotation of the shapes: the start and end points stretch and rotate with the shape's box.</p>
+          <p class="demo-caption">Rotate the shapes: each gradient turns with its shape. <strong>Middle:</strong> two colors at the same offset make a hard edge.</p>
         </div>
 
       </div>

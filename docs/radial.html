@@ -39,9 +39,9 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 1: RADIAL GRADIENT (1-VALUE MODE) -->
+        <!-- SECTION 1: FROM THE CENTER -->
         <!-- ================================================================= -->
-        <h2>1. Radial Gradient (1-Value Mode)</h2>
+        <h2>1. From the Center</h2>
         <p>The 1-value mode is the simplest form of the radial gradient. In this mode, the gradient is automatically centered at the shape's bounding box center <code>(0.5, 0.5)</code>.</p>
 
         <div class="callout-info">
@@ -59,7 +59,7 @@
   &lt;pxl-layer&gt;
     &lt;!-- Rect, radial gradient from its center --&gt;
     &lt;pxl-rect x="500" y="300"
-      w="<mark id="sec1ex1RectWCode">400</mark>" h="<mark id="sec1ex1RectHCode">250</mark>"
+      w="<mark id="sec1ex1RectWCode">500</mark>" h="<mark id="sec1ex1RectHCode">200</mark>"
       rotate="<mark id="sec1ex1RectRotateCode">0</mark>"
       fill="radial([<mark id="sec1ex1GradR1Code">'top-right'</mark>], ['#f8fafc', '#475569'])"&gt;
     &lt;/pxl-rect&gt;
@@ -80,13 +80,13 @@
             <div class="tab-content" id="sec1ex1RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec1ex1RectWVal">400</span></label>
-                  <input type="range" min="100" max="800" step="10" value="400" autocomplete="off"
+                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec1ex1RectWVal">500</span></label>
+                  <input type="range" min="100" max="800" step="10" value="500" autocomplete="off"
                     oninput="document.getElementById('sec1ex1Rect').setAttribute('w', this.value); document.getElementById('sec1ex1RectWVal').innerText = this.value; document.getElementById('sec1ex1RectWCode').innerText = this.value; refreshRadialKeywords('sec1ex1');">
                 </div>
                 <div class="control-group">
-                  <label><span>Height</span> <span id="sec1ex1RectHVal">250</span></label>
-                  <input type="range" min="50" max="500" step="10" value="250" autocomplete="off"
+                  <label><span>Height</span> <span id="sec1ex1RectHVal">200</span></label>
+                  <input type="range" min="50" max="500" step="10" value="200" autocomplete="off"
                     oninput="document.getElementById('sec1ex1Rect').setAttribute('h', this.value); document.getElementById('sec1ex1RectHVal').innerText = this.value; document.getElementById('sec1ex1RectHCode').innerText = this.value; refreshRadialKeywords('sec1ex1');">
                 </div>
                 <div class="control-group">
@@ -157,11 +157,7 @@
 
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-              <!-- Top-Left HUD Info -->
-              <pxl-text x="30" y="30" text="Center = (0.5, 0.5)" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              <pxl-text x="30" y="65" text="r1 = ${(typeof ref.sec1ex1Var1.value === 'string' ? '\'' + ref.sec1ex1Var1.value + '\'' : ref.sec1ex1Var1.value)}" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              
-              <pxl-rect id="sec1ex1Rect" x="500" y="300" w="400" h="250" rotate="0" fill="radial([ref.sec1ex1Var1.value], ['#f8fafc', '#475569'])"></pxl-rect>
+              <pxl-rect id="sec1ex1Rect" x="500" y="300" w="500" h="200" rotate="0" fill="radial([ref.sec1ex1Var1.value], ['#f8fafc', '#475569'])"></pxl-rect>
               
               <pxl-group x="ref.sec1ex1Rect.x" y="ref.sec1ex1Rect.y" rotate="ref.sec1ex1Rect.rotate">
                 <!-- Solid blue bounding box -->
@@ -205,9 +201,9 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 2: RADIAL GRADIENT (3-VALUE MODE) -->
+        <!-- SECTION 2: MOVE THE CENTER -->
         <!-- ================================================================= -->
-        <h2>2. Radial Gradient (3-Value Mode)</h2>
+        <h2>2. Move the Center</h2>
         <p>The 3-value mode allows you to position the gradient origin anywhere within (or beyond) the shape's bounding box. You explicitly define the origin by setting <strong>Center 0</strong> <code>(x0, y0)</code>, followed by the boundary <strong>Radius 1</strong> <code>(r1)</code>.</p>
 
         <div class="callout-info">
@@ -226,7 +222,7 @@
   &lt;pxl-layer&gt;
     &lt;!-- Rect, radial gradient from a set center --&gt;
     &lt;pxl-rect x="500" y="300"
-      w="<mark id="sec2ex1RectWCode">400</mark>" h="<mark id="sec2ex1RectHCode">250</mark>"
+      w="<mark id="sec2ex1RectWCode">500</mark>" h="<mark id="sec2ex1RectHCode">200</mark>"
       rotate="<mark id="sec2ex1RectRotateCode">0</mark>"
       fill="radial([<mark id="sec2ex1GradX0Code">0.3</mark>, <mark id="sec2ex1GradY0Code">0.3</mark>, <mark id="sec2ex1GradR1Code">'top-right'</mark>], ['#f8fafc', '#475569'])"&gt;
     &lt;/pxl-rect&gt;
@@ -247,13 +243,13 @@
             <div class="tab-content" id="sec2ex1RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec2ex1RectWVal">400</span></label>
-                  <input type="range" min="100" max="800" step="10" value="400" autocomplete="off"
+                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec2ex1RectWVal">500</span></label>
+                  <input type="range" min="100" max="800" step="10" value="500" autocomplete="off"
                     oninput="document.getElementById('sec2ex1Rect').setAttribute('w', this.value); document.getElementById('sec2ex1RectWVal').innerText = this.value; document.getElementById('sec2ex1RectWCode').innerText = this.value; refreshRadialKeywords('sec2ex1', 'R1');">
                 </div>
                 <div class="control-group">
-                  <label><span>Height</span> <span id="sec2ex1RectHVal">250</span></label>
-                  <input type="range" min="50" max="500" step="10" value="250" autocomplete="off"
+                  <label><span>Height</span> <span id="sec2ex1RectHVal">200</span></label>
+                  <input type="range" min="50" max="500" step="10" value="200" autocomplete="off"
                     oninput="document.getElementById('sec2ex1Rect').setAttribute('h', this.value); document.getElementById('sec2ex1RectHVal').innerText = this.value; document.getElementById('sec2ex1RectHCode').innerText = this.value; refreshRadialKeywords('sec2ex1', 'R1');">
                 </div>
                 <div class="control-group">
@@ -345,11 +341,7 @@
 
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-              <!-- Top-Left HUD Info -->
-              <pxl-text x="30" y="30" text="Center = (${ref.sec2ex1Var1.value}, ${ref.sec2ex1Var2.value})" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              <pxl-text x="30" y="65" text="r1 = ${(typeof ref.sec2ex1Var3.value === 'string' ? '\'' + ref.sec2ex1Var3.value + '\'' : ref.sec2ex1Var3.value)}" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              
-              <pxl-rect id="sec2ex1Rect" x="500" y="300" w="400" h="250" rotate="0" fill="radial([ref.sec2ex1Var1.value, ref.sec2ex1Var2.value, ref.sec2ex1Var3.value], ['#f8fafc', '#475569'])"></pxl-rect>
+              <pxl-rect id="sec2ex1Rect" x="500" y="300" w="500" h="200" rotate="0" fill="radial([ref.sec2ex1Var1.value, ref.sec2ex1Var2.value, ref.sec2ex1Var3.value], ['#f8fafc', '#475569'])"></pxl-rect>
               
               <pxl-group x="ref.sec2ex1Rect.x" y="ref.sec2ex1Rect.y" rotate="ref.sec2ex1Rect.rotate">
                 <!-- Solid blue bounding box -->
@@ -393,9 +385,9 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 3: RADIAL GRADIENT (6-VALUE MODE) -->
+        <!-- SECTION 3: TWO CIRCLES -->
         <!-- ================================================================= -->
-        <h2>3. Radial Gradient (6-Value Mode)</h2>
+        <h2>3. Two Circles</h2>
         <p>The 6-value mode is the full form of the canvas radial gradient: two independent circles, a <strong>Start Circle</strong> <code>(x0, y0, r0)</code> and an <strong>End Circle</strong> <code>(x1, y1, r1)</code>.</p>
         <p>Inside the start circle, the shape is filled with the first color; between the two circles, the colors blend from the first to the last. Moving the circles apart gives spotlights, cones, spherical shading and crescents.</p>
 
@@ -410,9 +402,9 @@
   &lt;pxl-layer&gt;
     &lt;!-- Rect, gradient between two circles --&gt;
     &lt;pxl-rect x="500" y="300"
-      w="<mark id="sec3ex1RectWCode">400</mark>" h="<mark id="sec3ex1RectHCode">300</mark>"
+      w="<mark id="sec3ex1RectWCode">500</mark>" h="<mark id="sec3ex1RectHCode">200</mark>"
       rotate="<mark id="sec3ex1RectRotateCode">0</mark>"
-      fill="radial([<mark id="sec3ex1GradX0Code">0.3</mark>, <mark id="sec3ex1GradY0Code">0.3</mark>, <mark id="sec3ex1GradR0Code">40</mark>, <mark id="sec3ex1GradX1Code">0.6</mark>, <mark id="sec3ex1GradY1Code">0.6</mark>, <mark id="sec3ex1GradR1Code">200</mark>], ['#f8fafc', '#475569'])"&gt;
+      fill="radial([<mark id="sec3ex1GradX0Code">0.3</mark>, <mark id="sec3ex1GradY0Code">0.3</mark>, <mark id="sec3ex1GradR0Code">40</mark>, <mark id="sec3ex1GradX1Code">0.6</mark>, <mark id="sec3ex1GradY1Code">0.6</mark>, <mark id="sec3ex1GradR1Code">250</mark>], ['#f8fafc', '#475569'])"&gt;
     &lt;/pxl-rect&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -432,13 +424,13 @@
             <div class="tab-content" id="sec3ex1RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec3ex1RectWVal">400</span></label>
-                  <input type="range" min="100" max="800" step="10" value="400" autocomplete="off"
+                  <label><span>Width <span class="indicator-dot"></span></span> <span id="sec3ex1RectWVal">500</span></label>
+                  <input type="range" min="100" max="800" step="10" value="500" autocomplete="off"
                     oninput="document.getElementById('sec3ex1Rect').setAttribute('w', this.value); document.getElementById('sec3ex1RectWVal').innerText = this.value; document.getElementById('sec3ex1RectWCode').innerText = this.value; refreshRadialKeywords('sec3ex1', 'R0'); refreshRadialKeywords('sec3ex1', 'R1');">
                 </div>
                 <div class="control-group">
-                  <label><span>Height</span> <span id="sec3ex1RectHVal">300</span></label>
-                  <input type="range" min="50" max="500" step="10" value="300" autocomplete="off"
+                  <label><span>Height</span> <span id="sec3ex1RectHVal">200</span></label>
+                  <input type="range" min="50" max="500" step="10" value="200" autocomplete="off"
                     oninput="document.getElementById('sec3ex1Rect').setAttribute('h', this.value); document.getElementById('sec3ex1RectHVal').innerText = this.value; document.getElementById('sec3ex1RectHCode').innerText = this.value; refreshRadialKeywords('sec3ex1', 'R0'); refreshRadialKeywords('sec3ex1', 'R1');">
                 </div>
                 <div class="control-group">
@@ -530,8 +522,8 @@
                   </div>
                 </div>
                 <div class="control-group" id="sec3ex1R1SliderGroup">
-                  <label><span>Gradient r1</span> <span id="sec3ex1Var6Val">200</span></label>
-                  <input type="range" id="sec3ex1Var6Input" min="20" max="500" step="10" value="200" autocomplete="off"
+                  <label><span>Gradient r1</span> <span id="sec3ex1Var6Val">250</span></label>
+                  <input type="range" id="sec3ex1Var6Input" min="20" max="500" step="10" value="250" autocomplete="off"
                     data-mark="sec3ex1GradR1Code"
                     oninput="document.getElementById('sec3ex1Var6').setAttribute('value', this.value); document.getElementById('sec3ex1Var6Val').innerText = this.value; document.getElementById('sec3ex1GradR1Code').innerText = this.value;">
                 </div>
@@ -579,7 +571,7 @@
 
               <pxl-var id="sec3ex1Var4" value="0.6"></pxl-var>
               <pxl-var id="sec3ex1Var5" value="0.6"></pxl-var>
-              <pxl-var id="sec3ex1Var6" value="200"></pxl-var>
+              <pxl-var id="sec3ex1Var6" value="250"></pxl-var>
               <pxl-var id="sec3ex1VarIsNumericR1" value="1"></pxl-var>
               <pxl-var id="sec3ex1VarTargetAxR1" value="0.6"></pxl-var>
               <pxl-var id="sec3ex1VarTargetAyR1" value="0.6"></pxl-var>
@@ -604,11 +596,7 @@
 
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
-              <!-- Top-Left HUD Info -->
-              <pxl-text x="30" y="30" text="Start: (${ref.sec3ex1Var1.value}, ${ref.sec3ex1Var2.value}) | r0 = ${(typeof ref.sec3ex1Var3.value === 'string' ? '\'' + ref.sec3ex1Var3.value + '\'' : ref.sec3ex1Var3.value)}" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              <pxl-text x="30" y="65" text="End:   (${ref.sec3ex1Var4.value}, ${ref.sec3ex1Var5.value}) | r1 = ${(typeof ref.sec3ex1Var6.value === 'string' ? '\'' + ref.sec3ex1Var6.value + '\'' : ref.sec3ex1Var6.value)}" fill="#f472b6" size="27" font="monospace" align="left" baseline="top"></pxl-text>
-              
-              <pxl-rect id="sec3ex1Rect" x="500" y="300" w="400" h="300" rotate="0" fill="radial([ref.sec3ex1Var1.value, ref.sec3ex1Var2.value, ref.sec3ex1Var3.value, ref.sec3ex1Var4.value, ref.sec3ex1Var5.value, ref.sec3ex1Var6.value], ['#f8fafc', '#475569'])"></pxl-rect>
+              <pxl-rect id="sec3ex1Rect" x="500" y="300" w="500" h="200" rotate="0" fill="radial([ref.sec3ex1Var1.value, ref.sec3ex1Var2.value, ref.sec3ex1Var3.value, ref.sec3ex1Var4.value, ref.sec3ex1Var5.value, ref.sec3ex1Var6.value], ['#f8fafc', '#475569'])"></pxl-rect>
               
               <pxl-group x="ref.sec3ex1Rect.x" y="ref.sec3ex1Rect.y" rotate="ref.sec3ex1Rect.rotate">
                 <!-- Solid blue bounding box -->
@@ -661,6 +649,132 @@
             </pxl-layer>
           </pxl-stage>
           <p class="demo-caption">Move the centers and change the radii. While one circle lies inside the other, the colors fill the whole shape. Otherwise, they form a cone.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 4: ON EVERY SHAPE -->
+        <!-- ================================================================= -->
+        <h2>4. On Every Shape</h2>
+        <p>A gradient works the same way on every shape, also on text.</p>
+
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Ellipse, evenly spaced colors --&gt;
+    &lt;pxl-ellipse x="150" y="300"
+      rx="100" ry="200" rotate="<mark id="sec4EllipseRotateCode">0</mark>"
+      fill="radial([<mark id="sec4EllipseX0Code">0.5</mark>, <mark id="sec4EllipseY0Code">0.3</mark>, 'farthest-side'], ['darkorange', 'gold', 'crimson'])"&gt;
+    &lt;/pxl-ellipse&gt;
+
+    &lt;!-- Middle: Rect, hard edge at 0.5 --&gt;
+    &lt;pxl-rect x="500" y="300" r="20"
+      w="300" h="200" rotate="<mark id="sec4RectRotateCode">0</mark>"
+      fill="radial([<mark id="sec4RectX0Code">0.5</mark>, <mark id="sec4RectY0Code">0.5</mark>, 150], [0.5, '#3b82f6', 0.5, '#93c5fd'])"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Right: Text, gradient on text --&gt;
+    &lt;pxl-text x="850" y="300" font="Inter" size="150" weight="800"
+      text="pxl" rotate="<mark id="sec4TextRotateCode">0</mark>"
+      fill="radial([<mark id="sec4TextX0Code">0.5</mark>, <mark id="sec4TextY0Code">0.5</mark>, 'farthest-side'], ['#8b5cf6', '#ec4899', '#f59e0b'])"&gt;
+    &lt;/pxl-text&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4EllipseTab')">Ellipse</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec4RectTab')">Rect</button>
+                <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec4TextTab')">Text</button>
+              </div>
+            </div>
+
+            <!-- Ellipse Tab -->
+            <div class="tab-content active" id="sec4EllipseTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Rotation</span> <span id="sec4EllipseRotateVal">0°</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec4Ellipse').setAttribute('rotate', this.value); document.getElementById('sec4EllipseRotateVal').innerText = this.value + '°'; document.getElementById('sec4EllipseRotateCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Gradient x0 <span class="indicator-dot"></span></span> <span id="sec4Var1Val">0.5</span></label>
+                  <input type="range" id="sec4Var1Input" min="0" max="1" step="0.05" value="0.5" autocomplete="off"
+                    oninput="document.getElementById('sec4Var1').setAttribute('value', this.value); document.getElementById('sec4Var1Val').innerText = this.value; document.getElementById('sec4EllipseX0Code').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Gradient y0</span> <span id="sec4Var2Val">0.3</span></label>
+                  <input type="range" id="sec4Var2Input" min="0" max="1" step="0.05" value="0.3" autocomplete="off"
+                    oninput="document.getElementById('sec4Var2').setAttribute('value', this.value); document.getElementById('sec4Var2Val').innerText = this.value; document.getElementById('sec4EllipseY0Code').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Rect Tab -->
+            <div class="tab-content" id="sec4RectTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Rotation</span> <span id="sec4RectRotateVal">0°</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec4Rect').setAttribute('rotate', this.value); document.getElementById('sec4RectRotateVal').innerText = this.value + '°'; document.getElementById('sec4RectRotateCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Gradient x0 <span class="indicator-dot"></span></span> <span id="sec4Var3Val">0.5</span></label>
+                  <input type="range" id="sec4Var3Input" min="0" max="1" step="0.05" value="0.5" autocomplete="off"
+                    oninput="document.getElementById('sec4Var3').setAttribute('value', this.value); document.getElementById('sec4Var3Val').innerText = this.value; document.getElementById('sec4RectX0Code').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Gradient y0</span> <span id="sec4Var4Val">0.5</span></label>
+                  <input type="range" id="sec4Var4Input" min="0" max="1" step="0.05" value="0.5" autocomplete="off"
+                    oninput="document.getElementById('sec4Var4').setAttribute('value', this.value); document.getElementById('sec4Var4Val').innerText = this.value; document.getElementById('sec4RectY0Code').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+
+            <!-- Text Tab -->
+            <div class="tab-content" id="sec4TextTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Rotation</span> <span id="sec4TextRotateVal">0°</span></label>
+                  <input type="range" min="-360" max="360" step="5" value="0" autocomplete="off"
+                    oninput="document.getElementById('sec4Text').setAttribute('rotate', this.value); document.getElementById('sec4TextRotateVal').innerText = this.value + '°'; document.getElementById('sec4TextRotateCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Gradient x0 <span class="indicator-dot"></span></span> <span id="sec4Var5Val">0.5</span></label>
+                  <input type="range" id="sec4Var5Input" min="0" max="1" step="0.05" value="0.5" autocomplete="off"
+                    oninput="document.getElementById('sec4Var5').setAttribute('value', this.value); document.getElementById('sec4Var5Val').innerText = this.value; document.getElementById('sec4TextX0Code').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Gradient y0</span> <span id="sec4Var6Val">0.5</span></label>
+                  <input type="range" id="sec4Var6Input" min="0" max="1" step="0.05" value="0.5" autocomplete="off"
+                    oninput="document.getElementById('sec4Var6').setAttribute('value', this.value); document.getElementById('sec4Var6Val').innerText = this.value; document.getElementById('sec4TextY0Code').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec4Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <!-- Gradient center (x0, y0). Var1, Var2: ellipse; Var3, Var4: rect; Var5, Var6: text -->
+              <pxl-var id="sec4Var1" value="0.5"></pxl-var>
+              <pxl-var id="sec4Var2" value="0.3"></pxl-var>
+              <pxl-var id="sec4Var3" value="0.5"></pxl-var>
+              <pxl-var id="sec4Var4" value="0.5"></pxl-var>
+              <pxl-var id="sec4Var5" value="0.5"></pxl-var>
+              <pxl-var id="sec4Var6" value="0.5"></pxl-var>
+
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <pxl-ellipse id="sec4Ellipse" x="150" y="300" rx="100" ry="200" rotate="0"
+                fill="radial([ref.sec4Var1.value, ref.sec4Var2.value, 'farthest-side'], ['darkorange', 'gold', 'crimson'])"></pxl-ellipse>
+              <pxl-rect id="sec4Rect" x="500" y="300" r="20" w="300" h="200" rotate="0"
+                fill="radial([ref.sec4Var3.value, ref.sec4Var4.value, 150], [0.5, '#3b82f6', 0.5, '#93c5fd'])"></pxl-rect>
+              <pxl-text id="sec4Text" x="850" y="300" font="Inter" size="150" weight="800" text="pxl" rotate="0"
+                fill="radial([ref.sec4Var5.value, ref.sec4Var6.value, 'farthest-side'], ['#8b5cf6', '#ec4899', '#f59e0b'])"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Rotate the shapes: each gradient turns with its shape. <strong>Middle:</strong> two colors at the same offset make a hard edge.</p>
         </div>
 
       </div>
