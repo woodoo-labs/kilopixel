@@ -239,12 +239,40 @@
     section('Structure');
 
     const structure = page('<pxl-stage id="main"><pxl-circle id="s1" x="500" y="300" r="50" fill="red"></pxl-circle>' +
-      '<pxl-group><pxl-circle id="s2" x="500" y="300" r="50" fill="red"></pxl-circle></pxl-group></pxl-stage><pxl-layer id="s3"></pxl-layer>');
-    test('shapes outside a layer and a layer outside a stage', async () => expectSaid(await settled(structure), [
+      '</pxl-stage><pxl-layer id="s3"></pxl-layer>');
+    test('a shape outside a layer and a layer outside a stage', async () => expectSaid(await settled(structure), [
       '<pxl-circle id="s1"> outside a layer, so it is never drawn. Put it inside <pxl-layer>.',
-      '<pxl-circle id="s2"> outside a layer, so it is never drawn. Put it inside <pxl-layer>.',
       '<pxl-layer id="s3"> outside a stage, so nothing in it is drawn. Put it inside <pxl-stage>.'
     ]));
+
+    const CIRCLE = '<pxl-circle x="500" y="300" r="50" fill="red"></pxl-circle>';
+    const groups = page(`<pxl-stage><pxl-group id="n1">${CIRCLE}<pxl-group id="n2">${CIRCLE}</pxl-group></pxl-group><pxl-group id="n3"></pxl-group></pxl-stage>`);
+    test('groups directly in a stage, also an empty one: one message for the outermost group, none for what is in it', async () => expectSaid(await settled(groups), [
+      '<pxl-group id="n1"> outside a layer, so it has no effect and its shapes are never drawn. Put it inside <pxl-layer>.',
+      '<pxl-group id="n3"> outside a layer, so it has no effect and its shapes are never drawn. Put it inside <pxl-layer>.'
+    ]));
+
+    // The engine reports the nested layers itself. The mistakes in and around them show that the checker goes on.
+    const nestedLayers = page(scene(`<pxl-layer id="n4">${CIRCLE}<pxl-circle id="n5" cx="5"></pxl-circle></pxl-layer><pxl-group><pxl-layer id="n6">${CIRCLE}</pxl-layer></pxl-group><pxl-circle id="n7" cy="5"></pxl-circle>`));
+    test('a layer in a layer or a group: the engine warns, and the checker checks the rest', async () => {
+      const said = await settled(nestedLayers);
+      for (const id of ['n4', 'n6']) {
+        if (said.filter((line) => line.startsWith(`[pxl] <pxl-layer id="${id}"> is inside another layer`)).length !== 1) throw new Error(`no warning for ${id}: ${JSON.stringify(said)}`);
+      }
+      expectSaid(said, ['<pxl-circle id="n5"> unknown attribute "cx". Use "x".', '<pxl-circle id="n7"> unknown attribute "cy". Use "y".']);
+    });
+
+    const nestedStage = page(`<pxl-stage id="n8"><pxl-layer><pxl-stage id="n9"><pxl-layer>${CIRCLE}</pxl-layer></pxl-stage></pxl-layer></pxl-stage>`);
+    test('a stage in a stage', async () => expectSaid(await settled(nestedStage), [
+      '<pxl-stage id="n9"> is inside another stage, <pxl-stage id="n8">: stages don\'t nest. Place it next to the other one.'
+    ]));
+
+    const VARIABLE = '<pxl-var value="t * 2"></pxl-var>';
+    const nesting = page(`<pxl-stage>${VARIABLE}<pxl-layer>${VARIABLE}${CIRCLE}<pxl-group>${VARIABLE}${CIRCLE}<pxl-group>${VARIABLE}${CIRCLE}</pxl-group></pxl-group></pxl-layer><pxl-layer>${CIRCLE}</pxl-layer></pxl-stage><pxl-stage></pxl-stage>`);
+    test('correct: variables in a stage, a layer and a group, groups in groups, several layers and stages', async () => {
+      const said = await settled(nesting);
+      if (said.length > 0) throw new Error(JSON.stringify(said)); // nothing from the engine either
+    });
 
     const slash = page(scene('<pxl-circle id="s4" x="500" y="300" r="50" fill="red" /><pxl-rect id="s5" x="300" y="300" w="9" h="9" fill="red" /><pxl-group><pxl-rect id="s6" w="9" h="9" fill="red" /></pxl-group>'));
     test('/> closes nothing: one message for the first shape that swallows others', async () => expectSaid(await settled(slash), [

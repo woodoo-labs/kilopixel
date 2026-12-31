@@ -126,6 +126,9 @@
     if (el instanceof pxl.Layer && el.stage === null) add('stage', 'outside a stage, so nothing in it is drawn. Put it inside <pxl-stage>.');
     checkValues(el, Class, unresolved, isEvaluated, add);
     if (el instanceof pxl.Layer) checkSpeed(el, add);
+    if (el instanceof pxl.Group && !el.parentLayer && !isInGroup(el)) {
+      add('layer', 'outside a layer, so it has no effect and its shapes are never drawn. Put it inside <pxl-layer>.');
+    }
     if (el instanceof pxl.Shape) checkVisible(el, misnamed, add);
     if (el instanceof pxl.EffectNode) checkMask(el, add);
   }
@@ -157,6 +160,8 @@
 
   // The stage reads its attributes once, without t and ref
   function checkStage(el, add) {
+    const outer = el.parentElement?.closest('pxl-stage');
+    if (outer) add('parent', `is inside another stage, ${pxl.describe(outer)}: stages don't nest. Place it next to the other one.`);
     const source = el.getAttribute('ratio'), t = el.getAttribute('t'), { ratio } = el;
     const isRatio = Number.isFinite(ratio) ? ratio > 0 : typeof ratio === 'string' && CSS.supports('aspect-ratio', ratio);
     if (source && source !== 'none' && !isRatio) {
@@ -176,6 +181,9 @@
       }
     }
   }
+
+  // Outside a layer, the outermost group gets the message, not everything in it
+  const isInGroup = (el) => Boolean(el.parentElement?.closest('pxl-group'));
 
   // HTML ignores the slash of <pxl-circle />: everything after it is inside the circle. One message, for the first one.
   function checkParent(el, add) {
@@ -436,7 +444,8 @@
     if (layer.isResting() || layer.animatedAttributeKeys.length > 0) return; // a moving layer redraws them anyway
     let still = 0, costly = 0, moving = 0, mixed = 0, first = null;
     const count = (node, isMoving, isFollowing) => {
-      if (node instanceof pxl.Variable || node.isResting()) return;
+      // A layer in a layer is a mistake that the engine reports; it has a canvas and a check of its own
+      if (node instanceof pxl.Variable || node instanceof pxl.Layer || node.isResting()) return;
       isMoving ||= node.animatedAttributeKeys.length > 0;
       isFollowing ||= node.reactiveAttributeKeys.length > 0;
       const { blend, mask, filter, shadowcolor } = node.values, isShape = node instanceof pxl.Shape;
@@ -461,7 +470,7 @@
   // script changes it), and nothing hidden around it.
   function checkVisible(el, misnamed, add) {
     if (!el.parentLayer) {
-      add('layer', 'outside a layer, so it is never drawn. Put it inside <pxl-layer>.');
+      if (!isInGroup(el)) add('layer', 'outside a layer, so it is never drawn. Put it inside <pxl-layer>.');
       return;
     }
     if (el.stage === null || el.id || misnamed || !BUILT_IN.has(el.constructor) || el instanceof pxl.Grid) return;
