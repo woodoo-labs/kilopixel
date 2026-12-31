@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Motion | Kilopixel Docs Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/docs/css/docs.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="/docs/js/pxl.min.js"></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+  <lab-bar></lab-bar>
+  <main class="docs-content">
+    <div class="docs-inner lab">
+      <h1>Motion</h1>
+      <p class="lead">There are three questions: does it run forever, does it go to a new place, or does it appear once?</p>
+
+      <h2>Forever</h2>
+      <p>A driver counts from 0 to 1, again and again. The number is its duration: here, each takes <span data-value="seconds 0.5 6 0.1">2</span> seconds. Multiply it to get the size of the motion: <code>y="100 + wave(2) * 400"</code>.</p>
+      <pxl-stage ratio="1000 / 1" aria-hidden="true"><pxl-layer>
+        <pxl-var id="seconds" value="2"></pxl-var>
+      </pxl-layer></pxl-stage>
+      <div class="wall">
+        <figure>
+          <pxl-stage ratio="2 / 1" role="img" aria-label="loop: Up, then back to the start."><pxl-layer>
+            <pxl-line x1="60" y1="400" x2="740" y2="400" stroke="#e2e8f0" strokewidth="4"></pxl-line>
+            <pxl-line x1="60" y1="100" x2="740" y2="100" stroke="#e2e8f0" strokewidth="4" linedash="[12, 12]"></pxl-line>
+            <pxl-polyline class="curve" data-driver="loop" data-turns="2" points="60,400; 740,400" stroke="#fdba74" strokewidth="10" linejoin="round"></pxl-polyline>
+            <pxl-circle x="60 + loop(ref.seconds.value * 2) * 680" y="400 - loop(ref.seconds.value) * 300" r="20" fill="#f97316"></pxl-circle>
+            <pxl-circle x="880" y="400 - loop(ref.seconds.value) * 300" r="50" fill="#3b82f6"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <figcaption><code>loop(<span class="seconds">2</span>)</code>Up, then back to the start.</figcaption>
+        </figure>
+        <figure>
+          <pxl-stage ratio="2 / 1" role="img" aria-label="yoyo: Up and down, always the same speed."><pxl-layer>
+            <pxl-line x1="60" y1="400" x2="740" y2="400" stroke="#e2e8f0" strokewidth="4"></pxl-line>
+            <pxl-line x1="60" y1="100" x2="740" y2="100" stroke="#e2e8f0" strokewidth="4" linedash="[12, 12]"></pxl-line>
+            <pxl-polyline class="curve" data-driver="yoyo" data-turns="2" points="60,400; 740,400" stroke="#fdba74" strokewidth="10" linejoin="round"></pxl-polyline>
+            <pxl-circle x="60 + loop(ref.seconds.value * 2) * 680" y="400 - yoyo(ref.seconds.value) * 300" r="20" fill="#f97316"></pxl-circle>
+            <pxl-circle x="880" y="400 - yoyo(ref.seconds.value) * 300" r="50" fill="#3b82f6"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <figcaption><code>yoyo(<span class="seconds">2</span>)</code>Up and down, always the same speed.</figcaption>
+        </figure>
+        <figure>
+          <pxl-stage ratio="2 / 1" role="img" aria-label="wave: Up and down, softly."><pxl-layer>
+            <pxl-line x1="60" y1="400" x2="740" y2="400" stroke="#e2e8f0" strokewidth="4"></pxl-line>
+            <pxl-line x1="60" y1="100" x2="740" y2="100" stroke="#e2e8f0" strokewidth="4" linedash="[12, 12]"></pxl-line>
+            <pxl-polyline class="curve" data-driver="wave" data-turns="2" points="60,400; 740,400" stroke="#fdba74" strokewidth="10" linejoin="round"></pxl-polyline>
+            <pxl-circle x="60 + loop(ref.seconds.value * 2) * 680" y="400 - wave(ref.seconds.value) * 300" r="20" fill="#f97316"></pxl-circle>
+            <pxl-circle x="880" y="400 - wave(ref.seconds.value) * 300" r="50" fill="#3b82f6"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <figcaption><code>wave(<span class="seconds">2</span>)</code>Up and down, softly.</figcaption>
+        </figure>
+        <figure>
+          <pxl-stage ratio="2 / 1" role="img" aria-label="glide: Up softly, then back to the start."><pxl-layer>
+            <pxl-line x1="60" y1="400" x2="740" y2="400" stroke="#e2e8f0" strokewidth="4"></pxl-line>
+            <pxl-line x1="60" y1="100" x2="740" y2="100" stroke="#e2e8f0" strokewidth="4" linedash="[12, 12]"></pxl-line>
+            <pxl-polyline class="curve" data-driver="glide" data-turns="2" points="60,400; 740,400" stroke="#fdba74" strokewidth="10" linejoin="round"></pxl-polyline>
+            <pxl-circle x="60 + loop(ref.seconds.value * 2) * 680" y="400 - glide(ref.seconds.value) * 300" r="20" fill="#f97316"></pxl-circle>
+            <pxl-circle x="880" y="400 - glide(ref.seconds.value) * 300" r="50" fill="#3b82f6"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <figcaption><code>glide(<span class="seconds">2</span>)</code>Up softly, then back to the start.</figcaption>
+        </figure>
+        <figure>
+          <pxl-stage ratio="2 / 1" role="img" aria-label="bounce: Like a ball."><pxl-layer>
+            <pxl-line x1="60" y1="400" x2="740" y2="400" stroke="#e2e8f0" strokewidth="4"></pxl-line>
+            <pxl-line x1="60" y1="100" x2="740" y2="100" stroke="#e2e8f0" strokewidth="4" linedash="[12, 12]"></pxl-line>
+            <pxl-polyline class="curve" data-driver="bounce" data-turns="2" points="60,400; 740,400" stroke="#fdba74" strokewidth="10" linejoin="round"></pxl-polyline>
+            <pxl-circle x="60 + loop(ref.seconds.value * 2) * 680" y="400 - bounce(ref.seconds.value) * 300" r="20" fill="#f97316"></pxl-circle>
+            <pxl-circle x="880" y="400 - bounce(ref.seconds.value) * 300" r="50" fill="#3b82f6"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <figcaption><code>bounce(<span class="seconds">2</span>)</code>Like a ball.</figcaption>
+        </figure>
+        <figure>
+          <pxl-stage ratio="2 / 1" role="img" aria-label="pulse: A short beat."><pxl-layer>
+            <pxl-line x1="60" y1="400" x2="740" y2="400" stroke="#e2e8f0" strokewidth="4"></pxl-line>
+            <pxl-line x1="60" y1="100" x2="740" y2="100" stroke="#e2e8f0" strokewidth="4" linedash="[12, 12]"></pxl-line>
+            <pxl-polyline class="curve" data-driver="pulse" data-turns="2" points="60,400; 740,400" stroke="#fdba74" strokewidth="10" linejoin="round"></pxl-polyline>
+            <pxl-circle x="60 + loop(ref.seconds.value * 2) * 680" y="400 - pulse(ref.seconds.value) * 300" r="20" fill="#f97316"></pxl-circle>
+            <pxl-circle x="880" y="400 - pulse(ref.seconds.value) * 300" r="50" fill="#3b82f6"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <figcaption><code>pulse(<span class="seconds">2</span>)</code>A short beat.</figcaption>
+        </figure>
+        <figure>
+          <pxl-stage ratio="2 / 1" role="img" aria-label="strobe: On and off."><pxl-layer>
+            <pxl-line x1="60" y1="400" x2="740" y2="400" stroke="#e2e8f0" strokewidth="4"></pxl-line>
+            <pxl-line x1="60" y1="100" x2="740" y2="100" stroke="#e2e8f0" strokewidth="4" linedash="[12, 12]"></pxl-line>
+            <pxl-polyline class="curve" data-driver="strobe" data-turns="2" points="60,400; 740,400" stroke="#fdba74" strokewidth="10" linejoin="round"></pxl-polyline>
+            <pxl-circle x="60 + loop(ref.seconds.value * 2) * 680" y="400 - strobe(ref.seconds.value) * 300" r="20" fill="#f97316"></pxl-circle>
+            <pxl-circle x="880" y="400 - strobe(ref.seconds.value) * 300" r="50" fill="#3b82f6"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <figcaption><code>strobe(<span class="seconds">2</span>)</code>On and off.</figcaption>
+        </figure>
+        <figure>
+          <pxl-stage ratio="2 / 1" role="img" aria-label="glitch: Jumps to random values."><pxl-layer>
+            <pxl-line x1="60" y1="400" x2="740" y2="400" stroke="#e2e8f0" strokewidth="4"></pxl-line>
+            <pxl-line x1="60" y1="100" x2="740" y2="100" stroke="#e2e8f0" strokewidth="4" linedash="[12, 12]"></pxl-line>
+            <pxl-polyline class="curve" data-driver="glitch" data-turns="8" points="60,400; 740,400" stroke="#fdba74" strokewidth="10" linejoin="round"></pxl-polyline>
+            <pxl-circle x="60 + loop(ref.seconds.value * 8) * 680" y="400 - glitch(ref.seconds.value) * 300" r="20" fill="#f97316"></pxl-circle>
+            <pxl-circle x="880" y="400 - glitch(ref.seconds.value) * 300" r="50" fill="#3b82f6"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <figcaption><code>glitch(<span class="seconds">2</span>)</code>Jumps to random values.</figcaption>
+        </figure>
+      </div>
+
+      <h2>To a New Place</h2>
+      <p>These wait until their target changes, then go there. Click anywhere on the stage: all of them get the same new <code>x</code>, and <span data-value="seconds 0.5 6 0.1">2</span> seconds.</p>
+      <pxl-stage class="wide" id="race" ratio="1000 / 598"><pxl-layer>
+        <pxl-var id="goal" value="t % 6 < 3 ? 440 : 900"></pxl-var>
+        <pxl-line x1="ref.goal.value" y1="10" x2="ref.goal.value" y2="588" stroke="#f9a8d4" strokewidth="3" linedash="[10, 10]"></pxl-line>
+        <pxl-line x1="420" y1="51" x2="950" y2="51" stroke="#f1f5f9" strokewidth="4"></pxl-line>
+        <pxl-text x="24" y="51" text="follow(x, ${ref.seconds.value})" size="28" font="monospace" align="left" fill="#64748b"></pxl-text>
+        <pxl-circle x="follow(ref.goal.value, ref.seconds.value)" y="51" r="20" fill="#f97316"></pxl-circle>
+        <pxl-line x1="420" y1="113" x2="950" y2="113" stroke="#f1f5f9" strokewidth="4"></pxl-line>
+        <pxl-text x="24" y="113" text="spring(x, ${ref.seconds.value})" size="28" font="monospace" align="left" fill="#64748b"></pxl-text>
+        <pxl-circle x="spring(ref.goal.value, ref.seconds.value)" y="113" r="20" fill="#f97316"></pxl-circle>
+        <pxl-line x1="420" y1="175" x2="950" y2="175" stroke="#f1f5f9" strokewidth="4"></pxl-line>
+        <pxl-text x="24" y="175" text="ease(x, ${ref.seconds.value}, 'out')" size="28" font="monospace" align="left" fill="#64748b"></pxl-text>
+        <pxl-circle x="ease(ref.goal.value, ref.seconds.value, 'out')" y="175" r="20" fill="#3b82f6"></pxl-circle>
+        <pxl-line x1="420" y1="237" x2="950" y2="237" stroke="#f1f5f9" strokewidth="4"></pxl-line>
+        <pxl-text x="24" y="237" text="ease(x, ${ref.seconds.value}, 'in')" size="28" font="monospace" align="left" fill="#64748b"></pxl-text>
+        <pxl-circle x="ease(ref.goal.value, ref.seconds.value, 'in')" y="237" r="20" fill="#3b82f6"></pxl-circle>
+        <pxl-line x1="420" y1="299" x2="950" y2="299" stroke="#f1f5f9" strokewidth="4"></pxl-line>
+        <pxl-text x="24" y="299" text="ease(x, ${ref.seconds.value}, 'inOut')" size="28" font="monospace" align="left" fill="#64748b"></pxl-text>
+        <pxl-circle x="ease(ref.goal.value, ref.seconds.value, 'inOut')" y="299" r="20" fill="#3b82f6"></pxl-circle>
+        <pxl-line x1="420" y1="361" x2="950" y2="361" stroke="#f1f5f9" strokewidth="4"></pxl-line>
+        <pxl-text x="24" y="361" text="ease(x, ${ref.seconds.value}, 'linear')" size="28" font="monospace" align="left" fill="#64748b"></pxl-text>
+        <pxl-circle x="ease(ref.goal.value, ref.seconds.value, 'linear')" y="361" r="20" fill="#3b82f6"></pxl-circle>
+        <pxl-line x1="420" y1="423" x2="950" y2="423" stroke="#f1f5f9" strokewidth="4"></pxl-line>
+        <pxl-text x="24" y="423" text="ease(x, ${ref.seconds.value}, 'back')" size="28" font="monospace" align="left" fill="#64748b"></pxl-text>
+        <pxl-circle x="ease(ref.goal.value, ref.seconds.value, 'back')" y="423" r="20" fill="#3b82f6"></pxl-circle>
+        <pxl-line x1="420" y1="485" x2="950" y2="485" stroke="#f1f5f9" strokewidth="4"></pxl-line>
+        <pxl-text x="24" y="485" text="ease(x, ${ref.seconds.value}, 'elastic')" size="28" font="monospace" align="left" fill="#64748b"></pxl-text>
+        <pxl-circle x="ease(ref.goal.value, ref.seconds.value, 'elastic')" y="485" r="20" fill="#3b82f6"></pxl-circle>
+        <pxl-line x1="420" y1="547" x2="950" y2="547" stroke="#f1f5f9" strokewidth="4"></pxl-line>
+        <pxl-text x="24" y="547" text="ease(x, ${ref.seconds.value}, 'bounce')" size="28" font="monospace" align="left" fill="#64748b"></pxl-text>
+        <pxl-circle x="ease(ref.goal.value, ref.seconds.value, 'bounce')" y="547" r="20" fill="#3b82f6"></pxl-circle>
+      </pxl-layer></pxl-stage>
+      <ul>
+        <li><strong>follow</strong> starts fast and slows down. Good for what changes all the time, like the pointer.</li>
+        <li><strong>spring</strong> swings past the target and settles.</li>
+        <li><strong>ease</strong> takes exactly its time. The curve says how; <code>'out'</code> is the default.</li>
+      </ul>
+
+      <h2>Once</h2>
+      <p><code>tween()</code> goes from 0 to 1 when the element appears, and stays there. The last number is a delay, so the bars start one after the other.</p>
+      <section class="example" id="once">
+        <pxl-stage ratio="5 / 3">
+          <pxl-layer>
+            <pxl-rect x="300" y="500" w="140" h="tween(1, 'back') * 200" anchor="bottom" fill="#f97316"></pxl-rect>
+            <pxl-rect x="500" y="500" w="140" h="tween(1, 'back', 0.2) * 320" anchor="bottom" fill="#f97316"></pxl-rect>
+            <pxl-rect x="700" y="500" w="140" h="tween(1, 'back', 0.4) * 400" anchor="bottom" fill="#f97316"></pxl-rect>
+          </pxl-layer>
+        </pxl-stage>
+      </section>
+
+      <script>
+        document.addEventListener('lab-ready', () => {
+          // The curves come from the engine's own formulas, so they can't be wrong here and right there
+          for (const curve of document.querySelectorAll('.curve')) {
+            const turns = +curve.dataset.turns, formula = new Function('t', `const { abs, cos, sin, pow, floor, PI } = Math; return (${pxl.drivers[curve.dataset.driver]})(1);`);
+            const count = curve.dataset.driver === 'glitch' ? 320 : 160; curve.points = Array.from({ length: count + 1 }, (_, i) => [60 + i / count * 680, 400 - formula(Math.min(i / count, 0.9999) * turns) * 300]);
+          }
+          const seconds = document.getElementById('seconds'), race = document.getElementById('race'), once = document.querySelector('#once pxl-stage');
+          seconds.addEventListener('lab-change', () => document.querySelectorAll('.seconds').forEach((el) => { el.textContent = seconds.getAttribute('value'); }));
+          race.addEventListener('click', () => { document.getElementById('goal').value = Math.max(440, Math.min(950, race.values.mouseX)); });
+          const again = Object.assign(document.createElement('button'), { className: 'copy', type: 'button', textContent: 'Play Again', onclick: () => { once.t = 0; } });
+          document.querySelector('#once .copy').after(again);
+          once.querySelectorAll('pxl-rect').forEach((bar) => bar.addEventListener('lab-change', () => { once.t = 0; }));
+        });
+      </script>
+    </div>
+  </main>
+</body>
+</html>

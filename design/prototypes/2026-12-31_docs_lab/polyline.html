@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Polyline | Kilopixel Docs Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/docs/css/docs.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="/docs/js/pxl.min.js"></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+  <lab-bar></lab-bar>
+  <main class="docs-content">
+    <div class="docs-inner lab">
+      <h1>Polyline</h1>
+      <p class="lead">A line through a list of points. Move the points on the stage; the code follows.</p>
+
+      <template class="looks" data-for="#lineExample" data-zoom="1" data-keep="points">
+        <pxl-polyline title="Straight" points="-350,150; -150,-250; 100,200; 350,-150" stroke="#f97316" strokewidth="24" data-says="The points, joined in order."></pxl-polyline>
+        <pxl-polyline title="Smooth" points="-350,150; -150,-250; 100,200; 350,-150" stroke="#f97316" strokewidth="24" smooth="1" data-says="A curve through the same points. More than 1 swings further out, 0 is straight."></pxl-polyline>
+        <pxl-polyline title="Closed" points="-350,150; -150,-250; 100,200; 350,-150" fill="#ffedd5" stroke="#f97316" strokewidth="16" closed="true" data-says="Back to the first point. <code>fill</code> colors the inside."></pxl-polyline>
+        <pxl-polyline title="Blob" points="-350,50; -100,-300; 330,-150; 150,300" fill="#ffedd5" stroke="#f97316" strokewidth="16" closed="true" smooth="1" data-says="Closed and smooth."></pxl-polyline>
+        <pxl-polyline title="Arrow" points="-350,150; -150,-250; 100,200; 350,-150" stroke="#f97316" strokewidth="16" smooth="1" arrowend="80" data-says="The head turns with the last piece of the line."></pxl-polyline>
+        <pxl-polyline title="Dashes" points="-350,150; -150,-250; 100,200; 350,-150" stroke="#f97316" strokewidth="16" linedash="[40, 28]" data-says="The first number is the dash, the second the gap."></pxl-polyline>
+      </template>
+
+      <section class="example" id="lineExample">
+        <div class="picture">
+          <pxl-stage ratio="5 / 3">
+            <pxl-layer class="helper"><pxl-grid step="50" stroke="#f1f5f9"></pxl-grid></pxl-layer>
+            <pxl-layer>
+              <pxl-polyline data-handles="points" points="150,400; 350,150; 600,430; 850,200" stroke="#f97316" strokewidth="24"></pxl-polyline>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="caption"></p>
+        </div>
+        <dl class="notes">
+          <dt>points</dt><dd>x and y of each point. Drag a dot, click the stage to add one, double-click a dot to remove it.</dd>
+          <dt>smooth</dt><dd>How far the curve swings.</dd>
+          <dt>closed</dt><dd>Joins the last point to the first.</dd>
+          <dt>arrowend</dt><dd>Size of the head. <a href="/docs/arrows.html">Arrows</a></dd>
+          <dt>linedash</dt><dd><a href="/docs/dashes.html">Dashes</a></dd>
+        </dl>
+      </section>
+
+      <h2>Points That Move</h2>
+      <p>Every coordinate can be an expression, so a curve can move with the time <code>t</code>.</p>
+      <section class="example">
+        <pxl-stage ratio="5 / 3">
+          <pxl-layer>
+            <pxl-polyline points="100,300; 300,200 + wave(2) * 200; 500,400 - wave(3) * 200; 700,200 + wave(4) * 200; 900,300"
+              smooth="1" stroke="#3b82f6" strokewidth="16" linecap="round"></pxl-polyline>
+          </pxl-layer>
+        </pxl-stage>
+      </section>
+
+      <h2>All Attributes</h2>
+      <table class="attributes">
+        <tr><th>Attribute</th><th>Default</th><th>Meaning</th></tr>
+        <tr><td><code>points</code></td><td>none</td><td>At least two: <code>x,y; x,y</code></td></tr>
+        <tr><td><code>smooth</code></td><td>false</td><td>A curve through the points. The number says how far it swings.</td></tr>
+        <tr><td><code>smoothstyle</code></td><td>centripetal</td><td><code>centripetal</code> stays close to the points, <code>natural</code> bends as evenly as possible.</td></tr>
+        <tr><td><code>closed</code></td><td>false</td><td>Joins the last point to the first.</td></tr>
+        <tr><td><code>mode</code></td><td>absolute</td><td><code>relative</code>: each point is counted from the one before.</td></tr>
+      </table>
+
+      <script>
+        // The pen: a click on the stage adds a point at the end, on the line between two points; a double-click removes one
+        document.addEventListener('lab-ready', () => {
+          const example = document.querySelector('#lineExample').example, line = example.target, stage = example.stage;
+          const read = () => line.getAttribute('points').split(';').map((p) => p.split(',').map(Number));
+          const write = (points) => { line.setAttribute('points', points.map((p) => p.join(',')).join('; ')); example.render(); example.placeHandles(); };
+          const away = ([px, py], [ax, ay], [bx, by]) => { const l = (bx - ax) ** 2 + (by - ay) ** 2, k = l && Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / l)); return Math.hypot(px - ax - k * (bx - ax), py - ay - k * (by - ay)); };
+          stage.addEventListener('click', (e) => {
+            if (e.target.closest('.handle')) return;
+            const box = stage.getBoundingClientRect(), at = [e.clientX - box.left, e.clientY - box.top].map((v) => Math.round(v / box.width * 100) * 10), points = read();
+            const pieces = points.slice(1).map((p, i) => away(at, points[i], p)), nearest = pieces.indexOf(Math.min(...pieces));
+            points.splice(e.target === line ? nearest + 1 : points.length, 0, at); write(points);
+          });
+          stage.addEventListener('dblclick', (e) => { const handle = e.target.closest('.handle'), points = read(); if (handle && points.length > 2) { points.splice([...handle.parentNode.children].indexOf(handle), 1); write(points); } });
+        });
+      </script>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Circle, Still | Kilopixel Docs Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/docs/css/docs.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="/docs/js/pxl.min.js"></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+  <lab-bar></lab-bar>
+  <main class="docs-content">
+    <div class="docs-inner lab">
+      <h1>Circle</h1>
+      <p class="lead">One element for discs, rings, pies and arcs. Every row changes a single attribute.</p>
+      <pre class="code"><code><span class="tag">&lt;pxl-circle</span> <span class="name">x</span>=<span class="string">"500"</span> <span class="name">y</span>=<span class="string">"300"</span> <span class="name">r</span>=<span class="string">"200"</span> <span class="name">fill</span>=<span class="string">"orange"</span><span class="tag">&gt;&lt;/pxl-circle&gt;</span></code></pre>
+
+      <h2 id="r">Radius</h2>
+      <p><code>r</code> goes from the center to the edge.</p>
+      <div class="strip" data-attr="r" data-values='100 | 200 | 300 | 400'><template><pxl-layer x="500" y="500">
+        <pxl-circle r="400" stroke="#cbd5e1" strokewidth="6" linedash="[16, 16]"></pxl-circle>
+        <pxl-circle class="main" fill="#ffedd5" stroke="#f97316" strokewidth="10"></pxl-circle>
+      </pxl-layer></template></div>
+
+      <h2 id="ir">Ring</h2>
+      <p><code>ir</code> cuts a hole. The closer it comes to <code>r</code>, the thinner the ring.</p>
+      <div class="strip" data-attr="ir" data-values='0 | 100 | 200 | 300 | 380'><template><pxl-layer x="500" y="500">
+        <pxl-circle class="main" r="400" fill="#ffedd5" stroke="#f97316" strokewidth="10"></pxl-circle>
+      </pxl-layer></template></div>
+
+      <h2 id="sweep">Part of a Circle</h2>
+      <p><code>sweep</code> is how far it goes, in degrees. Negative goes the other way.</p>
+      <div class="strip" data-attr="sweep" data-values='45 | 90 | 180 | 270 | -90'><template><pxl-layer x="500" y="500">
+        <pxl-circle r="400" stroke="#cbd5e1" strokewidth="6" linedash="[16, 16]"></pxl-circle>
+        <pxl-circle class="main" r="400" pie="true" fill="#dbeafe" stroke="#3b82f6" strokewidth="10"></pxl-circle>
+      </pxl-layer></template></div>
+
+      <h2 id="start">Where It Begins</h2>
+      <p><code>start</code> is an angle: 0 is on the right, and it grows clockwise. These all have <code>sweep="90"</code>.</p>
+      <div class="strip" data-attr="start" data-values='0 | 90 | 180 | 270 | 45'><template><pxl-layer x="500" y="500">
+        <pxl-circle r="400" stroke="#cbd5e1" strokewidth="6" linedash="[16, 16]"></pxl-circle>
+        <pxl-circle class="main" r="400" sweep="90" pie="true" fill="#dbeafe" stroke="#3b82f6" strokewidth="10"></pxl-circle>
+      </pxl-layer></template></div>
+
+      <h2 id="ends">How It Closes</h2>
+      <p>An arc stays open. <code>pie</code> closes it through the center, <code>closed</code> with a straight line, and an inner radius closes it by itself.</p>
+      <div class="strip" data-attr="" data-values='sweep="240" | sweep="240" pie="true" | sweep="240" closed="true" | sweep="240" ir="200"'><template><pxl-layer x="500" y="500">
+        <pxl-circle r="400" stroke="#cbd5e1" strokewidth="6" linedash="[16, 16]"></pxl-circle>
+        <pxl-circle class="main" r="400" start="-90" fill="#dcfce7" stroke="#22c55e" strokewidth="10"></pxl-circle>
+      </pxl-layer></template></div>
+
+      <h2 id="end">Up to an Angle</h2>
+      <p><code>end</code> is the angle where it stops, wherever it starts. If <code>sweep</code> is set too, <code>sweep</code> counts.</p>
+      <div class="strip" data-attr="" data-values='start="0" end="180" | start="90" end="180" | start="-90" end="180" | start="0" end="180" anticlockwise="true"'><template><pxl-layer x="500" y="500">
+        <pxl-circle r="400" stroke="#cbd5e1" strokewidth="6" linedash="[16, 16]"></pxl-circle>
+        <pxl-circle class="main" r="400" ir="200" fill="#dbeafe" stroke="#3b82f6" strokewidth="10"></pxl-circle>
+      </pxl-layer></template></div>
+
+      <h2 id="lines">Only the Line</h2>
+      <p>Without <code>fill</code>, the arc is a line. It takes everything lines have: <a href="/docs/caps.html">caps</a>, <a href="/docs/dashes.html">dashes</a>, <a href="/docs/arrows.html">arrows</a>.</p>
+      <div class="strip" data-attr="" data-values='linecap="round" | linecap="butt" | linedash="[60, 40]" | arrowend="160" | arrowstart="160" arrowend="160"'><template><pxl-layer x="500" y="500">
+        <pxl-circle r="400" stroke="#cbd5e1" strokewidth="6" linedash="[16, 16]"></pxl-circle>
+        <pxl-circle class="main" r="380" start="-90" sweep="270" stroke="#22c55e" strokewidth="44"></pxl-circle>
+      </pxl-layer></template></div>
+    </div>
+  </main>
+</body>
+</html>

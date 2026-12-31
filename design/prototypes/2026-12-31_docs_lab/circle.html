@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Circle | Kilopixel Docs Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/docs/css/docs.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="/docs/js/pxl.min.js"></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+  <lab-bar></lab-bar>
+  <main class="docs-content">
+    <div class="docs-inner lab">
+      <h1>Circle</h1>
+      <p class="lead">One element for discs, rings, pies and arcs. Pick a look, point at a line to see what it means, and drag the yellow values.</p>
+
+      <template class="looks" data-for="#circleExample" data-zoom="2.1">
+        <pxl-circle title="Disc" r="200" fill="#ffedd5" stroke="#f97316" strokewidth="4" data-says="A radius and a color are enough."></pxl-circle>
+        <pxl-circle title="Ring" r="200" ir="120" fill="#ffedd5" stroke="#f97316" strokewidth="4" data-says="An inner radius cuts a hole."></pxl-circle>
+        <pxl-circle title="Pie" r="200" start="-90" sweep="270" pie="true" fill="#ffedd5" stroke="#f97316" strokewidth="4" data-says="<code>pie</code> draws lines from both ends to the center."></pxl-circle>
+        <pxl-circle title="Wedge" r="200" ir="120" start="-90" sweep="120" fill="#ffedd5" stroke="#f97316" strokewidth="4" data-says="Part of a ring. It closes by itself, without <code>pie</code>."></pxl-circle>
+        <pxl-circle title="Arc" r="200" start="-90" sweep="240" stroke="#f97316" strokewidth="24" linecap="round" data-says="Without <code>fill</code>, only the line is drawn."></pxl-circle>
+        <pxl-circle title="Chord" r="200" start="20" sweep="140" closed="true" fill="#ffedd5" stroke="#f97316" strokewidth="4" data-says="<code>closed</code> joins both ends with a straight line."></pxl-circle>
+        <pxl-circle title="Arrow" r="200" start="-90" sweep="300" stroke="#f97316" strokewidth="12" arrowend="60" data-says="An open arc can have a head at each end."></pxl-circle>
+        <pxl-circle title="Dashes" r="200" stroke="#f97316" strokewidth="12" linedash="[40, 28]" data-says="The first number is the dash, the second the gap."></pxl-circle>
+      </template>
+
+      <section class="example" id="circleExample">
+        <div class="picture">
+          <pxl-stage ratio="5 / 3">
+            <pxl-layer class="helper">
+              <pxl-grid step="50" stroke="#f1f5f9"></pxl-grid>
+            </pxl-layer>
+            <pxl-layer>
+              <pxl-circle id="circle" x="500" y="300" r="200" fill="#ffedd5" stroke="#f97316" strokewidth="4"></pxl-circle>
+            </pxl-layer>
+
+            <!-- What an attribute means: shown while the pointer is on it -->
+            <pxl-layer class="helper" style="pointer-events: none">
+              <pxl-group data-explains="x" visible="false">
+                <pxl-line y1="ref.circle.y" x2="ref.circle.x" y2="ref.circle.y" stroke="#ec4899" strokewidth="4" arrowend="24"></pxl-line>
+                <pxl-text x="ref.circle.x / 2" y="ref.circle.y - 28" text="x = ${round(ref.circle.x)}" size="27" weight="700" font="monospace" fill="#db2777"></pxl-text>
+              </pxl-group>
+              <pxl-group data-explains="y" visible="false">
+                <pxl-line x1="ref.circle.x" x2="ref.circle.x" y2="ref.circle.y" stroke="#ec4899" strokewidth="4" arrowend="24"></pxl-line>
+                <pxl-text x="ref.circle.x + 20" y="50" text="y = ${round(ref.circle.y)}" size="27" weight="700" font="monospace" fill="#db2777" align="left"></pxl-text>
+              </pxl-group>
+              <pxl-group data-explains="r" x="ref.circle.x" y="ref.circle.y" visible="false">
+                <pxl-circle r="ref.circle.r" stroke="#ec4899" strokewidth="2" linedash="[8, 8]"></pxl-circle>
+                <pxl-group rotate="ref.circle.start + (ref.circle.sweep ?? 360) / 2">
+                  <pxl-line x2="ref.circle.r" stroke="#ec4899" strokewidth="4" arrowend="24"></pxl-line>
+                </pxl-group>
+                <pxl-circle r="6" fill="#ec4899"></pxl-circle>
+                <pxl-text y="ref.circle.r + 40" text="r = ${round(ref.circle.r)}" size="27" weight="700" font="monospace" fill="#db2777"></pxl-text>
+              </pxl-group>
+              <pxl-group data-explains="ir" x="ref.circle.x" y="ref.circle.y" visible="false">
+                <pxl-circle r="ref.circle.ir" stroke="#ec4899" strokewidth="2" linedash="[8, 8]"></pxl-circle>
+                <pxl-line y2="ref.circle.ir" stroke="#ec4899" strokewidth="4" arrowend="24"></pxl-line>
+                <pxl-circle r="6" fill="#ec4899"></pxl-circle>
+                <pxl-text y="-30" text="ir = ${round(ref.circle.ir)}" size="27" weight="700" font="monospace" fill="#db2777"></pxl-text>
+              </pxl-group>
+              <pxl-group data-explains="start" x="ref.circle.x" y="ref.circle.y" visible="false">
+                <pxl-line x2="ref.circle.r + 70" stroke="#f9a8d4" strokewidth="2" linedash="[8, 8]"></pxl-line>
+                <pxl-text x="ref.circle.r + 100" text="0°" size="27" weight="700" font="monospace" fill="#f472b6"></pxl-text>
+                <pxl-line x2="(ref.circle.r + 50) * cos(ref.circle.start * PI / 180)" y2="(ref.circle.r + 50) * sin(ref.circle.start * PI / 180)" stroke="#ec4899" strokewidth="4"></pxl-line>
+                <pxl-circle r="70" sweep="ref.circle.start" stroke="#ec4899" strokewidth="4" arrowend="20"></pxl-circle>
+                <pxl-text x="(ref.circle.r + 85) * cos(ref.circle.start * PI / 180)" y="(ref.circle.r + 72) * sin(ref.circle.start * PI / 180)" text="${round(ref.circle.start)}°" size="27" weight="700" font="monospace" fill="#db2777"></pxl-text>
+              </pxl-group>
+              <pxl-group data-explains="sweep" x="ref.circle.x" y="ref.circle.y" visible="false">
+                <pxl-circle r="ref.circle.r + 40" start="ref.circle.start" sweep="ref.circle.sweep ?? 360" stroke="#ec4899" strokewidth="4" arrowend="24"></pxl-circle>
+                <pxl-circle r="ref.circle.r + 40" start="ref.circle.start - 1" sweep="2" stroke="#ec4899" strokewidth="24"></pxl-circle>
+                <pxl-text y="ref.circle.r + 75" text="sweep = ${round(ref.circle.sweep ?? 360)}°" size="27" weight="700" font="monospace" fill="#db2777"></pxl-text>
+              </pxl-group>
+              <pxl-group data-explains="pie" x="ref.circle.x" y="ref.circle.y" visible="false">
+                <pxl-line x2="ref.circle.r * cos(ref.circle.start * PI / 180)" y2="ref.circle.r * sin(ref.circle.start * PI / 180)" stroke="#ec4899" strokewidth="8"></pxl-line>
+                <pxl-line x2="ref.circle.r * cos((ref.circle.start + ref.circle.sweep) * PI / 180)" y2="ref.circle.r * sin((ref.circle.start + ref.circle.sweep) * PI / 180)" stroke="#ec4899" strokewidth="8"></pxl-line>
+              </pxl-group>
+              <pxl-group data-explains="closed" x="ref.circle.x" y="ref.circle.y" visible="false">
+                <pxl-line x1="ref.circle.r * cos(ref.circle.start * PI / 180)" y1="ref.circle.r * sin(ref.circle.start * PI / 180)" x2="ref.circle.r * cos((ref.circle.start + ref.circle.sweep) * PI / 180)" y2="ref.circle.r * sin((ref.circle.start + ref.circle.sweep) * PI / 180)" stroke="#ec4899" strokewidth="8"></pxl-line>
+              </pxl-group>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="caption"></p>
+        </div>
+        <dl class="notes">
+          <dt>x</dt><dd>Center. The stage is always 1000 wide.</dd>
+          <dt>r</dt><dd>Radius.</dd>
+          <dt>ir</dt><dd>Inner radius.</dd>
+          <dt>start</dt><dd>Where it begins, in degrees. 0 is on the right.</dd>
+          <dt>sweep</dt><dd>How far it goes. Negative: the other way.</dd>
+          <dt>pie</dt><dd>Closed through the center.</dd>
+          <dt>closed</dt><dd>Closed with a straight line.</dd>
+          <dt>arrowend</dt><dd>Size of the head. <a href="/docs/arrows.html">Arrows</a></dd>
+          <dt>linedash</dt><dd><a href="/docs/dashes.html">Dashes</a></dd>
+          <dt>linecap</dt><dd>Shape of the ends. <a href="/docs/caps.html">Caps &amp; Joins</a></dd>
+        </dl>
+      </section>
+
+      <h2>All Attributes</h2>
+      <table class="attributes">
+        <tr><th>Attribute</th><th>Default</th><th>Meaning</th></tr>
+        <tr><td><code>x</code> <code>y</code></td><td>0</td><td>Center.</td></tr>
+        <tr><td><code>r</code></td><td>0</td><td>Radius.</td></tr>
+        <tr><td><code>ir</code></td><td>0</td><td>Inner radius. Above 0, the circle is a ring.</td></tr>
+        <tr><td><code>start</code></td><td>0</td><td>Start angle in degrees, clockwise from the right.</td></tr>
+        <tr><td><code>sweep</code></td><td>360</td><td>Angle from the start. Negative goes anticlockwise.</td></tr>
+        <tr><td><code>end</code></td><td>not set</td><td>End angle, instead of <code>sweep</code>. If both are set, <code>sweep</code> counts.</td></tr>
+        <tr><td><code>pie</code></td><td>false</td><td>Lines from both ends to the center. No effect on a ring.</td></tr>
+        <tr><td><code>closed</code></td><td>false</td><td>A straight line between both ends.</td></tr>
+        <tr><td><code>anticlockwise</code></td><td>false</td><td>Turns the direction around.</td></tr>
+      </table>
+      <p>Like every shape: <a href="/docs/fill.html">fill</a>, <a href="/docs/stroke.html">stroke</a>, <a href="/docs/dashes.html">dashes</a>, <a href="/docs/arrows.html">arrows</a>, <a href="/docs/shadow.html">shadow</a>, <a href="/docs/blend.html">alpha and blending</a>, <a href="/docs/walkthrough.html">rotation and offset</a>.</p>
+    </div>
+  </main>
+</body>
+</html>

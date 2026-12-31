@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linear Gradient | Kilopixel Docs Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/docs/css/docs.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="/docs/js/pxl.min.js"></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+  <lab-bar></lab-bar>
+  <main class="docs-content">
+    <div class="docs-inner lab">
+      <h1>Linear Gradient</h1>
+      <p class="lead">Colors along a straight line, for <code>fill</code> and <code>stroke</code>.</p>
+
+      <h2>By Angle</h2>
+      <p>The line runs through the center, from edge to edge: 0 goes to the right, 90 down.</p>
+      <section class="example" id="angle">
+        <pxl-stage ratio="5 / 3">
+          <pxl-layer>
+            <pxl-rect x="500" y="300" w="600" h="400" fill="linear(45, ['#f97316', '#3b82f6'])"></pxl-rect>
+          </pxl-layer>
+          <pxl-layer class="helper" style="pointer-events: none">
+            <pxl-group id="axis" x="500" y="300" rotate="45" data-explains="fill" visible="false">
+              <pxl-line x1="0 - ref.arrow.x2" x2="ref.arrow.x2" stroke="#fff" strokewidth="12" arrowend="44"></pxl-line>
+              <pxl-line id="arrow" x1="0 - ref.arrow.x2" x2="abs(300 * cos(ref.axis.rotate * PI / 180)) + abs(200 * sin(ref.axis.rotate * PI / 180))" stroke="#ec4899" strokewidth="5" arrowend="30"></pxl-line>
+            </pxl-group>
+          </pxl-layer>
+        </pxl-stage>
+      </section>
+
+      <h2>By Two Points</h2>
+      <p>Four numbers instead of one: where the first color starts and where the last one ends, as parts of the shape's box. <code>0, 0</code> is its top left corner, <code>1, 1</code> the bottom right one.</p>
+      <section class="example" id="points">
+        <pxl-stage ratio="5 / 3">
+          <pxl-layer>
+            <pxl-rect x="500" y="300" w="600" h="400" data-handles="fill" data-count="2" data-box="200 100 600 400"
+              fill="linear([0.2, 0.2, 0.7, 0.8], ['#f97316', '#3b82f6'])"></pxl-rect>
+          </pxl-layer>
+          <pxl-layer class="helper" style="pointer-events: none">
+            <pxl-line id="between" stroke="#fff" strokewidth="5"></pxl-line>
+          </pxl-layer>
+        </pxl-stage>
+      </section>
+
+      <h2>The Colors</h2>
+      <p>Two or more, evenly spaced. A number before each color sets its place from 0 to 1; the same number twice makes a hard edge. To fade out, end on the same color with <code>00</code> at the end: <code>transparent</code> is a see-through black, so the way there turns gray.</p>
+      <div class="strip" data-attr="fill" data-before="linear(0, " data-after=")" data-values="['gold', 'crimson'] | ['gold', 'crimson', 'navy'] | [0, 'gold', 0.2, 'crimson', 1, 'navy'] | [0, 'gold', 0.5, 'gold', 0.5, 'crimson', 1, 'crimson'] | ['#dc143c', '#dc143c00']"><template><pxl-layer>
+        <pxl-rect x="500" y="500" w="900" h="900"></pxl-rect>
+      </pxl-layer></template></div>
+
+      <h2>On Any Shape</h2>
+      <p>The gradient spans the box around the shape, whatever its form, and turns with it.</p>
+      <template class="tiles">
+        <pxl-circle title="Circle" data-show="fill" x="500" y="500" r="400" fill="linear(90, ['gold', 'crimson'])"></pxl-circle>
+        <pxl-text title="Text" data-show="fill" x="500" y="500" text="Abc" size="460" weight="800" fill="linear(90, ['gold', 'crimson'])"></pxl-text>
+        <pxl-polyline title="Line" data-show="stroke" points="100,700; 350,250; 600,750; 900,300" smooth="1" stroke="linear(0, ['gold', 'crimson'])" strokewidth="60" linecap="round"></pxl-polyline>
+        <pxl-rect title="Turning" data-show="rotate" x="500" y="500" w="560" h="560" fill="linear(90, ['gold', 'crimson'])" rotate="t * 30"></pxl-rect>
+        <pxl-circle title="Moving Colors" data-show="fill" x="500" y="500" r="400" fill="linear(t * 60, ['gold', 'crimson'])"></pxl-circle>
+      </template>
+
+      <script>
+        // The two pink lines read their numbers from the code
+        document.addEventListener('lab-ready', () => {
+          const [turned, spanned] = ['#angle', '#points'].map((id) => document.querySelector(id + ' pxl-rect')), axis = document.getElementById('axis'), between = document.getElementById('between');
+          const update = () => { axis.setAttribute('rotate', getValue(turned, 'fill', 0)); [['x1', 200, 600], ['y1', 100, 400], ['x2', 200, 600], ['y2', 100, 400]].forEach(([name, from, size], i) => between.setAttribute(name, from + getValue(spanned, 'fill', i) * size)); };
+          for (const el of [turned, spanned]) el.addEventListener('lab-change', update); update();
+        });
+      </script>
+    </div>
+  </main>
+</body>
+</html>

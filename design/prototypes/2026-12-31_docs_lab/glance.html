@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>At a Glance | Kilopixel Docs Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/docs/css/docs.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="/docs/js/pxl.min.js"></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+  <lab-bar></lab-bar>
+  <main class="docs-content">
+    <div class="docs-inner lab">
+      <h1>At a Glance</h1>
+      <p class="lead">Find it by its look. Every picture is live; its code opens with a click.</p>
+      <input class="find" type="search" placeholder="Find: arrow, gradient, hover…" aria-label="Find a picture">
+
+      <section>
+        <h2>Shapes</h2>
+        <template class="tiles">
+          <pxl-circle title="Circle" x="500" y="500" r="350" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-circle>
+          <pxl-ellipse title="Ellipse" x="500" y="500" rx="400" ry="240" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-ellipse>
+          <pxl-rect title="Rectangle" x="500" y="500" w="720" h="480" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-rect>
+          <pxl-rect title="Rounded Corners" data-show="r" x="500" y="500" w="720" h="480" r="100" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-rect>
+          <pxl-line title="Line" x1="150" y1="750" x2="850" y2="250" stroke="#f97316" strokewidth="24"></pxl-line>
+          <pxl-polyline title="Polyline" data-show="points" points="150,700; 400,300; 600,700; 850,300" stroke="#f97316" strokewidth="24"></pxl-polyline>
+          <pxl-polyline title="Curve" data-show="smooth" points="150,700; 400,300; 600,700; 850,300" smooth="1" stroke="#f97316" strokewidth="24"></pxl-polyline>
+          <pxl-polyline title="Triangle" data-show="closed" points="500,180; 850,780; 150,780" closed="true" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-polyline>
+          <pxl-text title="Text" data-show="text" x="500" y="500" text="Hello" size="300" weight="700" fill="#f97316"></pxl-text>
+          <pxl-circle title="Ring" data-show="ir" x="500" y="500" r="350" ir="200" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-circle>
+          <pxl-circle title="Pie" data-show="pie" x="500" y="500" r="350" start="-90" sweep="270" pie="true" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-circle>
+          <pxl-circle title="Arc" data-show="sweep" x="500" y="500" r="330" start="135" sweep="270" stroke="#f97316" strokewidth="60" linecap="round"></pxl-circle>
+          <pxl-grid title="Grid" step="100" stroke="#fdba74" strokewidth="4"></pxl-grid>
+        </template>
+      </section>
+
+      <section>
+        <h2>Lines</h2>
+        <template class="tiles">
+          <pxl-polyline title="Dashes" data-show="linedash" points="150,700; 400,300; 600,700; 850,300" linedash="[80, 50]" stroke="#3b82f6" strokewidth="24"></pxl-polyline>
+          <pxl-polyline title="Dots" data-show="linedash" points="150,700; 400,300; 600,700; 850,300" linedash="[0, 60]" linecap="round" stroke="#3b82f6" strokewidth="32"></pxl-polyline>
+          <pxl-line title="Round Ends" data-show="linecap" x1="200" y1="500" x2="800" y2="500" linecap="round" stroke="#3b82f6" strokewidth="120"></pxl-line>
+          <pxl-polyline title="Round Corners" data-show="linejoin" points="200,750; 500,250; 800,750" linejoin="round" stroke="#3b82f6" strokewidth="120"></pxl-polyline>
+          <pxl-line title="Arrow" data-show="arrowend" x1="180" y1="780" x2="820" y2="220" arrowend="140" stroke="#3b82f6" strokewidth="24"></pxl-line>
+          <pxl-line title="Both Ends" data-show="arrowstart" x1="180" y1="500" x2="820" y2="500" arrowstart="140" arrowend="140" stroke="#3b82f6" strokewidth="24"></pxl-line>
+          <pxl-line title="Open Head" data-show="arrowstyle" x1="180" y1="780" x2="820" y2="220" arrowend="180" arrowstyle="line" stroke="#3b82f6" strokewidth="24"></pxl-line>
+          <pxl-rect title="Marching Dashes" data-show="dashoffset" x="500" y="500" w="640" h="640" linedash="[60, 40]" dashoffset="-t * 100" stroke="#3b82f6" strokewidth="16"></pxl-rect>
+        </template>
+      </section>
+
+      <section>
+        <h2>Colors</h2>
+        <template class="tiles">
+          <pxl-circle title="See-Through" data-show="alpha" x="500" y="500" r="350" alpha="0.4" fill="#3b82f6"></pxl-circle>
+          <pxl-rect title="Linear Gradient" data-show="fill" x="500" y="500" w="720" h="720" fill="linear(45, ['gold', 'crimson'])"></pxl-rect>
+          <pxl-circle title="Radial Gradient" data-show="fill" x="500" y="500" r="350" fill="radial(['right'], ['gold', 'crimson'])"></pxl-circle>
+          <pxl-circle title="Conic Gradient" data-show="fill" x="500" y="500" r="350" fill="conic(0, ['gold', 'crimson', 'gold'])"></pxl-circle>
+          <pxl-text title="Gradient Text" data-show="fill" x="500" y="500" text="Hi" size="560" weight="800" fill="linear(90, ['gold', 'crimson'])"></pxl-text>
+          <pxl-circle title="Every Hue" data-show="fill" x="500" y="500" r="350" fill="hsl(t * 60, 90, 60)"></pxl-circle>
+        </template>
+      </section>
+
+      <section>
+        <h2>Effects</h2>
+        <template class="tiles">
+          <pxl-rect title="Shadow" data-show="shadowcolor" x="500" y="500" w="560" h="560" r="60" fill="#fff" shadowcolor="#64748b" shadowblur="60" shadowy="30"></pxl-rect>
+          <pxl-circle title="Glow" data-show="shadowblur" x="500" y="500" r="200" fill="#f0abfc" shadowcolor="#d946ef" shadowblur="150"></pxl-circle>
+          <pxl-circle title="Blur" data-show="filter" x="500" y="500" r="280" fill="#d946ef" filter="blur(40)"></pxl-circle>
+          <div title="Mix Colors" data-show="blend">
+            <pxl-circle x="380" y="500" r="260" fill="#67e8f9"></pxl-circle>
+            <pxl-circle x="620" y="500" r="260" fill="#fde047" blend="multiply"></pxl-circle>
+          </div>
+          <div title="Cut a Hole" data-show="mask">
+            <pxl-rect x="500" y="500" w="720" h="720" fill="#a855f7"></pxl-rect>
+            <pxl-circle x="500" y="500" r="220" fill="black" mask="destination-out"></pxl-circle>
+          </div>
+          <div title="Keep Only Inside" data-show="mask">
+            <pxl-rect x="500" y="500" w="1000" h="1000" fill="linear(45, ['#a855f7', '#67e8f9'])"></pxl-rect>
+            <pxl-text x="500" y="500" text="A" size="900" weight="800" fill="black" mask="destination-in"></pxl-text>
+          </div>
+          <div title="Fade as One" data-show="alpha">
+            <pxl-group alpha="0.4">
+              <pxl-circle x="380" y="500" r="260" fill="#a855f7"></pxl-circle>
+              <pxl-circle x="620" y="500" r="260" fill="#a855f7"></pxl-circle>
+            </pxl-group>
+          </div>
+        </template>
+      </section>
+
+      <section>
+        <h2>Position</h2>
+        <template class="tiles">
+          <pxl-rect title="Turned" data-show="rotate" x="500" y="500" w="560" h="360" rotate="30" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-rect>
+          <pxl-rect title="Slanted" data-show="skewx" x="500" y="500" w="480" h="400" skewx="-25" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-rect>
+          <pxl-rect title="Larger" data-show="zoom" x="500" y="500" w="280" h="200" zoom="2" fill="#fed7aa" stroke="#f97316" strokewidth="12"></pxl-rect>
+          <pxl-text title="Mirrored" data-show="scalex" x="500" y="500" text="R" size="700" weight="800" scalex="-1" fill="#f97316"></pxl-text>
+          <pxl-circle title="Orbit" data-show="dx" data-code='dx="320" rotate="t * 90"' x="500" y="500" dx="320" rotate="t * 90" r="80" fill="#f97316"></pxl-circle>
+          <div title="Moved Together" data-show="x" data-code="<pxl-group>">
+            <pxl-group x="500" y="500" rotate="t * 45">
+              <pxl-rect x="-180" w="240" h="240" fill="#f97316"></pxl-rect>
+              <pxl-circle x="180" r="120" fill="#3b82f6"></pxl-circle>
+            </pxl-group>
+          </div>
+        </template>
+      </section>
+
+      <section>
+        <h2>Motion</h2>
+        <template class="tiles">
+          <pxl-rect title="Spin" data-show="rotate" x="500" y="500" w="480" h="480" rotate="t * 90" fill="#22c55e"></pxl-rect>
+          <pxl-circle title="Swing" data-show="x" x="200 + wave(2) * 600" y="500" r="120" fill="#22c55e"></pxl-circle>
+          <pxl-circle title="Bounce" data-show="y" x="500" y="820 - bounce(1) * 560" r="120" fill="#22c55e"></pxl-circle>
+          <pxl-circle title="Blink" data-show="visible" x="500" y="500" r="240" visible="strobe(1)" fill="#22c55e"></pxl-circle>
+          <pxl-circle title="Heartbeat" data-show="zoom" x="500" y="500" r="240" zoom="1 + pulse(1) * 0.3" fill="#22c55e"></pxl-circle>
+          <pxl-circle title="Loading" data-show="rotate" x="500" y="500" r="280" sweep="270" rotate="t * 360" stroke="#22c55e" strokewidth="70" linecap="round"></pxl-circle>
+          <pxl-rect title="Fill Up" data-show="h" x="500" y="900" w="400" h="loop(3) * 800" anchor="bottom" fill="#22c55e"></pxl-rect>
+          <pxl-circle title="Draw a Line" data-show="sweep" x="500" y="500" r="320" start="-90" sweep="wave(4) * 360" stroke="#22c55e" strokewidth="50" linecap="round"></pxl-circle>
+          <pxl-text title="Count" data-show="text" x="500" y="500" text="${floor(t) % 60}" size="560" weight="700" fill="#22c55e"></pxl-text>
+          <pxl-line title="Second Hand" data-show="rotate" x="500" y="500" y2="-380" rotate="time('s') * 6" stroke="#22c55e" strokewidth="24" linecap="round"></pxl-line>
+        </template>
+      </section>
+
+      <section>
+        <h2>Hover and Click</h2>
+        <template class="tiles">
+          <pxl-circle title="Hover: Color" data-show="fill" id="hoverFill" x="500" y="500" r="320" fill="ref.hoverFill.isHovered ? '#f97316' : '#cbd5e1'"></pxl-circle>
+          <pxl-circle title="Hover: Grow" data-show="zoom" id="hoverZoom" x="500" y="500" r="240" fill="#f97316" zoom="spring(ref.hoverZoom.isHovered ? 1.5 : 1)"></pxl-circle>
+          <pxl-rect title="Press" data-show="zoom" id="pressed" x="500" y="500" w="560" h="400" r="80" fill="#f97316" zoom="ease(ref.pressed.isPressed ? 0.85 : 1, 0.1)" style="cursor: pointer"></pxl-rect>
+          <div title="Click: Count" data-show="pxl-on-click">
+            <pxl-var id="clicks" value="0"></pxl-var>
+            <pxl-circle x="500" y="500" r="320" fill="#fed7aa" pxl-on-click="ref.clicks.value++"></pxl-circle>
+            <pxl-text x="500" y="500" text="${ref.clicks.value}" size="320" weight="700" fill="#c2410c" style="pointer-events: none"></pxl-text>
+          </div>
+          <div title="Click: Switch" data-show="pxl-on-click">
+            <pxl-var id="isOn" value="0"></pxl-var>
+            <pxl-group pxl-on-click="ref.isOn.value = !ref.isOn.value">
+              <pxl-rect x="500" y="500" w="640" h="340" r="170" fill="ref.isOn.value ? '#22c55e' : '#cbd5e1'"></pxl-rect>
+              <pxl-circle x="ease(ref.isOn.value ? 650 : 350, 0.2)" y="500" r="135" fill="#fff"></pxl-circle>
+            </pxl-group>
+          </div>
+          <pxl-circle data-stage="pointer" title="Follow the Pointer" data-show="x" x="follow(ref.pointer.mouseX)" y="follow(ref.pointer.mouseY)" r="120" fill="#f97316"></pxl-circle>
+        </template>
+      </section>
+      <p class="nothing" hidden>Nothing looks like that. Try the name of an attribute.</p>
+
+      <script>
+        document.querySelector('.find').addEventListener('input', (e) => {
+          const words = e.target.value.toLowerCase().split(/\s+/);
+          document.querySelectorAll('figure').forEach((f) => { f.hidden = !words.every((word) => f.dataset.find.includes(word)); });
+          document.querySelectorAll('.lab section:not(.example)').forEach((s) => { s.hidden = !s.querySelector('figure:not([hidden])'); });
+          document.querySelector('.nothing').hidden = !!document.querySelector('figure:not([hidden])');
+        });
+      </script>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+// Today's circle page against the one here: size of the source, length of the page, and whether an example fits on a screen.
+const { launch } = require('./browser.js'); const fs = require('fs'), path = require('path'); const ROOT = path.resolve(__dirname, '../../../..');
+(async () => { const b = await launch(), out = {};
+  await Promise.all([['today', '/docs/circle.html'], ['here', '/design/prototypes/2026-12-31_docs_lab/circle.html'], ['still', '/design/prototypes/2026-12-31_docs_lab/circle_strips.html']].flatMap(([k, u]) => [['laptop', 1440, 900, {}], ['phone', 390, 844, { mobile: true }]].map(async ([n, w, h, o]) => { const p = await b.page(w, h, o); await p.goto(u);
+    (out[k] ??= { lines: fs.readFileSync(ROOT + u, 'utf8').split('\n').length })[n] = await p.ev(`(() => { const s = document.querySelector('.demo-container pxl-stage'), q = document.querySelector('main pre'), e = document.querySelector('.example'); return { page: document.documentElement.scrollHeight, screens: +(document.documentElement.scrollHeight / innerHeight).toFixed(1), example: e ? Math.round(e.getBoundingClientRect().height) : s ? Math.round(s.getBoundingClientRect().bottom - q.getBoundingClientRect().top) : null }; })()`); await p.close(); })));
+  console.log(JSON.stringify(out, null, 1)); await b.close(); })().catch((e) => { console.error(e); process.exit(1); });

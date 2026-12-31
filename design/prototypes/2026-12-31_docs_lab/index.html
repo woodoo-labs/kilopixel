@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Start | Kilopixel Docs Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/docs/css/docs.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="/docs/js/pxl.min.js"></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+  <lab-bar></lab-bar>
+  <main class="docs-content">
+    <div class="docs-inner lab">
+      <h1>Docs Lab</h1>
+      <p class="lead">Five ideas for a docs page without a control panel. In all of them, the example is the only source: its code, its values and its explanations come from the live markup.</p>
+
+      <div class="cards">
+        <a href="circle.html">
+          <pxl-stage ratio="2 / 1" aria-hidden="true"><pxl-layer x="500" y="250">
+            <pxl-circle r="170" start="-90" sweep="60 + wave(6) * 260" pie="true" fill="#ffedd5" stroke="#f97316" strokewidth="6"></pxl-circle>
+            <pxl-circle r="205" start="-90" sweep="60 + wave(6) * 260" stroke="#ec4899" strokewidth="7" arrowend="34"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <strong>The code is the control</strong>
+          <span>Drag a number in the code. Point at an attribute, and the picture shows what it means.</span>
+        </a>
+        <a href="circle_strips.html">
+          <pxl-stage ratio="2 / 1" aria-hidden="true"><pxl-layer y="250">
+            <pxl-circle x="170" r="95" sweep="90" pie="true" fill="#dbeafe" stroke="#3b82f6" strokewidth="6"></pxl-circle>
+            <pxl-circle x="390" r="95" sweep="180" pie="true" fill="#dbeafe" stroke="#3b82f6" strokewidth="6"></pxl-circle>
+            <pxl-circle x="610" r="95" sweep="270" pie="true" fill="#dbeafe" stroke="#3b82f6" strokewidth="6"></pxl-circle>
+            <pxl-circle x="830" r="95" fill="#dbeafe" stroke="#3b82f6" strokewidth="6"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <strong>No controls at all</strong>
+          <span>The same attribute with five values, side by side. Nothing to do, only to see.</span>
+        </a>
+        <a href="polyline.html">
+          <pxl-stage ratio="2 / 1" aria-hidden="true"><pxl-layer>
+            <pxl-var id="tip" value="110 + wave(4) * 250"></pxl-var>
+            <pxl-polyline points="150,370; 400,ref.tip.value; 620,330; 850,130" smooth="1" stroke="#f97316" strokewidth="16"></pxl-polyline>
+            <pxl-circle x="150" y="370" r="20" fill="#fff" stroke="#ec4899" strokewidth="7"></pxl-circle>
+            <pxl-circle x="400" y="ref.tip.value" r="26" fill="#fff" stroke="#ec4899" strokewidth="7"></pxl-circle>
+            <pxl-circle x="620" y="330" r="20" fill="#fff" stroke="#ec4899" strokewidth="7"></pxl-circle>
+            <pxl-circle x="850" y="130" r="20" fill="#fff" stroke="#ec4899" strokewidth="7"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <strong>The picture is the control</strong>
+          <span>Drag the points, and the code follows. Draw a line, copy its markup. Also for the <object><a href="linear.html">linear gradient</a></object>.</span>
+        </a>
+        <a href="motion.html">
+          <pxl-stage ratio="2 / 1" aria-hidden="true"><pxl-layer>
+            <pxl-circle x="200" y="400 - loop(2) * 300" r="50" fill="#93c5fd"></pxl-circle>
+            <pxl-circle x="400" y="400 - wave(2) * 300" r="50" fill="#60a5fa"></pxl-circle>
+            <pxl-circle x="600" y="400 - bounce(2) * 300" r="50" fill="#3b82f6"></pxl-circle>
+            <pxl-circle x="800" y="400 - pulse(2) * 300" r="50" fill="#2563eb"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <strong>All at the same time</strong>
+          <span>Every driver and curve moves next to the others, instead of one by one in a list.</span>
+        </a>
+        <a href="glance.html">
+          <pxl-stage ratio="2 / 1" aria-hidden="true"><pxl-layer>
+            <pxl-circle x="230" y="140" r="70" fill="#f97316"></pxl-circle>
+            <pxl-rect x="410" y="140" w="130" h="130" rotate="t * 45" fill="#22c55e"></pxl-rect>
+            <pxl-line x1="530" y1="200" x2="660" y2="80" stroke="#3b82f6" strokewidth="14" arrowend="50"></pxl-line>
+            <pxl-circle x="770" y="140" r="70" fill="linear(45, ['gold', 'crimson'])"></pxl-circle>
+            <pxl-circle x="230" y="350" r="60" stroke="#a855f7" strokewidth="20" linedash="[30, 20]"></pxl-circle>
+            <pxl-text x="410" y="355" text="Abc" size="90" weight="800" fill="#f97316"></pxl-text>
+            <pxl-circle x="590" y="350" r="60" start="-90" sweep="loop(3) * 360" stroke="#22c55e" strokewidth="22"></pxl-circle>
+            <pxl-circle x="770" y="350" r="50" fill="#f0abfc" shadowcolor="#d946ef" shadowblur="60"></pxl-circle>
+          </pxl-layer></pxl-stage>
+          <strong>Find it by its look</strong>
+          <span>56 small pictures. A reader who doesn't know the word "linedash" still finds the dashes.</span>
+        </a>
+      </div>
+
+      <h2>Circle, Today and Here</h2>
+      <table class="attributes numbers">
+        <tr><th></th><th>Today</th><th>Here</th></tr>
+        <tr><td>Length on a laptop</td><td>11.4 screens</td><td>1.6 screens</td></tr>
+        <tr><td>Length on a phone</td><td>12 screens</td><td>2.3 screens</td></tr>
+        <tr><td>Code and picture of the first example</td><td>987 px high: they don't fit on a laptop screen together</td><td>378 px, side by side</td></tr>
+        <tr><td>Lines of HTML</td><td>775</td><td>120</td></tr>
+        <tr><td>Wiring per control</td><td>an <code>oninput</code> with about three lookups</td><td>none: one table of ranges serves all pages</td></tr>
+      </table>
+      <p>Part of the difference is content: today's page also has a showcase and lists all shared attributes (styling, position, events). Here, these are links to their own pages.</p>
+
+      <h2>What I Would Take</h2>
+      <ul>
+        <li><strong>Pages about an element</strong> (circle, rect, line, text): the looks on top and the code to drag, as on <a href="circle.html">Circle</a>.</li>
+        <li><strong>Attributes with a few fixed values</strong> (caps, joins, blend modes, <code>pie</code> and <code>closed</code>): a row of pictures, as on <a href="circle_strips.html">Circle, Still</a>. A dropdown shows one at a time and hides the comparison.</li>
+        <li><strong>Dots to drag</strong> only where a number is a place: points and gradient lines. An angle or a width is easier in the code.</li>
+        <li><strong><a href="glance.html">At a Glance</a></strong> as a page of its own, in place of the Search link that leads nowhere today.</li>
+      </ul>
+
+      <h2>What Is Still Open</h2>
+      <ul>
+        <li><strong>The code is made in the browser.</strong> Search engines and readers without JavaScript see none. <code>build.js</code> could write it into the page.</li>
+        <li><strong>Dragging a number isn't obvious.</strong> The yellow and the first sentence have to say it. Arrow keys work too.</li>
+        <li><strong>Only tested in Chrome,</strong> with a mouse and with simulated touch. Not yet on an iPhone or in Firefox.</li>
+      </ul>
+      <p>The inconsistencies in today's docs, with a fix for each, are listed in a separate audit.</p>
+    </div>
+  </main>
+</body>
+</html>
