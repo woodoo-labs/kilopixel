@@ -42,7 +42,7 @@
         <!-- Declarative HTML markup above stage -->
           <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
-    &lt;!-- Left: Disk, filled circle --&gt;
+    &lt;!-- Left: Disc, filled circle --&gt;
     &lt;pxl-circle x="300" y="300" fill="#ffedd566" stroke="#f97316" strokewidth="4"
       r="<mark id="sec1Circle1RCode">150</mark>"&gt;
     &lt;/pxl-circle&gt;
@@ -59,7 +59,7 @@
               <div class="demo-controls-header">
                 <h3 class="demo-controls-title">Controls</h3>
                 <div class="demo-tabs">
-                  <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1Circle1Tab')">Disk</button>
+                  <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1Circle1Tab')">Disc</button>
                   <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec1Circle2Tab')">Ring</button>
                 </div>
               </div>
@@ -131,7 +131,7 @@
 
     &lt;!-- Right: Donut, wedge by end angle --&gt;
     &lt;pxl-circle x="700" y="300" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
-      pie="true" r="<mark id="sec2Circle2RCode">150</mark>" ir="<mark id="sec2Circle2IrCode">80</mark>"
+      r="<mark id="sec2Circle2RCode">150</mark>" ir="<mark id="sec2Circle2IrCode">80</mark>"
       start="<mark id="sec2Circle2StartCode">0</mark>" end="<mark id="sec2Circle2EndCode">270</mark>"&gt;
     &lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
@@ -211,7 +211,7 @@
                 <pxl-text x="300" y="500" text="Pie Slice" size="27" weight="700" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
 
                 <!-- Right: Donut Wedge (Blue Scheme) -->
-                <pxl-circle id="sec2Circle2" x="700" y="300" r="150" ir="80" start="0" end="270" pie="true"
+                <pxl-circle id="sec2Circle2" x="700" y="300" r="150" ir="80" start="0" end="270"
                   fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
                 <pxl-text x="700" y="500" text="Donut Wedge" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
               </pxl-layer>
@@ -413,7 +413,7 @@
         <!-- SECTION 5: ARROWHEADS                                             -->
         <!-- ================================================================= -->
         <h2>5. Arrowheads</h2>
-        <p>Open arcs can be turned into curved arrows by adding arrowheads to either endpoint. Kilopixel supports filled triangles (<code>arrowstyle="filled"</code>) and open chevrons (<code>arrowstyle="line"</code>), with automatic proportional scaling (<code>'auto'</code>) or custom numeric sizing.</p>
+        <p>Open arcs can be turned into curved arrows by adding arrowheads to either endpoint. Kilopixel supports filled triangles (<code>arrowstyle="filled"</code>) and open chevrons (<code>arrowstyle="line"</code>), with automatic proportional scaling (<code>auto</code>) or custom numeric sizing.</p>
 
         <div class="callout-info">
           <p class="callout-title">More on Arrowheads</p>
@@ -478,14 +478,14 @@
             <!-- Custom Sizing Tab -->
             <div class="tab-content" id="sec5Circle2Tab">
               <div class="playground-sliders">
-                <!-- Row 1: Start Arrow & End Arrow -->
+                <!-- Row 1: Arrow Start & Arrow End -->
                 <div class="control-group">
-                  <label><span>Start Arrow</span> <span id="sec5Circle2ArrowstartVal">0</span></label>
+                  <label><span>Arrow Start</span> <span id="sec5Circle2ArrowstartVal">0</span></label>
                   <input type="range" min="0" max="150" step="5" value="0" autocomplete="off" id="sec5Circle2ArrowstartInput"
                     oninput="document.getElementById('sec5Circle2').setAttribute('arrowstart', this.value); document.getElementById('sec5Circle2ArrowstartVal').innerText = this.value; document.getElementById('sec5Circle2ArrowstartCode').innerText = this.value;" data-mark="sec5Circle2ArrowstartCode">
                 </div>
                 <div class="control-group">
-                  <label><span>End Arrow <span class="indicator-dot"></span></span> <span id="sec5Circle2ArrowendVal">35</span></label>
+                  <label><span>Arrow End <span class="indicator-dot"></span></span> <span id="sec5Circle2ArrowendVal">35</span></label>
                   <input type="range" min="0" max="150" step="5" value="35" autocomplete="off" id="sec5Circle2ArrowendInput"
                     oninput="document.getElementById('sec5Circle2').setAttribute('arrowend', this.value); document.getElementById('sec5Circle2ArrowendVal').innerText = this.value; document.getElementById('sec5Circle2ArrowendCode').innerText = this.value;" data-mark="sec5Circle2ArrowendCode">
                 </div>
@@ -588,7 +588,7 @@
         <!-- SECTION 7: ELEMENT REFERENCE -->
         <!-- ================================================================= -->
         <h2>7. Element Reference</h2>
-        <p>The table below covers all attributes, runtime properties, and event handlers supported by <code>&lt;pxl-circle&gt;</code>. Use the tabs to switch between circle-specific features and common APIs shared across all shapes.</p>
+        <p>All attributes, properties and event handlers of <code>&lt;pxl-circle&gt;</code>. The first tab is only about circles; the other tabs are the same for every shape.</p>
 
         <div class="demo-controls">
           <div class="demo-controls-header">
@@ -673,7 +673,7 @@
                 <div class="api-item-header">
                   <code class="api-name">pie</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">false | true</span>
+                    <span class="api-pill values-pill">true | false | expr</span>
                     <span class="api-pill default-pill">default: false</span>
                   </div>
                 </div>
@@ -686,7 +686,7 @@
                 <div class="api-item-header">
                   <code class="api-name">closed</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">false | true</span>
+                    <span class="api-pill values-pill">true | false | expr</span>
                     <span class="api-pill default-pill">default: false</span>
                   </div>
                 </div>
@@ -699,7 +699,7 @@
                 <div class="api-item-header">
                   <code class="api-name">anticlockwise</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">false | true</span>
+                    <span class="api-pill values-pill">true | false | expr</span>
                     <span class="api-pill default-pill">default: false</span>
                   </div>
                 </div>
@@ -713,12 +713,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowstart</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'auto' | number</span>
+                    <span class="api-pill values-pill">auto | number | expr</span>
                     <span class="api-pill default-pill">default: 0</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Draws an arrowhead at the starting point of an open arc curve. Use <code>'auto'</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
+                  Draws an arrowhead at the starting point of an open arc curve. Use <code>auto</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
                 </div>
               </div>
 
@@ -726,12 +726,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowend</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'auto' | number</span>
+                    <span class="api-pill values-pill">auto | number | expr</span>
                     <span class="api-pill default-pill">default: 0</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Draws an arrowhead at the ending point of an open arc curve. Use <code>'auto'</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
+                  Draws an arrowhead at the ending point of an open arc curve. Use <code>auto</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
                 </div>
               </div>
 
@@ -739,12 +739,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowstyle</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'filled' | 'line'</span>
-                    <span class="api-pill default-pill">default: 'filled'</span>
+                    <span class="api-pill values-pill">filled | line | expr</span>
+                    <span class="api-pill default-pill">default: filled</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Visual appearance of open arc arrowheads (<code>'filled'</code> solid triangle vs. <code>'line'</code> open v-shape).
+                  Visual appearance of open arc arrowheads (<code>filled</code> solid triangle vs. <code>line</code> open v-shape).
                 </div>
               </div>
             </div>

@@ -147,8 +147,8 @@
 
             <!-- Readout: the crosshair's own x and y, in blue 500 like the crosshair -->
             <pxl-layer>
-              <pxl-text x="690" y="70" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair x: ${Math.round(ref.sec1Crosshair.x)}"></pxl-text>
-              <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${Math.round(ref.sec1Crosshair.y)}"></pxl-text>
+              <pxl-text x="690" y="70" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair x: ${round(ref.sec1Crosshair.x)}"></pxl-text>
+              <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${round(ref.sec1Crosshair.y)}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
           <p class="demo-caption">Move the target or rotate its layer. With <code>toLocal()</code>, the crosshair always hits the target. With <code>ref</code>, it misses.</p>
@@ -265,8 +265,8 @@
 
             <!-- Readout: the crosshair's own x and y, in blue 500 like the crosshair -->
             <pxl-layer>
-              <pxl-text x="690" y="70" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair x: ${Math.round(ref.sec2Crosshair.x)}"></pxl-text>
-              <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${Math.round(ref.sec2Crosshair.y)}"></pxl-text>
+              <pxl-text x="690" y="70" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair x: ${round(ref.sec2Crosshair.x)}"></pxl-text>
+              <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${round(ref.sec2Crosshair.y)}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
           <p class="demo-caption">Move or rotate layer 2. With <code>toLocal()</code>, the two numbers change, and the crosshair stays on the target. With <code>ref</code>, the numbers stay the same, and the layer carries the crosshair away.</p>
@@ -394,8 +394,8 @@
 
             <!-- Readout: the crosshair's own x and y, in blue 500 like the crosshair -->
             <pxl-layer>
-              <pxl-text x="690" y="70" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair x: ${Math.round(ref.sec3Crosshair.x)}"></pxl-text>
-              <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${Math.round(ref.sec3Crosshair.y)}"></pxl-text>
+              <pxl-text x="690" y="70" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair x: ${round(ref.sec3Crosshair.x)}"></pxl-text>
+              <pxl-text x="690" y="110" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair y: ${round(ref.sec3Crosshair.y)}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
           <p class="demo-caption">Choose a Point: the crosshair aims at the center of the target or at the place where it is drawn. Rotate the target, and it moves around its center.</p>
@@ -697,7 +697,7 @@
 
               <!-- Readout, toLocal(): total = layer (violet 400) × target (orange 400); ref: the target's value only (sec5Product hidden) -->
               <pxl-text x="375" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="${ref.sec5Product.visible ? 'Total zoom:' : 'Plain zoom:'}"></pxl-text>
-              <pxl-text x="680" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="right" text="${Math.round(ref.sec5Crosshair.zoom * 100) / 100}"></pxl-text>
+              <pxl-text x="680" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="right" text="${round(ref.sec5Crosshair.zoom * 100) / 100}"></pxl-text>
               <pxl-text x="697" y="570" baseline="bottom" size="27" font="monospace" fill="#64748b" align="start" text="="></pxl-text>
               <pxl-text x="ref.sec5Product.visible ? 875 : 780" y="570" baseline="bottom" size="27" font="monospace" fill="#fb923c" align="right" text="${ref.sec5Target.zoom}"></pxl-text>
               <pxl-group id="sec5Product" visible="true">
@@ -829,10 +829,10 @@
               <pxl-text x="ref.sec6Crosshair.x" y="ref.sec6Crosshair.y + 80 * Math.abs(Math.sin(ref.sec6Target.rotate * Math.PI / 180)) + 50 * Math.abs(Math.cos(ref.sec6Target.rotate * Math.PI / 180)) + 15" baseline="top" text="Target" size="27" fill="#fb923c" font="monospace"></pxl-text>
 
               <!-- Readout: the crosshair's own values, in blue 500 like the crosshair -->
-              <pxl-text x="640" y="450" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair rotate: ${Math.round(ref.sec6Crosshair.rotate)}"></pxl-text>
-              <pxl-text x="640" y="490" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair skewx: ${Math.round(ref.sec6Crosshair.skewx)}"></pxl-text>
-              <pxl-text x="640" y="530" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair scalex: ${Math.round(ref.sec6Crosshair.scalex * 100) / 100}"></pxl-text>
-              <pxl-text x="640" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair scaley: ${Math.round(ref.sec6Crosshair.scaley * 100) / 100}"></pxl-text>
+              <pxl-text x="640" y="450" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair rotate: ${round(ref.sec6Crosshair.rotate)}"></pxl-text>
+              <pxl-text x="640" y="490" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair skewx: ${round(ref.sec6Crosshair.skewx)}"></pxl-text>
+              <pxl-text x="640" y="530" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair scalex: ${round(ref.sec6Crosshair.scalex * 100) / 100}"></pxl-text>
+              <pxl-text x="640" y="570" baseline="bottom" size="27" font="monospace" fill="#3b82f6" align="start" text="Crosshair scaley: ${round(ref.sec6Crosshair.scaley * 100) / 100}"></pxl-text>
             </pxl-layer>
           </pxl-stage>
           <p class="demo-caption">Change Layer Scale X and Target Rotation. With <code>toLocal()</code>, the crosshair stretches and leans like the target. With <code>ref</code>, it only turns.</p>

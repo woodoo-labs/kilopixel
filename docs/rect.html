@@ -458,7 +458,7 @@
 
         <div class="callout-info">
           <p class="callout-title">Hinges vs. Symmetrical Spins</p>
-          <p class="callout-body">A rectangle with <code>anchor="center"</code> rotates symmetrically in place. Setting <code>anchor="top-left"</code> turns that corner into a stationary hinge, swinging the entire rectangle through an orbital trajectory without having to calculate trigonometric offsets.</p>
+          <p class="callout-body">With <code>anchor="center"</code>, a rectangle turns in place. With <code>anchor="top-left"</code>, that corner is a hinge: it stays where it is, and the rectangle swings around it.</p>
         </div>
 
         <!-- Declarative HTML markup above stage -->
@@ -739,7 +739,7 @@
         <!-- SECTION 7: ELEMENT REFERENCE                                      -->
         <!-- ================================================================= -->
         <h2>7. Element Reference</h2>
-        <p>The table below covers all attributes, runtime properties, and event handlers supported by <code>&lt;pxl-rect&gt;</code>. Use the tabs to switch between rectangle-specific features and common APIs shared across all shapes.</p>
+        <p>All attributes, properties and event handlers of <code>&lt;pxl-rect&gt;</code>. The first tab is only about rectangles; the other tabs are the same for every shape.</p>
 
         <div class="demo-controls">
           <div class="demo-controls-header">
@@ -786,11 +786,11 @@
                   <code class="api-name">anchor</code>
                   <div class="api-meta">
                     <span class="api-pill values-pill">string | expr</span>
-                    <span class="api-pill default-pill">default: 'center'</span>
+                    <span class="api-pill default-pill">default: center</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Position anchor relative to the rectangle's bounding box that aligns with <code>(x, y)</code> and serves as the pivot for rotations and scaling. Accepts 9 positions: <code>'top-left'</code>, <code>'top'</code>, <code>'top-right'</code>, <code>'left'</code>, <code>'center'</code>, <code>'right'</code>, <code>'bottom-left'</code>, <code>'bottom'</code>, <code>'bottom-right'</code>.
+                  Position anchor relative to the rectangle's bounding box that aligns with <code>(x, y)</code> and serves as the pivot for rotations and scaling. Accepts 9 positions: <code>top-left</code>, <code>top</code>, <code>top-right</code>, <code>left</code>, <code>center</code>, <code>right</code>, <code>bottom-left</code>, <code>bottom</code>, <code>bottom-right</code>.
                 </div>
               </div>
 

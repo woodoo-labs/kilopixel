@@ -15,7 +15,6 @@ class DocsHeader extends HTMLElement {
           </svg>
         </button>
         <nav>
-          <a href="#">Search</a>
           <a href="https://github.com/woodoo-labs/kilopixel" target="_blank">GitHub</a>
         </nav>
       </header>

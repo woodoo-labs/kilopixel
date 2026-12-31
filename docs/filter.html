@@ -41,7 +41,7 @@
 
         <div class="callout-info">
           <p class="callout-title">Never Use Units!</p>
-          <p class="callout-body">By sticking to pure numbers (e.g., <code>filter="blur(15)"</code> or <code>contrast(130)</code>), you can animate filters with math and time variables. The engine handles all the CSS units (<code>px</code>, <code>%</code>, <code>deg</code>) behind the scenes and automatically scales spatial filters with the stage.</p>
+          <p class="callout-body">By sticking to pure numbers (e.g. <code>filter="blur(15)"</code> or <code>contrast(130)</code>), you can animate filters with math and time variables. The engine handles all the CSS units (<code>px</code>, <code>%</code>, <code>deg</code>) behind the scenes and automatically scales spatial filters with the stage.</p>
           <p class="callout-body"><strong>Exception:</strong> With JavaScript <strong>backticks</strong> (template literals), e.g. <code>filter="`blur(${t * 10}px)`"</code>, JavaScript builds the string, so you write the units (<code>px</code>, <code>%</code>, <code>deg</code>) yourself. <code>px</code> values still scale with the stage, like the helpers' values: <code>px</code> means stage units here, not screen pixels.</p>
         </div>
 
@@ -54,7 +54,7 @@
           <li><strong>On a Shape:</strong> only this shape is filtered, the others stay as they are.</li>
           <li><strong>On a Group or Layer:</strong> all shapes inside are filtered together as one picture. They cast one shadow, for example. With a group, the other shapes of the layer stay as they are.</li>
         </ul>
-        <p>To combine two or more filters, wrap them in a standard JavaScript array: <code>filter="[blur(10), contrast(150)]"</code>. Single filters do not require an array (e.g., <code>filter="blur(10)"</code>). The engine automatically separates array items with spaces in the generated CSS.</p>
+        <p>To combine two or more filters, wrap them in a standard JavaScript array: <code>filter="[blur(10), contrast(150)]"</code>. Single filters do not require an array (e.g. <code>filter="blur(10)"</code>). The engine automatically separates array items with spaces in the generated CSS.</p>
 
         <div class="callout-info">
           <p class="callout-title">Filter the Layer, Not Each Shape</p>

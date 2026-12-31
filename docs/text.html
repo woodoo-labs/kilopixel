@@ -604,7 +604,7 @@
 
               <!-- Left: Live Headline Readout (Orange Scheme) -->
               <pxl-text x="250" y="500"
-                text="headline reveal = ${Math.round(ref.sec6Text1.reveal * 100)}%"
+                text="headline reveal = ${round(ref.sec6Text1.reveal * 100)}%"
                 size="27" fill="#fb923c" font="monospace" baseline="alphabetic"></pxl-text>
 
               <!-- Right: Multi-Line Wrapped Paragraph -->
@@ -617,7 +617,7 @@
 
               <!-- Right: Live Paragraph Readout (Blue Scheme) -->
               <pxl-text x="750" y="500"
-                text="paragraph reveal = ${Math.round(ref.sec6Text2.reveal * 100)}%"
+                text="paragraph reveal = ${round(ref.sec6Text2.reveal * 100)}%"
                 size="27" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
           </pxl-stage>
@@ -814,7 +814,7 @@
                 size="27" fill="#4ade80" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
-          <p class="demo-caption"><strong>Left:</strong> Fill Mode adds a fill behind the outline. <strong>Middle:</strong> the dashes run around every letter. <strong>Right:</strong> the gradient spans the whole word, not each letter.</p>
+          <p class="demo-caption"><strong>Bottom Left:</strong> Fill Mode adds a fill behind the outline. <strong>Top:</strong> the dashes run around every letter. <strong>Bottom Right:</strong> the gradient spans the whole word, not each letter.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -1107,7 +1107,7 @@
         <!-- SECTION 10: ELEMENT REFERENCE                                     -->
         <!-- ================================================================= -->
         <h2>10. Element Reference</h2>
-        <p>The table below covers all attributes, runtime properties, and event handlers supported by <code>&lt;pxl-text&gt;</code>. Use the tabs to switch between text-specific features and common APIs shared across all shapes.</p>
+        <p>All attributes, properties and event handlers of <code>&lt;pxl-text&gt;</code>. The first tab is only about text; the other tabs are the same for every shape.</p>
 
         <div class="demo-controls">
           <div class="demo-controls-header">
@@ -1141,11 +1141,11 @@
                   <code class="api-name">font</code>
                   <div class="api-meta">
                     <span class="api-pill values-pill">string | expr</span>
-                    <span class="api-pill default-pill">default: 'sans-serif'</span>
+                    <span class="api-pill default-pill">default: sans-serif</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Font family name. Accepts custom loaded web fonts (such as <code>'Inter'</code>) and standard system fonts (<code>'sans-serif'</code>, <code>'serif'</code>, <code>'monospace'</code>, <code>'system-ui'</code>).
+                  Font family name. Accepts custom loaded web fonts (such as <code>Inter</code>) and standard system fonts (<code>sans-serif</code>, <code>serif</code>, <code>monospace</code>, <code>system-ui</code>).
                 </div>
               </div>
 
@@ -1166,12 +1166,12 @@
                 <div class="api-item-header">
                   <code class="api-name">weight</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'normal' | 'bold' | 100&ndash;900 | expr</span>
-                    <span class="api-pill default-pill">default: 'normal'</span>
+                    <span class="api-pill values-pill">normal | bold | 100&ndash;900 | expr</span>
+                    <span class="api-pill default-pill">default: normal</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Font weight. Supports standard numeric values (<code>100</code> to <code>900</code> in steps of 100) or CSS keywords (<code>'normal'</code>, <code>'bold'</code>).
+                  Font weight. Supports standard numeric values (<code>100</code> to <code>900</code> in steps of 100) or CSS keywords (<code>normal</code>, <code>bold</code>).
                 </div>
               </div>
 
@@ -1179,12 +1179,12 @@
                 <div class="api-item-header">
                   <code class="api-name">fontstyle</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'normal' | 'italic' | 'oblique' | expr</span>
-                    <span class="api-pill default-pill">default: 'normal'</span>
+                    <span class="api-pill values-pill">normal | italic | oblique | expr</span>
+                    <span class="api-pill default-pill">default: normal</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Font style variant (<code>'normal'</code>, <code>'italic'</code>, or <code>'oblique'</code>).
+                  Font style variant (<code>normal</code>, <code>italic</code>, or <code>oblique</code>).
                 </div>
               </div>
 
@@ -1193,12 +1193,12 @@
                 <div class="api-item-header">
                   <code class="api-name">align</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'start' | 'center' | 'end' | 'left' | 'right' | expr</span>
-                    <span class="api-pill default-pill">default: 'center'</span>
+                    <span class="api-pill values-pill">start | center | end | left | right | expr</span>
+                    <span class="api-pill default-pill">default: center</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Horizontal text alignment anchor relative to <code>x</code>. The default centers the text on <code>x</code>, like every other shape. In right-to-left reading mode, <code>'start'</code> anchors to the right edge and flows leftwards, while <code>'end'</code> anchors to the left.
+                  Horizontal text alignment anchor relative to <code>x</code>. The default centers the text on <code>x</code>, like every other shape. In right-to-left reading mode, <code>start</code> anchors to the right edge and flows leftwards, while <code>end</code> anchors to the left.
                 </div>
               </div>
 
@@ -1206,12 +1206,12 @@
                 <div class="api-item-header">
                   <code class="api-name">baseline</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'alphabetic' | 'top' | 'middle' | 'bottom' | 'hanging' | 'ideographic' | expr</span>
-                    <span class="api-pill default-pill">default: 'middle'</span>
+                    <span class="api-pill values-pill">alphabetic | top | middle | bottom | hanging | ideographic | expr</span>
+                    <span class="api-pill default-pill">default: middle</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Vertical text alignment anchor relative to <code>y</code>. The default <code>'middle'</code> centers the text on <code>y</code> (the middle of the font's em box, so a label doesn't move when its characters change); a block of several lines is centered as a whole.
+                  Vertical text alignment anchor relative to <code>y</code>. The default <code>middle</code> centers the text on <code>y</code> (the middle of the font's em box, so a label doesn't move when its characters change); a block of several lines is centered as a whole.
                 </div>
               </div>
 
@@ -1219,12 +1219,12 @@
                 <div class="api-item-header">
                   <code class="api-name">direction</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'ltr' | 'rtl' | 'inherit' | expr</span>
+                    <span class="api-pill values-pill">ltr | rtl | inherit | expr</span>
                     <span class="api-pill default-pill">default: null</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Base reading direction. Arabic and Hebrew draw in their own order with either direction; <code>'rtl'</code> sets where punctuation and numbers go in text that mixes directions, and flips the side that <code>align="start"</code> and <code>align="end"</code> anchor to.
+                  Base reading direction. Arabic and Hebrew draw in their own order with either direction; <code>rtl</code> sets where punctuation and numbers go in text that mixes directions, and flips the side that <code>align="start"</code> and <code>align="end"</code> anchor to.
                 </div>
               </div>
 

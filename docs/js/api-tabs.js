@@ -13,7 +13,7 @@ class DocsApiStyling extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Fill color as a standard CSS color string (e.g. <code>fill="blue"</code>, <code>fill="#3b82f6"</code>, or <code>fill="rgba(59, 130, 246, 0.5)"</code>). Expressions with math and gradients are also fully supported.
+                  Color of the inside: a CSS color (<code>fill="blue"</code>, <code>fill="#3b82f6"</code>, <code>fill="rgba(59, 130, 246, 0.5)"</code>), a gradient, or an expression. Without it, the shape has no fill. See <a href="fill.html">Fill &amp; Color</a>.
                 </div>
               </div>
 
@@ -26,7 +26,7 @@ class DocsApiStyling extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Stroke color as a CSS string (e.g. <code>stroke="#3b82f6"</code>) or a dynamic expression (e.g. <code>stroke="ref.id.isHovered ? 'blue' : 'red'"</code>).
+                  Color of the outline: a CSS color, a gradient, or an expression (<code>stroke="ref.box.isHovered ? 'blue' : 'red'"</code>). Without it, the shape has no outline. See <a href="stroke.html">Stroke &amp; Width</a>.
                 </div>
               </div>
 
@@ -53,7 +53,7 @@ class DocsApiStyling extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Border thickness.
+                  Width of the outline. Half of it lies inside the edge of the shape, half outside. <code>0</code> draws no outline.
                 </div>
               </div>
 
@@ -61,12 +61,12 @@ class DocsApiStyling extends HTMLElement {
                 <div class="api-item-header">
                   <code class="api-name">linecap</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'butt' | 'round' | 'square'</span>
-                    <span class="api-pill default-pill">default: 'butt'</span>
+                    <span class="api-pill values-pill">butt | round | square | expr</span>
+                    <span class="api-pill default-pill">default: butt</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Shape of the line endpoints for stroked open arcs and curves.
+                  Shape of the ends of an open line, and of every dash. See <a href="caps.html">Caps &amp; Joins</a>.
                 </div>
               </div>
 
@@ -74,12 +74,12 @@ class DocsApiStyling extends HTMLElement {
                 <div class="api-item-header">
                   <code class="api-name">linejoin</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'miter' | 'round' | 'bevel'</span>
-                    <span class="api-pill default-pill">default: 'miter'</span>
+                    <span class="api-pill values-pill">miter | round | bevel | expr</span>
+                    <span class="api-pill default-pill">default: miter</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Corner join appearance when lines meet at sharp angles.
+                  Shape of the corners. See <a href="caps.html">Caps &amp; Joins</a>.
                 </div>
               </div>
 
@@ -87,12 +87,12 @@ class DocsApiStyling extends HTMLElement {
                 <div class="api-item-header">
                   <code class="api-name">miterlimit</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">number >= 1</span>
+                    <span class="api-pill values-pill">number &gt;= 1 | expr</span>
                     <span class="api-pill default-pill">default: 10</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Maximum ratio of miter length to stroke width before beveling sharp corners.
+                  Longest tip of a <code>miter</code> corner, in stroke widths. A sharper corner is cut off, like <code>bevel</code>.
                 </div>
               </div>
 
@@ -105,7 +105,7 @@ class DocsApiStyling extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Stroke dash pattern. Accepts a JavaScript array of alternating dash and gap lengths (e.g. <code>linedash="[20, 10]"</code>), a single number for equal repeating dash and gap (e.g. <code>linedash="15"</code>), or <code>'none'</code> / <code>0</code> to reset to solid.
+                  Dash pattern: an array of dash and gap lengths (<code>linedash="[20, 10]"</code>), or one number if both are the same (<code>linedash="15"</code>). <code>none</code> or <code>0</code> draws a solid line. See <a href="dashes.html">Dashes</a>.
                 </div>
               </div>
 
@@ -118,7 +118,7 @@ class DocsApiStyling extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Phase shift offset of the dash pattern along the path perimeter. Animate with time <code>t</code> to create marching ants effects (e.g. <code>dashoffset="-t * 40"</code>).
+                  Moves the dashes along the line. <code>dashoffset="-t * 40"</code> moves them forward, 40 per second.
                 </div>
               </div>
 
@@ -132,7 +132,7 @@ class DocsApiStyling extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Overall alpha transparency (<code>0</code> = invisible, <code>1</code> = fully opaque).
+                  Transparency of the whole shape, from <code>0</code> (invisible) to <code>1</code> (opaque). See <a href="blend.html">Alpha &amp; Blend</a>.
                 </div>
               </div>
 
@@ -140,12 +140,12 @@ class DocsApiStyling extends HTMLElement {
                 <div class="api-item-header">
                   <code class="api-name">mask</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'destination-in' | 'destination-out'...</span>
-                    <span class="api-pill default-pill">default: 'none'</span>
+                    <span class="api-pill values-pill">destination-in | destination-out | … | expr</span>
+                    <span class="api-pill default-pill">default: none</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Mathematical clipping operation. Acts as a priority override for the blend attribute to enable native Canvas geometry masking. See the <a href="https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation" target="_blank" rel="noopener noreferrer">MDN globalCompositeOperation Reference</a> for interactive visual examples.
+                  Cuts what was drawn before it in the same layer or group: <code>destination-in</code> keeps only what is inside the shape, <code>destination-out</code> cuts a hole. Wins over <code>blend</code>. See <a href="mask.html">Mask</a> for all modes.
                 </div>
               </div>
 
@@ -153,12 +153,12 @@ class DocsApiStyling extends HTMLElement {
                 <div class="api-item-header">
                   <code class="api-name">blend</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'multiply' | 'screen' | 'overlay'...</span>
-                    <span class="api-pill default-pill">default: 'source-over'</span>
+                    <span class="api-pill values-pill">multiply | screen | overlay | … | expr</span>
+                    <span class="api-pill default-pill">default: source-over</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Supports all 15 safe color blend modes (e.g. <code>'multiply'</code>, <code>'screen'</code>, <code>'overlay'</code>) cross-compatible with CSS and Canvas. See the <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/mix-blend-mode" target="_blank" rel="noopener noreferrer">MDN mix-blend-mode Reference</a> for interactive visual examples.
+                  Mixes the colors of the shape with what is drawn below it, in one of 16 modes. See <a href="blend.html">Alpha &amp; Blend</a>.
                 </div>
               </div>
 
@@ -166,12 +166,12 @@ class DocsApiStyling extends HTMLElement {
                 <div class="api-item-header">
                   <code class="api-name">filter</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">array of functions | expr</span>
-                    <span class="api-pill default-pill">default: 'none'</span>
+                    <span class="api-pill values-pill">filter | array | expr</span>
+                    <span class="api-pill default-pill">default: none</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Array of responsive visual filters (e.g. <code>filter="[blur(5), dropShadow(0, 0, 15, 'red')]"</code>). Values are unitless and scale responsively, so do not use <code>px</code> suffixes. Supports <code>blur</code>, <code>dropShadow</code>, <code>brightness</code>, <code>contrast</code>, <code>saturate</code>, <code>hueRotate</code>, <code>invert</code>, <code>grayscale</code>, <code>sepia</code>, and <code>opacity</code>.
+                  One filter (<code>filter="blur(5)"</code>) or an array of several (<code>filter="[blur(5), dropShadow(0, 0, 15, 'red')]"</code>), with plain numbers: no <code>px</code>, no <code>%</code>. Safari ignores filters on shapes; there, only a filter on a layer works. See <a href="filter.html">Filter</a> for all ten.
                 </div>
               </div>
 
@@ -184,7 +184,7 @@ class DocsApiStyling extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Native Canvas 2D shadow color (e.g. <code>#38bdf8</code> or <code>rgba(56, 189, 248, 0.8)</code>). Rendered via native Gaussian blur on the shape's alpha silhouette for high-performance glows and drop shadows. Defaults to <code>null</code> (no shadow).
+                  Color of the shadow (<code>#38bdf8</code>, <code>rgba(56, 189, 248, 0.8)</code>). Without it, there is no shadow. See <a href="shadow.html">Shadow</a>.
                 </div>
               </div>
 
@@ -197,7 +197,7 @@ class DocsApiStyling extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Native shadow blur radius. Scales responsively with the stage.
+                  How soft the shadow is. <code>0</code> gives it a sharp edge.
                 </div>
               </div>
 
@@ -210,7 +210,7 @@ class DocsApiStyling extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Horizontal and vertical offset distance of the native shadow.
+                  How far the shadow is moved to the right and down.
                 </div>
               </div>
             </div>
@@ -224,7 +224,7 @@ class DocsApiTransforms extends HTMLElement {
   connectedCallback() {
     this.innerHTML = `
             <div class="api-list">
-              <div class="api-subheading">Transform Attributes (HTML Markup)</div>
+              <div class="api-subheading">Transform Attributes</div>
               <div class="api-item">
                 <div class="api-item-header">
                   <code class="api-name">x / y</code>
@@ -234,7 +234,7 @@ class DocsApiTransforms extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Center point of the shape in logical stage coordinates. This acts as the pivot origin for all other transformations (rotation, scaling, and skewing).
+                  Position in the layer or group around the shape, and the center of rotation, scaling and skew.
                 </div>
               </div>
 
@@ -247,7 +247,7 @@ class DocsApiTransforms extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Offset from the center point. The shape will be visually moved, but the pivot origin stays locked at the center point.
+                  Offset from <code>x</code>, <code>y</code>. It moves the shape, but not the point it turns around: with <code>rotate="t * 60"</code>, the shape goes in a circle.
                 </div>
               </div>
 
@@ -260,7 +260,7 @@ class DocsApiTransforms extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Rotation around <code>(x, y)</code> in degrees (e.g. <code>rotate="t * 90"</code> for 90°/second continuous spin).
+                  Rotation around <code>x</code>, <code>y</code>, clockwise in degrees. <code>rotate="t * 90"</code> turns by 90° per second.
                 </div>
               </div>
 
@@ -299,21 +299,20 @@ class DocsApiTransforms extends HTMLElement {
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Horizontal and vertical shear skew angles in degrees (typically <code>-89</code> to <code>89</code> before infinite shearing at <code>±90</code>).
+                  Slants the shape sideways or up and down, by an angle between <code>-90</code> and <code>90</code> degrees.
                 </div>
               </div>
 
-              <div class="api-subheading">Read-Only JS Properties (Runtime Getters)</div>
+              <div class="api-subheading">Read in Expressions</div>
               <div class="api-item">
                 <div class="api-item-header">
-                  <code class="api-name">tx / ty</code>
+                  <code class="api-name">ref.&lt;id&gt;.tx / ty</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">read-only JS getter</span>
-                    <span class="api-pill default-pill">default: x + dx</span>
+                    <span class="api-pill values-pill">read-only number</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Total Coordinates: Read-only JS properties returning the combined total position (<code>x + dx</code> and <code>y + dy</code>).
+                  Where the shape is drawn: <code>x</code>, <code>y</code> plus the offset, turned and scaled with the shape. Use them to connect a line to a shape that has an offset.
                 </div>
               </div>
             </div>

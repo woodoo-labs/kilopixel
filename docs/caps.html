@@ -116,7 +116,7 @@
                     oninput="document.getElementById('sec1Arc').setAttribute('strokewidth', this.value); document.getElementById('sec1ArcStrokewidthVal').innerText = this.value; document.getElementById('sec1ArcStrokewidthCode').innerText = this.value;" data-mark="sec1ArcStrokewidthCode">
                 </div>
                 <div class="control-group">
-                  <label><span>Sweep Angle</span> <span id="sec1ArcSweepVal">270°</span></label>
+                  <label><span>Sweep</span> <span id="sec1ArcSweepVal">270°</span></label>
                   <input type="range" min="120" max="330" step="5" value="270" autocomplete="off" id="sec1ArcSweepInput"
                     oninput="const sw = this.value; document.getElementById('sec1Arc').setAttribute('sweep', sw); document.getElementById('sec1ArcGhost').setAttribute('sweep', sw); document.getElementById('sec1ArcEndGuideGroup').setAttribute('rotate', 135 + Number(sw)); document.getElementById('sec1ArcEndDotGroup').setAttribute('rotate', 135 + Number(sw)); document.getElementById('sec1ArcSweepVal').innerText = sw + '°'; document.getElementById('sec1ArcSweepCode').innerText = sw;" data-mark="sec1ArcSweepCode">
                 </div>
@@ -330,8 +330,8 @@
         </ul>
 
         <div class="callout-info">
-          <p class="callout-title">The Miter Ratio &amp; Scale Invariance</p>
-          <p class="callout-body">The geometric miter length is <code>strokewidth / sin(&theta; / 2)</code>. Because the ratio is computed by dividing this length by <code>strokewidth</code>, stroke width cancels out completely: <code>ratio = 1 / sin(&theta; / 2)</code>. This makes clipping purely angle-dependent, ensuring sharp corners behave consistently regardless of stroke thickness or scale.</p>
+          <p class="callout-title">When Is a Corner Cut Off?</p>
+          <p class="callout-body">Only the angle <code>&theta;</code> of the corner decides: its miter ratio is <code>1 / sin(&theta; / 2)</code>, and a ratio above <code>miterlimit</code> is cut off. A thicker stroke or a larger stage doesn't change which corners stay sharp.</p>
         </div>
 
         <!-- Declarative Code Block Above Container -->

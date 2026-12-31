@@ -147,7 +147,7 @@
 
     &lt;!-- Right: Donut, wedge by end angle --&gt;
     &lt;pxl-ellipse x="700" y="300" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
-      pie="true" rx="<mark id="sec2Ellipse2RxCode">180</mark>" ry="<mark id="sec2Ellipse2RyCode">110</mark>"
+      rx="<mark id="sec2Ellipse2RxCode">180</mark>" ry="<mark id="sec2Ellipse2RyCode">110</mark>"
       irx="<mark id="sec2Ellipse2IrxCode">90</mark>" iry="<mark id="sec2Ellipse2IryCode">55</mark>"
       start="<mark id="sec2Ellipse2StartCode">0</mark>" end="<mark id="sec2Ellipse2EndCode">270</mark>"&gt;
     &lt;/pxl-ellipse&gt;
@@ -245,7 +245,7 @@
 
               <!-- Right: Donut Wedge (End Angle Mode) -->
               <pxl-ellipse id="sec2Ellipse2" x="700" y="300" rx="180" ry="110" irx="90" iry="55"
-                start="0" end="270" pie="true"
+                start="0" end="270"
                 fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-ellipse>
               <pxl-text x="700" y="500" text="Donut Wedge" size="27" weight="700" fill="#60a5fa" font="monospace" baseline="alphabetic"></pxl-text>
             </pxl-layer>
@@ -470,7 +470,7 @@
         <!-- SECTION 5: ARROWHEADS                                             -->
         <!-- ================================================================= -->
         <h2>5. Arrowheads</h2>
-        <p>Open elliptical arcs can be turned into curved arrows by adding arrowheads to either endpoint. Kilopixel supports filled triangles (<code>arrowstyle="filled"</code>) and open chevrons (<code>arrowstyle="line"</code>), with automatic proportional scaling (<code>'auto'</code>) or custom numeric sizing.</p>
+        <p>Open elliptical arcs can be turned into curved arrows by adding arrowheads to either endpoint. Kilopixel supports filled triangles (<code>arrowstyle="filled"</code>) and open chevrons (<code>arrowstyle="line"</code>), with automatic proportional scaling (<code>auto</code>) or custom numeric sizing.</p>
 
         <div class="callout-info">
           <p class="callout-title">More on Arrowheads</p>
@@ -535,14 +535,14 @@
             <!-- Custom Sizing Tab -->
             <div class="tab-content" id="sec5Ellipse2Tab">
               <div class="playground-sliders">
-                <!-- Row 1: Start Arrow & End Arrow -->
+                <!-- Row 1: Arrow Start & Arrow End -->
                 <div class="control-group">
-                  <label><span>Start Arrow</span> <span id="sec5Ellipse2ArrowstartVal">0</span></label>
+                  <label><span>Arrow Start</span> <span id="sec5Ellipse2ArrowstartVal">0</span></label>
                   <input type="range" min="0" max="150" step="5" value="0" autocomplete="off" id="sec5Ellipse2ArrowstartInput"
                     oninput="document.getElementById('sec5Ellipse2').setAttribute('arrowstart', this.value); document.getElementById('sec5Ellipse2ArrowstartVal').innerText = this.value; document.getElementById('sec5Ellipse2ArrowstartCode').innerText = this.value;" data-mark="sec5Ellipse2ArrowstartCode">
                 </div>
                 <div class="control-group">
-                  <label><span>End Arrow <span class="indicator-dot"></span></span> <span id="sec5Ellipse2ArrowendVal">35</span></label>
+                  <label><span>Arrow End <span class="indicator-dot"></span></span> <span id="sec5Ellipse2ArrowendVal">35</span></label>
                   <input type="range" min="0" max="150" step="5" value="35" autocomplete="off" id="sec5Ellipse2ArrowendInput"
                     oninput="document.getElementById('sec5Ellipse2').setAttribute('arrowend', this.value); document.getElementById('sec5Ellipse2ArrowendVal').innerText = this.value; document.getElementById('sec5Ellipse2ArrowendCode').innerText = this.value;" data-mark="sec5Ellipse2ArrowendCode">
                 </div>
@@ -639,7 +639,7 @@
         <!-- SECTION 7: ELEMENT REFERENCE -->
         <!-- ================================================================= -->
         <h2>7. Element Reference</h2>
-        <p>The table below covers all attributes, runtime properties, and event handlers supported by <code>&lt;pxl-ellipse&gt;</code>. Use the tabs to switch between ellipse-specific features and common APIs shared across all shapes.</p>
+        <p>All attributes, properties and event handlers of <code>&lt;pxl-ellipse&gt;</code>. The first tab is only about ellipses; the other tabs are the same for every shape.</p>
 
         <div class="demo-controls">
           <div class="demo-controls-header">
@@ -724,7 +724,7 @@
                 <div class="api-item-header">
                   <code class="api-name">pie</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">false | true</span>
+                    <span class="api-pill values-pill">true | false | expr</span>
                     <span class="api-pill default-pill">default: false</span>
                   </div>
                 </div>
@@ -737,7 +737,7 @@
                 <div class="api-item-header">
                   <code class="api-name">closed</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">false | true</span>
+                    <span class="api-pill values-pill">true | false | expr</span>
                     <span class="api-pill default-pill">default: false</span>
                   </div>
                 </div>
@@ -750,7 +750,7 @@
                 <div class="api-item-header">
                   <code class="api-name">anticlockwise</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">false | true</span>
+                    <span class="api-pill values-pill">true | false | expr</span>
                     <span class="api-pill default-pill">default: false</span>
                   </div>
                 </div>
@@ -764,12 +764,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowstart</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'auto' | number</span>
+                    <span class="api-pill values-pill">auto | number | expr</span>
                     <span class="api-pill default-pill">default: 0</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Draws an arrowhead at the starting point of an open arc. Use <code>'auto'</code> to automatically scale the size to <code>strokewidth * 3.6</code>. Arrowheads require a <code>stroke</code> and are ignored with <code>pie</code>, <code>closed</code>, or inner radii.
+                  Draws an arrowhead at the starting point of an open arc. Use <code>auto</code> to automatically scale the size to <code>strokewidth * 3.6</code>. Arrowheads require a <code>stroke</code> and are ignored with <code>pie</code>, <code>closed</code>, or inner radii.
                 </div>
               </div>
 
@@ -777,12 +777,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowend</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'auto' | number</span>
+                    <span class="api-pill values-pill">auto | number | expr</span>
                     <span class="api-pill default-pill">default: 0</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Draws an arrowhead at the ending point of an open arc. Use <code>'auto'</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
+                  Draws an arrowhead at the ending point of an open arc. Use <code>auto</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
                 </div>
               </div>
 
@@ -790,12 +790,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowstyle</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'filled' | 'line'</span>
-                    <span class="api-pill default-pill">default: 'filled'</span>
+                    <span class="api-pill values-pill">filled | line | expr</span>
+                    <span class="api-pill default-pill">default: filled</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Visual appearance of open arc arrowheads (<code>'filled'</code> solid triangle vs. <code>'line'</code> open v-shape).
+                  Visual appearance of open arc arrowheads (<code>filled</code> solid triangle vs. <code>line</code> open v-shape).
                 </div>
               </div>
             </div>

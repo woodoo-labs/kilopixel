@@ -35,7 +35,7 @@
 
         <div class="callout-info">
           <p class="callout-title">Bounding Box &amp; colorsArray</p>
-          <p class="callout-body">Radial gradients map to the shape's bounding box (where top-left is <code>(0, 0)</code> and bottom-right is <code>(1, 1)</code>) and share the universal <code>colorsArray</code> parameter. If you are new to Kilopixel gradients, review the visual diagram in <a href="linear.html">Linear Gradient</a> first.</p>
+          <p class="callout-body">Positions are measured in the shape's bounding box: <code>(0, 0)</code> is its top left corner, <code>(1, 1)</code> its bottom right. The colors (<code>colorsArray</code>) work as in <code>linear()</code>. <a href="linear.html#secBoundingBox">Linear Gradient</a> explains both, with a picture.</p>
         </div>
 
         <!-- ================================================================= -->
@@ -51,8 +51,8 @@
 
         <p>The parameter <code>r1</code> defines the outer radius circle and supports two distinct modes:</p>
         <ul>
-          <li><strong>Numeric Radius:</strong> A number, measured like a circle's <code>r</code>. The gradient circle keeps its size whatever the shape's width or height (e.g., <code>r1 = 200</code>).</li>
-          <li><strong>Keyword Radius:</strong> A responsive boundary that dynamically calculates distance and snaps to the shape's edges or corners (e.g., <code>r1 = 'top-right'</code>).</li>
+          <li><strong>Numeric Radius:</strong> A number, measured like a circle's <code>r</code>. The gradient circle keeps its size whatever the shape's width or height (e.g. <code>r1 = 200</code>).</li>
+          <li><strong>Keyword Radius:</strong> A side or corner of the shape where the gradient ends, also when the size changes (e.g. <code>r1 = 'top-right'</code>).</li>
         </ul>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
@@ -218,8 +218,8 @@
         <p>The parameters <code>x0</code> and <code>y0</code> define the center of the gradient using normalized bounding box coordinates (from <code>0</code> to <code>1</code>).</p>
         <p>The parameter <code>r1</code> defines the outer radius circle and supports two distinct modes:</p>
         <ul>
-          <li><strong>Numeric Radius:</strong> A number, measured like a circle's <code>r</code>. The gradient circle keeps its size whatever the shape's width or height (e.g., <code>r1 = 200</code>).</li>
-          <li><strong>Keyword Radius:</strong> A responsive boundary that dynamically calculates distance from <code>(x0, y0)</code> and snaps to the shape's edges or corners (e.g., <code>r1 = 'top-right'</code>).</li>
+          <li><strong>Numeric Radius:</strong> A number, measured like a circle's <code>r</code>. The gradient circle keeps its size whatever the shape's width or height (e.g. <code>r1 = 200</code>).</li>
+          <li><strong>Keyword Radius:</strong> A side or corner of the shape where the gradient ends, seen from <code>(x0, y0)</code>, also when the size changes (e.g. <code>r1 = 'top-right'</code>).</li>
         </ul>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;

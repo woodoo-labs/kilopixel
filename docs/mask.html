@@ -272,9 +272,9 @@
             <div class="tab-content active" id="sec3RectTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Gradient Angle</span> <span id="sec3Var1Val">90</span></label>
+                  <label><span>Gradient Angle</span> <span id="sec3Var1Val">90°</span></label>
                   <input id="sec3Var1Input" type="range" min="0" max="360" step="5" value="90" autocomplete="off" data-mark="sec3RectAngleCode"
-                    oninput="document.getElementById('sec3Var1').setAttribute('value', this.value); document.getElementById('sec3Var1Val').innerText = this.value; document.getElementById('sec3RectAngleCode').innerText = this.value;">
+                    oninput="document.getElementById('sec3Var1').setAttribute('value', this.value); document.getElementById('sec3Var1Val').innerText = this.value + '°'; document.getElementById('sec3RectAngleCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
                   <label><span>Fade Start <span class="indicator-dot"></span></span> <span id="sec3Var2Val">0.5</span></label>
@@ -605,9 +605,9 @@
             <div class="tab-content active" id="sec6StripesTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec6RotateVal">30</span></label>
+                  <label><span>Rotation <span class="indicator-dot"></span></span> <span id="sec6RotateVal">30°</span></label>
                   <input id="sec6RotateInput" type="range" min="0" max="180" step="5" value="30" autocomplete="off" data-mark="sec6Group1RotateCode, sec6Group2RotateCode"
-                    oninput="['sec6Group1', 'sec6Group2'].forEach(id => { document.getElementById(id).setAttribute('rotate', this.value); document.getElementById(id + 'RotateCode').innerText = this.value; }); document.getElementById('sec6RotateVal').innerText = this.value;">
+                    oninput="['sec6Group1', 'sec6Group2'].forEach(id => { document.getElementById(id).setAttribute('rotate', this.value); document.getElementById(id + 'RotateCode').innerText = this.value; }); document.getElementById('sec6RotateVal').innerText = this.value + '°';">
                 </div>
                 <div class="control-group">
                   <label><span>Stripe Width</span> <span id="sec6WVal">40</span></label>

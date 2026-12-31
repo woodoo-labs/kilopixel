@@ -74,9 +74,10 @@
         <div class="callout-info" id="secColorsArray">
           <p class="callout-body"><strong>colorsArray:</strong> All gradients in Kilopixel share a common parameter called <code>colorsArray</code> to define their colors. You can provide this array in two ways:</p>
           <ul>
-            <li><strong>Colors Only:</strong> Pass an array of just colors (e.g., <code>['red', 'yellow', 'blue']</code>). Kilopixel will automatically space them out evenly from 0 to 1.</li>
-            <li><strong>Color Stops:</strong> Pass an array alternating between numeric offsets (0 to 1) and colors for precise control (e.g., <code>[0, 'red', 0.8, 'blue']</code>). Offsets outside 0 to 1 are clamped, so an animated stop that overshoots stays at the end.</li>
+            <li><strong>Colors Only:</strong> Pass an array of just colors (e.g. <code>['red', 'yellow', 'blue']</code>). Kilopixel will automatically space them out evenly from 0 to 1.</li>
+            <li><strong>Color Stops:</strong> Pass an array alternating between numeric offsets (0 to 1) and colors for precise control (e.g. <code>[0, 'red', 0.8, 'blue']</code>). Offsets outside 0 to 1 are clamped, so an animated stop that overshoots stays at the end.</li>
           </ul>
+          <p class="callout-body"><strong>Fading Out:</strong> end on the same color with alpha 0: <code>['#dc143c', '#dc143c00']</code>. With <code>'transparent'</code>, the color darkens on the way, because <code>transparent</code> is black with alpha 0.</p>
         </div>
 
         <div class="callout-info">
@@ -226,8 +227,8 @@
           <p class="demo-caption">The pink arrow is the line of the gradient. Turn it with Gradient Angle: it's always just long enough for the dashed lines to touch the outermost corners. The two offsets are positions along the arrow.</p>
         </div>
 
-        <!-- 1.2 The Gallery -->
-        <h3>Example 2: The Gallery</h3>
+        <!-- 1.2 On Every Shape -->
+        <h3>On Every Shape</h3>
         <p>The angle mode works the same way on every shape.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
@@ -499,8 +500,8 @@
           <p class="demo-caption">The pink arrow runs from (<code>x0</code>, <code>y0</code>) to (<code>x1</code>, <code>y1</code>). The blue box is the space from 0 to 1, whatever the size of the shape.</p>
         </div>
 
-        <!-- 2.2 The Gallery -->
-        <h3>Example 2: The Gallery</h3>
+        <!-- 2.2 On Every Shape -->
+        <h3>On Every Shape</h3>
         <p>Because vector mode uses coordinates from 0 to 1, it adapts to any shape size.</p>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;

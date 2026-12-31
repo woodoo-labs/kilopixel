@@ -253,7 +253,7 @@
         <!-- SECTION 3: ARROWHEADS                                             -->
         <!-- ================================================================= -->
         <h2>3. Arrowheads</h2>
-        <p>Straight lines can be turned into directional arrows by adding arrowheads to either endpoint. Kilopixel supports filled triangles (<code>arrowstyle="filled"</code>) and open chevrons (<code>arrowstyle="line"</code>), with automatic proportional scaling (<code>'auto'</code>) or custom numeric sizing.</p>
+        <p>Straight lines can be turned into directional arrows by adding arrowheads to either endpoint. Kilopixel supports filled triangles (<code>arrowstyle="filled"</code>) and open chevrons (<code>arrowstyle="line"</code>), with automatic proportional scaling (<code>auto</code>) or custom numeric sizing.</p>
 
         <div class="callout-info">
           <p class="callout-title">More on Arrowheads</p>
@@ -311,14 +311,14 @@
             <!-- Custom Sizing Tab -->
             <div class="tab-content" id="sec3Line2Tab">
               <div class="playground-sliders">
-                <!-- Row 1: Start Arrow & End Arrow -->
+                <!-- Row 1: Arrow Start & Arrow End -->
                 <div class="control-group">
-                  <label><span>Start Arrow</span> <span id="sec3Line2ArrowstartVal">0</span></label>
+                  <label><span>Arrow Start</span> <span id="sec3Line2ArrowstartVal">0</span></label>
                   <input type="range" min="0" max="150" step="5" value="0" autocomplete="off" id="sec3Line2ArrowstartInput"
                     oninput="document.getElementById('sec3Line2').setAttribute('arrowstart', this.value); document.getElementById('sec3Line2ArrowstartVal').innerText = this.value; document.getElementById('sec3Line2ArrowstartCode').innerText = this.value;" data-mark="sec3Line2ArrowstartCode">
                 </div>
                 <div class="control-group">
-                  <label><span>End Arrow <span class="indicator-dot"></span></span> <span id="sec3Line2ArrowendVal">35</span></label>
+                  <label><span>Arrow End <span class="indicator-dot"></span></span> <span id="sec3Line2ArrowendVal">35</span></label>
                   <input type="range" min="0" max="150" step="5" value="35" autocomplete="off" id="sec3Line2ArrowendInput"
                     oninput="document.getElementById('sec3Line2').setAttribute('arrowend', this.value); document.getElementById('sec3Line2ArrowendVal').innerText = this.value; document.getElementById('sec3Line2ArrowendCode').innerText = this.value;" data-mark="sec3Line2ArrowendCode">
                 </div>
@@ -509,7 +509,7 @@
         <!-- SECTION 5: ELEMENT REFERENCE                                      -->
         <!-- ================================================================= -->
         <h2>5. Element Reference</h2>
-        <p>The table below covers all attributes, runtime properties, and event handlers supported by <code>&lt;pxl-line&gt;</code>. Use the tabs to switch between line-specific features and common APIs shared across all shapes.</p>
+        <p>All attributes, properties and event handlers of <code>&lt;pxl-line&gt;</code>. The first tab is only about lines; the other tabs are the same for every shape.</p>
 
         <div class="demo-controls">
           <div class="demo-controls-header">
@@ -556,12 +556,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowstart</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'auto' | number</span>
+                    <span class="api-pill values-pill">auto | number | expr</span>
                     <span class="api-pill default-pill">default: 0</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Draws an arrowhead at the start point (<code>x1</code>, <code>y1</code>). Use <code>'auto'</code> to automatically scale the size to <code>strokewidth * 3.6</code>. Arrowheads require a <code>stroke</code>.
+                  Draws an arrowhead at the start point (<code>x1</code>, <code>y1</code>). Use <code>auto</code> to automatically scale the size to <code>strokewidth * 3.6</code>. Arrowheads require a <code>stroke</code>.
                 </div>
               </div>
 
@@ -569,12 +569,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowend</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'auto' | number</span>
+                    <span class="api-pill values-pill">auto | number | expr</span>
                     <span class="api-pill default-pill">default: 0</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Draws an arrowhead at the end point (<code>x2</code>, <code>y2</code>). Use <code>'auto'</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
+                  Draws an arrowhead at the end point (<code>x2</code>, <code>y2</code>). Use <code>auto</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
                 </div>
               </div>
 
@@ -582,12 +582,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowstyle</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'filled' | 'line'</span>
-                    <span class="api-pill default-pill">default: 'filled'</span>
+                    <span class="api-pill values-pill">filled | line | expr</span>
+                    <span class="api-pill default-pill">default: filled</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Visual appearance of the arrowheads (<code>'filled'</code> solid triangle vs. <code>'line'</code> open v-shape).
+                  Visual appearance of the arrowheads (<code>filled</code> solid triangle vs. <code>line</code> open v-shape).
                 </div>
               </div>
             </div>

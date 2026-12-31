@@ -773,14 +773,14 @@
             <!-- Zig-Zag Tab -->
             <div class="tab-content active" id="sec7Polyline1Tab">
               <div class="playground-sliders">
-                <!-- Row 1: Smooth & End Arrow -->
+                <!-- Row 1: Smooth & Arrow End -->
                 <div class="control-group">
                   <label><span>Smooth</span> <span id="sec7Polyline1SmoothVal">1</span></label>
                   <input type="range" min="0" max="2" step="0.1" value="1" autocomplete="off" id="sec7Polyline1SmoothInput"
                     oninput="document.getElementById('sec7Polyline1').setAttribute('smooth', this.value); document.getElementById('sec7Polyline1SmoothVal').innerText = this.value; document.getElementById('sec7Polyline1SmoothCode').innerText = this.value;" data-mark="sec7Polyline1SmoothCode">
                 </div>
                 <div class="control-group">
-                  <label><span>End Arrow <span class="indicator-dot"></span></span> <span id="sec7Polyline1ArrowendVal">40</span></label>
+                  <label><span>Arrow End <span class="indicator-dot"></span></span> <span id="sec7Polyline1ArrowendVal">40</span></label>
                   <input type="range" min="0" max="100" step="5" value="40" autocomplete="off" id="sec7Polyline1ArrowendInput"
                     oninput="document.getElementById('sec7Polyline1').setAttribute('arrowend', this.value); document.getElementById('sec7Polyline1ArrowendVal').innerText = this.value; document.getElementById('sec7Polyline1ArrowendCode').innerText = this.value;" data-mark="sec7Polyline1ArrowendCode">
                 </div>
@@ -799,14 +799,14 @@
             <!-- U-Turn Tab -->
             <div class="tab-content" id="sec7Polyline2Tab">
               <div class="playground-sliders">
-                <!-- Row 1: Start Arrow & End Arrow -->
+                <!-- Row 1: Arrow Start & Arrow End -->
                 <div class="control-group">
-                  <label><span>Start Arrow <span class="indicator-dot"></span></span> <span id="sec7Polyline2ArrowstartVal">0</span></label>
+                  <label><span>Arrow Start <span class="indicator-dot"></span></span> <span id="sec7Polyline2ArrowstartVal">0</span></label>
                   <input type="range" min="0" max="100" step="5" value="0" autocomplete="off" id="sec7Polyline2ArrowstartInput"
                     oninput="document.getElementById('sec7Polyline2').setAttribute('arrowstart', this.value); document.getElementById('sec7Polyline2ArrowstartVal').innerText = this.value; document.getElementById('sec7Polyline2ArrowstartCode').innerText = this.value;" data-mark="sec7Polyline2ArrowstartCode">
                 </div>
                 <div class="control-group">
-                  <label><span>End Arrow</span> <span id="sec7Polyline2ArrowendVal">40</span></label>
+                  <label><span>Arrow End</span> <span id="sec7Polyline2ArrowendVal">40</span></label>
                   <input type="range" min="0" max="100" step="5" value="40" autocomplete="off" id="sec7Polyline2ArrowendInput"
                     oninput="document.getElementById('sec7Polyline2').setAttribute('arrowend', this.value); document.getElementById('sec7Polyline2ArrowendVal').innerText = this.value; document.getElementById('sec7Polyline2ArrowendCode').innerText = this.value;" data-mark="sec7Polyline2ArrowendCode">
                 </div>
@@ -1143,7 +1143,7 @@
         <!-- SECTION 11: ELEMENT REFERENCE                                     -->
         <!-- ================================================================= -->
         <h2>11. Element Reference</h2>
-        <p>The table below covers all attributes, runtime properties, and event handlers supported by <code>&lt;pxl-polyline&gt;</code>. Use the tabs to switch between polyline-specific features and common APIs shared across all shapes.</p>
+        <p>All attributes, properties and event handlers of <code>&lt;pxl-polyline&gt;</code>. The first tab is only about polylines; the other tabs are the same for every shape.</p>
 
         <div class="demo-controls">
           <div class="demo-controls-header">
@@ -1163,7 +1163,7 @@
                 <div class="api-item-header">
                   <code class="api-name">points</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'x,y; x,y; …' (each value number | expr)</span>
+                    <span class="api-pill values-pill">x,y; x,y; … (each value number | expr)</span>
                     <span class="api-pill default-pill">default: none</span>
                   </div>
                 </div>
@@ -1176,7 +1176,7 @@
                 <div class="api-item-header">
                   <code class="api-name">closed</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">false | true</span>
+                    <span class="api-pill values-pill">true | false | expr</span>
                     <span class="api-pill default-pill">default: false</span>
                   </div>
                 </div>
@@ -1189,7 +1189,7 @@
                 <div class="api-item-header">
                   <code class="api-name">smooth</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">false | true | number | expr</span>
+                    <span class="api-pill values-pill">true | false | number | expr</span>
                     <span class="api-pill default-pill">default: false</span>
                   </div>
                 </div>
@@ -1202,12 +1202,12 @@
                 <div class="api-item-header">
                   <code class="api-name">smoothstyle</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'centripetal' | 'natural'</span>
-                    <span class="api-pill default-pill">default: 'centripetal'</span>
+                    <span class="api-pill values-pill">centripetal | natural | expr</span>
+                    <span class="api-pill default-pill">default: centripetal</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  How a smooth curve bends between the points. <code>'centripetal'</code> stays close to the straight path, for points placed by hand or measured; <code>'natural'</code> bends without steps at <code>smooth="1"</code>, for points calculated at equal steps. Has no effect without <code>smooth</code>; other values draw <code>'centripetal'</code>.
+                  How a smooth curve bends between the points. <code>centripetal</code> stays close to the straight path, for points placed by hand or measured; <code>natural</code> bends without steps at <code>smooth="1"</code>, for points calculated at equal steps. Has no effect without <code>smooth</code>; other values draw <code>centripetal</code>.
                 </div>
               </div>
 
@@ -1215,12 +1215,12 @@
                 <div class="api-item-header">
                   <code class="api-name">mode</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'absolute' | 'relative'</span>
-                    <span class="api-pill default-pill">default: 'absolute'</span>
+                    <span class="api-pill values-pill">absolute | relative | expr</span>
+                    <span class="api-pill default-pill">default: absolute</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  With <code>'relative'</code>, every point after the first is an offset from the point before it. Only the first point is a position.
+                  With <code>relative</code>, every point after the first is an offset from the point before it. Only the first point is a position.
                 </div>
               </div>
 
@@ -1229,12 +1229,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowstart</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'auto' | number</span>
+                    <span class="api-pill values-pill">auto | number | expr</span>
                     <span class="api-pill default-pill">default: 0</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Draws an arrowhead at the first point of an open polyline. Use <code>'auto'</code> to automatically scale the size to <code>strokewidth * 3.6</code>. On a smooth polyline the head follows the curve into its end. Arrowheads require a <code>stroke</code> and are ignored on closed polylines.
+                  Draws an arrowhead at the first point of an open polyline. Use <code>auto</code> to automatically scale the size to <code>strokewidth * 3.6</code>. On a smooth polyline the head follows the curve into its end. Arrowheads require a <code>stroke</code> and are ignored on closed polylines.
                 </div>
               </div>
 
@@ -1242,12 +1242,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowend</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'auto' | number</span>
+                    <span class="api-pill values-pill">auto | number | expr</span>
                     <span class="api-pill default-pill">default: 0</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Draws an arrowhead at the last point of an open polyline. Use <code>'auto'</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
+                  Draws an arrowhead at the last point of an open polyline. Use <code>auto</code> to automatically scale the size to <code>strokewidth * 3.6</code>.
                 </div>
               </div>
 
@@ -1255,12 +1255,12 @@
                 <div class="api-item-header">
                   <code class="api-name">arrowstyle</code>
                   <div class="api-meta">
-                    <span class="api-pill values-pill">'filled' | 'line'</span>
-                    <span class="api-pill default-pill">default: 'filled'</span>
+                    <span class="api-pill values-pill">filled | line | expr</span>
+                    <span class="api-pill default-pill">default: filled</span>
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Visual appearance of the arrowheads (<code>'filled'</code> solid triangle vs. <code>'line'</code> open v-shape).
+                  Visual appearance of the arrowheads (<code>filled</code> solid triangle vs. <code>line</code> open v-shape).
                 </div>
               </div>
             </div>

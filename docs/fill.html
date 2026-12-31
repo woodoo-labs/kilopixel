@@ -36,7 +36,7 @@
 
         <div class="callout-info">
           <p class="callout-title">Fills, Strokes &amp; Gradients</p>
-          <p class="callout-body">By default, shapes have no fill (<code>fill="none"</code>) unless an explicit color or gradient is provided. Fills are always painted before strokes in the Canvas draw pipeline. In addition to the solid color formats covered on this page, the <code>fill</code> attribute also accepts dynamic shaders from the <a href="linear.html">Colors &amp; Styles</a> section (including <code>linear()</code>, <code>radial()</code>, and <code>conic()</code>).</p>
+          <p class="callout-body">Without <code>fill</code>, or with <code>fill="none"</code>, a shape has no fill. The fill is drawn first, and the <code>stroke</code> on top of it. Besides the solid colors on this page, <code>fill</code> also takes a gradient: <a href="linear.html"><code>linear()</code></a>, <a href="radial.html"><code>radial()</code></a> or <a href="conic.html"><code>conic()</code></a>.</p>
         </div>
 
 
@@ -321,7 +321,7 @@
 
         <div class="callout-info">
           <p class="callout-title">Never Use % Signs!</p>
-          <p class="callout-body">By sticking to pure numbers (e.g., <code>fill="hsl(120, 100, 50)"</code>), you can animate colors with math and time variables. The engine handles all the CSS units behind the scenes.</p>          <p class="callout-body"><strong>Exception:</strong> If you choose to use JavaScript <strong>backticks</strong> (template literals) for string interpolation (e.g., <code>fill="`hsl(${t*90}, 100%, 50%)`"</code>), your math and time variables are evaluated natively by JavaScript. Because this bypasses Kilopixel's formatting helpers, you <strong>must</strong> include the <code>%</code> signs manually so the final generated string is valid CSS.</p>
+          <p class="callout-body">By sticking to pure numbers (e.g. <code>fill="hsl(120, 100, 50)"</code>), you can animate colors with math and time variables. The engine handles all the CSS units behind the scenes.</p>          <p class="callout-body"><strong>Exception:</strong> If you choose to use JavaScript <strong>backticks</strong> (template literals) for string interpolation (e.g. <code>fill="`hsl(${t*90}, 100%, 50%)`"</code>), your math and time variables are evaluated natively by JavaScript. Because this bypasses Kilopixel's formatting helpers, you <strong>must</strong> include the <code>%</code> signs manually so the final generated string is valid CSS.</p>
         </div>
 
         <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
