@@ -34,21 +34,55 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 1: COORDINATE SYSTEM                                      -->
+        <!-- SECTION 1: WHAT GOES WHERE                                        -->
         <!-- ================================================================= -->
-        <h2 id="coordinate-system">1. Coordinate System</h2>
+        <h2 id="what-goes-where">1. What Goes Where</h2>
+        <p>A scene is a tree of elements. The stage holds the layers, and each layer holds its shapes. A group holds shapes that belong together, and it can hold other groups. Variables can go into all three.</p>
+
+        <table class="structure-table">
+          <tr><th>Element</th><th>Can Hold</th></tr>
+          <tr><td><span class="structure-stage">Stage</span></td><td>layers, variables</td></tr>
+          <tr><td><span class="structure-layer">Layer</span></td><td>groups, shapes, variables</td></tr>
+          <tr><td><span class="structure-group">Group</span></td><td>other groups, shapes, variables</td></tr>
+          <tr><td><span class="structure-shape">Shape</span>, <span class="structure-var">variable</span></td><td>nothing</td></tr>
+        </table>
+
+        <p>For example, a stage with two layers and a group inside a group:</p>
+
+        <pre class="structure-tree"><span class="structure-stage">pxl-stage</span>
+├─ <span class="structure-var">pxl-var</span>  <span class="structure-note">for all layers</span>
+├─ <span class="structure-layer">pxl-layer</span>  <span class="structure-note">at the back</span>
+│  └─ <span class="structure-shape">pxl-rect</span>
+└─ <span class="structure-layer">pxl-layer</span>  <span class="structure-note">in front</span>
+   ├─ <span class="structure-var">pxl-var</span>  <span class="structure-note">for this layer</span>
+   ├─ <span class="structure-shape">pxl-circle</span>
+   └─ <span class="structure-group">pxl-group</span>
+      ├─ <span class="structure-shape">pxl-text</span>
+      └─ <span class="structure-group">pxl-group</span>  <span class="structure-note">nested group</span>
+         └─ <span class="structure-shape">pxl-line</span></pre>
+
+        <ul>
+          <li><strong>Order:</strong> what comes later lies on top. This is true for layers in a stage and for shapes in a layer or group.</li>
+          <li><strong>Variables:</strong> put a variable that several layers use directly into the stage, before the layers.</li>
+          <li><strong>In the Wrong Place:</strong> a shape or group directly in the stage isn't drawn. The <a href="installation.html#scene-checker">scene checker</a> reports it in the console.</li>
+        </ul>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 2: COORDINATE SYSTEM                                      -->
+        <!-- ================================================================= -->
+        <h2 id="coordinate-system">2. Coordinate System</h2>
         <p><strong>Every stage is 1000 wide,</strong> whatever its size on the page. The origin <code>(0, 0)</code> is the top-left corner: x grows to the right and y grows downward, as in CSS. Positions and sizes are plain numbers without units: <code>x="500"</code>, not <code>x="500px"</code>, and <code>x="500"</code> is always the horizontal center.</p>
         <p>The height follows from the aspect ratio (<code>ratio</code>): it is <code>1000 / ratio</code>. The default <code>16 / 9</code> gives a height of 562.5, <code>5 / 3</code> gives 600, and <code>1 / 1</code> gives 1000. Write the ratio as a division, like the CSS <code>aspect-ratio</code>, or as one number: <code>ratio="2"</code> is the same as <code>2 / 1</code>.</p>
         <p>To read the height, give the stage an <code>id</code> and write <code>ref.&lt;id&gt;.height</code>: <code>y="ref.main.height / 2"</code> is the vertical center, <code>y="ref.main.height"</code> the bottom edge. Ids count for the whole page, so a shape can also read a shape in another stage: <code>x="ref.slider.x"</code>.</p>
 
         <!-- Declarative HTML markup above stage -->
-        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="<mark id="sec1StageRatioCode">5 / 3</mark>"&gt;
+        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="<mark id="sec2StageRatioCode">5 / 3</mark>"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Middle: Fixed, always at 300 --&gt;
     &lt;pxl-circle x="500" y="300" r="100" fill="#ffedd566" stroke="#f97316" strokewidth="4"&gt;&lt;/pxl-circle&gt;
 
     &lt;!-- Right: Centered, follows the height --&gt;
-    &lt;pxl-circle x="800" y="<mark id="sec1Circle2YCode" class="highlight-reactive">ref.main.height / 2</mark>" r="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-circle x="800" y="<mark id="sec2Circle2YCode" class="highlight-reactive">ref.main.height / 2</mark>" r="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
 
@@ -57,17 +91,17 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1StageTab')">Stage</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2StageTab')">Stage</button>
               </div>
             </div>
 
             <!-- Stage Tab -->
-            <div class="tab-content active" id="sec1StageTab">
+            <div class="tab-content active" id="sec2StageTab">
               <div class="playground-sliders">
                 <div class="control-group">
                   <label><span>Ratio <span class="indicator-dot"></span></span></label>
-                  <select id="sec1StageRatioSelect" autocomplete="off" data-mark="sec1StageRatioCode, sec1Circle2YCode"
-                    onchange="document.getElementById('sec1Stage').setAttribute('ratio', this.value); document.getElementById('sec1StageRatioCode').innerText = this.value;">
+                  <select id="sec2StageRatioSelect" autocomplete="off" data-mark="sec2StageRatioCode, sec2Circle2YCode"
+                    onchange="document.getElementById('sec2Stage').setAttribute('ratio', this.value); document.getElementById('sec2StageRatioCode').innerText = this.value;">
                     <option value="16 / 9">16 / 9 (default)</option>
                     <option value="5 / 3" selected>5 / 3</option>
                     <option value="4 / 3">4 / 3</option>
@@ -79,22 +113,22 @@
             </div>
           </div>
 
-          <!-- Section 1 Stage: the dropdown sets its ratio; the second circle and the markers read ref.sec1Stage.height -->
-          <pxl-stage id="sec1Stage" ratio="5 / 3" class="demo-stage">
+          <!-- Section 1 Stage: the dropdown sets its ratio; the second circle and the markers read ref.sec2Stage.height -->
+          <pxl-stage id="sec2Stage" ratio="5 / 3" class="demo-stage">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Dimension arrows (Sky 500): width fixed, height from the ratio -->
               <pxl-line x1="0" y1="100" x2="1000" y2="100" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
               <pxl-text x="500" y="115" baseline="top" text="width = 1000 (fixed)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
-              <pxl-line x1="100" y1="0" x2="100" y2="ref.sec1Stage.height" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
-              <pxl-text x="115" y="ref.sec1Stage.height / 2" align="start" text="height = ${round(ref.sec1Stage.height * 10) / 10}\n(computed)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
+              <pxl-line x1="100" y1="0" x2="100" y2="ref.sec2Stage.height" stroke="#0ea5e9" strokewidth="2" linedash="[5, 5]" arrowend="17"></pxl-line>
+              <pxl-text x="115" y="ref.sec2Stage.height / 2" align="start" text="height = ${round(ref.sec2Stage.height * 10) / 10}\n(computed)" size="27" fill="#0ea5e9" font="monospace"></pxl-text>
 
               <!-- Stage origin (Sky 600) and opposite corner (Sky 300) -->
               <pxl-circle x="0" y="0" r="6" fill="#0284c7"></pxl-circle>
               <pxl-text x="15" y="15" baseline="top" align="start" text="Stage Origin (0, 0)" size="27" fill="#0284c7" font="monospace"></pxl-text>
-              <pxl-circle x="1000" y="ref.sec1Stage.height" r="6" fill="#7dd3fc"></pxl-circle>
-              <pxl-text x="985" y="ref.sec1Stage.height - 15" baseline="bottom" align="end" text="(1000, ${round(ref.sec1Stage.height * 10) / 10})" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
+              <pxl-circle x="1000" y="ref.sec2Stage.height" r="6" fill="#7dd3fc"></pxl-circle>
+              <pxl-text x="985" y="ref.sec2Stage.height - 15" baseline="bottom" align="end" text="(1000, ${round(ref.sec2Stage.height * 10) / 10})" size="27" fill="#7dd3fc" font="monospace"></pxl-text>
 
               <!-- Circle 1 (Orange): fixed y -->
               <pxl-circle x="500" y="300" r="100" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
@@ -102,9 +136,9 @@
               <pxl-text x="500" y="450" text="y = 300" size="27" fill="#fdba74" font="monospace"></pxl-text>
 
               <!-- Circle 2 (Blue): y follows the height -->
-              <pxl-circle id="sec1Circle2" x="800" y="ref.sec1Stage.height / 2" r="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
-              <pxl-circle x="800" y="ref.sec1Circle2.y" r="6" fill="#60a5fa"></pxl-circle>
-              <pxl-text x="800" y="ref.sec1Circle2.y + 150" text="y = ${round(ref.sec1Circle2.y * 10) / 10}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
+              <pxl-circle id="sec2Circle2" x="800" y="ref.sec2Stage.height / 2" r="100" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+              <pxl-circle x="800" y="ref.sec2Circle2.y" r="6" fill="#60a5fa"></pxl-circle>
+              <pxl-text x="800" y="ref.sec2Circle2.y + 150" text="y = ${round(ref.sec2Circle2.y * 10) / 10}" size="27" fill="#93c5fd" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
           <p class="demo-caption">Change the ratio. <strong>Middle:</strong> <code>y</code> is always 300, which is the center only at 5 / 3. <strong>Right:</strong> <code>y</code> follows the stage's height, so the circle stays in the center.</p>
@@ -112,9 +146,9 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 2: SIZE ON THE PAGE                                       -->
+        <!-- SECTION 3: SIZE ON THE PAGE                                       -->
         <!-- ================================================================= -->
-        <h2 id="size-on-the-page">2. Size on the Page</h2>
+        <h2 id="size-on-the-page">3. Size on the Page</h2>
         <p>A stage is as wide as its parent element, and its height follows from its <code>ratio</code>. To change its size, set a CSS width on its parent or on the stage itself, also inline: <code>&lt;pxl-stage style="width: 600px"&gt;</code>. The whole drawing scales with the stage, lines and text included, and the numbers in the markup stay the same.</p>
         <p>Divided by 10, a number is a percentage of the stage's width: a radius (<code>r</code>) of 150 is always 15 % of the width, and a <code>strokewidth</code> of 20 is 2 %.</p>
         <p>In JavaScript, set <code>stage.style.width</code> instead of replacing the whole <code>style</code> attribute: it also holds the stage's aspect ratio. Some parents, such as a wrapper centered in a flex container, take their width from their content and need a width of their own: see <a href="installation.html#stage-size">Installation, section 2</a>.</p>
@@ -125,8 +159,8 @@
         </div>
 
         <!-- Declarative HTML markup above stage: one snippet per Apply Width On mode, the other one hidden -->
-        <pre id="sec2ParentSnippet"><code class="language-html">&lt;style&gt;
-  .card { width: <mark id="sec2ParentWidthCode">800px</mark>; }
+        <pre id="sec3ParentSnippet"><code class="language-html">&lt;style&gt;
+  .card { width: <mark id="sec3ParentWidthCode">800px</mark>; }
 &lt;/style&gt;
 
 &lt;!-- Parent, with a CSS width --&gt;
@@ -145,8 +179,8 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
 &lt;/div&gt;</code></pre>
-        <pre id="sec2StageSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
-  pxl-stage { width: <mark id="sec2StageWidthCode">800px</mark>; }
+        <pre id="sec3StageSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
+  pxl-stage { width: <mark id="sec3StageWidthCode">800px</mark>; }
 &lt;/style&gt;
 
 &lt;!-- Stage, with a CSS width --&gt;
@@ -168,23 +202,23 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2StageTab')">Stage</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3StageTab')">Stage</button>
               </div>
             </div>
 
             <!-- Stage Tab -->
-            <div class="tab-content active" id="sec2StageTab">
+            <div class="tab-content active" id="sec3StageTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>CSS Width <span class="indicator-dot"></span></span> <span id="sec2StageWidthVal">800px</span></label>
-                  <input type="range" min="100" max="800" step="10" value="800" autocomplete="off" id="sec2StageWidthInput"
-                    oninput="sec2SetWidth(this.value)" data-mark="sec2ParentWidthCode, sec2StageWidthCode">
+                  <label><span>CSS Width <span class="indicator-dot"></span></span> <span id="sec3StageWidthVal">800px</span></label>
+                  <input type="range" min="100" max="800" step="10" value="800" autocomplete="off" id="sec3StageWidthInput"
+                    oninput="sec3SetWidth(this.value)" data-mark="sec3ParentWidthCode, sec3StageWidthCode">
                 </div>
                 <div class="control-group">
                   <label><span>Apply Width On</span></label>
                   <div class="toggle-group">
-                    <button class="toggle-btn active" onclick="sec2SetWidthOn(this, 'parent')">Parent</button>
-                    <button class="toggle-btn" onclick="sec2SetWidthOn(this, 'stage')">Stage</button>
+                    <button class="toggle-btn active" onclick="sec3SetWidthOn(this, 'parent')">Parent</button>
+                    <button class="toggle-btn" onclick="sec3SetWidthOn(this, 'stage')">Stage</button>
                   </div>
                 </div>
               </div>
@@ -193,8 +227,8 @@
 
           <!-- Section 2 Stage in its parent: the slider sets the CSS width of one of them (Apply Width On); max-width keeps both
                inside the column on small screens -->
-          <div id="sec2Parent" style="width: 800px; max-width: 100%; margin: 0 auto;">
-            <pxl-stage id="sec2Stage" ratio="5 / 3" class="demo-stage" style="max-width: 100%; margin: 0 auto;">
+          <div id="sec3Parent" style="width: 800px; max-width: 100%; margin: 0 auto;">
+            <pxl-stage id="sec3Stage" ratio="5 / 3" class="demo-stage" style="max-width: 100%; margin: 0 auto;">
               <pxl-layer>
                 <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
@@ -219,95 +253,95 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 3: TINY STAGES                                            -->
+        <!-- SECTION 4: TINY STAGES                                            -->
         <!-- ================================================================= -->
-        <h2>3. Tiny Stages</h2>
+        <h2>4. Tiny Stages</h2>
         <p>A stage can be as small as a logo or an icon. It is still 1000 wide, so its lines shrink with it: on a stage 24 CSS pixels wide, a <code>strokewidth</code> of 20 is only half a pixel and looks faint. Draw small stages with thick strokes: a <code>strokewidth</code> of 80 is about 2 CSS pixels there.</p>
         <p>Next to text, give the stage a width in <code>em</code>, such as <code>1.5em</code>: it grows and shrinks with the font size. To center an icon or a logo in a heading, make the heading a flex container with <code>align-items: center</code>. Inside running text, give the stage <code>display: inline-block</code>.</p>
         <p>Animate an icon only if the motion says something: a bell rings for a new message, arrows turn while data loads, a check mark draws itself when something is done. Icons for a place or an action, such as Home and Search, stay still. The same goes for sparklines: live values move, finished data appears once. The motion functions are on the <a href="animation.html">Animation</a> page.</p>
 
         <!-- Declarative HTML markup above stage: one snippet per tab, the others hidden -->
-        <pre id="sec3IconSnippet"><code class="language-html">&lt;style&gt;
-  h1 { font-size: <mark id="sec3IconSizeCode">1.25em</mark>; display: flex; align-items: center; gap: 0.25em; }
-  .icon { width: <mark id="sec3IconWidthCode">1.5em</mark>; }
+        <pre id="sec4IconSnippet"><code class="language-html">&lt;style&gt;
+  h1 { font-size: <mark id="sec4IconSizeCode">1.25em</mark>; display: flex; align-items: center; gap: 0.25em; }
+  .icon { width: <mark id="sec4IconWidthCode">1.5em</mark>; }
 &lt;/style&gt;
 
-<span id="sec3DoneCode">&lt;h1&gt;
+<span id="sec4DoneCode">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
-      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec3Done1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec4Done1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
 
       &lt;!-- Check mark, draws itself once --&gt;
-      &lt;pxl-polyline points="310,520; 450,660; 700,370" linedash="600" dashoffset="600 - tween(0.6, 'inOut', 0.4) * 600" strokewidth="<mark id="sec3Done2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline points="310,520; 450,660; 700,370" linedash="600" dashoffset="600 - tween(0.6, 'inOut', 0.4) * 600" strokewidth="<mark id="sec4Done2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Done
-&lt;/h1&gt;</span><span id="sec3SearchCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4SearchCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
-      &lt;pxl-circle x="430" y="430" r="300" strokewidth="<mark id="sec3Search1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
-      &lt;pxl-line x1="650" y1="650" x2="880" y2="880" strokewidth="<mark id="sec3Search2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-circle x="430" y="430" r="300" strokewidth="<mark id="sec4Search1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-line x1="650" y1="650" x2="880" y2="880" strokewidth="<mark id="sec4Search2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Search
-&lt;/h1&gt;</span><span id="sec3HomeCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4HomeCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
-      &lt;pxl-polyline points="100,500; 500,130; 900,500" strokewidth="<mark id="sec3Home1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
-      &lt;pxl-polyline points="220,440; 220,870; 780,870; 780,440" strokewidth="<mark id="sec3Home2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
-      &lt;pxl-line x1="500" y1="870" x2="500" y2="640" strokewidth="<mark id="sec3Home3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-polyline points="100,500; 500,130; 900,500" strokewidth="<mark id="sec4Home1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline points="220,440; 220,870; 780,870; 780,440" strokewidth="<mark id="sec4Home2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-line x1="500" y1="870" x2="500" y2="640" strokewidth="<mark id="sec4Home3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Home
-&lt;/h1&gt;</span><span id="sec3ProfileCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4ProfileCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
-      &lt;pxl-circle x="500" y="290" r="190" strokewidth="<mark id="sec3Profile1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
-      &lt;pxl-circle x="500" y="910" r="330" start="180" sweep="180" strokewidth="<mark id="sec3Profile2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="290" r="190" strokewidth="<mark id="sec4Profile1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="910" r="330" start="180" sweep="180" strokewidth="<mark id="sec4Profile2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Profile
-&lt;/h1&gt;</span><span id="sec3ClockCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4ClockCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;!-- Ring, fills with the seconds --&gt;
-      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec3Clock1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#fed7aa"&gt;&lt;/pxl-circle&gt;
-      &lt;pxl-circle x="500" y="500" r="400" start="-90" sweep="ease(floor(time('s')) * 6)" strokewidth="<mark id="sec3Clock2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="500" r="400" strokewidth="<mark id="sec4Clock1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#fed7aa"&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="500" y="500" r="400" start="-90" sweep="ease(floor(time('s')) * 6)" strokewidth="<mark id="sec4Clock2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
 
       &lt;!-- Hour and minute hand, show the real time --&gt;
-      &lt;pxl-line x="500" y="500" y2="-170" rotate="time('h') * 30" strokewidth="<mark id="sec3Clock3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
-      &lt;pxl-line x="500" y="500" y2="-260" rotate="time('m') * 6" strokewidth="<mark id="sec3Clock4StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-line x="500" y="500" y2="-170" rotate="time('h') * 30" strokewidth="<mark id="sec4Clock3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+      &lt;pxl-line x="500" y="500" y2="-260" rotate="time('m') * 6" strokewidth="<mark id="sec4Clock4StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Clock
-&lt;/h1&gt;</span><span id="sec3AlertsCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4AlertsCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;!-- Bell, gets a short push every three seconds and rings out --&gt;
       &lt;pxl-group x="500" y="100" rotate="spring(t % 3 &gt; 2.9 ? 16 : 0, 0.4, 0.85)"&gt;
-        &lt;pxl-polyline points="-290,560; -210,430; -210,250; 0,40; 210,250; 210,430; 290,560" smooth strokewidth="<mark id="sec3Alerts1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
-        &lt;pxl-line x1="-290" y1="560" x2="290" y2="560" strokewidth="<mark id="sec3Alerts2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
-        &lt;pxl-line x1="-70" y1="730" x2="70" y2="730" strokewidth="<mark id="sec3Alerts3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+        &lt;pxl-polyline points="-290,560; -210,430; -210,250; 0,40; 210,250; 210,430; 290,560" smooth strokewidth="<mark id="sec4Alerts1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+        &lt;pxl-line x1="-290" y1="560" x2="290" y2="560" strokewidth="<mark id="sec4Alerts2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+        &lt;pxl-line x1="-70" y1="730" x2="70" y2="730" strokewidth="<mark id="sec4Alerts3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
       &lt;/pxl-group&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Alerts
-&lt;/h1&gt;</span><span id="sec3SyncCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4SyncCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;!-- Both arrows, half a turn every 1.5 seconds --&gt;
       &lt;pxl-group x="500" y="500" rotate="spring(floor(t / 1.5) * 180, 0.8)"&gt;
-        &lt;pxl-circle r="350" start="10" sweep="125" arrowend="260" strokewidth="<mark id="sec3Sync1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
-        &lt;pxl-circle r="350" start="190" sweep="125" arrowend="260" strokewidth="<mark id="sec3Sync2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+        &lt;pxl-circle r="350" start="10" sweep="125" arrowend="260" strokewidth="<mark id="sec4Sync1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
+        &lt;pxl-circle r="350" start="190" sweep="125" arrowend="260" strokewidth="<mark id="sec4Sync2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-circle&gt;
       &lt;/pxl-group&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Sync
-&lt;/h1&gt;</span><span id="sec3ChatCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4ChatCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;!-- Bubble and tail, one outline: a point written twice is a corner --&gt;
-      &lt;pxl-polyline points="240,120; 760,120; 870,170; 920,280; 920,580; 870,690; 760,740; 550,740; 550,740; 340,920; 340,920; 340,740; 340,740; 240,740; 130,690; 80,580; 80,280; 130,170" closed smooth strokewidth="<mark id="sec3Chat1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline points="240,120; 760,120; 870,170; 920,280; 920,580; 870,690; 760,740; 550,740; 550,740; 340,920; 340,920; 340,740; 340,740; 240,740; 130,690; 80,580; 80,280; 130,170" closed smooth strokewidth="<mark id="sec4Chat1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
 
       &lt;!-- Three dots, hop one after another, then one beat of rest --&gt;
       &lt;pxl-circle x="300" y="spring(floor(t * 4) % 4 === 0 ? 360 : 450, 0.4)" r="60" fill="#f97316"&gt;&lt;/pxl-circle&gt;
@@ -316,26 +350,26 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Chat
-&lt;/h1&gt;</span><span id="sec3DownloadCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4DownloadCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="icon" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
-      &lt;pxl-polyline points="120,640; 120,880; 880,880; 880,640" strokewidth="<mark id="sec3Download1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+      &lt;pxl-polyline points="120,640; 120,880; 880,880; 880,640" strokewidth="<mark id="sec4Download1StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
 
       &lt;!-- Arrow, lifts and drops into the tray --&gt;
       &lt;pxl-group y="spring(t % 2 &lt; 0.5 ? -50 : 70, 0.5, 0.5)"&gt;
-        &lt;pxl-line x1="500" y1="90" x2="500" y2="570" strokewidth="<mark id="sec3Download2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
-        &lt;pxl-polyline points="310,390; 500,580; 690,390" strokewidth="<mark id="sec3Download3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
+        &lt;pxl-line x1="500" y1="90" x2="500" y2="570" strokewidth="<mark id="sec4Download2StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-line&gt;
+        &lt;pxl-polyline points="310,390; 500,580; 690,390" strokewidth="<mark id="sec4Download3StrokewidthCode">80</mark>" linecap="round" linejoin="round" stroke="#f97316"&gt;&lt;/pxl-polyline&gt;
       &lt;/pxl-group&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Download
 &lt;/h1&gt;</span></code></pre>
-        <pre id="sec3LogoSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
-  h1 { font-size: <mark id="sec3LogoSizeCode">1.25em</mark>; display: flex; align-items: center; gap: 0.25em; }
-  .logo { width: <mark id="sec3LogoWidthCode">2em</mark>; }
+        <pre id="sec4LogoSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
+  h1 { font-size: <mark id="sec4LogoSizeCode">1.25em</mark>; display: flex; align-items: center; gap: 0.25em; }
+  .logo { width: <mark id="sec4LogoWidthCode">2em</mark>; }
 &lt;/style&gt;
 
-<span id="sec3BloomCode" style="display: none;">&lt;h1&gt;
+<span id="sec4BloomCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 0" rx="205" ry="115" fill="hsl(0, 85%, 65%)" blend="multiply"&gt;&lt;/pxl-ellipse&gt;
@@ -349,7 +383,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Bloom
-&lt;/h1&gt;</span><span id="sec3LoopCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4LoopCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;!-- Track, and a comet: one dash that runs along the same line --&gt;
@@ -358,14 +392,14 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Loop
-&lt;/h1&gt;</span><span id="sec3FluidCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4FluidCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;pxl-polyline x="500" y="500" rotate="t * 20" points="0,-420 + wave(3) * 130; 420 - wave(4) * 130,0; 0,420 - wave(5) * 130; -420 + wave(3.5) * 130,0" closed smooth="1.4" fill="conic(t * 60, ['#06b6d4', '#8b5cf6', '#ec4899', '#f97316', '#06b6d4'])"&gt;&lt;/pxl-polyline&gt;
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Fluid
-&lt;/h1&gt;</span><span id="sec3TempoCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4TempoCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;pxl-rect x="140" y="500" w="120" h="200 + wave(0.9) * 400" r="60" fill="#6366f1"&gt;&lt;/pxl-rect&gt;
@@ -376,7 +410,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Tempo
-&lt;/h1&gt;</span><span id="sec3HaloCode">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4HaloCode">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;pxl-circle x="500" y="500" r="410" sweep="250" rotate="t * 90" linecap="round" strokewidth="90" stroke="linear(45, ['#22d3ee', '#3b82f6'])"&gt;&lt;/pxl-circle&gt;
@@ -385,7 +419,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Halo
-&lt;/h1&gt;</span><span id="sec3StackCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4StackCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;pxl-polyline x="500" y="560 + wave(3) * 180" points="-420,0; 0,-210; 420,0; 0,210" closed fill="#4338ca" alpha="0.9"&gt;&lt;/pxl-polyline&gt;
@@ -394,7 +428,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Stack
-&lt;/h1&gt;</span><span id="sec3LookoutCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4LookoutCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
     &lt;pxl-layer x="500" y="500" scaley="1 - pow(pulse(3), 25) * 0.9"&gt;
       &lt;!-- Eye, the layer blinks with scaley --&gt;
@@ -410,7 +444,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Lookout
-&lt;/h1&gt;</span><span id="sec3TideCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4TideCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;pxl-circle x="500" y="500" r="440" fill="#e0f2fe"&gt;&lt;/pxl-circle&gt;
@@ -424,7 +458,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   Tide
-&lt;/h1&gt;</span><span id="sec3PixelCode" style="display: none;">&lt;h1&gt;
+&lt;/h1&gt;</span><span id="sec4PixelCode" style="display: none;">&lt;h1&gt;
   &lt;pxl-stage class="logo" ratio="1 / 1"&gt;
     &lt;pxl-layer&gt;
       &lt;pxl-rect x="190" y="190" w="270" h="270" r="50" zoom="0.7 + sin(t * 3) * 0.3" fill="hsl(200, 90%, 60%)"&gt;&lt;/pxl-rect&gt;
@@ -440,12 +474,12 @@
   &lt;/pxl-stage&gt;
   Pixel
 &lt;/h1&gt;</span></code></pre>
-        <pre id="sec3SparklineSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
-  p { font-size: <mark id="sec3SparklineSizeCode">1em</mark>; }
-  .sparkline { display: inline-block; vertical-align: middle; width: <mark id="sec3SparklineWidthCode">5em</mark>; }
+        <pre id="sec4SparklineSnippet" style="display: none;"><code class="language-html">&lt;style&gt;
+  p { font-size: <mark id="sec4SparklineSizeCode">1em</mark>; }
+  .sparkline { display: inline-block; vertical-align: middle; width: <mark id="sec4SparklineWidthCode">5em</mark>; }
 &lt;/style&gt;
 
-<span id="sec3HeartRateCode">&lt;p&gt;
+<span id="sec4HeartRateCode">&lt;p&gt;
   Heart rate
   &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
     &lt;pxl-layer&gt;
@@ -455,7 +489,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   &lt;b&gt;72 bpm&lt;/b&gt;
-&lt;/p&gt;</span><span id="sec3PriceCode" style="display: none;">&lt;p&gt;
+&lt;/p&gt;</span><span id="sec4PriceCode" style="display: none;">&lt;p&gt;
   Price
   &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
     &lt;pxl-layer&gt;
@@ -466,7 +500,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   &lt;b&gt;$48.20&lt;/b&gt;
-&lt;/p&gt;</span><span id="sec3CPUCode" style="display: none;">&lt;p&gt;
+&lt;/p&gt;</span><span id="sec4CPUCode" style="display: none;">&lt;p&gt;
   CPU
   &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
     &lt;pxl-layer&gt;
@@ -475,7 +509,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   &lt;b&gt;43%&lt;/b&gt;
-&lt;/p&gt;</span><span id="sec3VisitorsCode" style="display: none;">&lt;p&gt;
+&lt;/p&gt;</span><span id="sec4VisitorsCode" style="display: none;">&lt;p&gt;
   Visitors
   &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
     &lt;pxl-layer&gt;
@@ -485,7 +519,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   &lt;b&gt;1,284&lt;/b&gt;
-&lt;/p&gt;</span><span id="sec3SalesCode" style="display: none;">&lt;p&gt;
+&lt;/p&gt;</span><span id="sec4SalesCode" style="display: none;">&lt;p&gt;
   Sales
   &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
     &lt;pxl-layer&gt;
@@ -500,7 +534,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   &lt;b&gt;+12%&lt;/b&gt;
-&lt;/p&gt;</span><span id="sec3StorageCode" style="display: none;">&lt;p&gt;
+&lt;/p&gt;</span><span id="sec4StorageCode" style="display: none;">&lt;p&gt;
   Storage
   &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
     &lt;pxl-layer&gt;
@@ -510,7 +544,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   &lt;b&gt;72%&lt;/b&gt;
-&lt;/p&gt;</span><span id="sec3VoiceCode" style="display: none;">&lt;p&gt;
+&lt;/p&gt;</span><span id="sec4VoiceCode" style="display: none;">&lt;p&gt;
   Voice
   &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
     &lt;pxl-layer&gt;
@@ -531,7 +565,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   &lt;b&gt;0:04&lt;/b&gt;
-&lt;/p&gt;</span><span id="sec3TemperatureCode" style="display: none;">&lt;p&gt;
+&lt;/p&gt;</span><span id="sec4TemperatureCode" style="display: none;">&lt;p&gt;
   Temperature
   &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
     &lt;pxl-layer&gt;
@@ -540,7 +574,7 @@
     &lt;/pxl-layer&gt;
   &lt;/pxl-stage&gt;
   &lt;b&gt;21°&lt;/b&gt;
-&lt;/p&gt;</span><span id="sec3ResultsCode" style="display: none;">&lt;p&gt;
+&lt;/p&gt;</span><span id="sec4ResultsCode" style="display: none;">&lt;p&gt;
   Results
   &lt;pxl-stage class="sparkline" ratio="4 / 1"&gt;
     &lt;pxl-layer&gt;
@@ -563,61 +597,61 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="sec3ShowExample(this, 'Icon')">Icon</button>
-                <button class="tab-btn" onclick="sec3ShowExample(this, 'Logo')">Logo</button>
-                <button class="tab-btn" onclick="sec3ShowExample(this, 'Sparkline')">Sparkline</button>
+                <button class="tab-btn active" onclick="sec4ShowExample(this, 'Icon')">Icon</button>
+                <button class="tab-btn" onclick="sec4ShowExample(this, 'Logo')">Logo</button>
+                <button class="tab-btn" onclick="sec4ShowExample(this, 'Sparkline')">Sparkline</button>
               </div>
             </div>
 
             <!-- Icon Tab -->
-            <div class="tab-content active" id="sec3IconTab">
+            <div class="tab-content active" id="sec4IconTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3IconSizeVal">1.25em</span></label>
-                  <input type="range" min="0.75" max="2" step="0.05" value="1.25" autocomplete="off" id="sec3IconSizeInput" data-mark="sec3IconSizeCode"
-                    oninput="document.getElementById('sec3IconDemo').style.fontSize = this.value + 'em'; document.getElementById('sec3IconSizeVal').innerText = this.value + 'em'; document.getElementById('sec3IconSizeCode').innerText = this.value + 'em';">
+                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec4IconSizeVal">1.25em</span></label>
+                  <input type="range" min="0.75" max="2" step="0.05" value="1.25" autocomplete="off" id="sec4IconSizeInput" data-mark="sec4IconSizeCode"
+                    oninput="document.getElementById('sec4IconDemo').style.fontSize = this.value + 'em'; document.getElementById('sec4IconSizeVal').innerText = this.value + 'em'; document.getElementById('sec4IconSizeCode').innerText = this.value + 'em';">
                 </div>
                 <div class="control-group">
-                  <label><span>Icon Width <span class="indicator-dot"></span></span> <span id="sec3IconWidthVal">1.5em</span></label>
-                  <input type="range" min="1" max="2.5" step="0.1" value="1.5" autocomplete="off" id="sec3IconWidthInput" data-mark="sec3IconWidthCode"
-                    oninput="sec3SetWidth('Icon', this.value + 'em');">
+                  <label><span>Icon Width <span class="indicator-dot"></span></span> <span id="sec4IconWidthVal">1.5em</span></label>
+                  <input type="range" min="1" max="2.5" step="0.1" value="1.5" autocomplete="off" id="sec4IconWidthInput" data-mark="sec4IconWidthCode"
+                    oninput="sec4SetWidth('Icon', this.value + 'em');">
                 </div>
                 <div class="control-group">
-                  <label><span>Stroke Width <span class="indicator-dot"></span></span> <span id="sec3StrokewidthVal">80</span></label>
-                  <input type="range" min="20" max="90" step="5" value="80" autocomplete="off" id="sec3StrokewidthInput"
-                    oninput="sec3SetStrokewidth(this.value);">
+                  <label><span>Stroke Width <span class="indicator-dot"></span></span> <span id="sec4StrokewidthVal">80</span></label>
+                  <input type="range" min="20" max="90" step="5" value="80" autocomplete="off" id="sec4StrokewidthInput"
+                    oninput="sec4SetStrokewidth(this.value);">
                 </div>
               </div>
             </div>
 
             <!-- Logo Tab -->
-            <div class="tab-content" id="sec3LogoTab">
+            <div class="tab-content" id="sec4LogoTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3LogoSizeVal">1.25em</span></label>
-                  <input type="range" min="0.75" max="2" step="0.05" value="1.25" autocomplete="off" id="sec3LogoSizeInput" data-mark="sec3LogoSizeCode"
-                    oninput="document.getElementById('sec3LogoDemo').style.fontSize = this.value + 'em'; document.getElementById('sec3LogoSizeVal').innerText = this.value + 'em'; document.getElementById('sec3LogoSizeCode').innerText = this.value + 'em';">
+                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec4LogoSizeVal">1.25em</span></label>
+                  <input type="range" min="0.75" max="2" step="0.05" value="1.25" autocomplete="off" id="sec4LogoSizeInput" data-mark="sec4LogoSizeCode"
+                    oninput="document.getElementById('sec4LogoDemo').style.fontSize = this.value + 'em'; document.getElementById('sec4LogoSizeVal').innerText = this.value + 'em'; document.getElementById('sec4LogoSizeCode').innerText = this.value + 'em';">
                 </div>
                 <div class="control-group">
-                  <label><span>Logo Width <span class="indicator-dot"></span></span> <span id="sec3LogoWidthVal">2em</span></label>
-                  <input type="range" min="1" max="3" step="0.1" value="2" autocomplete="off" id="sec3LogoWidthInput" data-mark="sec3LogoWidthCode"
-                    oninput="sec3SetWidth('Logo', this.value + 'em');">
+                  <label><span>Logo Width <span class="indicator-dot"></span></span> <span id="sec4LogoWidthVal">2em</span></label>
+                  <input type="range" min="1" max="3" step="0.1" value="2" autocomplete="off" id="sec4LogoWidthInput" data-mark="sec4LogoWidthCode"
+                    oninput="sec4SetWidth('Logo', this.value + 'em');">
                 </div>
               </div>
             </div>
 
             <!-- Sparkline Tab -->
-            <div class="tab-content" id="sec3SparklineTab">
+            <div class="tab-content" id="sec4SparklineTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec3SparklineSizeVal">1em</span></label>
-                  <input type="range" min="0.75" max="2" step="0.05" value="1" autocomplete="off" id="sec3SparklineSizeInput" data-mark="sec3SparklineSizeCode"
-                    oninput="document.getElementById('sec3SparklineDemo').style.fontSize = this.value + 'em'; document.getElementById('sec3SparklineSizeVal').innerText = this.value + 'em'; document.getElementById('sec3SparklineSizeCode').innerText = this.value + 'em';">
+                  <label><span>Font Size <span class="indicator-dot"></span></span> <span id="sec4SparklineSizeVal">1em</span></label>
+                  <input type="range" min="0.75" max="2" step="0.05" value="1" autocomplete="off" id="sec4SparklineSizeInput" data-mark="sec4SparklineSizeCode"
+                    oninput="document.getElementById('sec4SparklineDemo').style.fontSize = this.value + 'em'; document.getElementById('sec4SparklineSizeVal').innerText = this.value + 'em'; document.getElementById('sec4SparklineSizeCode').innerText = this.value + 'em';">
                 </div>
                 <div class="control-group">
-                  <label><span>Sparkline Width <span class="indicator-dot"></span></span> <span id="sec3SparklineWidthVal">5em</span></label>
-                  <input type="range" min="3" max="7" step="0.5" value="5" autocomplete="off" id="sec3SparklineWidthInput" data-mark="sec3SparklineWidthCode"
-                    oninput="sec3SetWidth('Sparkline', this.value + 'em');">
+                  <label><span>Sparkline Width <span class="indicator-dot"></span></span> <span id="sec4SparklineWidthVal">5em</span></label>
+                  <input type="range" min="3" max="7" step="0.5" value="5" autocomplete="off" id="sec4SparklineWidthInput" data-mark="sec4SparklineWidthCode"
+                    oninput="sec4SetWidth('Sparkline', this.value + 'em');">
                 </div>
               </div>
             </div>
@@ -625,8 +659,8 @@
 
           <!-- Section 3: pieces of a page with a small stage next to text, one per tab; the sliders set the stages' CSS width -->
           <!-- Nine icons: a click shows the code of one. Only icons whose motion says something move -->
-          <div class="demo-picker icons" id="sec3IconDemo">
-            <button class="active" onclick="sec3ShowCode(this, 'Done')">
+          <div class="demo-picker icons" id="sec4IconDemo">
+            <button class="active" onclick="sec4ShowCode(this, 'Done')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-circle x="500" y="500" r="400" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
@@ -636,7 +670,7 @@
               </pxl-stage>
               Done
             </button>
-            <button onclick="sec3ShowCode(this, 'Search')">
+            <button onclick="sec4ShowCode(this, 'Search')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-circle x="430" y="430" r="300" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
@@ -645,7 +679,7 @@
               </pxl-stage>
               Search
             </button>
-            <button onclick="sec3ShowCode(this, 'Home')">
+            <button onclick="sec4ShowCode(this, 'Home')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-polyline points="100,500; 500,130; 900,500" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
@@ -655,7 +689,7 @@
               </pxl-stage>
               Home
             </button>
-            <button onclick="sec3ShowCode(this, 'Profile')">
+            <button onclick="sec4ShowCode(this, 'Profile')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-circle x="500" y="290" r="190" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-circle>
@@ -664,7 +698,7 @@
               </pxl-stage>
               Profile
             </button>
-            <button onclick="sec3ShowCode(this, 'Clock')">
+            <button onclick="sec4ShowCode(this, 'Clock')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <!-- Ring, fills with the seconds -->
@@ -677,7 +711,7 @@
               </pxl-stage>
               Clock
             </button>
-            <button onclick="sec3ShowCode(this, 'Alerts')">
+            <button onclick="sec4ShowCode(this, 'Alerts')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <!-- Bell, gets a short push every three seconds and rings out -->
@@ -690,7 +724,7 @@
               </pxl-stage>
               Alerts
             </button>
-            <button onclick="sec3ShowCode(this, 'Sync')">
+            <button onclick="sec4ShowCode(this, 'Sync')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <!-- Both arrows, half a turn every 1.5 seconds -->
@@ -702,7 +736,7 @@
               </pxl-stage>
               Sync
             </button>
-            <button onclick="sec3ShowCode(this, 'Chat')">
+            <button onclick="sec4ShowCode(this, 'Chat')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-polyline points="240,120; 760,120; 870,170; 920,280; 920,580; 870,690; 760,740; 550,740; 550,740; 340,920; 340,920; 340,740; 340,740; 240,740; 130,690; 80,580; 80,280; 130,170" closed smooth strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
@@ -714,7 +748,7 @@
               </pxl-stage>
               Chat
             </button>
-            <button onclick="sec3ShowCode(this, 'Download')">
+            <button onclick="sec4ShowCode(this, 'Download')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-polyline points="120,640; 120,880; 880,880; 880,640" strokewidth="80" linecap="round" linejoin="round" stroke="#f97316"></pxl-polyline>
@@ -729,8 +763,8 @@
             </button>
           </div>
           <!-- Nine logos: a click shows the code of one -->
-          <div class="demo-picker" id="sec3LogoDemo" style="display: none;">
-            <button onclick="sec3ShowCode(this, 'Bloom')">
+          <div class="demo-picker" id="sec4LogoDemo" style="display: none;">
+            <button onclick="sec4ShowCode(this, 'Bloom')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-ellipse x="500" y="500" dx="170 + wave(4) * 60" rotate="t * 30 + 0" rx="205" ry="115" fill="hsl(0, 85%, 65%)" blend="multiply"></pxl-ellipse>
@@ -745,7 +779,7 @@
               </pxl-stage>
               Bloom
             </button>
-            <button onclick="sec3ShowCode(this, 'Loop')">
+            <button onclick="sec4ShowCode(this, 'Loop')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <!-- Track, and a comet: one dash that runs along the same line -->
@@ -755,7 +789,7 @@
               </pxl-stage>
               Loop
             </button>
-            <button onclick="sec3ShowCode(this, 'Fluid')">
+            <button onclick="sec4ShowCode(this, 'Fluid')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-polyline x="500" y="500" rotate="t * 20" points="0,-420 + wave(3) * 130; 420 - wave(4) * 130,0; 0,420 - wave(5) * 130; -420 + wave(3.5) * 130,0" closed smooth="1.4" fill="conic(t * 60, ['#06b6d4', '#8b5cf6', '#ec4899', '#f97316', '#06b6d4'])"></pxl-polyline>
@@ -763,7 +797,7 @@
               </pxl-stage>
               Fluid
             </button>
-            <button onclick="sec3ShowCode(this, 'Tempo')">
+            <button onclick="sec4ShowCode(this, 'Tempo')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-rect x="140" y="500" w="120" h="200 + wave(0.9) * 400" r="60" fill="#6366f1"></pxl-rect>
@@ -775,7 +809,7 @@
               </pxl-stage>
               Tempo
             </button>
-            <button class="active" onclick="sec3ShowCode(this, 'Halo')">
+            <button class="active" onclick="sec4ShowCode(this, 'Halo')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-circle x="500" y="500" r="410" sweep="250" rotate="t * 90" linecap="round" strokewidth="90" stroke="linear(45, ['#22d3ee', '#3b82f6'])"></pxl-circle>
@@ -785,7 +819,7 @@
               </pxl-stage>
               Halo
             </button>
-            <button onclick="sec3ShowCode(this, 'Stack')">
+            <button onclick="sec4ShowCode(this, 'Stack')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-polyline x="500" y="560 + wave(3) * 180" points="-420,0; 0,-210; 420,0; 0,210" closed fill="#4338ca" alpha="0.9"></pxl-polyline>
@@ -795,7 +829,7 @@
               </pxl-stage>
               Stack
             </button>
-            <button onclick="sec3ShowCode(this, 'Lookout')">
+            <button onclick="sec4ShowCode(this, 'Lookout')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer x="500" y="500" scaley="1 - pow(pulse(3), 25) * 0.9">
                   <!-- Eye, the layer blinks with scaley -->
@@ -812,7 +846,7 @@
               </pxl-stage>
               Lookout
             </button>
-            <button onclick="sec3ShowCode(this, 'Tide')">
+            <button onclick="sec4ShowCode(this, 'Tide')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-circle x="500" y="500" r="440" fill="#e0f2fe"></pxl-circle>
@@ -827,7 +861,7 @@
               </pxl-stage>
               Tide
             </button>
-            <button onclick="sec3ShowCode(this, 'Pixel')">
+            <button onclick="sec4ShowCode(this, 'Pixel')">
               <pxl-stage ratio="1 / 1">
                 <pxl-layer>
                   <pxl-rect x="190" y="190" w="270" h="270" r="50" zoom="0.7 + sin(t * 3) * 0.3" fill="hsl(200, 90%, 60%)"></pxl-rect>
@@ -845,8 +879,8 @@
             </button>
           </div>
           <!-- Nine sparklines: live values move, finished data appears once -->
-          <div class="demo-picker sparklines" id="sec3SparklineDemo" style="display: none;">
-            <button class="active" onclick="sec3ShowCode(this, 'HeartRate')">
+          <div class="demo-picker sparklines" id="sec4SparklineDemo" style="display: none;">
+            <button class="active" onclick="sec4ShowCode(this, 'HeartRate')">
               Heart rate
               <pxl-stage ratio="4 / 1">
                 <pxl-layer>
@@ -856,7 +890,7 @@
               </pxl-stage>
               <b>72 bpm</b>
             </button>
-            <button onclick="sec3ShowCode(this, 'Price')">
+            <button onclick="sec4ShowCode(this, 'Price')">
               Price
               <pxl-stage ratio="4 / 1">
                 <pxl-layer>
@@ -867,7 +901,7 @@
               </pxl-stage>
               <b>$48.20</b>
             </button>
-            <button onclick="sec3ShowCode(this, 'CPU')">
+            <button onclick="sec4ShowCode(this, 'CPU')">
               CPU
               <pxl-stage ratio="4 / 1">
                 <pxl-layer>
@@ -876,7 +910,7 @@
               </pxl-stage>
               <b>43%</b>
             </button>
-            <button onclick="sec3ShowCode(this, 'Visitors')">
+            <button onclick="sec4ShowCode(this, 'Visitors')">
               Visitors
               <pxl-stage ratio="4 / 1">
                 <pxl-layer>
@@ -886,7 +920,7 @@
               </pxl-stage>
               <b>1,284</b>
             </button>
-            <button onclick="sec3ShowCode(this, 'Sales')">
+            <button onclick="sec4ShowCode(this, 'Sales')">
               Sales
               <pxl-stage ratio="4 / 1">
                 <pxl-layer>
@@ -901,7 +935,7 @@
               </pxl-stage>
               <b>+12%</b>
             </button>
-            <button onclick="sec3ShowCode(this, 'Storage')">
+            <button onclick="sec4ShowCode(this, 'Storage')">
               Storage
               <pxl-stage ratio="4 / 1">
                 <pxl-layer>
@@ -911,7 +945,7 @@
               </pxl-stage>
               <b>72%</b>
             </button>
-            <button onclick="sec3ShowCode(this, 'Voice')">
+            <button onclick="sec4ShowCode(this, 'Voice')">
               Voice
               <pxl-stage ratio="4 / 1">
                 <pxl-layer>
@@ -932,7 +966,7 @@
               </pxl-stage>
               <b>0:04</b>
             </button>
-            <button onclick="sec3ShowCode(this, 'Temperature')">
+            <button onclick="sec4ShowCode(this, 'Temperature')">
               Temperature
               <pxl-stage ratio="4 / 1">
                 <pxl-layer>
@@ -941,7 +975,7 @@
               </pxl-stage>
               <b>21°</b>
             </button>
-            <button onclick="sec3ShowCode(this, 'Results')">
+            <button onclick="sec4ShowCode(this, 'Results')">
               Results
               <pxl-stage ratio="4 / 1">
                 <pxl-layer>
@@ -963,82 +997,18 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 4: PAUSING                                                -->
+        <!-- SECTION 5: PAUSING                                                -->
         <!-- ================================================================= -->
-        <h2 id="pausing">4. Pausing</h2>
+        <h2 id="pausing">5. Pausing</h2>
         <p>Set <code>paused</code> on a stage to stop it, like a paused video: its time <code>t</code> stops, and nothing on it moves. Remove the attribute or set it to <code>false</code>, and the stage goes on where it stopped. A page that shows several busy stages at once, such as a gallery, can pause all but the one the reader looks at.</p>
         <p>A paused stage still reacts to the pointer and draws every change. So a shape on the stage can be its play button: <code>pxl-on-click="ref.main.paused = !ref.main.paused"</code> pauses the stage with the id <code>main</code>, and the next click plays it. From JavaScript, <code>stage.paused = true</code> does the same as the attribute. To turn off the pointer as well, add the HTML attribute <code>inert</code>: <code>&lt;pxl-stage paused inert&gt;</code>.</p>
 
         <!-- Declarative HTML markup above stage -->
-        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" paused="<mark id="sec4StagePausedCode">false</mark>"&gt;
+        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" paused="<mark id="sec5StagePausedCode">false</mark>"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Turns with t --&gt;
     &lt;pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
       rotate="t * 45"&gt;
-    &lt;/pxl-rect&gt;
-  &lt;/pxl-layer&gt;
-&lt;/pxl-stage&gt;</code></pre>
-
-        <div class="demo-container">
-          <div class="demo-controls">
-            <div class="demo-controls-header">
-              <h3 class="demo-controls-title">Controls</h3>
-              <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4StageTab')">Stage</button>
-              </div>
-            </div>
-
-            <!-- Stage Tab -->
-            <div class="tab-content active" id="sec4StageTab">
-              <div class="playground-sliders">
-                <div class="control-group">
-                  <label><span>Paused <span class="indicator-dot"></span></span></label>
-                  <div class="toggle-group">
-                    <button class="toggle-btn active" onclick="document.getElementById('sec4Stage').setAttribute('paused', 'false'); pxlDocs.updateToggle(this, null, 'sec4StagePausedCode', 'false');">false</button>
-                    <button class="toggle-btn" onclick="document.getElementById('sec4Stage').setAttribute('paused', 'true'); pxlDocs.updateToggle(this, null, 'sec4StagePausedCode', 'true');">true</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <pxl-stage id="sec4Stage" ratio="5 / 3" class="demo-stage" paused="false">
-            <pxl-layer>
-              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
-
-              <!-- Square (Orange): turns with t -->
-              <pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4" rotate="t * 45"></pxl-rect>
-              <pxl-text x="500" y="450" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
-            </pxl-layer>
-          </pxl-stage>
-          <p class="demo-caption">Set Paused to true: the square and its time <code>t</code> stop. With false, both go on where they stopped.</p>
-        </div>
-
-
-        <!-- ================================================================= -->
-        <!-- SECTION 5: SETTING THE TIME                                       -->
-        <!-- ================================================================= -->
-        <h2 id="setting-the-time">5. Setting the Time</h2>
-        <p>The attribute <code>t</code> moves a stage to a time in seconds, like the slider of a video. The stage shows the picture that playing to this time shows, also for shapes that move with <code>tween()</code> or <code>spring()</code>. A playing stage goes on from there, and a paused one stays there.</p>
-        <ul>
-          <li><strong>Still Picture:</strong> <code>&lt;pxl-stage paused t="3"&gt;</code> shows the scene as it is after 3 seconds.</li>
-          <li><strong>Start Again:</strong> <code>pxl-on-click="ref.main.t = 0"</code> on a shape makes it a button that plays the stage with the id <code>main</code> from the start, with its entrances.</li>
-          <li><strong>Step:</strong> <code>pxl-on-click="ref.main.t += 0.1"</code> goes a tenth of a second forward, also on a paused stage.</li>
-        </ul>
-        <p>From JavaScript, <code>stage.t = 3</code> does the same, and reading <code>stage.t</code> returns the current time. The attribute sets the time only when its value changes: to start the scene again from JavaScript, set the property.</p>
-
-        <div class="callout-info">
-          <p class="callout-title">Going Back in Time</p>
-          <p class="callout-body">What a click or JavaScript has changed stays changed when the time goes back: a panel opened by a click is still open.</p>
-          <p class="callout-body">To go back, the stage replays every <code>tween()</code>, <code>ease()</code>, <code>follow()</code> and <code>spring()</code> from the start. A time slider stays smooth with a few dozen of them. Shapes that only use <code>t</code> don't count.</p>
-        </div>
-
-        <!-- Declarative HTML markup above stage -->
-        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" t="<mark id="sec5StageTCode">1.5</mark>" paused="<mark id="sec5StagePausedCode">true</mark>"&gt;
-  &lt;pxl-layer&gt;
-    &lt;!-- Moves in once and turns with t --&gt;
-    &lt;pxl-rect y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
-      x="lerp(150, 850, tween(3, 'inOut'))" rotate="t * 45"&gt;
     &lt;/pxl-rect&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -1056,22 +1026,86 @@
             <div class="tab-content active" id="sec5StageTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Time (t) <span class="indicator-dot"></span></span> <span id="sec5StageTVal">1.5</span></label>
-                  <input type="range" min="0" max="4" step="0.1" value="1.5" autocomplete="off" id="sec5StageTInput"
-                    oninput="document.getElementById('sec5Stage').setAttribute('t', this.value); document.getElementById('sec5StageTVal').innerText = this.value; document.getElementById('sec5StageTCode').innerText = this.value;">
-                </div>
-                <div class="control-group">
-                  <label><span>Paused</span></label>
+                  <label><span>Paused <span class="indicator-dot"></span></span></label>
                   <div class="toggle-group">
-                    <button class="toggle-btn" onclick="document.getElementById('sec5Stage').setAttribute('paused', 'false'); pxlDocs.updateToggle(this, null, 'sec5StagePausedCode', 'false');">false</button>
-                    <button class="toggle-btn active" onclick="document.getElementById('sec5Stage').setAttribute('paused', 'true'); pxlDocs.updateToggle(this, null, 'sec5StagePausedCode', 'true');">true</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5Stage').setAttribute('paused', 'false'); pxlDocs.updateToggle(this, null, 'sec5StagePausedCode', 'false');">false</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec5Stage').setAttribute('paused', 'true'); pxlDocs.updateToggle(this, null, 'sec5StagePausedCode', 'true');">true</button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage" t="1.5" paused="true">
+          <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage" paused="false">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+
+              <!-- Square (Orange): turns with t -->
+              <pxl-rect x="500" y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4" rotate="t * 45"></pxl-rect>
+              <pxl-text x="500" y="450" text="t = ${t.toFixed(1)}" size="27" fill="#fb923c" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Set Paused to true: the square and its time <code>t</code> stop. With false, both go on where they stopped.</p>
+        </div>
+
+
+        <!-- ================================================================= -->
+        <!-- SECTION 6: SETTING THE TIME                                       -->
+        <!-- ================================================================= -->
+        <h2 id="setting-the-time">6. Setting the Time</h2>
+        <p>The attribute <code>t</code> moves a stage to a time in seconds, like the slider of a video. The stage shows the picture that playing to this time shows, also for shapes that move with <code>tween()</code> or <code>spring()</code>. A playing stage goes on from there, and a paused one stays there.</p>
+        <ul>
+          <li><strong>Still Picture:</strong> <code>&lt;pxl-stage paused t="3"&gt;</code> shows the scene as it is after 3 seconds.</li>
+          <li><strong>Start Again:</strong> <code>pxl-on-click="ref.main.t = 0"</code> on a shape makes it a button that plays the stage with the id <code>main</code> from the start, with its entrances.</li>
+          <li><strong>Step:</strong> <code>pxl-on-click="ref.main.t += 0.1"</code> goes a tenth of a second forward, also on a paused stage.</li>
+        </ul>
+        <p>From JavaScript, <code>stage.t = 3</code> does the same, and reading <code>stage.t</code> returns the current time. The attribute sets the time only when its value changes: to start the scene again from JavaScript, set the property.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">Going Back in Time</p>
+          <p class="callout-body">What a click or JavaScript has changed stays changed when the time goes back: a panel opened by a click is still open.</p>
+          <p class="callout-body">To go back, the stage replays every <code>tween()</code>, <code>ease()</code>, <code>follow()</code> and <code>spring()</code> from the start. A time slider stays smooth with a few dozen of them. Shapes that only use <code>t</code> don't count.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3" t="<mark id="sec6StageTCode">1.5</mark>" paused="<mark id="sec6StagePausedCode">true</mark>"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Moves in once and turns with t --&gt;
+    &lt;pxl-rect y="250" w="200" h="200" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      x="lerp(150, 850, tween(3, 'inOut'))" rotate="t * 45"&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6StageTab')">Stage</button>
+              </div>
+            </div>
+
+            <!-- Stage Tab -->
+            <div class="tab-content active" id="sec6StageTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Time (t) <span class="indicator-dot"></span></span> <span id="sec6StageTVal">1.5</span></label>
+                  <input type="range" min="0" max="4" step="0.1" value="1.5" autocomplete="off" id="sec6StageTInput"
+                    oninput="document.getElementById('sec6Stage').setAttribute('t', this.value); document.getElementById('sec6StageTVal').innerText = this.value; document.getElementById('sec6StageTCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Paused</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec6Stage').setAttribute('paused', 'false'); pxlDocs.updateToggle(this, null, 'sec6StagePausedCode', 'false');">false</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec6Stage').setAttribute('paused', 'true'); pxlDocs.updateToggle(this, null, 'sec6StagePausedCode', 'true');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec6Stage" ratio="5 / 3" class="demo-stage" t="1.5" paused="true">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
@@ -1089,9 +1123,9 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 6: OUT OF VIEW                                            -->
+        <!-- SECTION 7: OUT OF VIEW                                            -->
         <!-- ================================================================= -->
-        <h2 id="out-of-view">6. Out of View</h2>
+        <h2 id="out-of-view">7. Out of View</h2>
         <p>A stage rests while nothing of it is on screen: it draws nothing, and its time <code>t</code> stops. Every stage has its own <code>t</code>, which starts when the stage is first seen, so an entrance further down the page plays when the reader gets there. What other stages read from it stays current.</p>
         <ul>
           <li><strong>Motion:</strong> use <code>t</code>. It goes on without a jump.</li>
@@ -1106,7 +1140,7 @@
         </div>
 
         <!-- Declarative HTML markup above stage -->
-        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3" alwaysrender="<mark id="sec6StageAlwaysrenderCode">false</mark>"&gt;
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3" alwaysrender="<mark id="sec7StageAlwaysrenderCode">false</mark>"&gt;
   &lt;pxl-layer&gt;
     &lt;!-- Left: Motion, stops while the stage is out of view --&gt;
     &lt;pxl-line x="250" y="200" y2="-100" stroke="#f97316" strokewidth="4"
@@ -1125,18 +1159,18 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6StageTab')">Stage</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec7StageTab')">Stage</button>
               </div>
             </div>
 
             <!-- Stage Tab -->
-            <div class="tab-content active" id="sec6StageTab">
+            <div class="tab-content active" id="sec7StageTab">
               <div class="playground-sliders">
                 <div class="control-group">
                   <label><span>Always Render <span class="indicator-dot"></span></span></label>
                   <div class="toggle-group">
-                    <button class="toggle-btn active" onclick="document.getElementById('sec6Stage').setAttribute('alwaysrender', 'false'); document.getElementById('sec6Stage').t = 0; document.getElementById('sec6Text1').setAttribute('text', 'Time in View'); pxlDocs.updateToggle(this, null, 'sec6StageAlwaysrenderCode', 'false');">false</button>
-                    <button class="toggle-btn" onclick="document.getElementById('sec6Stage').setAttribute('alwaysrender', 'true'); document.getElementById('sec6Stage').t = 0; document.getElementById('sec6Text1').setAttribute('text', 'Time Since Start'); pxlDocs.updateToggle(this, null, 'sec6StageAlwaysrenderCode', 'true');">true</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec7Stage').setAttribute('alwaysrender', 'false'); document.getElementById('sec7Stage').t = 0; document.getElementById('sec7Text1').setAttribute('text', 'Time in View'); pxlDocs.updateToggle(this, null, 'sec7StageAlwaysrenderCode', 'false');">false</button>
+                    <button class="toggle-btn" onclick="document.getElementById('sec7Stage').setAttribute('alwaysrender', 'true'); document.getElementById('sec7Stage').t = 0; document.getElementById('sec7Text1').setAttribute('text', 'Time Since Start'); pxlDocs.updateToggle(this, null, 'sec7StageAlwaysrenderCode', 'true');">true</button>
                   </div>
                 </div>
               </div>
@@ -1144,7 +1178,7 @@
           </div>
 
           <!-- Section 6 Stage: the toggle also sets t to 0 and changes the label: with true, t keeps running out of view -->
-          <pxl-stage id="sec6Stage" ratio="5 / 3" class="demo-stage" alwaysrender="false">
+          <pxl-stage id="sec7Stage" ratio="5 / 3" class="demo-stage" alwaysrender="false">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
@@ -1158,7 +1192,7 @@
               <pxl-circle x="250" y="200" r="6" fill="#fb923c"></pxl-circle>
               <pxl-text x="250" y="400" text="Motion" size="27" weight="700" fill="#fb923c" font="monospace"></pxl-text>
               <pxl-text x="250" y="450" text="t = ${t.toFixed(1)}" size="27" fill="#fdba74" font="monospace"></pxl-text>
-              <pxl-text id="sec6Text1" x="250" y="500" text="Time in View" size="27" fill="#fdba74" font="monospace"></pxl-text>
+              <pxl-text id="sec7Text1" x="250" y="500" text="Time in View" size="27" fill="#fdba74" font="monospace"></pxl-text>
 
               <!-- Right: Clock (Blue Scheme) -->
               <pxl-circle x="750" y="200" r="150" fill="#dbeafe66" stroke="#93c5fd" strokewidth="2"></pxl-circle>
@@ -1178,9 +1212,9 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 7: POINTER                                                -->
+        <!-- SECTION 8: POINTER                                                -->
         <!-- ================================================================= -->
-        <h2 id="pointer">7. Pointer</h2>
+        <h2 id="pointer">8. Pointer</h2>
         <p>A stage knows where the pointer is: the mouse, a finger or a pen. Give the stage an <code>id</code>, and every shape on it can read the position, here with the id <code>main</code>: <code>ref.main.mouseX</code> and <code>ref.main.mouseY</code>. They are measured like <code>x</code> and <code>y</code>, at any size of the stage.</p>
         <p>You can calculate with the position: <code>ref.main.mouseX + 100</code> keeps a shape 100 to the right of the pointer, like a tooltip, so a finger doesn't cover it.</p>
         <ul>
@@ -1195,7 +1229,7 @@
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3"&gt;
   &lt;pxl-layer&gt;
     &lt;pxl-circle fill="#ffedd566" stroke="#f97316" strokewidth="4"
-      x="ref.main.mouseX + <mark id="sec7CircleDistanceCode">100</mark>" y="ref.main.mouseY" r="<mark id="sec7CircleRCode">50</mark>"&gt;
+      x="ref.main.mouseX + <mark id="sec8CircleDistanceCode">100</mark>" y="ref.main.mouseY" r="<mark id="sec8CircleRCode">50</mark>"&gt;
     &lt;/pxl-circle&gt;
   &lt;/pxl-layer&gt;
 &lt;/pxl-stage&gt;</code></pre>
@@ -1205,39 +1239,39 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec7CircleTab')">Circle</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec8CircleTab')">Circle</button>
               </div>
             </div>
 
             <!-- Circle Tab -->
-            <div class="tab-content active" id="sec7CircleTab">
+            <div class="tab-content active" id="sec8CircleTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Distance</span> <span id="sec7CircleDistanceVal">100</span></label>
-                  <input id="sec7CircleDistanceInput" type="range" min="0" max="200" step="10" value="100" autocomplete="off"
-                    oninput="document.getElementById('sec7Circle').setAttribute('x', 'ref.sec7Stage.mouseX + ' + this.value); document.getElementById('sec7CircleDistanceVal').innerText = this.value; document.getElementById('sec7CircleDistanceCode').innerText = this.value;">
+                  <label><span>Distance</span> <span id="sec8CircleDistanceVal">100</span></label>
+                  <input id="sec8CircleDistanceInput" type="range" min="0" max="200" step="10" value="100" autocomplete="off"
+                    oninput="document.getElementById('sec8Circle').setAttribute('x', 'ref.sec8Stage.mouseX + ' + this.value); document.getElementById('sec8CircleDistanceVal').innerText = this.value; document.getElementById('sec8CircleDistanceCode').innerText = this.value;">
                 </div>
                 <div class="control-group">
-                  <label><span>Radius</span> <span id="sec7CircleRVal">50</span></label>
-                  <input id="sec7CircleRInput" type="range" min="10" max="100" step="10" value="50" autocomplete="off"
-                    oninput="document.getElementById('sec7Circle').setAttribute('r', this.value); document.getElementById('sec7CircleRVal').innerText = this.value; document.getElementById('sec7CircleRCode').innerText = this.value;">
+                  <label><span>Radius</span> <span id="sec8CircleRVal">50</span></label>
+                  <input id="sec8CircleRInput" type="range" min="10" max="100" step="10" value="50" autocomplete="off"
+                    oninput="document.getElementById('sec8Circle').setAttribute('r', this.value); document.getElementById('sec8CircleRVal').innerText = this.value; document.getElementById('sec8CircleRCode').innerText = this.value;">
                 </div>
               </div>
             </div>
           </div>
 
-          <pxl-stage id="sec7Stage" ratio="5 / 3" class="demo-stage">
+          <pxl-stage id="sec8Stage" ratio="5 / 3" class="demo-stage">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
 
               <!-- Helper Lines through the pointer, and its position (Blue Scheme) -->
-              <pxl-line x1="ref.sec7Stage.mouseX" y1="0" x2="ref.sec7Stage.mouseX" y2="600" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
-              <pxl-line x1="0" y1="ref.sec7Stage.mouseY" x2="1000" y2="ref.sec7Stage.mouseY" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
-              <pxl-text x="300" y="50" text="mouseX = ${round(ref.sec7Stage.mouseX)}" size="27" fill="#60a5fa" font="monospace"></pxl-text>
-              <pxl-text x="700" y="50" text="mouseY = ${round(ref.sec7Stage.mouseY)}" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-line x1="ref.sec8Stage.mouseX" y1="0" x2="ref.sec8Stage.mouseX" y2="600" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="0" y1="ref.sec8Stage.mouseY" x2="1000" y2="ref.sec8Stage.mouseY" stroke="#93c5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="300" y="50" text="mouseX = ${round(ref.sec8Stage.mouseX)}" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="700" y="50" text="mouseY = ${round(ref.sec8Stage.mouseY)}" size="27" fill="#60a5fa" font="monospace"></pxl-text>
 
               <!-- Circle (Orange Scheme) -->
-              <pxl-circle id="sec7Circle" x="ref.sec7Stage.mouseX + 100" y="ref.sec7Stage.mouseY" r="50" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
+              <pxl-circle id="sec8Circle" x="ref.sec8Stage.mouseX + 100" y="ref.sec8Stage.mouseY" r="50" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-circle>
             </pxl-layer>
           </pxl-stage>
           <p class="demo-caption">Move the pointer over the stage, or tap it on a touch screen. Distance sets how far to the right of the pointer the circle stays.</p>
@@ -1245,9 +1279,9 @@
 
 
         <!-- ================================================================= -->
-        <!-- SECTION 8: PERFORMANCE MONITOR                                    -->
+        <!-- SECTION 9: PERFORMANCE MONITOR                                    -->
         <!-- ================================================================= -->
-        <h2 id="performance-monitor">8. Performance Monitor</h2>
+        <h2 id="performance-monitor">9. Performance Monitor</h2>
         <p>A stage measures how much work it has. Four values show it, measured over the last second and updated once per second. A text on the stage can read them, here with the id <code>main</code>:</p>
         <ul>
           <li><strong>Frames per Second:</strong> <code>ref.main.fps</code> counts how often the picture changed. Smooth motion reaches the rate of the screen, often 60. A still picture shows 0, because nothing has to be drawn.</li>
@@ -1263,7 +1297,7 @@
 
         <!-- Declarative HTML markup above stage -->
         <pre><code class="language-html">&lt;pxl-stage id="main" ratio="5 / 3"&gt;
-  &lt;!-- <mark id="sec8LayerShapesCode">500</mark> circles, each with rotate="<mark id="sec8LayerRotateCode">t * 20</mark>" --&gt;
+  &lt;!-- <mark id="sec9LayerShapesCode">500</mark> circles, each with rotate="<mark id="sec9LayerRotateCode">t * 20</mark>" --&gt;
   &lt;pxl-layer&gt;…&lt;/pxl-layer&gt;
 
   &lt;!-- The four values --&gt;
@@ -1288,56 +1322,56 @@
             <div class="demo-controls-header">
               <h3 class="demo-controls-title">Controls</h3>
               <div class="demo-tabs">
-                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec8LayerTab')">Circles</button>
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec9LayerTab')">Circles</button>
               </div>
             </div>
 
             <!-- Circles Tab -->
-            <div class="tab-content active" id="sec8LayerTab">
+            <div class="tab-content active" id="sec9LayerTab">
               <div class="playground-sliders">
                 <div class="control-group">
-                  <label><span>Shapes</span> <span id="sec8LayerShapesVal">500</span></label>
-                  <input id="sec8LayerShapesInput" type="range" min="100" max="2000" step="100" value="500" autocomplete="off"
-                    oninput="sec8SetShapes(this.value);">
+                  <label><span>Shapes</span> <span id="sec9LayerShapesVal">500</span></label>
+                  <input id="sec9LayerShapesInput" type="range" min="100" max="2000" step="100" value="500" autocomplete="off"
+                    oninput="sec9SetShapes(this.value);">
                 </div>
                 <div class="control-group">
                   <label><span>Motion <span class="indicator-dot"></span></span></label>
                   <div class="toggle-group">
-                    <button class="toggle-btn" onclick="sec8SetRotate('0'); pxlDocs.updateToggle(this, null, 'sec8LayerRotateCode', '0');">false</button>
-                    <button class="toggle-btn active" onclick="sec8SetRotate('t * 20'); pxlDocs.updateToggle(this, null, 'sec8LayerRotateCode', 't * 20');">true</button>
+                    <button class="toggle-btn" onclick="sec9SetRotate('0'); pxlDocs.updateToggle(this, null, 'sec9LayerRotateCode', '0');">false</button>
+                    <button class="toggle-btn active" onclick="sec9SetRotate('t * 20'); pxlDocs.updateToggle(this, null, 'sec9LayerRotateCode', 't * 20');">true</button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <pxl-stage id="sec8Stage" ratio="5 / 3" class="demo-stage">
+          <pxl-stage id="sec9Stage" ratio="5 / 3" class="demo-stage">
             <pxl-layer>
               <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
             </pxl-layer>
 
             <!-- Circles, filled by the page script -->
-            <pxl-layer id="sec8Layer"></pxl-layer>
+            <pxl-layer id="sec9Layer"></pxl-layer>
 
             <!-- The four values (Neutral Slate) -->
             <pxl-layer>
               <pxl-text x="200" y="500" text="fps" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
-              <pxl-text x="200" y="550" text="${ref.sec8Stage.fps}" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="200" y="550" text="${ref.sec9Stage.fps}" size="27" fill="#64748b" font="monospace"></pxl-text>
               <pxl-text x="400" y="500" text="renderAvg" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
-              <pxl-text x="400" y="550" text="${ref.sec8Stage.renderAvg} ms" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="400" y="550" text="${ref.sec9Stage.renderAvg} ms" size="27" fill="#64748b" font="monospace"></pxl-text>
               <pxl-text x="600" y="500" text="renderMax" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
-              <pxl-text x="600" y="550" text="${ref.sec8Stage.renderMax} ms" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="600" y="550" text="${ref.sec9Stage.renderMax} ms" size="27" fill="#64748b" font="monospace"></pxl-text>
               <pxl-text x="800" y="500" text="load" size="27" weight="700" fill="#64748b" font="monospace"></pxl-text>
-              <pxl-text x="800" y="550" text="${ref.sec8Stage.load} %" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="800" y="550" text="${ref.sec9Stage.load} %" size="27" fill="#64748b" font="monospace"></pxl-text>
             </pxl-layer>
           </pxl-stage>
           <p class="demo-caption">Turn Motion off: after a moment, <code>fps</code> and <code>load</code> go down to 0, however many circles there are. Shapes that don't change cost nothing.</p>
         </div>
 
         <!-- ================================================================= -->
-        <!-- SECTION 9: ACCESSIBILITY                                          -->
+        <!-- SECTION 10: ACCESSIBILITY                                         -->
         <!-- ================================================================= -->
-        <h2 id="accessibility">9. Accessibility</h2>
+        <h2 id="accessibility">10. Accessibility</h2>
         <p>A screen reader reads a page aloud, for example to blind visitors. It can't see what a stage draws, not even the words of a <code>&lt;pxl-text&gt;</code>. Two standard HTML attributes on the stage help:</p>
         <ul>
           <li><strong>Describe a Picture:</strong> <code>role="img"</code> says that the stage is a picture, and <code>aria-label="…"</code> says in words what it shows. Always write both. The label gives the message, not the look: "Sales doubled from spring to summer", not "Two blue bars".</li>
@@ -1373,21 +1407,21 @@
 &lt;/pxl-stage&gt;</code></pre>
 
         <!-- ================================================================= -->
-        <!-- SECTION 10: ELEMENT REFERENCE                                     -->
+        <!-- SECTION 11: ELEMENT REFERENCE                                     -->
         <!-- ================================================================= -->
-        <h2>10. Element Reference</h2>
+        <h2>11. Element Reference</h2>
         <p>The first tab lists what you can write on a <code>&lt;pxl-stage&gt;</code>. The stage's own attributes are also JavaScript properties with the same names. The second tab lists what shapes, groups and layers can read from the stage with <code>ref</code>, such as <code>ref.main.height</code> from the stage with the id <code>main</code>.</p>
 
         <div class="demo-controls">
           <div class="demo-controls-header">
             <div class="demo-tabs">
-              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec10AttributesTab')">Attributes</button>
-              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec10RefTab')">Read with ref</button>
+              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec11AttributesTab')">Attributes</button>
+              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec11RefTab')">Read with ref</button>
             </div>
           </div>
 
           <!-- TAB 1: ATTRIBUTES -->
-          <div class="tab-content active" id="sec10AttributesTab">
+          <div class="tab-content active" id="sec11AttributesTab">
             <div class="api-list">
               <div class="api-subheading">Stage Attributes</div>
               <div class="api-item">
@@ -1399,7 +1433,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Shape of the stage, such as <code>ratio="5 / 3"</code>. The width always counts 1000, so the ratio sets the height: 600 at <code>5 / 3</code>. See <a href="#coordinate-system">section 1</a>.
+                  Shape of the stage, such as <code>ratio="5 / 3"</code>. The width always counts 1000, so the ratio sets the height: 600 at <code>5 / 3</code>. See <a href="#coordinate-system">section 2</a>.
                 </div>
               </div>
 
@@ -1412,7 +1446,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  When <code>true</code>, the time <code>t</code> stops and nothing moves. The stage still reacts to the pointer and draws every change. From JavaScript: <code>stage.paused = true</code>. See <a href="#pausing">section 4</a>.
+                  When <code>true</code>, the time <code>t</code> stops and nothing moves. The stage still reacts to the pointer and draws every change. From JavaScript: <code>stage.paused = true</code>. See <a href="#pausing">section 5</a>.
                 </div>
               </div>
 
@@ -1425,7 +1459,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Moves the stage to this time in seconds, whenever the value changes. With <code>paused</code>, it shows a still picture. From JavaScript, <code>stage.t = 0</code> plays the scene again from the start, and <code>stage.t</code> is the current time. See <a href="#setting-the-time">section 5</a>.
+                  Moves the stage to this time in seconds, whenever the value changes. With <code>paused</code>, it shows a still picture. From JavaScript, <code>stage.t = 0</code> plays the scene again from the start, and <code>stage.t</code> is the current time. See <a href="#setting-the-time">section 6</a>.
                 </div>
               </div>
 
@@ -1438,7 +1472,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  When <code>true</code>, the stage keeps running while it is out of view. See <a href="#out-of-view">section 6</a>.
+                  When <code>true</code>, the stage keeps running while it is out of view. See <a href="#out-of-view">section 7</a>.
                 </div>
               </div>
 
@@ -1463,7 +1497,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Set the size on the page, the background and the border. Without CSS, a stage is as wide as its parent. See <a href="#size-on-the-page">section 2</a>.
+                  Set the size on the page, the background and the border. Without CSS, a stage is as wide as its parent. See <a href="#size-on-the-page">section 3</a>.
                 </div>
               </div>
 
@@ -1475,7 +1509,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Takes the stage off the page and stops it, whatever the value is. A stage has no <code>visible</code>. See <a href="#out-of-view">section 6</a>.
+                  Takes the stage off the page and stops it, whatever the value is. A stage has no <code>visible</code>. See <a href="#out-of-view">section 7</a>.
                 </div>
               </div>
 
@@ -1487,7 +1521,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Turns off the pointer for the whole stage. See <a href="#pausing">section 4</a>.
+                  Turns off the pointer for the whole stage. See <a href="#pausing">section 5</a>.
                 </div>
               </div>
 
@@ -1499,14 +1533,14 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Describe the stage to screen readers or hide it from them. See <a href="#accessibility">section 9</a>.
+                  Describe the stage to screen readers or hide it from them. See <a href="#accessibility">section 10</a>.
                 </div>
               </div>
             </div>
           </div>
 
           <!-- TAB 2: READ WITH REF (ref.<id>.*) -->
-          <div class="tab-content" id="sec10RefTab">
+          <div class="tab-content" id="sec11RefTab">
             <div class="api-list">
               <div class="api-subheading">Size</div>
               <div class="api-item">
@@ -1529,7 +1563,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  1000 divided by the ratio: 600 at <code>5 / 3</code>. See <a href="#coordinate-system">section 1</a>.
+                  1000 divided by the ratio: 600 at <code>5 / 3</code>. See <a href="#coordinate-system">section 2</a>.
                 </div>
               </div>
 
@@ -1542,7 +1576,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  Position of the pointer, measured like <code>x</code> and <code>y</code>. The middle of the stage before a pointer comes, and the last position after it leaves. See <a href="#pointer">section 7</a>.
+                  Position of the pointer, measured like <code>x</code> and <code>y</code>. The middle of the stage before a pointer comes, and the last position after it leaves. See <a href="#pointer">section 8</a>.
                 </div>
               </div>
 
@@ -1554,7 +1588,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  <code>true</code> while the pointer is over the stage. See <a href="#pointer">section 7</a>.
+                  <code>true</code> while the pointer is over the stage. See <a href="#pointer">section 8</a>.
                 </div>
               </div>
 
@@ -1567,7 +1601,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  <code>true</code> while the stage is paused with the attribute. A handler can also set it: <code>ref.main.paused = !ref.main.paused</code>. See <a href="#pausing">section 4</a>.
+                  <code>true</code> while the stage is paused with the attribute. A handler can also set it: <code>ref.main.paused = !ref.main.paused</code>. See <a href="#pausing">section 5</a>.
                 </div>
               </div>
 
@@ -1579,7 +1613,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  The current time in seconds. A handler can read and set it: <code>ref.main.t = 0</code>. In all other attributes, write only <code>t</code>. See <a href="#setting-the-time">section 5</a>.
+                  The current time in seconds. A handler can read and set it: <code>ref.main.t = 0</code>. In all other attributes, write only <code>t</code>. See <a href="#setting-the-time">section 6</a>.
                 </div>
               </div>
 
@@ -1592,7 +1626,7 @@
                   </div>
                 </div>
                 <div class="api-item-desc">
-                  How often the picture changed in the last second. See <a href="#performance-monitor">section 8</a>.
+                  How often the picture changed in the last second. See <a href="#performance-monitor">section 9</a>.
                 </div>
               </div>
 
@@ -1648,86 +1682,86 @@
     // Section 2: the slider sets the CSS width of the parent or of the stage (Apply Width On); the other one goes back to
     // its default. On a narrow screen max-width keeps both inside the column, so the readout and the snippets show the
     // width the element really has.
-    let sec2WidthOn = 'parent';
+    let sec3WidthOn = 'parent';
 
-    function sec2SetWidth(value) {
-      const parent = document.getElementById('sec2Parent');
-      const stage = document.getElementById('sec2Stage');
-      const target = sec2WidthOn === 'parent' ? parent : stage;
+    function sec3SetWidth(value) {
+      const parent = document.getElementById('sec3Parent');
+      const stage = document.getElementById('sec3Stage');
+      const target = sec3WidthOn === 'parent' ? parent : stage;
       (target === parent ? stage : parent).style.width = '';
       target.style.width = value + 'px';
       const width = Math.round(target.getBoundingClientRect().width) + 'px';
-      document.getElementById('sec2StageWidthVal').innerText = width;
-      document.getElementById('sec2ParentWidthCode').innerText = width;
-      document.getElementById('sec2StageWidthCode').innerText = width;
+      document.getElementById('sec3StageWidthVal').innerText = width;
+      document.getElementById('sec3ParentWidthCode').innerText = width;
+      document.getElementById('sec3StageWidthCode').innerText = width;
     }
 
-    function sec2SetWidthOn(btn, on) {
+    function sec3SetWidthOn(btn, on) {
       pxlDocs.updateToggle(btn);
-      sec2WidthOn = on;
-      document.getElementById('sec2ParentSnippet').style.display = on === 'parent' ? '' : 'none';
-      document.getElementById('sec2StageSnippet').style.display = on === 'stage' ? '' : 'none';
-      sec2SetWidth(document.getElementById('sec2StageWidthInput').value);
-      pxlDocs.flashMark(on === 'parent' ? 'sec2ParentWidthCode' : 'sec2StageWidthCode');
+      sec3WidthOn = on;
+      document.getElementById('sec3ParentSnippet').style.display = on === 'parent' ? '' : 'none';
+      document.getElementById('sec3StageSnippet').style.display = on === 'stage' ? '' : 'none';
+      sec3SetWidth(document.getElementById('sec3StageWidthInput').value);
+      pxlDocs.flashMark(on === 'parent' ? 'sec3ParentWidthCode' : 'sec3StageWidthCode');
     }
 
     // The slider's max follows the space the demo has (800px, or less on a narrow screen), so its whole track
     // changes the width. Runs on page load and when the window is resized.
-    function sec2FitSlider() {
-      const slider = document.getElementById('sec2StageWidthInput');
-      const column = document.getElementById('sec2Parent').parentElement;
+    function sec3FitSlider() {
+      const slider = document.getElementById('sec3StageWidthInput');
+      const column = document.getElementById('sec3Parent').parentElement;
       const style = getComputedStyle(column);
       const space = column.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       slider.max = Math.max(100, Math.min(800, Math.floor(space / 10) * 10));
-      sec2SetWidth(slider.value);
+      sec3SetWidth(slider.value);
     }
 
-    sec2FitSlider();
-    window.addEventListener('resize', sec2FitSlider);
+    sec3FitSlider();
+    window.addEventListener('resize', sec3FitSlider);
 
     // Section 3: each tab has its own snippet and demo
-    function sec3ShowExample(btn, name) {
-      pxlDocs.switchTab(btn, `sec3${name}Tab`);
+    function sec4ShowExample(btn, name) {
+      pxlDocs.switchTab(btn, `sec4${name}Tab`);
       for (const example of ['Icon', 'Logo', 'Sparkline']) {
         const display = example === name ? '' : 'none';
-        document.getElementById(`sec3${example}Snippet`).style.display = display;
-        document.getElementById(`sec3${example}Demo`).style.display = display;
+        document.getElementById(`sec4${example}Snippet`).style.display = display;
+        document.getElementById(`sec4${example}Demo`).style.display = display;
       }
     }
 
     // The snippet shows the clicked icon, logo or sparkline. Snippets differ in length: the page scrolls by the difference, so
     // the buttons stay under the pointer.
-    function sec3ShowCode(btn, name) {
+    function sec4ShowCode(btn, name) {
       const top = btn.getBoundingClientRect().top;
-      for (const code of document.getElementById(`sec3${name}Code`).parentElement.children) {
-        if (code.matches('span[id]')) code.style.display = code.id === `sec3${name}Code` ? '' : 'none';
+      for (const code of document.getElementById(`sec4${name}Code`).parentElement.children) {
+        if (code.matches('span[id]')) code.style.display = code.id === `sec4${name}Code` ? '' : 'none';
       }
       for (const other of btn.parentElement.children) other.classList.toggle('active', other === btn);
       window.scrollBy({ top: btn.getBoundingClientRect().top - top, behavior: 'instant' });
     }
 
     // Width of the stages in one tab
-    function sec3SetWidth(name, width) {
-      for (const stage of document.querySelectorAll(`#sec3${name}Demo pxl-stage`)) stage.style.width = width;
-      document.getElementById(`sec3${name}WidthVal`).innerText = width;
-      document.getElementById(`sec3${name}WidthCode`).innerText = width;
+    function sec4SetWidth(name, width) {
+      for (const stage of document.querySelectorAll(`#sec4${name}Demo pxl-stage`)) stage.style.width = width;
+      document.getElementById(`sec4${name}WidthVal`).innerText = width;
+      document.getElementById(`sec4${name}WidthCode`).innerText = width;
     }
 
     // All strokes of all icons get the same width, and the slider highlights all their marks
-    const sec3StrokewidthMarks = [...document.querySelectorAll('#sec3IconSnippet mark[id$="StrokewidthCode"]')];
-    document.getElementById('sec3StrokewidthInput').dataset.mark = sec3StrokewidthMarks.map((mark) => mark.id).join(', ');
+    const sec4StrokewidthMarks = [...document.querySelectorAll('#sec4IconSnippet mark[id$="StrokewidthCode"]')];
+    document.getElementById('sec4StrokewidthInput').dataset.mark = sec4StrokewidthMarks.map((mark) => mark.id).join(', ');
 
-    function sec3SetStrokewidth(value) {
-      for (const shape of document.querySelectorAll('#sec3IconDemo [strokewidth]')) shape.setAttribute('strokewidth', value);
-      for (const mark of sec3StrokewidthMarks) mark.innerText = value;
-      document.getElementById('sec3StrokewidthVal').innerText = value;
+    function sec4SetStrokewidth(value) {
+      for (const shape of document.querySelectorAll('#sec4IconDemo [strokewidth]')) shape.setAttribute('strokewidth', value);
+      for (const mark of sec4StrokewidthMarks) mark.innerText = value;
+      document.getElementById('sec4StrokewidthVal').innerText = value;
     }
 
     // Section 8: the slider adds or removes circles. They lie on a spiral, so the disc grows with their number.
-    let sec8Rotate = 't * 20';
+    let sec9Rotate = 't * 20';
 
-    function sec8SetShapes(count) {
-      const layer = document.getElementById('sec8Layer');
+    function sec9SetShapes(count) {
+      const layer = document.getElementById('sec9Layer');
       const colors = ['#f97316', '#3b82f6', '#22c55e'];
       while (layer.children.length > count) layer.lastElementChild.remove();
       for (let i = layer.children.length; i < count; i++) {
@@ -1739,19 +1773,19 @@
         circle.setAttribute('dy', (distance * Math.sin(angle)).toFixed(1));
         circle.setAttribute('r', 3);
         circle.setAttribute('fill', colors[i % 3]);
-        circle.setAttribute('rotate', sec8Rotate);
+        circle.setAttribute('rotate', sec9Rotate);
         layer.append(circle);
       }
-      document.getElementById('sec8LayerShapesVal').innerText = count;
-      document.getElementById('sec8LayerShapesCode').innerText = count;
+      document.getElementById('sec9LayerShapesVal').innerText = count;
+      document.getElementById('sec9LayerShapesCode').innerText = count;
     }
 
-    function sec8SetRotate(value) {
-      sec8Rotate = value;
-      for (const circle of document.getElementById('sec8Layer').children) circle.setAttribute('rotate', value);
+    function sec9SetRotate(value) {
+      sec9Rotate = value;
+      for (const circle of document.getElementById('sec9Layer').children) circle.setAttribute('rotate', value);
     }
 
-    sec8SetShapes(500);
+    sec9SetShapes(500);
   </script>
 </body>
 </html>

@@ -27,7 +27,14 @@ Kilopixel is a declarative, reactive animation engine for HTML5 Canvas built on 
 | shapes | `<pxl-circle>`, `<pxl-ellipse>`, `<pxl-rect>`, `<pxl-line>`, `<pxl-polyline>`, `<pxl-text>`, `<pxl-grid>` |
 | `<pxl-var>` | a value others read (`ref.<id>.value`); draws nothing |
 
-- Shapes go inside a layer (directly or in groups), layers inside a stage. A shape outside every layer isn't drawn. Stages don't nest; a page may have several.
+| Element | Can hold |
+|---|---|
+| `<pxl-stage>` | layers, variables |
+| `<pxl-layer>` | groups, shapes, variables (and HTML, below) |
+| `<pxl-group>` | groups, shapes, variables |
+| shapes, `<pxl-var>` | nothing |
+
+- A shape or group outside every layer isn't drawn. Layers don't nest. Stages don't nest; a page may have several.
 - A layer draws its children in DOM order, back to front; layers stack in DOM order.
 - Always write closing tags: `<pxl-circle></pxl-circle>`. Custom elements aren't void elements; `<pxl-circle />` nests the following elements inside it.
 - Shapes, groups and variables are `display: none` (default styles in a cascade layer, so any page CSS wins): their content, such as `<pxl-text>{label}</pxl-text>` in JSX, would otherwise show as page text. Content placed directly in a layer (accessible text, buttons) is shown through the layer's `<slot>`.

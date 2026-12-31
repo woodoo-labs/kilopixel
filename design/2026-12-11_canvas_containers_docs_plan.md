@@ -23,8 +23,8 @@ pages will meet the same questions, so they get one rule.
 - **Each page teaches what its element owns** (table in §3). Attributes the element shares with others (the ten
   transform attributes, `visible`) are taught where they are owned and only linked from the others.
 - **Shapes in snippets only as readers or as content of the topic.** On the Stage page a shape appears when it reads a
-  stage value (`mouseX`, `height`, `t`) or shows what the stage does to its content (the drawing that scales, section 2).
-  In sections 1 and 2 the shapes aren't the topic, so each is one line, paint last: an exception to
+  stage value (`mouseX`, `height`, `t`) or shows what the stage does to its content (the drawing that scales, section 3).
+  In sections 2 and 3 the shapes aren't the topic, so each is one line, paint last: an exception to
   `docs/DOCS_STANDARDS.md` §3 for these examples only. On the Layer and Group pages shapes are needed, because a layer's or group's
   effect only shows on its content.
 - **The stage's own markers are not content.** Grid, origin, corners, dimension arrows and their labels show the
@@ -46,24 +46,26 @@ pages will meet the same questions, so they get one rule.
 
 | # | Section | Demo |
 |---|---|---|
-| 1 | **Coordinate System:** width 1000 at any size, origin `(0, 0)` top left, x to the right, y downward, height `1000 / ratio` (`16 / 9` gives 562.5), `ref.<stage>.height`, numbers without units | Ratio dropdown; two circles, `y="300"` and `y="ref.main.height / 2"`: only the second stays centered; origin, width and height arrows |
-| 2 | **Size on the Page:** CSS width on the parent or on the stage, inline style and `stage.style.width`; the drawing scales, the numbers stay (a tenth of a number is a percentage of the width). Callout: background and border from CSS; a parent sized by its content: one sentence, linked to Installation §2 | CSS Width slider, toggle "Apply Width On: Parent / Stage"; a circle, a text and a thick line that scale |
-| 3 | **Tiny Stages:** icons, logos and sparklines next to text: thick strokes, widths in `em`, centered in a flex heading, `inline-block` in running text. Three tabs, each with its own snippet, controls and stage, because they are separate uses (one combined snippet was 44 lines long) | Font Size (in `em`) first in every tab, the stage follows; then Icon: nine line icons, animated only where the motion has a meaning, Icon Width, Stroke Width; Logo: nine animated logos at once, a click shows the code of one, Logo Width; Sparkline: nine small charts, live values move, finished data appears once, Sparkline Width |
-| 4 | **Pausing:** `paused`, a play button as one line of code, `inert` (`design/done/2026-12-17_stage_paused_plan.md`) | Paused toggle; a turning square |
-| 5 | **Setting the Time:** `t` on the stage: a still picture, start again, step; from JavaScript `stage.t = 3`. Callouts: clicks aren't undone, a time slider with many moving shapes (`design/done/2026-12-22_engine_hardening_plan.md` §6.1) | Time slider, Paused toggle; a square on a path |
-| 6 | **Out of View:** `t` per stage, `alwaysrender`, `time()` for clocks | two clock hands, driven by `t` and by `time('s')`; toggle "Always Render" |
-| 7 | **Pointer:** `mouseX`, `mouseY` (the middle of the stage until a pointer comes); one line each on `follow()`, `toLocal()` and `isHovered` | Distance and Radius sliders; a circle beside the pointer |
-| 8 | **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load` | Motion toggle, Shapes slider (page script) |
-| 9 | **Accessibility:** `role="img"`, `aria-label`, `aria-hidden`, data as HTML next to the stage (screen readers may skip what is inside a picture) | snippet, no demo |
-| 10 | **Element Reference** | tabs "Attributes" and "Read with ref" |
+| 1 | **What Goes Where:** what a stage, a layer and a group can hold, as a table and a tree | none |
+| 2 | **Coordinate System:** width 1000 at any size, origin `(0, 0)` top left, x to the right, y downward, height `1000 / ratio` (`16 / 9` gives 562.5), `ref.<stage>.height`, numbers without units | Ratio dropdown; two circles, `y="300"` and `y="ref.main.height / 2"`: only the second stays centered; origin, width and height arrows |
+| 3 | **Size on the Page:** CSS width on the parent or on the stage, inline style and `stage.style.width`; the drawing scales, the numbers stay (a tenth of a number is a percentage of the width). Callout: background and border from CSS; a parent sized by its content: one sentence, linked to Installation §2 | CSS Width slider, toggle "Apply Width On: Parent / Stage"; a circle, a text and a thick line that scale |
+| 4 | **Tiny Stages:** icons, logos and sparklines next to text: thick strokes, widths in `em`, centered in a flex heading, `inline-block` in running text. Three tabs, each with its own snippet, controls and stage, because they are separate uses (one combined snippet was 44 lines long) | Font Size (in `em`) first in every tab, the stage follows; then Icon: nine line icons, animated only where the motion has a meaning, Icon Width, Stroke Width; Logo: nine animated logos at once, a click shows the code of one, Logo Width; Sparkline: nine small charts, live values move, finished data appears once, Sparkline Width |
+| 5 | **Pausing:** `paused`, a play button as one line of code, `inert` (`design/done/2026-12-17_stage_paused_plan.md`) | Paused toggle; a turning square |
+| 6 | **Setting the Time:** `t` on the stage: a still picture, start again, step; from JavaScript `stage.t = 3`. Callouts: clicks aren't undone, a time slider with many moving shapes (`design/done/2026-12-22_engine_hardening_plan.md` §6.1) | Time slider, Paused toggle; a square on a path |
+| 7 | **Out of View:** `t` per stage, `alwaysrender`, `time()` for clocks | two clock hands, driven by `t` and by `time('s')`; toggle "Always Render" |
+| 8 | **Pointer:** `mouseX`, `mouseY` (the middle of the stage until a pointer comes); one line each on `follow()`, `toLocal()` and `isHovered` | Distance and Radius sliders; a circle beside the pointer |
+| 9 | **Performance Monitor:** `fps`, `renderAvg`, `renderMax`, `load` | Motion toggle, Shapes slider (page script) |
+| 10 | **Accessibility:** `role="img"`, `aria-label`, `aria-hidden`, data as HTML next to the stage (screen readers may skip what is inside a picture) | snippet, no demo |
+| 11 | **Element Reference** | tabs "Attributes" and "Read with ref" |
 
-- The order goes from size (1–3) to time (4–6) to the pointer (7).
-- No buttons on the stage in sections 4 and 5: they hid the one attribute each section is about. A play button and
+- The order goes from the structure (1) to size (2–4) to time (5–7) to the pointer (8).
+- No buttons on the stage in sections 5 and 6: they hid the one attribute each section is about. A play button and
   `isHovered` are explained on the Events page (section "Buttons", release plan C3).
-- The planned section "Contents" is dropped: the lead names the structure, and the layer order demo belongs on the
+- "What Goes Where" (2026-12-31) replaces the dropped section "Contents": the lead names neither groups nor variables. The Layer and
+  Group pages link to it; the layer order demo belongs on the
   Layer page.
-- The first version of sections 1 and 2 had no shapes: the demo of section 1 repeated walkthrough section 1, and in
-  section 2 there was no drawing to see shrink. Both got shapes on 2026-12-18.
+- The first version of sections 2 and 3 had no shapes: the demo of section 2 repeated walkthrough section 1, and in
+  section 3 there was no drawing to see shrink. Both got shapes on 2026-12-18.
 
 ## 5. Layer and Group Pages (Outline)
 
