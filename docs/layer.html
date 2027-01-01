@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Layer | Kilopixel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/docs.css">
+
+  <!-- Prism Syntax Highlighting -->
+  <link href="https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-ghcolors.min.css" rel="stylesheet" />
+
+  <!-- Import our custom layout elements and interactive framework -->
+  <script src="js/layout.js"></script>
+  <script src="js/docs.js"></script>
+  <!-- Kilopixel Engine -->
+  <script src="js/pxl.min.js"></script>
+</head>
+<body>
+
+  <!-- Centralized Header -->
+  <docs-header></docs-header>
+
+  <div class="layout-container">
+
+    <!-- Centralized Sidebar -->
+    <docs-sidebar></docs-sidebar>
+
+    <!-- Main Content Area -->
+    <main class="docs-content">
+      <div class="docs-inner">
+        <h1>Layer</h1>
+        <p class="lead">A layer (<code>&lt;pxl-layer&gt;</code>) is a transparent canvas that covers the whole stage and holds shapes and groups. Layers lie on top of each other, each one is redrawn only when something in it changes, and a whole layer can be moved, faded, blended or filtered at once.</p>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 1: STACKING LAYERS                                        -->
+        <!-- ================================================================= -->
+        <h2 id="stacking-layers">1. Stacking Layers</h2>
+        <p>Layers lie on top of each other in the order they are written: the last one is in front. Everything in a layer lies in front of everything in the layers before it. A layer is transparent where nothing is drawn, so the layers behind it show through.</p>
+        <p>To bring a layer to the front from JavaScript, move it to the end of the stage: <code>stage.append(layer)</code>.</p>
+        <p>Most scenes need only one layer. What a layer can hold is on the Stage page (<a href="stage.html#what-goes-where">Stage, section 1</a>).</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  <mark id="sec1Layer1BlockCode" class="highlight-reactive">&lt;!-- Left: Rect Layer --&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-rect x="400" y="300" fill="#ffedd5" stroke="#f97316" strokewidth="4"
+      w="300" h="300"&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;</mark>
+
+  <mark id="sec1Layer2BlockCode" class="highlight-reactive">&lt;!-- Right: Circle Layer --&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-circle x="600" y="300" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"
+      r="150"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;</mark>
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1LayerTab')">Layers</button>
+              </div>
+            </div>
+
+            <!-- Layers Tab -->
+            <div class="tab-content active" id="sec1LayerTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>In Front <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec1Stage').append(document.getElementById('sec1Layer1')); sec1MoveBlock(this, 'sec1Layer1BlockCode');">Rect Layer</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec1Stage').append(document.getElementById('sec1Layer2')); sec1MoveBlock(this, 'sec1Layer2BlockCode');">Circle Layer</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec1Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <!-- Layer 1: Rect (Orange) -->
+            <pxl-layer id="sec1Layer1">
+              <pxl-rect x="400" y="300" w="300" h="300" fill="#ffedd5" stroke="#f97316" strokewidth="4"></pxl-rect>
+              <pxl-text x="400" y="500" text="Rect Layer" size="27" fill="#fb923c" font="monospace"></pxl-text>
+            </pxl-layer>
+
+            <!-- Layer 2: Circle (Blue) -->
+            <pxl-layer id="sec1Layer2">
+              <pxl-circle x="600" y="300" r="150" fill="#dbeafe" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+              <pxl-text x="600" y="500" text="Circle Layer" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">The layer in front moves to the end of the stage, in the snippet, too.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 2: MOVING AND STILL SHAPES                                -->
+        <!-- ================================================================= -->
+        <h2 id="moving-and-still-shapes">2. Moving and Still Shapes</h2>
+        <p>A layer is drawn as a whole. When one shape in it moves, all the others are drawn again, too, in every frame. So put what moves and what stands still into two layers: the still one is redrawn only when something in it changes (<a href="#still-layers">section 3</a>).</p>
+        <ul>
+          <li><strong>When It Helps:</strong> with hundreds of still shapes, or a few with a shadow, a filter or a long text, next to something that moves. With a handful of simple shapes, one layer is fine.</li>
+          <li><strong>Not One Layer per Shape:</strong> every layer is a canvas as large as the stage and needs memory. Two or three are usually enough.</li>
+          <li><strong>Finding the Place:</strong> the <a href="installation.html#scene-checker">scene checker</a> reports a layer that redraws many still shapes because of a moving one.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage. The mark holds the line break between the two comments, or the two tags. -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- <mark id="sec2LayersShapesCode">1000</mark> still circles --&gt;<mark id="sec2LayersSplitCode">
+  &lt;/pxl-layer&gt;
+
+  &lt;pxl-layer&gt;</mark>
+    &lt;!-- Ring, moves --&gt;
+    &lt;pxl-circle x="500" y="250" stroke="#f97316" strokewidth="12"
+      r="60" dx="wave(6) * 250"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2LayersTab')">Layers</button>
+              </div>
+            </div>
+
+            <!-- Layers Tab -->
+            <div class="tab-content active" id="sec2LayersTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Still Shapes</span> <span id="sec2LayersShapesVal">1000</span></label>
+                  <input type="range" min="100" max="3000" step="100" value="1000" autocomplete="off" id="sec2LayersShapesInput"
+                    oninput="sec2SetShapes(this.value);" data-mark="sec2LayersShapesCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Layers <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="sec2SetLayers(this, 1);">One Layer</button>
+                    <button class="toggle-btn active" onclick="sec2SetLayers(this, 2);">Two Layers</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec2Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <!-- Layer 1: still circles, filled by the page script, and the ring with "One Layer" -->
+            <pxl-layer id="sec2Layer1">
+              <pxl-group id="sec2Circles"></pxl-group>
+            </pxl-layer>
+
+            <!-- Layer 2: the ring, with "Two Layers" -->
+            <pxl-layer id="sec2Layer2">
+              <pxl-circle id="sec2Ring" x="500" y="250" r="60" stroke="#f97316" strokewidth="12" dx="wave(6) * 250"></pxl-circle>
+            </pxl-layer>
+
+            <!-- The measured values (Neutral Slate) -->
+            <pxl-layer>
+              <pxl-text x="300" y="500" weight="700" text="Time per Frame" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="300" y="550" text="${ref.sec2Stage.renderAvg} ms" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="700" y="500" weight="700" text="Load" size="27" fill="#64748b" font="monospace"></pxl-text>
+              <pxl-text x="700" y="550" text="${ref.sec2Stage.load} %" size="27" fill="#64748b" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Switch to One Layer: the picture stays the same, but the time per frame goes up, and it grows with the number of still shapes. With Two Layers, that number doesn't matter. The values are updated once per second (<a href="stage.html#performance-monitor">Stage, section 9</a>).</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: STILL LAYERS STAY REACTIVE                             -->
+        <!-- ================================================================= -->
+        <h2 id="still-layers">3. Still Layers Stay Reactive</h2>
+        <p>"Still" isn't a setting. Every layer reacts to changes: when something in it changes, it is redrawn in the next frame, and then it rests again. Without a change, it isn't redrawn.</p>
+        <ul>
+          <li><strong>What Causes a Redraw:</strong> a new attribute value from JavaScript, a new value of something it reads with <code>ref</code>, or a handler that changes a shape.</li>
+          <li><strong>Interaction:</strong> clicks and hover work on a still layer as on any other. A click alone redraws nothing, only a change does.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;!-- Left: Still Layer, a click changes the color --&gt;
+  &lt;pxl-layer id="still"&gt;
+    &lt;pxl-var id="active" value="false"&gt;&lt;/pxl-var&gt;
+    &lt;pxl-circle x="300" y="250" stroke="#f97316" strokewidth="4"
+      r="<mark id="sec3CircleRCode">100</mark>" fill="ref.active.value ? '#fdba74' : '#ffedd5'"
+      pxl-on-click="ref.active.value = !ref.active.value"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+
+  &lt;!-- Right: Moving Layer --&gt;
+  &lt;pxl-layer id="moving"&gt;
+    &lt;pxl-rect x="700" y="250" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      w="200" h="200" rotate="t * 45"&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;
+
+  &lt;!-- Bottom: Redraws per second --&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-text x="300" y="500" size="27" fill="#fb923c" text="${ref.still.fps} fps"&gt;&lt;/pxl-text&gt;
+    &lt;pxl-text x="700" y="500" size="27" fill="#60a5fa" text="${ref.moving.fps} fps"&gt;&lt;/pxl-text&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3CircleTab')">Circle</button>
+              </div>
+            </div>
+
+            <!-- Circle Tab -->
+            <div class="tab-content active" id="sec3CircleTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Radius <span class="indicator-dot"></span></span> <span id="sec3CircleRVal">100</span></label>
+                  <input type="range" min="50" max="150" step="5" value="100" autocomplete="off" id="sec3CircleRInput"
+                    oninput="document.getElementById('sec3Circle').setAttribute('r', this.value); document.getElementById('sec3CircleRVal').innerText = this.value; document.getElementById('sec3CircleRCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec3Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <!-- Layer 1: still, redrawn only on a change (Orange) -->
+            <pxl-layer id="sec3Still">
+              <pxl-var id="sec3Active" value="false"></pxl-var>
+              <pxl-circle id="sec3Circle" x="300" y="250" r="100" fill="ref.sec3Active.value ? '#fdba74' : '#ffedd5'" stroke="#f97316" strokewidth="4" pxl-on-click="ref.sec3Active.value = !ref.sec3Active.value"></pxl-circle>
+            </pxl-layer>
+
+            <!-- Layer 2: redrawn in every frame (Blue) -->
+            <pxl-layer id="sec3Moving">
+              <pxl-rect x="700" y="250" w="200" h="200" rotate="t * 45" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-rect>
+            </pxl-layer>
+
+            <!-- Redraws per second -->
+            <pxl-layer>
+              <pxl-text x="300" y="450" weight="700" text="Still Layer" size="27" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="300" y="500" text="${ref.sec3Still.fps} fps" size="27" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="700" y="450" weight="700" text="Moving Layer" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+              <pxl-text x="700" y="500" text="${ref.sec3Moving.fps} fps" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Click the circle or move the slider: the still layer is redrawn for each change, then its value falls back to 0. The values are updated once per second.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 4: EFFECTS ON A LAYER                                     -->
+        <!-- ================================================================= -->
+        <h2 id="effects">4. Effects on a Layer</h2>
+        <p>Four attributes change the finished picture of a layer, with everything in it:</p>
+        <ul>
+          <li><strong>Opacity:</strong> <code>alpha</code> fades the layer as one picture. Shapes that overlap don't show through each other (<a href="blend.html">Alpha &amp; Blend</a>).</li>
+          <li><strong>Blend Mode:</strong> <code>blend</code> mixes the layer with the layers behind it and with the page behind the stage.</li>
+          <li><strong>Filter:</strong> <code>filter</code> blurs the layer, changes its colors or adds one shadow for all shapes together. On a layer, filters work in every browser (<a href="filter.html">Filter</a>).</li>
+          <li><strong>Visibility:</strong> <code>visible</code> shows or hides the layer. A hidden layer isn't drawn (<a href="visible.html">Visible</a>).</li>
+        </ul>
+        <p>The browser applies opacity, blend mode and filter to the finished canvas. So a fade or an animated blur doesn't draw the shapes again.</p>
+
+        <div class="callout-info">
+          <p class="callout-title">No Mask and No Shadow Attributes</p>
+          <p class="callout-body">Masks and the shadow attributes belong to shapes and groups. For a shadow behind a whole layer, use <code>filter="dropShadow(5, 5, 10)"</code>. To cut a picture into a shape, use a <a href="mask.html">mask</a> in a group.</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;!-- Bar, behind --&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-rect x="500" y="300" w="800" h="100" fill="#22c55e"&gt;&lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;
+
+  &lt;!-- Circle Layer, in front --&gt;
+  &lt;pxl-layer alpha="<mark id="sec4LayerAlphaCode">0.6</mark>" filter="blur(<mark id="sec4LayerFilterCode">0</mark>)"
+    blend="<mark id="sec4LayerBlendCode">source-over</mark>" visible="<mark id="sec4LayerVisibleCode">true</mark>"&gt;
+    &lt;pxl-circle x="400" y="300" r="150" fill="#f97316"&gt;&lt;/pxl-circle&gt;
+    &lt;pxl-circle x="600" y="300" r="150" fill="#3b82f6"&gt;&lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4LayerTab')">Circle Layer</button>
+              </div>
+            </div>
+
+            <!-- Circle Layer Tab -->
+            <div class="tab-content active" id="sec4LayerTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Alpha <span class="indicator-dot"></span></span> <span id="sec4LayerAlphaVal">0.6</span></label>
+                  <input type="range" min="0" max="1" step="0.1" value="0.6" autocomplete="off" id="sec4LayerAlphaInput"
+                    oninput="document.getElementById('sec4Layer').setAttribute('alpha', this.value); document.getElementById('sec4LayerAlphaVal').innerText = this.value; document.getElementById('sec4LayerAlphaCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Blur</span> <span id="sec4LayerFilterVal">0</span></label>
+                  <input type="range" min="0" max="30" step="1" value="0" autocomplete="off" id="sec4LayerFilterInput"
+                    oninput="document.getElementById('sec4Layer').setAttribute('filter', `blur(${this.value})`); document.getElementById('sec4LayerFilterVal').innerText = this.value; document.getElementById('sec4LayerFilterCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Blend Mode</span></label>
+                  <select id="sec4LayerBlendSelect" autocomplete="off" data-mark="sec4LayerBlendCode"
+                    onchange="document.getElementById('sec4Layer').setAttribute('blend', this.value); document.getElementById('sec4LayerBlendCode').innerText = this.value;">
+                    <option value="source-over" selected>source-over</option>
+                    <option value="multiply">multiply</option>
+                    <option value="screen">screen</option>
+                    <option value="difference">difference</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label><span>Visible</span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec4Layer').setAttribute('visible', 'false'); pxlDocs.updateToggle(this, null, 'sec4LayerVisibleCode', 'false');">false</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec4Layer').setAttribute('visible', 'true'); pxlDocs.updateToggle(this, null, 'sec4LayerVisibleCode', 'true');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec4Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+              <pxl-rect x="500" y="300" w="800" h="100" fill="#22c55e"></pxl-rect>
+            </pxl-layer>
+
+            <!-- Circle Layer: all effects are set here -->
+            <pxl-layer id="sec4Layer" alpha="0.6" filter="blur(0)" blend="source-over" visible="true">
+              <pxl-circle x="400" y="300" r="150" fill="#f97316"></pxl-circle>
+              <pxl-circle x="600" y="300" r="150" fill="#3b82f6"></pxl-circle>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">With Alpha below 1, the green bar shows through both circles, but the orange circle doesn't show through the blue one.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 5: MOVING A LAYER                                         -->
+        <!-- ================================================================= -->
+        <h2 id="moving-a-layer">5. Moving a Layer</h2>
+        <p>A layer has the same position attributes as a shape. Its center (<code>x</code>, <code>y</code>) is the point <code>(0, 0)</code> for everything inside. The shapes keep their numbers and move, turn and grow with the layer.</p>
+        <ul>
+          <li><strong>Centered Scenes:</strong> with <code>x="500"</code> and <code>y="300"</code> on the layer, a shape without a position is in the middle of a stage with the ratio 5 / 3.</li>
+          <li><strong>Cameras:</strong> <code>zoom</code> and <code>dx</code>, <code>dy</code> on a layer zoom into a scene and move it, without a change to its shapes.</li>
+          <li><strong>Nothing Is Cut Off:</strong> only the drawing moves. The canvas always covers the whole stage.</li>
+          <li><strong>Part of a Layer:</strong> to move only some shapes together, put them into a <code>&lt;pxl-group&gt;</code>. It has the same attributes.</li>
+        </ul>
+        <p>Positions in different layers don't fit together as soon as one of the layers moves. <code>toLocal()</code> converts them (<a href="mapping.html#moving-layer">Coordinate Mapping, section 2</a>).</p>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer x="<mark id="sec5LayerXCode">500</mark>" y="<mark id="sec5LayerYCode">300</mark>" rotate="<mark id="sec5LayerRotateCode">0</mark>" zoom="<mark id="sec5LayerZoomCode">1</mark>"&gt;
+    &lt;!-- Left: Rect --&gt;
+    &lt;pxl-rect x="-150" y="0" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      w="150" h="150"&gt;
+    &lt;/pxl-rect&gt;
+
+    &lt;!-- Right: Circle --&gt;
+    &lt;pxl-circle x="150" y="0" r="75" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5LayerTab')">Layer</button>
+              </div>
+            </div>
+
+            <!-- Layer Tab -->
+            <div class="tab-content active" id="sec5LayerTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Center X</span> <span id="sec5LayerXVal">500</span></label>
+                  <input type="range" min="0" max="1000" step="10" value="500" autocomplete="off" id="sec5LayerXInput"
+                    oninput="document.getElementById('sec5Layer').setAttribute('x', this.value); document.getElementById('sec5LayerXVal').innerText = this.value; document.getElementById('sec5LayerXCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Center Y</span> <span id="sec5LayerYVal">300</span></label>
+                  <input type="range" min="0" max="600" step="10" value="300" autocomplete="off" id="sec5LayerYInput"
+                    oninput="document.getElementById('sec5Layer').setAttribute('y', this.value); document.getElementById('sec5LayerYVal').innerText = this.value; document.getElementById('sec5LayerYCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Rotate <span class="indicator-dot"></span></span> <span id="sec5LayerRotateVal">0</span></label>
+                  <input type="range" min="0" max="360" step="5" value="0" autocomplete="off" id="sec5LayerRotateInput"
+                    oninput="document.getElementById('sec5Layer').setAttribute('rotate', this.value); document.getElementById('sec5LayerRotateVal').innerText = this.value; document.getElementById('sec5LayerRotateCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Zoom</span> <span id="sec5LayerZoomVal">1</span></label>
+                  <input type="range" min="0.5" max="2" step="0.1" value="1" autocomplete="off" id="sec5LayerZoomInput"
+                    oninput="document.getElementById('sec5Layer').setAttribute('zoom', this.value); document.getElementById('sec5LayerZoomVal').innerText = this.value; document.getElementById('sec5LayerZoomCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage">
+            <!-- Helpers to the layer center, on the stage -->
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+              <pxl-line x1="0" y1="ref.sec5Layer.y" x2="ref.sec5Layer.x" y2="ref.sec5Layer.y" stroke="#c4b5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="ref.sec5Layer.x" y1="0" x2="ref.sec5Layer.x" y2="ref.sec5Layer.y" stroke="#c4b5fd" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="15" y="ref.sec5Layer.y + 15" align="left" baseline="top" text="x = ${ref.sec5Layer.x}" size="27" fill="#c4b5fd" font="monospace"></pxl-text>
+              <pxl-text x="ref.sec5Layer.x + 15" y="15" align="left" baseline="top" text="y = ${ref.sec5Layer.y}" size="27" fill="#c4b5fd" font="monospace"></pxl-text>
+            </pxl-layer>
+
+            <pxl-layer id="sec5Layer" x="500" y="300" rotate="0" zoom="1">
+              <!-- Layer crosshairs and center -->
+              <pxl-line x1="-2000" y1="0" x2="2000" y2="0" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="0" y1="-2000" x2="0" y2="2000" stroke="#cbd5e1" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-circle x="0" y="0" r="6" fill="#a78bfa"></pxl-circle>
+              <pxl-text x="0" y="100" text="Layer Center" size="27" fill="#a78bfa" font="monospace"></pxl-text>
+
+              <!-- Rect (Orange), Circle (Blue) -->
+              <pxl-rect x="-150" y="0" w="150" h="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
+              <pxl-circle x="150" y="0" r="75" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">The rect stays at <code>x="-150"</code> and the circle at <code>x="150"</code>, measured from the center of the layer.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 6: LIMITING REDRAWS                                       -->
+        <!-- ================================================================= -->
+        <h2 id="limiting-redraws">6. Limiting Redraws</h2>
+        <p>With <code>maxfps</code>, a layer is drawn at most this many times per second. The motion keeps its speed, but it moves in larger steps. That saves work for a background that changes slowly, while the other layers stay smooth.</p>
+        <p>Without <code>maxfps</code>, or with <code>maxfps="0"</code>, there is no limit. So <code>0</code> doesn't stop a layer: to stop the animation, set <code>paused</code> on the stage (<a href="stage.html#pausing">Stage, section 5</a>).</p>
+        <ul>
+          <li><strong>Good For:</strong> a layer that moves all the time, but slowly: drifting clouds, a color that changes over ten seconds. Values from 10 to 30 are a good start.</li>
+          <li><strong>Not Needed:</strong> on a layer that stands still or changes only now and then. It is redrawn only when something changes anyway (<a href="#still-layers">section 3</a>).</li>
+          <li><strong>Not For:</strong> layers with moving shapes that can be clicked. A click counts where the shape is by now, and that can be a step further than where it was drawn.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;!-- Left: Limited Layer --&gt;
+  &lt;pxl-layer id="limited" maxfps="<mark id="sec6Layer1MaxfpsCode">10</mark>"&gt;
+    &lt;pxl-rect x="300" y="250" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+      w="200" h="200" rotate="t * 45"&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;
+
+  &lt;!-- Right: Free Layer, every frame --&gt;
+  &lt;pxl-layer id="free"&gt;
+    &lt;pxl-rect x="700" y="250" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      w="200" h="200" rotate="t * 45"&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;
+
+  &lt;!-- Bottom: Redraws per second --&gt;
+  &lt;pxl-layer&gt;
+    &lt;pxl-text x="300" y="500" size="27" fill="#fb923c" text="${ref.limited.fps} fps"&gt;&lt;/pxl-text&gt;
+    &lt;pxl-text x="700" y="500" size="27" fill="#60a5fa" text="${ref.free.fps} fps"&gt;&lt;/pxl-text&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6Layer1Tab')">Limited Layer</button>
+              </div>
+            </div>
+
+            <!-- Limited Layer Tab -->
+            <div class="tab-content active" id="sec6Layer1Tab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Limit <span class="indicator-dot"></span></span> <span id="sec6Layer1MaxfpsVal">10</span></label>
+                  <input type="range" min="1" max="60" step="1" value="10" autocomplete="off" id="sec6Layer1MaxfpsInput"
+                    oninput="document.getElementById('sec6Layer1').setAttribute('maxfps', this.value); document.getElementById('sec6Layer1MaxfpsVal').innerText = this.value; document.getElementById('sec6Layer1MaxfpsCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec6Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <!-- Layer 1: limited (Orange) -->
+            <pxl-layer id="sec6Layer1" maxfps="10">
+              <pxl-rect x="300" y="250" w="200" h="200" rotate="t * 45" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
+            </pxl-layer>
+
+            <!-- Layer 2: every frame (Blue) -->
+            <pxl-layer id="sec6Layer2">
+              <pxl-rect x="700" y="250" w="200" h="200" rotate="t * 45" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-rect>
+            </pxl-layer>
+
+            <!-- Redraws per second -->
+            <pxl-layer>
+              <pxl-text x="300" y="500" text="${ref.sec6Layer1.fps} fps" size="27" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="700" y="500" text="${ref.sec6Layer2.fps} fps" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Both squares turn at the same speed. The left one moves in steps, because its layer is drawn less often.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 7: ELEMENT REFERENCE                                      -->
+        <!-- ================================================================= -->
+        <h2>7. Element Reference</h2>
+        <p>The first tab lists what you can write on a <code>&lt;pxl-layer&gt;</code>. All of them except <code>hidden</code> take expressions and can be animated. The second tab lists what other elements can read from a layer with <code>ref</code>, such as <code>ref.back.fps</code> from the layer with the id <code>back</code>.</p>
+
+        <div class="demo-controls">
+          <div class="demo-controls-header">
+            <div class="demo-tabs">
+              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec7AttributesTab')">Attributes</button>
+              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec7RefTab')">Read with ref</button>
+            </div>
+          </div>
+
+          <!-- TAB 1: ATTRIBUTES -->
+          <div class="tab-content active" id="sec7AttributesTab">
+            <div class="api-list">
+              <div class="api-subheading">Effects and Redraws</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">alpha</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">0 to 1 | expr</span>
+                    <span class="api-pill default-pill">default: 1</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Opacity of the whole layer. See <a href="#effects">section 4</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">blend</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">keyword | expr</span>
+                    <span class="api-pill default-pill">default: source-over</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  How the layer mixes with what is behind it. An unknown keyword counts as the default. All modes: <a href="blend.html">Alpha &amp; Blend</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">filter</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">filter | array | expr</span>
+                    <span class="api-pill default-pill">default: none</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  One or more filters for the whole layer, such as <code>blur(10)</code>. All filters: <a href="filter.html">Filter</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">visible</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">true | false | expr</span>
+                    <span class="api-pill default-pill">default: true</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Shows or hides the layer with everything in it. See <a href="visible.html">Visible</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">hidden</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">on when present</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  HTML's attribute: hides the layer, whatever the value is. For a condition, use <code>visible</code>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">maxfps</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Most redraws per second. <code>0</code> means no limit. See <a href="#limiting-redraws">section 6</a>.
+                </div>
+              </div>
+
+              <div class="api-subheading">Position</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">x / y</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Center of the layer: the point <code>(0, 0)</code> for everything inside, and the point the layer turns and grows around. See <a href="#moving-a-layer">section 5</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">dx / dy</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Offset from <code>x</code>, <code>y</code>. It moves the drawing, but not the point it turns around.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">rotate</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Rotation around <code>x</code>, <code>y</code>, clockwise in degrees.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">zoom</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 1</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Scales everything inside in both directions, strokes included.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">scalex / scaley</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 1</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Scale in one direction only.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">skewx / skewy</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Slants everything inside, in degrees.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: READ WITH REF (ref.<id>.*) -->
+          <div class="tab-content" id="sec7RefTab">
+            <div class="api-list">
+              <div class="api-subheading">Attributes</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">x, rotate, alpha, …</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">current value</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Every attribute of the first tab, with its current value: <code>ref.back.rotate</code>. Handlers can also set them: <code>pxl-on-click="ref.back.visible = false"</code>.
+                </div>
+              </div>
+
+              <div class="api-subheading">Performance</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">fps</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  How often the layer was drawn in the last second. <code>0</code> while nothing in it changes.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">renderAvg</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Average time to update and draw the layer once, in milliseconds.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">renderMax</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Longest time to update and draw the layer once, in milliseconds.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">load</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">read-only number</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Share of the time that this layer needs, in percent. The same values for the whole stage: <a href="stage.html#performance-monitor">Stage, section 9</a>.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Prism Syntax Highlighting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
+
+  <script>
+    // Section 1: the snippet follows the stage. The chosen layer's block moves to the end by swapping places with the
+    // other block, so the blank line between them stays where it is.
+    function sec1MoveBlock(btn, blockId) {
+      pxlDocs.updateToggle(btn);
+      const block = document.getElementById(blockId);
+      const other = document.getElementById(blockId === 'sec1Layer1BlockCode' ? 'sec1Layer2BlockCode' : 'sec1Layer1BlockCode');
+      if (block.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) {
+        const placeholder = document.createComment('');
+        block.replaceWith(placeholder);
+        other.replaceWith(block);
+        placeholder.replaceWith(other);
+      }
+      pxlDocs.flashMark(blockId);
+    }
+
+    // Section 2: the ring moves into the layer of the still circles, or into its own. The mark in the snippet holds only a
+    // line break, or the two tags between the layers, colored by Prism like the rest.
+    function sec2SetLayers(btn, count) {
+      document.getElementById(`sec2Layer${count}`).append(document.getElementById('sec2Ring'));
+      pxlDocs.updateToggle(btn);
+      const mark = document.getElementById('sec2LayersSplitCode');
+      mark.innerHTML = count === 1 ? '\n' : Prism.highlight('\n  </pxl-layer>\n\n  <pxl-layer>', Prism.languages.html, 'html');
+      pxlDocs.flashMark(mark.id);
+    }
+
+    // The slider adds or removes still circles. They lie on a flat spiral, so the disc grows with their number.
+    function sec2SetShapes(count) {
+      const group = document.getElementById('sec2Circles');
+      const colors = ['#3b82f6', '#22c55e', '#94a3b8'];
+      while (group.children.length > count) group.lastElementChild.remove();
+      for (let i = group.children.length; i < count; i++) {
+        const distance = 3.7 * Math.sqrt(i), angle = i * 2.4;
+        const circle = document.createElement('pxl-circle');
+        circle.setAttribute('x', (500 + 2 * distance * Math.cos(angle)).toFixed(1));
+        circle.setAttribute('y', (250 + distance * Math.sin(angle)).toFixed(1));
+        circle.setAttribute('r', 3);
+        circle.setAttribute('fill', colors[i % 3]);
+        group.append(circle);
+      }
+      document.getElementById('sec2LayersShapesVal').innerText = count;
+      document.getElementById('sec2LayersShapesCode').innerText = count;
+    }
+
+    sec2SetShapes(1000);
+  </script>
+</body>
+</html>

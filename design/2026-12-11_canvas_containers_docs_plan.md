@@ -7,7 +7,7 @@
 The three pages under "Canvas & Containers" in the sidebar. Each page teaches only what its element owns. A shape
 appears in a snippet only where it reads a value of that element or makes its effect visible. The stage page names the structure (stage,
 layers, shapes) once, in its lead, and opens with the coordinate system, then the size on the page.
-**Decided**: D1–D3 as proposed (§7). The Stage page is built. **Next**: Layer, then Group.
+**Decided**: D1–D3 as proposed (§7). The Stage and Layer pages are built. **Next**: Group.
 
 ---
 
@@ -67,15 +67,23 @@ pages will meet the same questions, so they get one rule.
 - The first version of sections 2 and 3 had no shapes: the demo of section 2 repeated walkthrough section 1, and in
   section 3 there was no drawing to see shrink. Both got shapes on 2026-12-18.
 
-## 5. Layer and Group Pages (Outline)
+## 5. Layer and Group Pages
 
-**Layer:** 1. One canvas per layer, stacking in DOM order (the layer order demo from the first Stage draft,
-`design/prototypes/2026-12-11_canvas_containers_docs/layer_order_demo.html`);
-2. Redrawing only on a change: moving shapes in their own layer, shown with the layer's metrics; 3. Compositing with
-CSS: `alpha`, `blend`, `filter`, not inherited by the shapes; 4. Moving a whole layer (link to Transforms);
-5. `visible`; 6. `maxfps` and when to use it (throttling plan §2); 7. Element Reference.
+**Layer** (written 2026-12-31, `docs/layer.html`):
 
-**Group:** 1. Moving shapes together; 2. Nesting; 3. One button: handler and states on the group, so the label
+| # | Section | Demo |
+|---|---|---|
+| 1 | **Stacking Layers:** order in the stage, `stage.append(layer)` | which of two layers is in front (from `design/prototypes/2026-12-11_canvas_containers_docs/layer_order_demo.html`, without its variable) |
+| 2 | **Moving and Still Shapes:** a layer is drawn as a whole; when a second one helps | One Layer / Two Layers with the stage's `renderAvg` and `load`; 1000 still circles: about 5 ms and 0.2 ms |
+| 3 | **Still Layers Stay Reactive:** redrawn on a change, then at rest; clicks and hover work | a still layer (a click changes the color, a slider the radius) next to a moving one, with their `fps` |
+| 4 | **Effects on a Layer:** `alpha`, `blend`, `filter`, `visible`, applied to the finished picture; no mask, no shadow attributes | all four on one layer in front of a bar |
+| 5 | **Moving a Layer:** its center is `(0, 0)` inside | x, y, rotate, zoom |
+| 6 | **Limiting Redraws:** `maxfps`, when to use it, and that `0` means no limit (throttling plan §2) | the same square in a limited and a free layer, with their `fps` |
+| 7 | **Element Reference** | tabs "Attributes" and "Read with ref" |
+
+No showcase: the page is about structure and speed, not about a look.
+
+**Group** (outline): 1. Moving shapes together; 2. Nesting; 3. One button: handler and states on the group, so the label
 belongs to it (links to Events); 4. Effects: a plain group only moves its shapes, one with an effect becomes one picture; group
 or layer; several shapes that cut a picture; 5. `visible`;
 6. Element Reference.
@@ -102,4 +110,4 @@ or layer; several shapes that cut a picture; 5. `visible`;
   messages), `node tools/check_pages.js` finds nothing.
 - Links to the Stage page from Installation §2, Animation §2 and the `alwaysrender` line in Frameworks; the sidebar
   entries for Layer and Group link their pages.
-- The TODO item "Layer Throttling … Docs" is closed by the Stage and Layer pages.
+- `maxfps` and the layer's metrics are on the Layer page (throttling plan D5; done).
