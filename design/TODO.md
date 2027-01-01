@@ -3,7 +3,7 @@
 Planned work only, one short item each; the plan holds the details. Rules: `design/README.md`; check: `node tools/check_plans.js`. Items have no numbers: other files name the plan, or an item without a plan by its title.
 
 - **Status words** (as in the plans): 💬 **Discussion** (ideas, nothing decided) · 🟡 **Proposed** (complete plan, waiting for a decision) · 🟢 **Decided** (agreed, not built yet).
-- **Order until 0.1**: 1. docs: Group · 2. decisions: shape filters in Safari, the grid redesign · 3. `<pxl-path>`, `<pxl-image>` · 4. docs: Transforms, Grid, References (with variables), Events (with dragging), the rest of Arrowheads · 5. `llms.txt`, the npm package, the release.
+- **Order until 0.1**: 1. decisions: shape filters in Safari, the grid redesign · 2. `<pxl-path>`, `<pxl-image>` · 3. docs: Transforms, Grid, References (with variables), Events (with dragging), the rest of Arrowheads · 4. `llms.txt`, the npm package, the release.
 
 ## Release 0.1: Scope
 - **Status**: 🟢 **Decided**
@@ -32,16 +32,10 @@ Planned work only, one short item each; the plan holds the details. Rules: `desi
 - PNG, JPEG, WebP and complex SVGs through `ctx.drawImage()`, with `contain` / `cover` fitting and anchors.
 - **Notes**: images that arrive late (what to draw before loading, the box before the size is known, one image per `src`, failed loads): `design/done/2026-11-06_text_box_accuracy_plan.md` §7.
 
-## Docs: Stage, Layer, Group
-- **Status**: 🟢 **Decided**
-- **Plan**: `design/2026-12-11_canvas_containers_docs_plan.md`
-- Each page teaches what its element owns; shapes in snippets only where they read the element's values or show its effect. Stage page: coordinate system, then size on the page; the lead names stage, layers, shapes once.
-- **Decided**: D1–D3 (plan §7). Pages on effects have no "Layer Level" and "Shape Level": they compare each shape with a group (or layer) right above the example. **Built**: Stage, Layer, Alpha & Blend, Filter, Shadow, Mask. **Next**: Group, which also gets the effects of a group (`design/done/2026-12-26_group_effects_plan.md` §10): the rule, group or layer.
-
 ## Docs: What the Engine Hardening Changed
 - **Status**: 🟢 **Decided** (the engine is built, the pages can be written)
 - **Plan**: `design/done/2026-12-22_engine_hardening_plan.md` (§11: the list, page by page)
-- The existing pages are up to date. Left: points for the Group and Events pages and for the section on variables (References page).
+- The existing pages are up to date. Left: points for the Events page and for the section on variables (References page).
 - **Next**: each point together with its page, before 0.1.
 
 ## Playback Rate and Reduced Motion

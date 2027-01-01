@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Group | Kilopixel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/docs.css">
+
+  <!-- Prism Syntax Highlighting -->
+  <link href="https://cdn.jsdelivr.net/npm/prism-themes@1.9.0/themes/prism-ghcolors.min.css" rel="stylesheet" />
+
+  <!-- Import our custom layout elements and interactive framework -->
+  <script src="js/layout.js"></script>
+  <script src="js/docs.js"></script>
+  <script src="js/api-tabs.js"></script>
+  <!-- Kilopixel Engine -->
+  <script src="js/pxl.min.js"></script>
+</head>
+<body>
+
+  <!-- Centralized Header -->
+  <docs-header></docs-header>
+
+  <div class="layout-container">
+
+    <!-- Centralized Sidebar -->
+    <docs-sidebar></docs-sidebar>
+
+    <!-- Main Content Area -->
+    <main class="docs-content">
+      <div class="docs-inner">
+        <h1>Group</h1>
+        <p class="lead">A group (<code>&lt;pxl-group&gt;</code>) holds shapes that belong together. They move, turn and grow as one, react to the pointer as one, and can be faded, cut or given a shadow as one picture. A group can also hold other groups.</p>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 1: MOVING SHAPES TOGETHER                                 -->
+        <!-- ================================================================= -->
+        <h2 id="moving-together">1. Moving Shapes Together</h2>
+        <p>The center of a group (<code>x</code>, <code>y</code>) is the point <code>(0, 0)</code> for everything inside. The shapes keep their numbers and move, turn and grow with the group. The rest of the layer stays where it is.</p>
+        <ul>
+          <li><strong>Around the Center:</strong> <code>rotate</code> and <code>zoom</code> work around the center of the group. Place the shapes around <code>(0, 0)</code>, and the group turns on the spot.</li>
+          <li><strong>Same Attributes:</strong> a group has the same position attributes as a shape or a layer. All of them take expressions and can be animated.</li>
+          <li><strong>No Cost:</strong> a group that only moves its shapes needs no canvas of its own. Use as many as you like.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Group --&gt;
+    &lt;pxl-group x="<mark id="sec1GroupXCode">350</mark>" y="<mark id="sec1GroupYCode">250</mark>" rotate="<mark id="sec1GroupRotateCode">0</mark>" zoom="<mark id="sec1GroupZoomCode">1</mark>"&gt;
+      &lt;pxl-rect x="-100" y="0" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+        w="150" h="150"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle x="100" y="0" r="75" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"&gt;
+      &lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Right: Circle, outside the group --&gt;
+    &lt;pxl-circle x="800" y="250" r="75" fill="#dcfce766" stroke="#22c55e" strokewidth="4"&gt;
+    &lt;/pxl-circle&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec1GroupTab')">Group</button>
+              </div>
+            </div>
+
+            <!-- Group Tab -->
+            <div class="tab-content active" id="sec1GroupTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Center X</span> <span id="sec1GroupXVal">350</span></label>
+                  <input type="range" min="0" max="1000" step="10" value="350" autocomplete="off" id="sec1GroupXInput"
+                    oninput="document.getElementById('sec1Group').setAttribute('x', this.value); document.getElementById('sec1GroupXVal').innerText = this.value; document.getElementById('sec1GroupXCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Center Y</span> <span id="sec1GroupYVal">250</span></label>
+                  <input type="range" min="0" max="600" step="10" value="250" autocomplete="off" id="sec1GroupYInput"
+                    oninput="document.getElementById('sec1Group').setAttribute('y', this.value); document.getElementById('sec1GroupYVal').innerText = this.value; document.getElementById('sec1GroupYCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Rotate <span class="indicator-dot"></span></span> <span id="sec1GroupRotateVal">0</span></label>
+                  <input type="range" min="0" max="360" step="5" value="0" autocomplete="off" id="sec1GroupRotateInput"
+                    oninput="document.getElementById('sec1Group').setAttribute('rotate', this.value); document.getElementById('sec1GroupRotateVal').innerText = this.value; document.getElementById('sec1GroupRotateCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Zoom</span> <span id="sec1GroupZoomVal">1</span></label>
+                  <input type="range" min="0.5" max="2" step="0.1" value="1" autocomplete="off" id="sec1GroupZoomInput"
+                    oninput="document.getElementById('sec1Group').setAttribute('zoom', this.value); document.getElementById('sec1GroupZoomVal').innerText = this.value; document.getElementById('sec1GroupZoomCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec1Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <pxl-layer>
+              <!-- Helpers to the group center (Pink) -->
+              <pxl-line x1="0" y1="ref.sec1Group.y" x2="ref.sec1Group.x" y2="ref.sec1Group.y" stroke="#f9a8d4" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-line x1="ref.sec1Group.x" y1="0" x2="ref.sec1Group.x" y2="ref.sec1Group.y" stroke="#f9a8d4" strokewidth="2" linedash="[5, 5]"></pxl-line>
+              <pxl-text x="15" y="ref.sec1Group.y + 15" align="left" baseline="top" text="x = ${ref.sec1Group.x}" size="27" fill="#f9a8d4" font="monospace"></pxl-text>
+              <pxl-text x="ref.sec1Group.x + 15" y="15" align="left" baseline="top" text="y = ${ref.sec1Group.y}" size="27" fill="#f9a8d4" font="monospace"></pxl-text>
+
+              <!-- Group: Rect (Orange), Circle (Blue) -->
+              <pxl-group id="sec1Group" x="350" y="250" rotate="0" zoom="1">
+                <pxl-rect x="-100" y="0" w="150" h="150" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
+                <pxl-circle x="100" y="0" r="75" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-circle>
+                <pxl-circle x="0" y="0" r="6" fill="#f472b6"></pxl-circle>
+                <pxl-text x="0" y="125" text="Group Center" size="27" fill="#f472b6" font="monospace"></pxl-text>
+              </pxl-group>
+
+              <!-- Outside the group (Green) -->
+              <pxl-circle x="800" y="250" r="75" fill="#dcfce766" stroke="#22c55e" strokewidth="4"></pxl-circle>
+              <pxl-text x="800" y="375" text="Outside" size="27" fill="#4ade80" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">The rect and the circle next to it follow the group. The green circle is in the same layer, but outside the group.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 2: GROUPS IN GROUPS                                       -->
+        <!-- ================================================================= -->
+        <h2 id="nesting">2. Groups in Groups</h2>
+        <p>A group can hold other groups. Each one counts from the center of the group around it, and the movements add up. So an arm needs no calculation: the forearm is a group inside the upper arm, placed at the elbow.</p>
+        <ul>
+          <li><strong>Inner Follows Outer:</strong> the forearm turns with the upper arm, but the upper arm doesn't turn with the forearm.</li>
+          <li><strong>Joints:</strong> put the center of a group where it should turn, here the shoulder and the elbow.</li>
+          <li><strong>Positions Between Groups:</strong> <code>ref.forearm.x</code> is the number inside its own group. <code>toLocal()</code> converts it for a shape elsewhere (<a href="mapping.html">Coordinate Mapping</a>).</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Upper Arm, turns at the shoulder --&gt;
+    &lt;pxl-group x="500" y="400" rotate="<mark id="sec2UpperArmRotateCode">-30</mark>"&gt;
+      &lt;pxl-line x1="0" y1="0" x2="0" y2="-200" stroke="#f97316" strokewidth="40"
+        linecap="round"&gt;
+      &lt;/pxl-line&gt;
+
+      &lt;!-- Forearm, turns at the elbow --&gt;
+      &lt;pxl-group x="0" y="-200" rotate="<mark id="sec2ForearmRotateCode">70</mark>"&gt;
+        &lt;pxl-line x1="0" y1="0" x2="0" y2="-150" stroke="#3b82f6" strokewidth="30"
+          linecap="round"&gt;
+        &lt;/pxl-line&gt;
+      &lt;/pxl-group&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec2ArmTab')">Arm</button>
+              </div>
+            </div>
+
+            <!-- Arm Tab -->
+            <div class="tab-content active" id="sec2ArmTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Upper Arm <span class="indicator-dot"></span></span> <span id="sec2UpperArmRotateVal">-30</span></label>
+                  <input type="range" min="-90" max="90" step="5" value="-30" autocomplete="off" id="sec2UpperArmRotateInput"
+                    oninput="document.getElementById('sec2UpperArm').setAttribute('rotate', this.value); document.getElementById('sec2UpperArmRotateVal').innerText = this.value; document.getElementById('sec2UpperArmRotateCode').innerText = this.value;">
+                </div>
+                <div class="control-group">
+                  <label><span>Forearm</span> <span id="sec2ForearmRotateVal">70</span></label>
+                  <input type="range" min="-140" max="140" step="5" value="70" autocomplete="off" id="sec2ForearmRotateInput"
+                    oninput="document.getElementById('sec2Forearm').setAttribute('rotate', this.value); document.getElementById('sec2ForearmRotateVal').innerText = this.value; document.getElementById('sec2ForearmRotateCode').innerText = this.value;">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec2Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <pxl-layer>
+              <!-- Upper arm (Orange) with the forearm (Blue), and the centers of both groups -->
+              <pxl-group id="sec2UpperArm" x="500" y="400" rotate="-30">
+                <pxl-line x1="0" y1="0" x2="0" y2="-200" stroke="#f97316" strokewidth="40" linecap="round"></pxl-line>
+                <pxl-group id="sec2Forearm" x="0" y="-200" rotate="70">
+                  <pxl-line x1="0" y1="0" x2="0" y2="-150" stroke="#3b82f6" strokewidth="30" linecap="round"></pxl-line>
+                  <pxl-circle x="0" y="0" r="8" fill="#ffffff"></pxl-circle>
+                </pxl-group>
+                <pxl-circle x="0" y="0" r="8" fill="#ffffff"></pxl-circle>
+              </pxl-group>
+
+              <!-- Labels, upright because they are outside the groups -->
+              <pxl-text x="500" y="450" text="Shoulder" size="27" fill="#fb923c" font="monospace"></pxl-text>
+              <pxl-text x="toLocal(ref.sec2Forearm, 'x') - 40" y="toLocal(ref.sec2Forearm, 'y')" align="right" text="Elbow" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Turn the upper arm, and the forearm comes along at the same angle. Turn the forearm, and the upper arm stays.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: ONE BUTTON                                             -->
+        <!-- ================================================================= -->
+        <h2 id="button">3. One Button</h2>
+        <p>A button is a shape with a label on top. In a group, they react to the pointer as one:</p>
+        <ul>
+          <li><strong>Click:</strong> <code>pxl-on-click</code> on the group runs for a click on any shape inside it. On the rect alone, the label would be in the way and catch the click.</li>
+          <li><strong>States:</strong> <code>isHovered</code> and <code>isPressed</code> of the group are true for any shape inside it. The shapes read them with <code>ref</code>.</li>
+          <li><strong>Only the Shapes Count:</strong> a group has no area of its own. A gap between its shapes doesn't react, so give the button a background.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-var id="count" value="0"&gt;&lt;/pxl-var&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Top: Button --&gt;
+    &lt;pxl-group id="button" x="500" y="250" zoom="ref.button.isPressed ? 0.95 : 1"<mark id="sec3GroupHandlerCode">
+      pxl-on-click="ref.count.value++"</mark>&gt;
+      &lt;pxl-rect w="200" h="70" r="10" stroke="#f97316" strokewidth="4"
+        fill="ref.button.isHovered ? '#fed7aa' : '#ffedd5'"<mark id="sec3RectHandlerCode"></mark>&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-text font="Inter" size="40" weight="600" fill="#c2410c" text="Add One"&gt;&lt;/pxl-text&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Bottom: Counter --&gt;
+    &lt;pxl-text x="500" y="400" size="27" fill="#64748b" text="Clicks: ${ref.count.value}"&gt;&lt;/pxl-text&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec3ButtonTab')">Button</button>
+              </div>
+            </div>
+
+            <!-- Button Tab -->
+            <div class="tab-content active" id="sec3ButtonTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Handler On <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="sec3SetHandler(this, 'Rect');">Rect</button>
+                    <button class="toggle-btn active" onclick="sec3SetHandler(this, 'Group');">Group</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec3Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <!-- Var1: number of clicks -->
+            <pxl-var id="sec3Var1" value="0"></pxl-var>
+            <pxl-layer>
+              <!-- Button (Orange) -->
+              <pxl-group id="sec3Group" x="500" y="250" zoom="ref.sec3Group.isPressed ? 0.95 : 1" pxl-on-click="ref.sec3Var1.value++">
+                <pxl-rect id="sec3Rect" w="200" h="70" r="10" stroke="#f97316" strokewidth="4" fill="ref.sec3Group.isHovered ? '#fed7aa' : '#ffedd5'"></pxl-rect>
+                <pxl-text font="Inter" size="40" weight="600" fill="#c2410c" text="Add One"></pxl-text>
+              </pxl-group>
+
+              <!-- Counter (Neutral Slate) -->
+              <pxl-text x="500" y="400" text="Clicks: ${ref.sec3Var1.value}" size="27" fill="#64748b" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Click the button. With the handler on the rect, a click on the label doesn't count, and the hand cursor disappears there.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 4: EFFECTS ON A GROUP                                     -->
+        <!-- ================================================================= -->
+        <h2 id="effects">4. Effects on a Group</h2>
+        <p>A plain group only moves its shapes. With an effect, a group becomes one picture: its shapes are drawn together first, then the effect is applied once to the finished picture.</p>
+        <ul>
+          <li><strong>Opacity and Shadow:</strong> shapes that overlap fade together and cast one shadow (<a href="blend.html">Alpha &amp; Blend</a>, <a href="shadow.html">Shadow</a>).</li>
+          <li><strong>Blend Mode and Filter:</strong> the group mixes with what is below it in the layer, and it is blurred or colored as a whole (<a href="blend.html">Alpha &amp; Blend</a>, <a href="filter.html">Filter</a>).</li>
+          <li><strong>Mask:</strong> a mask inside a group cuts only this group (<a href="mask.html#cut-only-what-you-want">Mask, section 2</a>). Set on a group, it cuts with several shapes at once (<a href="mask.html#several-shapes">Mask, section 4</a>).</li>
+        </ul>
+
+        <div class="callout-info">
+          <p class="callout-title">Group or Layer?</p>
+          <p class="callout-body"><strong>A Group</strong> is for some shapes of a layer. It also takes masks and shadows, which a layer doesn't.</p>
+          <p class="callout-body"><strong>A Layer</strong> is for everything in it. Its filters also work in Safari, which ignores <code>filter</code> on shapes and groups, and a fade doesn't draw the shapes again (<a href="layer.html#effects">Layer, section 4</a>).</p>
+        </div>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Bar, behind --&gt;
+    &lt;pxl-rect x="500" y="300" w="800" h="100" fill="#22c55e"&gt;&lt;/pxl-rect&gt;
+
+    &lt;!-- Group, two circles in front --&gt;
+    &lt;pxl-group<mark id="sec4GroupEffectsCode"> alpha="0.6" shadowblur="20" shadowcolor="black"</mark>&gt;
+      &lt;pxl-circle x="400" y="300" r="150" fill="#f97316"<mark id="sec4Circle1EffectsCode"></mark>&gt;&lt;/pxl-circle&gt;
+      &lt;pxl-circle x="600" y="300" r="150" fill="#3b82f6"<mark id="sec4Circle2EffectsCode"></mark>&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec4EffectsTab')">Effects</button>
+              </div>
+            </div>
+
+            <!-- Effects Tab -->
+            <div class="tab-content active" id="sec4EffectsTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Alpha</span> <span id="sec4EffectsAlphaVal">0.6</span></label>
+                  <input type="range" min="0" max="1" step="0.1" value="0.6" autocomplete="off" id="sec4EffectsAlphaInput"
+                    oninput="sec4Update(); document.getElementById('sec4EffectsAlphaVal').innerText = this.value;" data-mark="sec4GroupEffectsCode, sec4Circle1EffectsCode, sec4Circle2EffectsCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Shadow Blur</span> <span id="sec4EffectsShadowblurVal">20</span></label>
+                  <input type="range" min="0" max="50" step="1" value="20" autocomplete="off" id="sec4EffectsShadowblurInput"
+                    oninput="sec4Update(); document.getElementById('sec4EffectsShadowblurVal').innerText = this.value;" data-mark="sec4GroupEffectsCode, sec4Circle1EffectsCode, sec4Circle2EffectsCode">
+                </div>
+                <div class="control-group">
+                  <label><span>Effects On <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="sec4SetTarget(this, false);">Each Shape</button>
+                    <button class="toggle-btn active" onclick="sec4SetTarget(this, true);">Group</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec4Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <pxl-layer>
+              <pxl-rect x="500" y="300" w="800" h="100" fill="#22c55e"></pxl-rect>
+
+              <!-- The effects are on the group, or on both circles (page script) -->
+              <pxl-group id="sec4Group" alpha="0.6" shadowblur="20" shadowcolor="black">
+                <pxl-circle id="sec4Circle1" x="400" y="300" r="150" fill="#f97316"></pxl-circle>
+                <pxl-circle id="sec4Circle2" x="600" y="300" r="150" fill="#3b82f6"></pxl-circle>
+              </pxl-group>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Switch to Each Shape: where the circles overlap, the orange one shows through the blue one, and the blue one casts a shadow onto it.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 5: SHOWING AND HIDING                                     -->
+        <!-- ================================================================= -->
+        <h2 id="visible">5. Showing and Hiding</h2>
+        <p><code>visible</code> shows or hides the group with everything in it. While it is hidden, nothing in it is drawn or reacts to the pointer, and its animations need no time (<a href="visible.html">Visible</a>).</p>
+        <ul>
+          <li><strong>Still There for Others:</strong> when another shape reads a value from a hidden group, it gets the current one. So a hidden group can also hold shapes that only others follow.</li>
+          <li><strong>Transparent Is Not Hidden:</strong> a group with <code>alpha="0"</code> can't be seen, but it still catches clicks.</li>
+          <li><strong>With Motion:</strong> how a panel or a menu opens and closes is in <a href="animation.html#opening-and-closing">Animation, section 9</a>.</li>
+        </ul>
+
+        <!-- Declarative HTML markup above stage -->
+        <pre><code class="language-html">&lt;pxl-stage ratio="5 / 3"&gt;
+  &lt;pxl-layer&gt;
+    &lt;!-- Left: Group --&gt;
+    &lt;pxl-group x="300" y="250" visible="<mark id="sec5GroupVisibleCode">true</mark>"&gt;
+      &lt;pxl-rect id="square" fill="#ffedd566" stroke="#f97316" strokewidth="4"
+        w="200" h="200" rotate="t * 45"&gt;
+      &lt;/pxl-rect&gt;
+      &lt;pxl-circle r="50" fill="#dcfce766" stroke="#22c55e" strokewidth="4"&gt;&lt;/pxl-circle&gt;
+    &lt;/pxl-group&gt;
+
+    &lt;!-- Right: Follower, outside the group --&gt;
+    &lt;pxl-rect x="700" y="250" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"
+      w="200" h="200" rotate="ref.square.rotate"&gt;
+    &lt;/pxl-rect&gt;
+  &lt;/pxl-layer&gt;
+&lt;/pxl-stage&gt;</code></pre>
+
+        <div class="demo-container">
+          <div class="demo-controls">
+            <div class="demo-controls-header">
+              <h3 class="demo-controls-title">Controls</h3>
+              <div class="demo-tabs">
+                <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec5GroupTab')">Group</button>
+              </div>
+            </div>
+
+            <!-- Group Tab -->
+            <div class="tab-content active" id="sec5GroupTab">
+              <div class="playground-sliders">
+                <div class="control-group">
+                  <label><span>Visible <span class="indicator-dot"></span></span></label>
+                  <div class="toggle-group">
+                    <button class="toggle-btn" onclick="document.getElementById('sec5Group').setAttribute('visible', 'false'); pxlDocs.updateToggle(this, null, 'sec5GroupVisibleCode', 'false');">false</button>
+                    <button class="toggle-btn active" onclick="document.getElementById('sec5Group').setAttribute('visible', 'true'); pxlDocs.updateToggle(this, null, 'sec5GroupVisibleCode', 'true');">true</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <pxl-stage id="sec5Stage" ratio="5 / 3" class="demo-stage">
+            <pxl-layer>
+              <pxl-grid stroke="#f1f5f9" major="2"></pxl-grid>
+            </pxl-layer>
+
+            <pxl-layer>
+              <!-- Group: Square (Orange), Circle (Green) -->
+              <pxl-group id="sec5Group" x="300" y="250" visible="true">
+                <pxl-rect id="sec5Square" w="200" h="200" rotate="t * 45" fill="#ffedd566" stroke="#f97316" strokewidth="4"></pxl-rect>
+                <pxl-circle r="50" fill="#dcfce766" stroke="#22c55e" strokewidth="4"></pxl-circle>
+              </pxl-group>
+              <pxl-text x="300" y="450" text="Group" size="27" fill="#fb923c" font="monospace"></pxl-text>
+
+              <!-- Follower (Blue) -->
+              <pxl-rect x="700" y="250" w="200" h="200" rotate="ref.sec5Square.rotate" fill="#dbeafe66" stroke="#3b82f6" strokewidth="4"></pxl-rect>
+              <pxl-text x="700" y="450" text="Follower" size="27" fill="#60a5fa" font="monospace"></pxl-text>
+            </pxl-layer>
+          </pxl-stage>
+          <p class="demo-caption">Hide the group: the follower keeps turning, because it still gets the current rotation of the hidden square.</p>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 6: ELEMENT REFERENCE                                      -->
+        <!-- ================================================================= -->
+        <h2>6. Element Reference</h2>
+        <p>The first tab lists the attributes of a <code>&lt;pxl-group&gt;</code>. All of them except <code>hidden</code> take expressions and can be animated, and other elements read them with <code>ref</code>, such as <code>ref.panel.rotate</code> from the group with the id <code>panel</code>. The second tab lists the event handlers and the states <code>isHovered</code> and <code>isPressed</code>. They are the same on shapes and groups.</p>
+
+        <div class="demo-controls">
+          <div class="demo-controls-header">
+            <div class="demo-tabs">
+              <button class="tab-btn active" onclick="pxlDocs.switchTab(this, 'sec6AttributesTab')">Attributes</button>
+              <button class="tab-btn" onclick="pxlDocs.switchTab(this, 'sec6EventsTab')">Events</button>
+            </div>
+          </div>
+
+          <!-- TAB 1: ATTRIBUTES -->
+          <div class="tab-content active" id="sec6AttributesTab">
+            <div class="api-list">
+              <div class="api-subheading">Position</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">x / y</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Center of the group: the point <code>(0, 0)</code> for everything inside, and the point the group turns and grows around. See <a href="#moving-together">section 1</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">dx / dy</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Offset from <code>x</code>, <code>y</code>. It moves the drawing, but not the point it turns around.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">rotate</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Rotation around <code>x</code>, <code>y</code>, clockwise in degrees.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">zoom</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 1</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Scales everything inside in both directions, strokes included.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">scalex / scaley</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 1</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Scale in one direction only.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">skewx / skewy</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Slants everything inside, in degrees.
+                </div>
+              </div>
+
+              <div class="api-subheading">Visibility and Effects</div>
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">visible</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">true | false | expr</span>
+                    <span class="api-pill default-pill">default: true</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Shows or hides the group with everything in it. See <a href="#visible">section 5</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">hidden</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">on when present</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  HTML's attribute: hides the group, whatever the value is. For a condition, use <code>visible</code>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">alpha</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">0 to 1 | expr</span>
+                    <span class="api-pill default-pill">default: 1</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Opacity of the whole group. See <a href="#effects">section 4</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">blend</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">keyword | expr</span>
+                    <span class="api-pill default-pill">default: source-over</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  How the group mixes with what is below it in the layer. All modes: <a href="blend.html">Alpha &amp; Blend</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">mask</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">keyword | expr</span>
+                    <span class="api-pill default-pill">default: none</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Cuts what was drawn before the group, with all its shapes together. Wins over <code>blend</code>. All modes: <a href="mask.html#all-mask-modes">Mask, section 7</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">filter</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">filter | array | expr</span>
+                    <span class="api-pill default-pill">default: none</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  One or more filters for the whole group, such as <code>blur(10)</code>. Safari ignores them on groups. All filters: <a href="filter.html">Filter</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">shadowcolor</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">color | expr</span>
+                    <span class="api-pill default-pill">default: null</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  Color of the shadow that the group casts as a whole. Without it, there is no shadow. See <a href="shadow.html">Shadow</a>.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">shadowblur</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number &gt;= 0 | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  How soft the shadow is. <code>0</code> gives it a sharp edge.
+                </div>
+              </div>
+
+              <div class="api-item">
+                <div class="api-item-header">
+                  <code class="api-name">shadowx / shadowy</code>
+                  <div class="api-meta">
+                    <span class="api-pill values-pill">number | expr</span>
+                    <span class="api-pill default-pill">default: 0</span>
+                  </div>
+                </div>
+                <div class="api-item-desc">
+                  How far the shadow is moved to the right and down.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: EVENTS -->
+          <docs-api-events id="sec6EventsTab" class="tab-content"></docs-api-events>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Prism Syntax Highlighting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/keep-markup/prism-keep-markup.min.js"></script>
+
+  <script>
+    // Sections 3 and 4: writes attributes, with the space or line break before them, into a mark inside a tag of the
+    // snippet, colored by Prism like the rest. '' empties the mark.
+    function setAttributesCode(codeId, attributes) {
+      const template = document.createElement('template');
+      template.innerHTML = Prism.highlight(`<a${attributes}>`, Prism.languages.html, 'html');
+      const parts = [...template.content.firstChild.childNodes].slice(1, -1); // without "<a" and ">"
+      document.getElementById(codeId).replaceChildren(...parts);
+    }
+
+    // Section 3: the handler moves to the group or to the rect
+    function sec3SetHandler(btn, name) {
+      for (const target of ['Group', 'Rect']) {
+        const isOn = target === name, element = document.getElementById('sec3' + target);
+        if (isOn) element.setAttribute('pxl-on-click', 'ref.sec3Var1.value++');
+        else element.removeAttribute('pxl-on-click');
+        const indent = target === 'Group' ? '      ' : '        ';
+        setAttributesCode(`sec3${target}HandlerCode`, isOn ? `\n${indent}pxl-on-click="ref.count.value++"` : '');
+      }
+      pxlDocs.updateToggle(btn);
+      pxlDocs.flashMark(`sec3${name}HandlerCode`);
+    }
+
+    // Section 4: the effects of the sliders, on the group or on each circle
+    let sec4IsOnGroup = true;
+    function sec4Update() {
+      const values = {
+        alpha: document.getElementById('sec4EffectsAlphaInput').value,
+        shadowblur: document.getElementById('sec4EffectsShadowblurInput').value,
+        shadowcolor: 'black',
+      };
+      for (const target of ['Group', 'Circle1', 'Circle2']) {
+        const isOn = (target === 'Group') === sec4IsOnGroup, element = document.getElementById('sec4' + target);
+        let code = target === 'Group' ? '' : '\n       ';
+        for (const [name, value] of Object.entries(values)) {
+          if (isOn) element.setAttribute(name, value);
+          else element.removeAttribute(name);
+          code += ` ${name}="${value}"`;
+        }
+        setAttributesCode(`sec4${target}EffectsCode`, isOn ? code : '');
+      }
+    }
+
+    function sec4SetTarget(btn, isOnGroup) {
+      sec4IsOnGroup = isOnGroup;
+      sec4Update();
+      pxlDocs.updateToggle(btn);
+      for (const target of isOnGroup ? ['Group'] : ['Circle1', 'Circle2']) pxlDocs.flashMark(`sec4${target}EffectsCode`);
+    }
+  </script>
+</body>
+</html>

@@ -60,7 +60,7 @@ class DocsSidebar extends HTMLElement {
           <ul>
             <li><a href="stage.html" class="${currentPath === 'stage.html' ? 'active' : ''}">Stage</a></li>
             <li><a href="layer.html" class="${currentPath === 'layer.html' ? 'active' : ''}">Layer</a></li>
-            <li><span class="sidebar-soon" title="Coming soon">Group</span></li>
+            <li><a href="group.html" class="${currentPath === 'group.html' ? 'active' : ''}">Group</a></li>
           </ul>
         </div>
         <div class="sidebar-section">

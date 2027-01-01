@@ -1,13 +1,13 @@
 # Docs Pages for Canvas & Containers: Stage, Layer, Group
 
-- **Status**: 🟢 **Decided** (2026-12-18, D1–D3 as proposed; shapes in Stage demos 1 and 2)
+- **Status**: ✅ **Implemented** (2027-01-01, D1–D3 as proposed; all three pages are written)
 - **Size**: feature (three docs pages and a rule for what their examples show)
 - **Related**: `design/2026-11-27_release_0_1_plan.md` (C3), `design/done/2026-11-12_layer_throttling_plan.md` (§2, §4, D5)
 
 The three pages under "Canvas & Containers" in the sidebar. Each page teaches only what its element owns. A shape
 appears in a snippet only where it reads a value of that element or makes its effect visible. The stage page names the structure (stage,
 layers, shapes) once, in its lead, and opens with the coordinate system, then the size on the page.
-**Decided**: D1–D3 as proposed (§7). The Stage and Layer pages are built. **Next**: Group.
+**Decided**: D1–D3 as proposed (§7). All three pages are built.
 
 ---
 
@@ -83,10 +83,18 @@ pages will meet the same questions, so they get one rule.
 
 No showcase: the page is about structure and speed, not about a look.
 
-**Group** (outline): 1. Moving shapes together; 2. Nesting; 3. One button: handler and states on the group, so the label
-belongs to it (links to Events); 4. Effects: a plain group only moves its shapes, one with an effect becomes one picture; group
-or layer; several shapes that cut a picture; 5. `visible`;
-6. Element Reference.
+**Group** (written 2027-01-01, `docs/group.html`):
+
+| # | Section | Demo |
+|---|---|---|
+| 1 | **Moving Shapes Together:** the center is `(0, 0)` inside; a plain group costs nothing | x, y, rotate, zoom; a third shape outside the group stays |
+| 2 | **Groups in Groups:** each group counts from the one around it | an arm: the forearm is a group inside the upper arm |
+| 3 | **One Button:** handler and states on the group, so the label belongs to it | the handler on the group or on the rect, with a counter |
+| 4 | **Effects on a Group:** a plain group only moves its shapes, one with an effect becomes one picture; group or layer; masks (links) | the same effects on the group or on each shape |
+| 5 | **Showing and Hiding:** `visible`; values of a hidden group stay current for others | a hidden square that another one follows |
+| 6 | **Element Reference** | tabs "Attributes" and "Events" (shared with the shapes) |
+
+No showcase, as on the Layer page.
 
 ## 6. Options Weighed
 
